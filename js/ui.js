@@ -40,7 +40,10 @@ UI.gauge = function (pg) {   // the careful-brushing meter: a tall bar next to t
 };
 UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
-  if (icon !== UI.actIcon) { UI.actIcon = icon; if (icon) $('#acticon').src = actURL(icon); a.classList.toggle('show', !!icon); }
+  if (icon !== UI.actIcon) {
+    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : null), round = !!(rd && ASSET.img['btn_' + rd.slice(1)]);   // digging and brushing use the small round buttons
+    if (icon) $('#acticon').src = actURL(round ? rd : icon); a.classList.toggle('round', round); a.classList.toggle('show', !!icon);
+  }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
 };
 

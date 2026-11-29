@@ -48,6 +48,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #act.alert{animation:shake .18s infinite;border-image-source:url(assets/ui/panel_act_alert.png)}
 @keyframes shake{0%,100%{transform:translateX(0) scale(1.08)}50%{transform:translateX(3px) scale(1.08)}}
 body.lefty #act{right:auto;left:calc(var(--sal) + 22px)}
+#act.round{width:48px;height:48px;border:0;border-image:none;right:calc(var(--sar) + 40px);bottom:calc(var(--sab) + 48px)}   /* the round dig / brush button: the 16px disc at the UI's 3x, centred where the big button sits */
+#act.round #acticon{width:48px;height:48px;transform:none}
+#act.round:before{content:"";position:absolute;inset:-10px;border-radius:50%}   /* a little extra room to tap around the disc */
+#act.round .bar{left:4px;right:4px;bottom:-9px;height:5px}
+#act.round.alert{border-image:none}
+body.lefty #act.round{right:auto;left:calc(var(--sal) + 40px)}
 body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 
 #joy{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;background:url(assets/ui/joy_ring.png) center/100% 100% no-repeat;image-rendering:pixelated;display:none;pointer-events:none;z-index:4}
