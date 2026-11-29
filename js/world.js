@@ -140,7 +140,7 @@ function groundPatches(c) {
 const PIT_SHADE = { foot: 0.8, cast: 0.9, footW: 2, castW: 4, castPerLevel: 2, east: 0.92, lip: 1.14 };   // the dig sites' shadows: right at the foot of a wall (foot, 2px), the shadow the light from the top left throws off the north and west walls (cast, 4px plus 2px per level of drop), the east walls' foot, and the sunlit top row of every wall (lip)
 function pitShade(d, W2, H2, X0, Y0, cols, key) {   // the light down in the dig sites: shadows along the foot of the walls and a lit line along their top (pixel-art steps, only on the flat floor and wall colours: never the outlines, steps or finds)
   const kind = new Uint8Array(W2 * H2), K = new Map(), P = PIT_SHADE, U = PIT_U;
-  let n = 0; for (const [b, S] of cols) { const w = (n >> 1) * 2 + 2 + (n & 1); n++; if (!K.has(b)) K.set(b, w); for (const q of S) if (!K.has(key(q[0], q[1], q[2]))) K.set(key(q[0], q[1], q[2]), w); }   // (cols holds each level's floor, then its wall: kind = 2 x level for a floor, +1 for a wall)
+  for (const [b, S] of cols) { const w = 2 * S[2] + S[3]; if (!K.has(b)) K.set(b, w); for (const q of S.slice(0, 2)) if (!K.has(key(q[0], q[1], q[2]))) K.set(key(q[0], q[1], q[2]), w); }   // kind = 2 x level for a floor, +1 for a wall
   for (let i = 0; i < W2 * H2; i++) kind[i] = K.get(key(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) || 0;
   const f = new Float32Array(W2 * H2).fill(1), sh = (x, y, v, walls, lv) => { if (x < 0 || y < 0 || x >= W2 || y >= H2) return; const i = y * W2 + x, k = kind[i]; if (k === 2 * lv || (walls && k & 1)) f[i] = Math.min(f[i], v); };   // (only this level's floor: not the higher ground in front of it)
   const tx0 = Math.floor(X0 / TS), ty0 = Math.floor(Y0 / TS);
@@ -161,10 +161,13 @@ function pitPatches(c) {   // the same soft light and shadow patches on the dig 
   let x0 = MW, y0 = MH, x1 = -1, y1 = -1, maxD = 0;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const v = PIT[ty * MW + tx]; if (!v) continue; x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); maxD = Math.max(maxD, v / 2); }
   if (x1 < 0) return;
-  const F = typeof PIT_ART !== 'undefined' ? PIT_ART.floors : [[151, 113, 88], [137, 102, 80]], cols = new Map(), key = (r, g, b) => (r << 16) | (g << 8) | b;
-  for (let d = 1; d <= Math.ceil(maxD); d++) {   // the flat colours drawPits lays: each level's floor, and the back wall at each depth
-    const b = F[Math.min(F.length - 1, d - 1)], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1, wf = Math.pow(DEPTH_DARK, Math.max(0, d - 1));
-    for (const c0 of [b.map(v => Math.round(v * k)), [121, 90, 70].map(v => Math.round(v * wf))]) cols.set(key(c0[0], c0[1], c0[2]), [c0.map(v => Math.round(v * 0.975)), c0.map(v => Math.min(255, Math.round(v * 1.018)))]);
+  const cols = new Map(), key = (r, g, b) => (r << 16) | (g << 8) | b;
+  for (const PA of [typeof PIT_ART !== 'undefined' ? PIT_ART : null, typeof PIT_ART_SAND !== 'undefined' ? PIT_ART_SAND : null]) {   // (dirt and sand)
+    const F = PA ? PA.floors : [[151, 113, 88], [137, 102, 80]], WC = PA && PA.wall ? PA.wall : [121, 90, 70];
+    for (let d = 1; d <= Math.ceil(maxD); d++) {   // the flat colours drawPits lays: each level's floor, and the back wall at each depth
+      const b = F[Math.min(F.length - 1, d - 1)], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1, wf = Math.pow(DEPTH_DARK, Math.max(0, d - 1));
+      [b.map(v => Math.round(v * k)), WC.map(v => Math.round(v * wf))].forEach((c0, w) => { const kk = key(c0[0], c0[1], c0[2]); if (!cols.has(kk)) cols.set(kk, [c0.map(v => Math.round(v * 0.975)), c0.map(v => Math.min(255, Math.round(v * 1.018))), d, w]); });
+    }
   }
   const X0 = x0 * TS, Y0 = y0 * TS, W2 = (x1 - x0 + 1) * TS, H2 = Math.min(PH - Y0, (y1 - y0 + 1) * TS + Math.ceil(maxD * PIT_U)), id = c.g.getImageData(X0, Y0, W2, H2), d = id.data, sm = t => t * t * (3 - 2 * t);
   const octs = [0.62, 0.3, 0.08].map((w, k) => { const s = [52, 21, 6][k], gw = Math.ceil(PW / s) + 2, gh = Math.ceil(PH / s) + 2, v = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) v[y * gw + x] = hash2(x, y, 851 + k); return { s, w, gw, v }; });
@@ -415,34 +418,39 @@ function serializePit() { const rows = []; for (let ty = 0; ty < MH; ty++) { let
 function drawPits(c) {   // sunken ground at the dig sites, from the pieces in tools/src/Dig_site_pieces.aseprite (tools/pit_export.py): floors, the strata walls on the north side,
   // stone steps on the ramps. The deeper, the darker (everything down there is multiplied by DEPTH_DARK per level)
   let any = false; for (let i = 0; i < PIT.length; i++) if (PIT[i]) { any = true; break; } if (!any) return;
-  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U, A = ASSET.img.pit, PA = typeof PIT_ART !== 'undefined' ? PIT_ART : null;
+  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U;
+  const SETS = [[ASSET.img.pit, typeof PIT_ART !== 'undefined' ? PIT_ART : null], [ASSET.img.pit_sand, typeof PIT_ART_SAND !== 'undefined' ? PIT_ART_SAND : null]];   // the dig site's pieces: dirt, and the same recoloured for sand
+  let A = SETS[0][0], PA = SETS[0][1], SS = 0;
+  const use = q => { SS = q && SETS[1][0] && SETS[1][1] ? 1 : 0; A = SETS[SS][0]; PA = SETS[SS][1]; };   // which set this tile (or corner) is drawn with
+  const sandT = (tx, ty) => tx >= 0 && ty >= 0 && tx < MW && ty < MH && GRID[ty * MW + tx] === 2;   // a pit dug into sand
+  const wallRGB = f => 'rgb(' + (PA && PA.wall ? PA.wall : [121, 90, 70]).map(q => Math.round(q * f)).join(',') + ')';
   const dark = d => Math.pow(DEPTH_DARK, Math.max(0, d - 1));
   const floorCol = d => { const F = PA ? PA.floors : [[151, 113, 88], [137, 102, 80]], b = F[Math.min(F.length - 1, Math.max(0, Math.ceil(d) - 1))], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1; return 'rgb(' + b.map(v => Math.round(v * k)).join(',') + ')'; };
   const piece = (name, d, flipX, flipY) => {   // a piece darkened for a depth (cached)
-    const key = name + '|' + d + '|' + (flipX ? 1 : 0) + (flipY ? 1 : 0); drawPits.cache = drawPits.cache || {}; if (drawPits.cache[key]) return drawPits.cache[key];
+    const key = SS + name + '|' + d + '|' + (flipX ? 1 : 0) + (flipY ? 1 : 0); drawPits.cache = drawPits.cache || {}; if (drawPits.cache[key]) return drawPits.cache[key];
     const r = PA[name], o = mk(r[2], r[3]); o.g.save(); o.g.translate(flipX ? r[2] : 0, flipY ? r[3] : 0); o.g.scale(flipX ? -1 : 1, flipY ? -1 : 1); o.g.drawImage(A, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); o.g.restore();
     const f = dark(d); if (f < 0.999) { const id = o.g.getImageData(0, 0, r[2], r[3]), q = id.data; for (let i = 0; i < q.length; i += 4) { q[i] *= f; q[i + 1] *= f; q[i + 2] *= f; } o.g.putImageData(id, 0, 0); }
     return drawPits.cache[key] = o;
   };
   const art = PA && A;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
-    const v = PIT[ty * MW + tx]; if (!v) continue; const ox = tx * TS, oy = ty * TS;
+    const v = PIT[ty * MW + tx]; if (!v) continue; const ox = tx * TS, oy = ty * TS; use(sandT(tx, ty));
     if (!(v & 1)) {
       const d = v / 2, off = Math.round(d * U), va = pitV(tx, ty - 1), ra = (va & 1) && rampDir(tx, ty - 1); let dn = ra && ra[1] ? (va - 1) / 2 : pitZ(ox + 8, oy - 0.5);   // (under a north/south flight: the wall starts at the ground the flight's tile stands for)
       c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + Math.min(off, Math.round(dn * U)), TS, TS + off - Math.min(off, Math.round(dn * U)));   // (from the top of the opening: the wall's ragged bottom shows floor, not the ground that was there)
       if (dn < d - 0.25) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
-        { const f = dark(dn + 1); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox, oy + Math.round(dn * U), TS, off - Math.round(dn * U)); }   // the back wall: plain dark earth for now (the ground's soft edge is laid over its top)
+        { const f = dark(dn + 1); c.g.fillStyle = wallRGB(f); c.g.fillRect(ox, oy + Math.round(dn * U), TS, off - Math.round(dn * U)); }   // the back wall: plain dark earth for now (the ground's soft edge is laid over its top)
       }
       if (pitZ(ox + 8, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox, oy + TS, TS, off, ox, oy + TS, TS, off);        // the ground to the south hides the bottom of the pit
     } else {
       const r = rampDir(tx, ty) || [1, 0], hi = (v - 1) / 2, lo = (v + 1) / 2;
       if (r[1]) {   // steps down to the south: the tile itself stays the ground above (at its own level); the flight is set into the wall just below it (drawn after all the tiles)
         if (hi > 0) { c.g.fillStyle = floorCol(hi); c.g.fillRect(ox, oy + Math.round(hi * U), TS, TS); }
-        (drawPits.flights || (drawPits.flights = [])).push([ox, oy + TS + Math.round(hi * U), lo]);
+        (drawPits.flights || (drawPits.flights = [])).push([ox, oy + TS + Math.round(hi * U), lo, SS]);
       } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
-        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope (the ground's soft edge, laid after, shapes its top)   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
+        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = wallRGB(f); c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope (the ground's soft edge, laid after, shapes its top)   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
       }
       if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false), sy0 = oy + Math.round(lo * U), sh = TS; c.g.save(); c.g.beginPath(); c.g.rect(ox, oy + Math.round(hi * U), TS, TS + Math.round((lo - hi) * U)); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0 + TS - st.height); c.g.restore(); }
@@ -450,18 +458,19 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
     }
   }
   if (drawPits.flights) {   // the north/south flights, set into the wall right under the ground's edge
-    for (const [fx, fy, lo] of drawPits.flights) if (art) { const st = piece('stairs_ns_short', lo, false, false); c.g.save(); c.g.beginPath(); c.g.rect(fx, fy, TS, st.height); c.g.clip(); c.g.drawImage(st, fx + Math.round((TS - st.width) / 2), fy); c.g.restore(); }
+    for (const [fx, fy, lo, fs] of drawPits.flights) if (art) { use(fs); const st = piece('stairs_ns_short', lo, false, false); c.g.save(); c.g.beginPath(); c.g.rect(fx, fy, TS, st.height); c.g.clip(); c.g.drawImage(st, fx + Math.round((TS - st.width) / 2), fy); c.g.restore(); }
     drawPits.flights = null;
   }
   const pd = (x, y) => { const v = pitV(x, y); if (!(v & 1)) return v / 2; const r = rampDir(x, y); return r && r[1] ? (v - 1) / 2 : v / 2; };   // depth for the ground's edge: a north/south flight's tile counts as the ground above it
   if (art && PA.rim0) {   // where the higher ground ends in a rounded corner, the wall under it ends with it: the bit of wall past the curve takes the look of what is beside it
     let maxD = 0; for (let i = 0; i < PIT.length; i++) maxD = Math.max(maxD, PIT[i] / 2);
-    const ext = drawPits.ext || (drawPits.ext = [PA.rimf0, PA.rimf1].map(R => { const t = mk(256, 16); t.g.drawImage(A, R[0], R[1], 256, 16, 0, 0, 256, 16); const d = t.g.getImageData(0, 0, 256, 16).data, e = {};   // per row: where the ground of a lone corner (one of the four) starts and ends
+    use(false); const ext = drawPits.ext || (drawPits.ext = [PA.rimf0, PA.rimf1].map(R => { const t = mk(256, 16); t.g.drawImage(A, R[0], R[1], 256, 16, 0, 0, 256, 16); const d = t.g.getImageData(0, 0, 256, 16).data, e = {};   // per row: where the ground of a lone corner (one of the four) starts and ends
       for (const m of [1, 2, 4, 8]) { e[m] = []; for (let y = 0; y < 16; y++) { let lo = 16, hi = -1; for (let x = 0; x < 16; x++) if (d[(y * 256 + m * 16 + x) * 4 + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } e[m].push([lo, hi]); } } e[4] = e[1].slice().reverse(); e[8] = e[2].slice().reverse(); return e; }));   // (a lone corner below is the one above, mirrored: see the outline pass)
     const px = (x, y) => c.g.getImageData(x, y, 1, 1).data;
     for (let k = 0; k < maxD; k++) for (let j = 1; j <= MH; j++) for (let i = 1; i < MW; i++) {
       const t = [pd(i - 1, j - 1), pd(i, j - 1), pd(i - 1, j), pd(i, j)], g = t.map(v => v <= k), n = g.filter(Boolean).length;
       if (n !== 1) continue;   // one corner of higher ground (the other three deeper): a rounded corner of it, at a step's end
+      { const qq = g.indexOf(true); use(sandT(i - 1 + (qq & 1), j - 1 + (qq >> 1))); }
       const X = i * 16 - 8, Y = j * 16 + Math.round(k * U), q = g.indexOf(true), left = q === 0 || q === 2, E = ext[k === 0 ? 0 : 1][1 << q];
       const across = left ? X + 10 : X + 5;   // a pixel column in the pit beside, clear of the outline
       if (q < 2) {   // ground on top: past its curve the wall under it rises to meet the curve, and fills the corner down to the floor
@@ -485,6 +494,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         const t = [pd(i - 1, j - 1), pd(i, j - 1), pd(i - 1, j), pd(i, j)].map(q => q * 2); let m = 0, deep = false;
         let at = false; for (let q = 0; q < 4; q++) { if (t[q] / 2 <= k) { m |= 1 << q; if (t[q] / 2 > k - 1) at = true; } else deep = true; }
         if (!m || !deep || m === 15 || !at) continue;   // (only where the ground at this level is itself the edge: not up on the surface past the pit's south side)
+        use(sandT(i - 1, j - 1) + sandT(i, j - 1) + sandT(i - 1, j) + sandT(i, j) >= 2);
         const X = i * 16 - 8, Y = j * 16 - 8 + Math.round(k * U), T = drawPits.tmp || (drawPits.tmp = mk(16, 16)), tg = T.g;   // the higher ground in the tile's soft shape (the ground as it was at the top, the floor of that level further down), then its outline
         tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, 16, 16);
         if (k === 0) tg.drawImage(snap, X, Y, 16, 16, 0, 0, 16, 16); else { tg.fillStyle = floorCol(k); tg.fillRect(0, 0, 16, 16); }
