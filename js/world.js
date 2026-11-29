@@ -388,12 +388,17 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
     const v = PIT[ty * MW + tx]; if (!v) continue; const ox = tx * TS, oy = ty * TS;
     if (!(v & 1)) {
       const d = v / 2, off = Math.round(d * U); let dn = pitZ(ox + 8, oy - 0.5);
-      c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + off, TS, TS);
+      c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + Math.min(off, Math.round(dn * U)), TS, TS + off - Math.min(off, Math.round(dn * U)));   // (from the top of the opening: the wall's ragged bottom shows floor, not the ground that was there)
       if (dn < d - 0.25) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
-        if (art) {
-          let top = oy + Math.round(dn * U), lv = d - dn;
-          while (lv > 2.01) { const p1 = piece('face1', dn + 1), w = p1.width - TS; c.g.drawImage(p1, ox % w, 0, TS, U, ox, top, TS, U); top += U; lv -= 1; dn += 1; }
-          const pc = piece(lv > 1.01 ? 'face2' : 'face1', dn + 1), w = pc.width - TS; c.g.drawImage(pc, ox % w, 0, TS, pc.height, ox, top - 3, TS, pc.height);   // (a 16 pixel slice of the wall picture, chosen by x, so walls run on)
+        if (art) {   // the wall picture's plain top goes under the ground's edge, so its rock band starts right below the edge; at the ends of a wall run the picture's corner (the bit that wraps round and down)
+          const lv = d - dn, name = lv > 1.01 ? 'face2' : 'face1', cornerRight = name === 'face1', R = PA[name], w = R[2];
+          const wallHere = x2 => { const v2 = pitV(x2, ty); return !(v2 & 1) && v2 === v && Math.abs(pitZ(x2 * TS + 8, oy - 0.5) - dn) < 0.01; };
+          const endL = !wallHere(tx - 1), endR = !wallHere(tx + 1), top = oy + Math.round(dn * U) - PA[name + '_top'];
+          let pc, sx;
+          if (endL) { pc = piece(name, dn + 1, cornerRight, false); sx = 0; }          // the left end: the picture's corner, mirrored if it is drawn on the right
+          else if (endR) { pc = piece(name, dn + 1, !cornerRight, false); sx = w - TS; }                               // the right end
+          else { pc = piece(name, dn + 1, false, false); const m0 = cornerRight ? 0 : TS, mw = w - TS; sx = m0 + (((ox % mw) + mw) % mw); if (sx + TS > m0 + mw) sx = m0 + mw - TS; }   // the middle: a slice chosen by x, so the wall runs on
+          c.g.drawImage(pc, sx, 0, TS, pc.height, ox, top, TS, pc.height);
         } else { c.g.fillStyle = '#7a5a3a'; c.g.fillRect(ox, oy + dn * U, TS, off - dn * U); }
       }
       c.g.fillStyle = 'rgba(70,50,38,0.45)';
@@ -405,7 +410,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       if (r[1]) {   // steps down to the south (or the north): the floor below, the stone steps across the slope
         const zt = r[1] > 0 ? hi : lo, zb = r[1] > 0 ? lo : hi, sy0 = oy + Math.round(zt * U), sh = TS + Math.round(zb * U) - Math.round(zt * U);   // the slope on screen: from its north edge to its south edge (a flight going down away from you looks short)
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox, sy0, TS, sh);
-        if (art) { const st = piece('stairs_ns', lo, false, r[1] < 0); c.g.save(); c.g.beginPath(); c.g.rect(ox, sy0, TS, sh); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0, st.width, sh); c.g.restore(); }   // (squeezed to the slope, kept inside the tile)
+        if (art) { const st = piece('stairs_ns_short', lo, false, false), y0 = oy + Math.round(hi * U) - 2; c.g.save(); c.g.beginPath(); c.g.rect(ox, y0, TS, st.height); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), y0); c.g.restore(); }   // a one-level flight (the long one is for two levels), drawn the same both ways
       } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);

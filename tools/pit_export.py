@@ -43,6 +43,9 @@ for key, tid in (('rim0', 0), ('rim1', 1)):   # Tileset 2 (id 0): the surface; T
     pieces[key] = strip; pieces[key.replace('rim', 'rimf')] = full   # rimf: the whole tile (its shape is where the higher ground is)
 x = 0; sheet = Image.new('RGBA', (sum(p.width + 1 for p in pieces.values()), max(p.height for p in pieces.values()))); meta = {}
 for k, p in pieces.items(): sheet.paste(p, (x, 0)); meta[k] = [x, 0, p.width, p.height]; x += p.width + 1
+for k in ('face1', 'face2'):   # how many rows at the top of a wall picture are plain ground (hidden under the ground's edge): the rock band starts below them
+    a = np.array(pieces[k]); top = a[0, a.shape[1] // 2, :3]; rows = [np.mean(np.any(np.abs(a[y, :, :3].astype(int) - top.astype(int)) > 6, axis=1) & (a[y, :, 3] > 0)) for y in range(a.shape[0])]
+    meta[k + '_top'] = next(y for y, r in enumerate(rows) if r > 0.2)
 meta['floors'] = [floor('Layer 2'), floor('Layer 2 (2)')]
 sheet.save('assets/tiles/pit.png')
 open('js/pitdata.js', 'w').write('// written by tools/pit_export.py: the dig site pieces in assets/tiles/pit.png ([x, y, w, h]) and the pit floor colours one and two levels down\nconst PIT_ART = %s;\n' % json.dumps(meta))
