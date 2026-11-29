@@ -117,7 +117,7 @@ function entEnd(cx, cy, now) {
   // light and glow-in-the-dark are laid down in drawing order on a layer of their own: whatever is drawn after a lit prop (a person standing in front of it...) cuts its light away
   if (EM.c.width !== w || EM.c.height !== h) { EM.c.width = w; EM.c.height = h; }
   const eg = EM.g, LQ = new Map(); for (const q of LITQ) { if (!LQ.has(q.o)) LQ.set(q.o, []); LQ.get(q.o).push(q); } LITQ.length = 0;
-  eg.setTransform(1, 0, 0, 1, 0, 0); eg.clearRect(0, 0, w, h); eg.setTransform(T); eg.imageSmoothingEnabled = false; let any = false;
+  eg.setTransform(1, 0, 0, 1, 0, 0); if (EM.dirty) eg.clearRect(0, 0, w, h); EM.dirty = false; eg.setTransform(T); eg.imageSmoothingEnabled = false; let any = false;   // (cleared only if something was drawn on it last time)
   for (const o of LORD) {
     const qs = LQ.get(o), im = o._last || (o.spr && o.spr.width > 8 && !o.crown ? [o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy)] : null);
     if (any && im && !qs) { eg.globalCompositeOperation = 'destination-out'; eg.drawImage(im[0], im[1], im[2]); eg.globalCompositeOperation = 'source-over'; }
@@ -128,7 +128,7 @@ function entEnd(cx, cy, now) {
     if (o.k === 'furnace' && o._emis && o.spr) { eg.drawImage(o._emis, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy)); any = true; }   // the flames glow while it burns
     if (o.frames && o.k === 'campfire' && o.spr) { const s = o.spr, em = s._em || (s._em = emissive(s)); eg.drawImage(em, Math.round(o.x - s.ax - cx), Math.round(o.y - s.ay - cy)); any = true; }
   }
-  eg.globalCompositeOperation = 'source-over'; g.globalCompositeOperation = 'lighter'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(EM.c, 0, 0); g.setTransform(T); g.globalCompositeOperation = 'source-over';
+  eg.globalCompositeOperation = 'source-over'; if (any) { EM.dirty = true; g.globalCompositeOperation = 'lighter'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(EM.c, 0, 0); g.setTransform(T); g.globalCompositeOperation = 'source-over'; }   // (nothing lit: nothing to add)
   if (LIGHTS.length) { g.globalCompositeOperation = 'lighter'; charLight(ME, now); for (const n of NPCS) charLight(n, now); g.globalCompositeOperation = 'source-over'; }
   g = G0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(EC, 0, 0); g.restore();
 }

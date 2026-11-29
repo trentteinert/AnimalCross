@@ -338,6 +338,13 @@ function drawShop(o, cx, cy, now) {   // the merchant stands behind the counter 
   if (fa < 1) g.globalAlpha = fa; g.drawImage(s, bx, by); g.globalAlpha = 1;
   litProp(o, s, bx, by, fa);
 }
+function onScreen(o, cx, cy) {   // does any part of this thing show: its picture's box (and a tree's crown, which reaches far above its trunk), with a small margin
+  const s = o.spr, m = 24; let x0, y0, x1, y1;
+  if (s && s.width) { x0 = o.x - (s.ax || 0); y0 = o.y - (s.ay || 0); x1 = x0 + s.width; y1 = y0 + s.height; } else { x0 = o.x - 70; x1 = o.x + 70; y0 = o.y - 90; y1 = o.y + 10; }
+  if (o.crown) { const c = o.crown; x0 = Math.min(x0, o.x - c.ax); y0 = Math.min(y0, o.y - c.ay); x1 = Math.max(x1, o.x - c.ax + c.width); y1 = Math.max(y1, o.y - c.ay + c.height); }
+  if (o.shadow) { const c = o.shadow; x0 = Math.min(x0, o.x - c.ax); x1 = Math.max(x1, o.x - c.ax + c.width); y1 = Math.max(y1, o.y - c.ay + c.height); }
+  return x1 > cx - m && x0 < cx + VW + m && y1 > cy - m && y0 < cy + VH + m;
+}
 function render(now) {
   const sk = SHK.t > 0 ? SHK.a * SHK.t / SHK.d : 0, cx = Math.round(cam.x + (sk ? (Math.random() * 2 - 1) * sk : 0)), cy = Math.round(cam.y + (sk ? (Math.random() * 2 - 1) * sk : 0)), K = DPR * Z;
   // the world is drawn on whole native pixels, then the whole scene is slid by the camera's fractional part (in device pixels): the camera glides instead of stepping
@@ -355,7 +362,7 @@ function render(now) {
   collectLights(now);
   for (const o of W.objs) if (o.spr && o.spr.shadow && (o.k === 'shop' || o.k === 'bench' || o.k === 'anvil' || o.k === 'hammer' || o.k === 'furnace') && o.x > cx - 70 && o.x < cx + VW + 70 && o.y > cy - 10 && o.y < cy + VH + 90) { const sh = o.spr.shadow, a = sh.own ? SUN : shadowStrength(); if (a > 0.01) { g.globalAlpha = a; g.drawImage(sh, Math.round(o.x - sh.ax - cx), Math.round(o.y - sh.ay - cy)); g.globalAlpha = 1; } }   // the stall's shadow lies flat on the ground, under everything that stands
   const L = [];
-  for (const o of W.objs) if (o.x > cx - 70 && o.x < cx + VW + 70 && o.y > cy - 10 && o.y < cy + VH + 90) L.push(o);
+  for (const o of W.objs) if (onScreen(o, cx, cy)) L.push(o);   // (by the whole picture, so a big building does not pop in when its foot comes into view)
   for (const l of LEAVES) if (l.x > cx - 10 && l.x < cx + VW + 10 && l.y > cy - 10 && l.y < cy + VH + 10) L.push({ k: 'leaf', x: l.x, y: l.gy, l });   // leaves sort with everything else by where they will land, so they pass behind you or in front like anything on the ground
   L.push(ME); for (const n of NPCS) if (n.x > cx - 30 && n.x < cx + VW + 30 && n.y > cy - 10 && n.y < cy + VH + 60) L.push(n);
   for (const p of PT) if (p.behind) { g.globalAlpha = clamp(p.life / (p.max * 0.5), 0, 1); g.fillStyle = p.col; g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.sz, p.sz); } g.globalAlpha = 1;   // the dust of your footsteps lies on the ground: under you and everything else

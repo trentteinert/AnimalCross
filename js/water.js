@@ -99,8 +99,8 @@ function waterCoast() {   // the coast as a distance field: for every pixel near
 
 function waterShade(wx, wy) {   // smooth depth at a world pixel: the tile values blended between tile centres (0 = shore, 1 = open water)
   const fx = (wx - 8) / 16, fy = (wy - 8) / 16, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, V = WATER.val;
-  const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 1 : V[y * MW + x];
-  return (at(ix, iy) * (1 - u) + at(ix + 1, iy) * u) * (1 - v) + (at(ix, iy + 1) * (1 - u) + at(ix + 1, iy + 1) * u) * v;
+  if (ix < 0 || iy < 0 || ix + 1 >= MW || iy + 1 >= MH) return 1;
+  const k = iy * MW + ix; return (V[k] * (1 - u) + V[k + 1] * u) * (1 - v) + (V[k + MW] * (1 - u) + V[k + MW + 1] * u) * v;
 }
 
 function drawWater(cx, cy, now) {
@@ -109,9 +109,13 @@ function drawWater(cx, cy, now) {
   if (!WATER.cv || WATER.cv.width !== w || WATER.cv.height !== h) WATER.cv = mk(w, h);
   // the waves: the water reaches up to a level that rises and falls over time (eased, a little uneven, travelling along the coast); a foam line rides
   // on its front (thick while it comes in, broken while it goes back) and the sand it has just left stays dark for a moment
-  const out = WATER.cv.g.createImageData(w, h), o = out.data, CA = WATER.caus, NO = WATER.noise, SH = WATER.shade, SD = WATER.sd;
+  if (!WATER.img || WATER.img.width !== w || WATER.img.height !== h) WATER.img = WATER.cv.g.createImageData(w, h);
+  const out = WATER.img, o = out.data; o.fill(0); const CA = WATER.caus, NO = WATER.noise, SH = WATER.shade, SD = WATER.sd;
   const tq = now * 3, ta = Math.floor(tq), tb = Math.floor(now * 5), C = WCOL, CT = WATER.cliffT, pulse = 0.72 + 0.28 * Math.sin(now * 0.7);   // pulse: the caustic pattern slowly comes and goes
-  const lvl = (WV, wx, wy, tt) => { tt = Math.floor(tt * WV.fps) / WV.fps; const om = 2 * Math.PI / WV.period, ph = wx * WV.along + wy * WV.along * 0.6 + NO[((wy >> 4) & 63) * 64 + ((wx >> 4) & 63)] * 5; const sn = Math.sin(tt * om - ph), e = Math.sign(sn) * Math.abs(sn) ** 0.6; return WV.low + (WV.high - WV.low) * (0.5 + 0.5 * e); };   // (eased: it lingers at the top and the bottom)
+  for (const WV of [WAVE, WAVE_CLIFF]) { WV._t = Math.floor(now * WV.fps) / WV.fps; WV._om = 2 * Math.PI / WV.period; }   // the wave moves in steps, a few a second
+  let lvC = false, lvW = 0;   // set by lvl: is the water coming in, and how far up it reached on this wave (for the wet sand)
+  const lvl = (WV, wx, wy) => { const a = WV._t * WV._om - (wx * WV.along + wy * WV.along * 0.6 + NO[((wy >> 4) & 63) * 64 + ((wx >> 4) & 63)] * 5), sn = Math.sin(a), e = sn < 0 ? -Math.sqrt(-sn) : Math.sqrt(sn);   // (eased: it lingers at the top and the bottom)
+    lvC = Math.cos(a) > 0; const span = WV.high - WV.low; lvW = lvC ? WV.low : WV.high - span * 0.25; return WV.low + span * (0.5 + 0.5 * e); };
   for (let py = 0; py < h; py++) {
     const wy = y0 + py; if (wy < 0 || wy >= PH) continue;
     for (let px = 0; px < w; px++) {
@@ -119,17 +123,16 @@ function drawWater(cx, cy, now) {
       const WV = CT[(wy >> 4) * MW + (wx >> 4)] ? WAVE_CLIFF : WAVE;   // a cliff or a beach
       const pi = wy * PW + wx, sdv = SD[pi] / 4; if (sdv > WV.high + 2) continue;   // far up the beach: never reached
       const near = sdv > WV.low - WV.rough - WV.foam - 1;   // only the pixels the waves can reach need the wave worked out
-      const jit = near ? (NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + ta) & 63)] - 0.5) * WV.rough : 0, L = near ? lvl(WV, wx, wy, now) + jit : 99, coming = near && L >= lvl(WV, wx, wy, now - 0.3) + jit;
+      const jit = near ? (NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + ta) & 63)] - 0.5) * WV.rough : 0, L = near ? lvl(WV, wx, wy) + jit : 99, coming = near && lvC, Lw = near ? lvW + jit : -99;
       const si = (py * w + px) * 4;
       if (sdv > L) {   // above the water: wet sand where it was a moment ago
-        const Lw = WV.wetA ? Math.max(lvl(WV, wx, wy, now - 0.7), lvl(WV, wx, wy, now - 1.4)) + jit : -99;
-        if (sdv < Lw && GRID[(wy >> 4) * MW + (wx >> 4)] === 2) { o[si] = 60; o[si + 1] = 40; o[si + 2] = 20; o[si + 3] = WV.wetA; }
+        if (WV.wetA && sdv < Lw && GRID[(wy >> 4) * MW + (wx >> 4)] === 2) { o[si] = 60; o[si + 1] = 40; o[si + 2] = 20; o[si + 3] = WV.wetA; }
         continue;
       }
       let r, gr, b, alpha = 255;
       const foamW = coming ? WV.foam : WV.foam * 0.6;
       const atCliff = WV === WAVE_CLIFF && WATER.cd, cdv = atCliff ? WATER.cd[pi] / 3 : 99;
-      if (atCliff ? (cdv < 2.4 && cdv <= 0.8 + (lvl(WV, wx, wy, now) - WV.low) * 0.6 && NO[((((wy >> 1) + (tb >> 2)) & 63) * 64) + (((wx >> 1) + (ta >> 1)) & 63)] > (WATER.lip[pi] ? WAVE_CLIFF.foamFace : WAVE_CLIFF.foamSide)) : (sdv > L - foamW && (coming || hash2(wx, wy, ta) < 0.55))) { r = C.foam[0]; gr = C.foam[1]; b = C.foam[2]; }   // the foam on the wave's front
+      if (atCliff ? (cdv < 2.4 && cdv <= 0.8 + (L - jit - WV.low) * 0.6 && NO[((((wy >> 1) + (tb >> 2)) & 63) * 64) + (((wx >> 1) + (ta >> 1)) & 63)] > (WATER.lip[pi] ? WAVE_CLIFF.foamFace : WAVE_CLIFF.foamSide)) : (sdv > L - foamW && (coming || hash2(wx, wy, ta) < 0.55))) { r = C.foam[0]; gr = C.foam[1]; b = C.foam[2]; }   // the foam on the wave's front
       else {
         const d = waterShade(wx, wy), e = d < 0.42 ? d / 0.42 : 1, f2 = d < 0.42 ? 0 : (d - 0.42) / 0.58;
         r = C.shore[0] + (C.mid[0] - C.shore[0]) * e + (C.deep[0] - C.mid[0]) * f2; gr = C.shore[1] + (C.mid[1] - C.shore[1]) * e + (C.deep[1] - C.mid[1]) * f2; b = C.shore[2] + (C.mid[2] - C.shore[2]) * e + (C.deep[2] - C.mid[2]) * f2;

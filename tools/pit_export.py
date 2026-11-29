@@ -16,6 +16,31 @@ def union(*names):
     return im.crop(im.getbbox())
 pieces = {'face1': union('Layer 3'), 'face2': union('Layer 3 (2)'), 'stairs_ns': union('Layer 10 (3)', 'Layer 4 (2)'), 'stairs_ns_short': union('Layer 10 (2)', 'Layer 4'), 'stairs_ew': union('Layer 10 (4)', 'Layer 7')}
 floor = lambda n: list(Counter(p for p in I[by[n]].get_flattened_data() if p[3]).most_common(1)[0][0][:3])
+# the soft outline around a pit's opening: the two tilesets (the ground at the top, the ground one level down), laid out by corner mask (which corners are the higher
+# ground: TL 1, TR 2, BL 4, BR 8) and kept to their outline only (the ground's own colour left out, so it goes over grass or sand as well)
+import struct, zlib
+import numpy as np
+def tilesets(path):
+    d = open(path, 'rb').read(); fb, fm, old, dur, _, new = struct.unpack_from('<IHHHHI', d, 128); p = 144; out = {}
+    for _ in range(new or old):
+        csz, ct = struct.unpack_from('<IH', d, p); b = p + 6
+        if ct == 0x2023:
+            tid, tfl, nt, tw, th = struct.unpack_from('<IIIHH', d, b); q = b + 32; nl = struct.unpack_from('<H', d, q)[0]; q += 2 + nl; ln = struct.unpack_from('<I', d, q)[0]
+            raw = zlib.decompressobj().decompress(d[q + 4:q + 4 + ln]); n = len(raw) // (tw * th * 4); out[tid] = [Image.frombytes('RGBA', (tw, th * n), raw[:n * tw * th * 4]).crop((0, k * th, tw, k * th + th)) for k in range(n)]
+        p += csz
+    return out
+def corners(t):
+    a = np.array(t)[:, :, 3] > 0
+    return sum(k for k, (y, x) in {1: (1, 1), 2: (1, 14), 4: (14, 1), 8: (14, 14)}.items() if a[y, x])
+TSS = tilesets('tools/src/Dig_site_pieces.aseprite')
+for key, tid in (('rim0', 0), ('rim1', 1)):   # Tileset 2 (id 0): the surface; Tileset 1 (id 1): one level down
+    strip = Image.new('RGBA', (256, 16)); tiles = TSS[tid]
+    fill = Counter(p for t in tiles for p in t.get_flattened_data() if p[3]).most_common(1)[0][0]
+    for t in tiles:
+        m = corners(t)
+        if not m: continue
+        a = np.array(t); keep = (a[:, :, 3] > 0) & ~np.all(a == np.array(fill), axis=2); a[~keep] = 0; strip.paste(Image.fromarray(a), (m * 16, 0))
+    pieces[key] = strip
 x = 0; sheet = Image.new('RGBA', (sum(p.width + 1 for p in pieces.values()), max(p.height for p in pieces.values()))); meta = {}
 for k, p in pieces.items(): sheet.paste(p, (x, 0)); meta[k] = [x, 0, p.width, p.height]; x += p.width + 1
 meta['floors'] = [floor('Layer 2'), floor('Layer 2 (2)')]

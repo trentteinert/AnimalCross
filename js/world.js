@@ -411,7 +411,19 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
       }
-      if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] < 0, false); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), oy + Math.round(hi * U) + 2); }
+      if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), oy + Math.round(hi * U) + 2); }
+    }
+  }
+  if (art && PA.rim0) {   // the soft outline around each opening: at every corner where higher ground meets a deeper pit, the outline tile for that corner (the surface's set at the top, the next set further down, darkened deeper)
+    let maxD = 0; for (let i = 0; i < PIT.length; i++) maxD = Math.max(maxD, PIT[i] / 2);
+    for (let k = 0; k < maxD; k++) {
+      const rim = (k === 0 ? 'rim0' : 'rim1'), dz = k === 0 ? 0 : k;
+      for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW; i++) {
+        const t = [pitV(i - 1, j - 1), pitV(i, j - 1), pitV(i - 1, j), pitV(i, j)]; let m = 0, deep = false;
+        let at = false; for (let q = 0; q < 4; q++) { if (t[q] / 2 <= k) { m |= 1 << q; if (t[q] / 2 > k - 1) at = true; } else deep = true; }
+        if (!m || !deep || m === 15 || !at) continue;   // (only where the ground at this level is itself the edge: not up on the surface past the pit's south side)
+        const pc = piece(rim, dz); c.g.drawImage(pc, m * 16, 0, 16, 16, i * 16 - 8, j * 16 - 8 + Math.round(k * U), 16, 16);
+      }
     }
   }
 }
