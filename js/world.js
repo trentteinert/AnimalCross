@@ -105,7 +105,7 @@ function renderTerrain() {
     else c.g.drawImage(A, col * 16, L * 16, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16);
   }
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
-  groundPatches(c); groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (!WON) drawDeck(c);
+  groundPatches(c); groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); pitPatches(c); if (!WON) drawDeck(c);
   waterBuild(cliffM, c); return c;
 }
 // Light and shadow patches on the ground: big soft-edged blobs of one lighter and one darker shade laid over the plain colour of grass and of dirt wherever it shows
@@ -136,6 +136,26 @@ function groundPatches(c) {
     const col = n > 0.6 && G.hi ? G.hi : n < 0.39 ? G.lo : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
   }
   c.g.putImageData(id, 0, 0);
+}
+function pitPatches(c) {   // the same soft light and shadow patches on the dig sites' floors and walls (each flat colour down there gets a shade a little darker and a little lighter, in the dirt's patch sizes)
+  let x0 = MW, y0 = MH, x1 = -1, y1 = -1, maxD = 0;
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const v = PIT[ty * MW + tx]; if (!v) continue; x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); maxD = Math.max(maxD, v / 2); }
+  if (x1 < 0) return;
+  const F = typeof PIT_ART !== 'undefined' ? PIT_ART.floors : [[151, 113, 88], [137, 102, 80]], cols = new Map(), key = (r, g, b) => (r << 16) | (g << 8) | b;
+  for (let d = 1; d <= Math.ceil(maxD); d++) {   // the flat colours drawPits lays: each level's floor, and the back wall at each depth
+    const b = F[Math.min(F.length - 1, d - 1)], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1, wf = Math.pow(DEPTH_DARK, Math.max(0, d - 1));
+    for (const c0 of [b.map(v => Math.round(v * k)), [121, 90, 70].map(v => Math.round(v * wf))]) cols.set(key(c0[0], c0[1], c0[2]), [c0.map(v => Math.round(v * 0.975)), c0.map(v => Math.min(255, Math.round(v * 1.018)))]);
+  }
+  const X0 = x0 * TS, Y0 = y0 * TS, W2 = (x1 - x0 + 1) * TS, H2 = Math.min(PH - Y0, (y1 - y0 + 1) * TS + Math.ceil(maxD * PIT_U)), id = c.g.getImageData(X0, Y0, W2, H2), d = id.data, sm = t => t * t * (3 - 2 * t);
+  const octs = [0.62, 0.3, 0.08].map((w, k) => { const s = [52, 21, 6][k], gw = Math.ceil(PW / s) + 2, gh = Math.ceil(PH / s) + 2, v = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) v[y * gw + x] = hash2(x, y, 851 + k); return { s, w, gw, v }; });
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    const i = (y * W2 + x) * 4, S = cols.get(key(d[i], d[i + 1], d[i + 2])); if (!S) continue;
+    const wx = X0 + x, wy = Y0 + y; let n = 0;
+    for (const o of octs) { const fx = wx / o.s, fy = wy / o.s, ix = fx | 0, iy = fy | 0, u = sm(fx - ix), w = sm(fy - iy), v = o.v, gw = o.gw, k = iy * gw + ix; n += o.w * ((v[k] * (1 - u) + v[k + 1] * u) * (1 - w) + (v[k + gw] * (1 - u) + v[k + gw + 1] * u) * w); }
+    n += (hash2(wx, wy, 860) - 0.5) * 0.02;
+    const col = n > 0.6 ? S[1] : n < 0.39 ? S[0] : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
+  }
+  c.g.putImageData(id, X0, Y0);
 }
 const CLIFF_SHADOW = [0.82, 0.82, 0.87, 0.87, 0.87, 0.92, 0.92, 0.96];   // the cliff's shadow on the water: how much each row below its edge is darkened (two hard steps and a faint one, pixel-art style)
 function cliffShadow(c, cm) {   // the water below and just right of a grass cliff is in its shadow (the light comes from above, a little from the left)
