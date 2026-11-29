@@ -390,16 +390,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       const d = v / 2, off = Math.round(d * U); let dn = pitZ(ox + 8, oy - 0.5);
       c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + Math.min(off, Math.round(dn * U)), TS, TS + off - Math.min(off, Math.round(dn * U)));   // (from the top of the opening: the wall's ragged bottom shows floor, not the ground that was there)
       if (dn < d - 0.25) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
-        if (art) {   // the wall picture's plain top goes under the ground's edge, so its rock band starts right below the edge; at the ends of a wall run the picture's corner (the bit that wraps round and down)
-          const lv = d - dn, name = lv > 1.01 ? 'face2' : 'face1', cornerRight = name === 'face1', R = PA[name], w = R[2];
-          const wallHere = x2 => { const v2 = pitV(x2, ty); return !(v2 & 1) && v2 === v && Math.abs(pitZ(x2 * TS + 8, oy - 0.5) - dn) < 0.01; };
-          const endL = !wallHere(tx - 1), endR = !wallHere(tx + 1), top = oy + Math.round(dn * U) - PA[name + '_top'];
-          let pc, sx;
-          if (endL) { pc = piece(name, dn + 1, cornerRight, false); sx = 0; }          // the left end: the picture's corner, mirrored if it is drawn on the right
-          else if (endR) { pc = piece(name, dn + 1, !cornerRight, false); sx = w - TS; }                               // the right end
-          else { pc = piece(name, dn + 1, false, false); const m0 = cornerRight ? 0 : TS, mw = w - TS; sx = m0 + (((ox % mw) + mw) % mw); if (sx + TS > m0 + mw) sx = m0 + mw - TS; }   // the middle: a slice chosen by x, so the wall runs on
-          c.g.drawImage(pc, sx, 0, TS, pc.height, ox, top, TS, pc.height);
-        } else { c.g.fillStyle = '#7a5a3a'; c.g.fillRect(ox, oy + dn * U, TS, off - dn * U); }
+        { const f = dark(dn + 1); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox, oy + Math.round(dn * U), TS, off - Math.round(dn * U)); }   // the back wall: plain dark earth for now (the ground's soft edge is laid over its top)
       }
       c.g.fillStyle = 'rgba(70,50,38,0.45)';
       if (pitV(tx - 1, ty) < v - 1) c.g.fillRect(ox, oy + off, 1, TS);       // the side walls seen edge-on
@@ -414,9 +405,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
-        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; const kk = r[0] === 1 ? TS - 1 - k : k, tt = [3, 2, 1, 1][kk] || 0, tb = [2, 1][kk] || 0, y0 = oy + Math.round(dn2 * U); c.g.fillRect(ox + k, y0 + tt, 1, off - Math.round(dn2 * U) - tt - tb);
-          if (tt) { if (dn2 < 0.01) c.g.drawImage(snap, ox + k, y0, 1, tt, ox + k, y0, 1, tt); else { c.g.fillStyle = floorCol(dn2); c.g.fillRect(ox + k, y0, 1, tt); } }   // (the rounded-off bits show the ground above and the floor below)
-          if (tb) { c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off - tb, 1, tb); } }   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
+        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope (the ground's soft edge, laid after, shapes its top)   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
       }
       if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false), sy0 = oy + Math.round(lo * U), sh = TS; c.g.save(); c.g.beginPath(); c.g.rect(ox, oy + Math.round(hi * U), TS, TS + Math.round((lo - hi) * U)); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0 + TS - st.height); c.g.restore(); }   // (standing on the lower floor, kept inside the tile)
