@@ -401,7 +401,8 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       if (r[1]) {   // steps down to the south (or the north): the floor below, the stone steps across the slope
         const zt = r[1] > 0 ? hi : lo, zb = r[1] > 0 ? lo : hi, sy0 = oy + Math.round(zt * U), sh = TS + Math.round(zb * U) - Math.round(zt * U);   // the slope on screen: from its north edge to its south edge (a flight going down away from you looks short)
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox, sy0, TS, sh);
-        if (art) { const st = piece('stairs_ns_short', lo, false, false), y0 = oy + Math.round(hi * U) - 2; c.g.save(); c.g.beginPath(); c.g.rect(ox, y0, TS, st.height); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), y0); c.g.restore(); }   // a one-level flight (the long one is for two levels), drawn the same both ways
+        { const f = dark(hi + 1), wt = oy + Math.round(hi * U), wb = oy + TS + Math.round(lo * U); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox, wt, TS, wb - wt - TS); }   // the back wall runs on behind the steps
+        if (art) { const st = piece('stairs_ns_short', lo, false, false), y0 = oy + TS + Math.round(lo * U) - st.height; c.g.save(); c.g.beginPath(); c.g.rect(ox, y0, TS, st.height); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), y0); c.g.restore(); }   // a one-level flight, standing on the floor below (the long one is for two levels)
       } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
@@ -409,6 +410,18 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
       }
       if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false), sy0 = oy + Math.round(lo * U), sh = TS; c.g.save(); c.g.beginPath(); c.g.rect(ox, oy + Math.round(hi * U), TS, TS + Math.round((lo - hi) * U)); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0 + TS - st.height); c.g.restore(); }   // (standing on the lower floor, kept inside the tile)
+    }
+  }
+  if (art && PA.rim0) {   // where the higher ground ends in a rounded corner, the wall under it ends with it: the bit of wall past the curve takes the look of what is beside it
+    let maxD = 0; for (let i = 0; i < PIT.length; i++) maxD = Math.max(maxD, PIT[i] / 2);
+    const ext = drawPits.ext || (drawPits.ext = (() => { const R = PA.rimf0, t = mk(256, 16); t.g.drawImage(A, R[0], R[1], 256, 16, 0, 0, 256, 16); const d = t.g.getImageData(0, 0, 256, 16).data, e = {};
+      for (const m of [1, 2]) { let lo = 16, hi = -1; for (let x = 0; x < 16; x++) if (d[((7) * 256 + m * 16 + x) * 4 + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } e[m] = [lo, hi]; } return e; })());
+    for (let k = 0; k < maxD; k++) for (let j = 1; j <= MH; j++) for (let i = 1; i < MW; i++) {
+      const t = [pitV(i - 1, j - 1), pitV(i, j - 1), pitV(i - 1, j), pitV(i, j)], g = t.map(v => v / 2 <= k);
+      if (g[2] || g[3] || g[0] === g[1]) continue;   // one ground corner on top (the other three deeper): a rounded corner of the higher ground
+      const X = i * 16 - 8, Y = j * 16 + Math.round(k * U), H = 2 * U + 8;
+      if (g[0]) { const x0 = X + ext[1][1] + 1; for (let x = x0; x < X + 8; x++) c.g.drawImage(c, X + 8, Y, 1, H, x, Y, 1, H); }   // ground top-left: the wall below, right of the curve
+      else { const x1 = X + ext[2][0]; for (let x = X + 8; x < x1; x++) c.g.drawImage(c, X + 7, Y, 1, H, x, Y, 1, H); }        // ground top-right: the wall below, left of the curve
     }
   }
   if (art && PA.rim0) {   // the soft outline around each opening: at every corner where higher ground meets a deeper pit, the outline tile for that corner (the surface's set at the top, the next set further down, darkened deeper)
