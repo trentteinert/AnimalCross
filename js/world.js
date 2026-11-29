@@ -7,7 +7,7 @@ let SITE = new Uint8Array(MW * MH); // dig sites: 0 = none, 1-4 = zone (see SITE
 // Z dimension: PIT holds the depth of the ground in half-units (0 = ground level, 2 = one unit down, 4 = two down, ...). An odd value is a RAMP: a walkway
 // that slopes between its two neighbours (v-1 on its high side, v+1 on its low side). A step of more than half a unit is a wall.
 let PIT = new Uint8Array(MW * MH);
-const PIT_U = 8;   // pixels of screen height per unit of depth
+const PIT_U = 12;   // pixels of screen height per unit of depth
 let DECK = new Uint8Array(MW * MH); // wooden / stone decking laid over the tiles (piers, bridges, boardwalks): 0 = none, 1-3 = plank styles, 4-6 = the same with rails
 let LASTD = 0, MAPDATA = null, MGRID = null, MDOOR = null;   // MGRID: the museum interior's tile ids; MDOOR: where the museum's door is on the island (you come out there)
 
@@ -371,36 +371,51 @@ function rimY(x, y) {   // world y below which something standing in a pit is hi
   return null;
 }
 function serializePit() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += PIT[ty * MW + tx]; rows.push(r); } return rows; }
-function drawPits(c) {   // sunken ground: floors drawn lower on screen, north walls showing strata, ramps as plank slopes (placeholder art)
+function drawPits(c) {   // sunken ground at the dig sites, from the pieces in tools/src/Dig_site_pieces.aseprite (tools/pit_export.py): floors, the strata walls on the north side,
+  // stone steps on the ramps. The deeper, the darker (everything down there is multiplied by DEPTH_DARK per level)
   let any = false; for (let i = 0; i < PIT.length; i++) if (PIT[i]) { any = true; break; } if (!any) return;
-  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U;
-  const floorCol = d => d >= 2 ? '#4e3622' : d >= 1 ? '#5f4329' : '#6a4b2e', STRATA = ['#8f6439', '#a77d4b', '#7d532e', '#9a7040'];
-  const face = (x, y0, y1, w) => { for (let y = Math.round(y0); y < Math.round(y1); y++) { c.g.fillStyle = STRATA[(y >> 1) & 3]; c.g.fillRect(x, y, w, 1); } c.g.fillStyle = 'rgba(0,0,0,0.22)'; c.g.fillRect(x, Math.round(y1) - 1, w, 1); };
-  const floorTex = (tx, ty, x, y, w, h, d) => { c.g.fillStyle = floorCol(d); c.g.fillRect(x, y, w, h); c.g.fillStyle = 'rgba(0,0,0,0.14)'; for (let i = 0; i < 4; i++) c.g.fillRect(x + Math.floor(hash2(tx, ty, 800 + i) * (w - 2)), y + Math.floor(hash2(tx, ty, 810 + i) * (h - 1)), 2, 1); c.g.fillStyle = 'rgba(255,225,180,0.10)'; for (let i = 0; i < 3; i++) c.g.fillRect(x + Math.floor(hash2(tx, ty, 820 + i) * (w - 2)), y + Math.floor(hash2(tx, ty, 830 + i) * (h - 1)), 2, 1); };
+  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U, A = ASSET.img.pit, PA = typeof PIT_ART !== 'undefined' ? PIT_ART : null;
+  const dark = d => Math.pow(DEPTH_DARK, Math.max(0, d - 1));
+  const floorCol = d => { const F = PA ? PA.floors : [[151, 113, 88], [137, 102, 80]], b = F[Math.min(F.length - 1, Math.max(0, Math.ceil(d) - 1))], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1; return 'rgb(' + b.map(v => Math.round(v * k)).join(',') + ')'; };
+  const piece = (name, d, flipX, flipY) => {   // a piece darkened for a depth (cached)
+    const key = name + '|' + d + '|' + (flipX ? 1 : 0) + (flipY ? 1 : 0); drawPits.cache = drawPits.cache || {}; if (drawPits.cache[key]) return drawPits.cache[key];
+    const r = PA[name], o = mk(r[2], r[3]); o.g.save(); o.g.translate(flipX ? r[2] : 0, flipY ? r[3] : 0); o.g.scale(flipX ? -1 : 1, flipY ? -1 : 1); o.g.drawImage(A, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); o.g.restore();
+    const f = dark(d); if (f < 0.999) { const id = o.g.getImageData(0, 0, r[2], r[3]), q = id.data; for (let i = 0; i < q.length; i += 4) { q[i] *= f; q[i + 1] *= f; q[i + 2] *= f; } o.g.putImageData(id, 0, 0); }
+    return drawPits.cache[key] = o;
+  };
+  const art = PA && A;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
     const v = PIT[ty * MW + tx]; if (!v) continue; const ox = tx * TS, oy = ty * TS;
     if (!(v & 1)) {
-      const d = v / 2, off = Math.round(d * U), dn = pitZ(ox + 8, oy - 0.5);
-      floorTex(tx, ty, ox, oy + off, TS, TS, d);
-      if (dn < d) { face(ox, oy + dn * U, oy + off, TS); c.g.fillStyle = 'rgba(255,235,200,0.35)'; c.g.fillRect(ox, Math.round(oy + dn * U), TS, 1); }   // the north wall, with a lit lip
-      if (pitV(tx - 1, ty) < v - 1) { c.g.fillStyle = 'rgba(0,0,0,0.3)'; c.g.fillRect(ox, oy + off, 2, TS); }       // the side walls seen edge-on
-      if (pitV(tx + 1, ty) < v - 1) { c.g.fillStyle = 'rgba(0,0,0,0.3)'; c.g.fillRect(ox + TS - 2, oy + off, 2, TS); }
+      const d = v / 2, off = Math.round(d * U); let dn = pitZ(ox + 8, oy - 0.5);
+      c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + off, TS, TS);
+      if (dn < d) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
+        if (art) {
+          let top = oy + Math.round(dn * U), lv = d - dn;
+          while (lv > 2.01) { const p1 = piece('face1', dn + 1), w = p1.width - TS; c.g.drawImage(p1, ox % w, 0, TS, U, ox, top, TS, U); top += U; lv -= 1; dn += 1; }
+          const pc = piece(lv > 1.01 ? 'face2' : 'face1', dn + 1), w = pc.width - TS; c.g.drawImage(pc, ox % w, 0, TS, pc.height, ox, top - 3, TS, pc.height);   // (a 16 pixel slice of the wall picture, chosen by x, so walls run on)
+        } else { c.g.fillStyle = '#7a5a3a'; c.g.fillRect(ox, oy + dn * U, TS, off - dn * U); }
+      }
+      c.g.fillStyle = 'rgba(70,50,38,0.45)';
+      if (pitV(tx - 1, ty) < v - 1) c.g.fillRect(ox, oy + off, 1, TS);       // the side walls seen edge-on
+      if (pitV(tx + 1, ty) < v - 1) c.g.fillRect(ox + TS - 1, oy + off, 1, TS);
       if (pitZ(ox + 8, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox, oy + TS, TS, off, ox, oy + TS, TS, off);        // the ground to the south hides the bottom of the pit
     } else {
-      const r = rampDir(tx, ty) || [1, 0];
-      if (r[0]) for (let k = 0; k < TS; k++) {   // a ramp along x: one column at a time
-        const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = (v - 1) / 2 + t, off = Math.round(z * U), dn = pitZ(ox + k + 0.5, oy - 0.5);
-        c.g.fillStyle = ((k >> 2) & 1) ? '#8a6a40' : '#7a5a34'; c.g.fillRect(ox + k, oy + off, 1, TS); c.g.fillStyle = 'rgba(0,0,0,0.2)'; c.g.fillRect(ox + k, oy + off + TS - 2, 1, 2);
-        if (dn < z) face(ox + k, oy + dn * U, oy + off, 1);
+      const r = rampDir(tx, ty) || [1, 0], hi = (v - 1) / 2, lo = (v + 1) / 2;
+      if (r[1]) {   // steps down to the south (or the north): the floor below, the stone steps across the slope
+        c.g.fillStyle = floorCol(lo); c.g.fillRect(ox, oy + Math.round(hi * U), TS, TS + U);
+        if (art) { const st = piece('stairs_ns', lo, false, r[1] < 0); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), oy + Math.round(hi * U) - 3, st.width, Math.min(st.height, TS + U + 3)); }
+      } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
+        const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
+        c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
+        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
-      } else for (let k = 0; k < TS; k++) {      // a ramp along y: one row at a time
-        const t = r[1] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = (v - 1) / 2 + t, ys = oy + k + Math.round(z * U);
-        c.g.fillStyle = ((k >> 2) & 1) ? '#8a6a40' : '#7a5a34'; c.g.fillRect(ox, ys, TS, 2);
-        c.g.fillStyle = 'rgba(0,0,0,0.25)'; c.g.fillRect(ox, ys, 1, 2); c.g.fillRect(ox + TS - 1, ys, 1, 2);
       }
+      if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] < 0, false); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), oy + Math.round(hi * U) + 2); }
     }
   }
 }
+const DEPTH_DARK = 0.86;   // each level further down is this much darker (floors past the two drawn, walls, steps)
 function museumLayout(room) {   // the museum room from a floor plan: room.floor is rows of 0/1 per 32px marble block, room.exits are the corridor blocks. Walls, frame, corners, floor edges and the exit corridor are picked automatically from the tiles drawn in the template (tileset.json tmpl, see tools/museum_interior_export.py)
   const T = ASSET.mTiles.tmpl.grid, bw = clamp(room.w | 0, 2, 60), bh = clamp(room.h | 0, 2, 60), cols = 2 * bw + 8, rows = 2 * bh + 8;
   const fl = []; for (let y = 0; y < bh; y++) fl.push(((room.floor && room.floor[y]) || '1'.repeat(bw)).padEnd(bw, '0'));
