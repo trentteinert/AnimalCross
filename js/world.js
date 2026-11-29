@@ -414,7 +414,9 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       } else for (let k = 0; k < TS; k++) {   // steps along x: the floor column by column, then the steps seen from the side
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
-        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope
+        const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = 'rgb(' + [121, 90, 70].map(q => Math.round(q * f)).join(',') + ')'; const kk = r[0] === 1 ? TS - 1 - k : k, tt = [3, 2, 1, 1][kk] || 0, tb = [2, 1][kk] || 0, y0 = oy + Math.round(dn2 * U); c.g.fillRect(ox + k, y0 + tt, 1, off - Math.round(dn2 * U) - tt - tb);
+          if (tt) { if (dn2 < 0.01) c.g.drawImage(snap, ox + k, y0, 1, tt, ox + k, y0, 1, tt); else { c.g.fillStyle = floorCol(dn2); c.g.fillRect(ox + k, y0, 1, tt); } }   // (the rounded-off bits show the ground above and the floor below)
+          if (tb) { c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off - tb, 1, tb); } }   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
         if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
       }
       if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false), sy0 = oy + Math.round(lo * U), sh = TS; c.g.save(); c.g.beginPath(); c.g.rect(ox, oy + Math.round(hi * U), TS, TS + Math.round((lo - hi) * U)); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0 + TS - st.height); c.g.restore(); }   // (standing on the lower floor, kept inside the tile)
