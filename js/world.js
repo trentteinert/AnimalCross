@@ -423,16 +423,14 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       if (n !== 1) continue;   // one corner of higher ground (the other three deeper): a rounded corner of it, at a step's end
       const X = i * 16 - 8, Y = j * 16 + Math.round(k * U), q = g.indexOf(true), left = q === 0 || q === 2, E = ext[k === 0 ? 0 : 1][1 << q];
       const across = left ? X + 10 : X + 5;   // a pixel column in the pit beside, clear of the outline
-      if (q < 2) {   // ground on top: past its curve the wall under it rises to meet the curve (as far over as the wall reaches below), beyond that the pit beside shows
+      if (q < 2) {   // ground on top: past its curve the wall under it rises to meet the curve, and fills the corner down to the floor
         const xb = left ? X + E[7][1] + 1 : X + E[7][0];   // where the wall below ends (the curve's foot)
         const wc = px(left ? xb - 1 : xb, Y + 1), wall = 'rgb(' + wc[0] + ',' + wc[1] + ',' + wc[2] + ')';
         for (let y = 0; y < 8; y++) {
           const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b <= a) continue;
-          c.g.drawImage(c, across, yy, 1, 1, a, yy, b - a, 1);
-          c.g.fillStyle = wall; if (left) { if (xb > a) c.g.fillRect(a, yy, xb - a, 1); } else if (b > xb) c.g.fillRect(Math.max(a, xb), yy, b - Math.max(a, xb), 1);
+          c.g.fillStyle = wall; c.g.fillRect(a, yy, b - a, 1);
         }
-        c.g.fillStyle = floorCol(Math.max(1, Math.ceil(left ? t[1] : t[0])));
-        if (left) c.g.fillRect(xb, Y, X + 8 - xb, U); else c.g.fillRect(X + 8, Y, xb - X - 8, U);   // and the wall below, past the curve's foot, opens onto the floor beside
+        c.g.fillStyle = wall; if (left) c.g.fillRect(xb, Y, X + 8 - xb, U); else c.g.fillRect(X + 8, Y, xb - X - 8, U);   // and on down to the floor: the wall's end follows the curve all the way
       } else for (let y = 8; y < 16; y++) {   // ground below (south of a step's end): past its curve the pit beside shows
         const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b > a) c.g.drawImage(c, across, yy, 1, 1, a, yy, b - a, 1);
       }
