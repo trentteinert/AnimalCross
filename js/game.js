@@ -21,13 +21,19 @@ function tintAt(h) {
 
 // ---- audio ----------------------------------------------------------------
 let AC = null;
-function audioInit() { if (AC || !S.sound) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC && AC.state === 'suspended') AC.resume(); }
+function audioInit() {
+  if (!S.sound) return; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (AC.state !== 'running') AC.resume().catch(() => { });
+  if (!audioInit.kicked && AC.state === 'running') { audioInit.kicked = true; try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0); } catch (e) { } }   // (Safari only fully opens the sound once something has played inside the tap)
+}
+audioInit();   // try straight away: where the browser allows sound without a tap (a site you play often, the installed app) it starts at once; otherwise it waits, and the first tap, click or key opens it
+document.addEventListener('visibilitychange', () => { if (!document.hidden) audioInit(); });
 function tone(f, d, type, v, t0, f2) {
   const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (t0 || 0); o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); gn.gain.setValueAtTime(v || 0.04, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
 }
-['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mouseup', 'keydown', 'keyup', 'click'].forEach(ev => addEventListener(ev, () => { audioInit(); if (AC && AC.state !== 'running') AC.resume(); }, true));   // browsers only allow sound after a real tap, click or key press (a touch that only starts, or a stick drag, doesn't count until the finger lifts), so every kind of press and release tries to switch it on or wake it
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mouseup', 'keydown', 'keyup', 'click'].forEach(ev => addEventListener(ev, () => { audioInit.kicked = AC && AC.state === 'running' && audioInit.kicked; audioInit(); }, true));   // browsers only allow sound after a real tap, click or key press (a touch that only starts, or a stick drag, doesn't count until the finger lifts), so every kind of press and release tries to switch it on or wake it
 const SFX = {
   ui: [[660, .05]], cast: [[500, .12, 'triangle', .05, 0, 200]], splash: [[300, .15, 'sawtooth', .02, 0, 120]], bite: [[880, .08], [1100, .1, 'square', .05, .09]],
   hook: [[500, .08], [700, .08, 'square', .04, .07]], catch: [[523, .09], [659, .09, 'square', .04, .09], [784, .14, 'square', .04, .18]],
