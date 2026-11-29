@@ -34,13 +34,13 @@ def corners(t):
     return sum(k for k, (y, x) in {1: (1, 1), 2: (1, 14), 4: (14, 1), 8: (14, 14)}.items() if a[y, x])
 TSS = tilesets('tools/src/Dig_site_pieces.aseprite')
 for key, tid in (('rim0', 0), ('rim1', 1)):   # Tileset 2 (id 0): the surface; Tileset 1 (id 1): one level down
-    strip = Image.new('RGBA', (256, 16)); tiles = TSS[tid]
+    strip = Image.new('RGBA', (256, 16)); full = Image.new('RGBA', (256, 16)); tiles = TSS[tid]
     fill = Counter(p for t in tiles for p in t.get_flattened_data() if p[3]).most_common(1)[0][0]
     for t in tiles:
         m = corners(t)
         if not m: continue
-        a = np.array(t); keep = (a[:, :, 3] > 0) & ~np.all(a == np.array(fill), axis=2); a[~keep] = 0; strip.paste(Image.fromarray(a), (m * 16, 0))
-    pieces[key] = strip
+        a = np.array(t); keep = (a[:, :, 3] > 0) & ~np.all(a == np.array(fill), axis=2); a[~keep] = 0; strip.paste(Image.fromarray(a), (m * 16, 0)); full.paste(t, (m * 16, 0))
+    pieces[key] = strip; pieces[key.replace('rim', 'rimf')] = full   # rimf: the whole tile (its shape is where the higher ground is)
 x = 0; sheet = Image.new('RGBA', (sum(p.width + 1 for p in pieces.values()), max(p.height for p in pieces.values()))); meta = {}
 for k, p in pieces.items(): sheet.paste(p, (x, 0)); meta[k] = [x, 0, p.width, p.height]; x += p.width + 1
 meta['floors'] = [floor('Layer 2'), floor('Layer 2 (2)')]
