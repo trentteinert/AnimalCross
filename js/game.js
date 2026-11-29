@@ -247,7 +247,11 @@ function drawChar(e, cx, cy, now) {
   const bob = digging ? -Math.round(Math.max(0, Math.sin(A.t * 15))) : e === ME && ME.wave ? -(Math.floor(ME.wave.t * 8) % 2) : 0;
   const spr0 = heroSprite(faceIdx(e), digging || holding ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
   const wy = e === ME && ME.sub > 0.03 ? Math.round(e.y - cy - 9 * ME.sub) : null;   // the water line on your legs
-  if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), Math.round(e.y - 3 - cy) - (e === ME ? Math.round(ME.elev || 0) : 0));   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
+  if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) {
+    const pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0), ry = pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet)
+    if (ry != null) { G0.save(); G0.beginPath(); G0.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); G0.clip(); }
+    G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (ry != null) G0.restore();
+  }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
   const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
   if (wy != null) { g.save(); g.beginPath(); g.rect(-1000, -1000, 3000, 1000 + wy); g.clip(); }   // only what is above the water is drawn normally
   if (anim) {
