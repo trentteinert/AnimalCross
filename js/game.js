@@ -283,6 +283,8 @@ function wallClip(cx, cy) {   // rectangles (on screen) where the wall of an ope
   }
   return null;
 }
+const PIT_DIM = 0.9;   // down in a dig site you are in its shade: each level this much darker (like the floor)
+function pitDim(z) { if ('filter' in g) g.filter = 'brightness(' + Math.pow(PIT_DIM, z).toFixed(3) + ')'; }   // (on the context's state: the caller's save/restore clears it)
 function drawEnt(o, cx, cy, now) {
   switch (o.k) {
     case 'leaf': drawLeaf(o.l, cx, cy); return;
@@ -292,7 +294,7 @@ function drawEnt(o, cx, cy, now) {
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
       if (o === ME) { const wc = wallClip(cx, cy); if (wc) { g.beginPath(); g.rect(-16, -16, VW + 32, VH + 32); for (const r of wc) g.rect(r[0], r[1], r[2], r[3]); g.clip('evenodd'); } }   // behind the wall: the part of you the wall hides is not drawn
       if (o === ME) g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)));
-      g.translate(0, zo); drawChar(o, cx, cy, now); g.restore(); break;
+      g.translate(0, zo); if (z > 0.01) pitDim(z); drawChar(o, cx, cy, now); g.restore(); break;
     }
     default: {
       if (o.frames) o.spr = o.frames[Math.floor(now * 6 + o.ph) % o.frames.length];   // the furnace's flames flicker and its smoke curls: five frames, six a second
@@ -303,7 +305,7 @@ function drawEnt(o, cx, cy, now) {
       if (o.part) { drawMuseum(o, cx, cy, now); return; }
       if (o.k === 'tree') { G0.globalAlpha = 0.3; G0.drawImage(o.shadow, Math.round(o.x - o.shadow.ax - cx + (o.sx || 0)), Math.round(o.y - o.shadow.ay - cy)); G0.globalAlpha = 1; }   // the crown's shadow on the ground
       const fa = o.k === 'tree' ? 1 : behindAlpha(o); if (fa < 1) g.globalAlpha = fa;
-      const zo = o.pz > 0.02 ? Math.round(o.pz * PIT_U) : 0; if (zo) { g.save(); const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } g.translate(0, zo); }   // a stone that has dropped into a pit is drawn lower, and the higher ground in front hides its bottom
+      const zo = o.pz > 0.02 ? Math.round(o.pz * PIT_U) : 0; if (zo) { g.save(); const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } g.translate(0, zo); pitDim(o.pz); }   // a stone that has dropped into a pit is drawn lower, and the higher ground in front hides its bottom
       if (o.ang) { const q = Math.round(o.ang / 1.5708) & 3, w = spr.width, h = spr.height; g.save(); g.translate(Math.round(o.x - cx), Math.round(o.y - cy) - h / 2); g.rotate(q * Math.PI / 2); g.drawImage(spr, -w / 2, -h / 2); g.restore(); } else if (Math.abs(o.lean) > 0.04) { const px = Math.round(o.x - spr.ax - cx), py = Math.round(o.y - spr.ay - cy), H = spr.height; for (let r = 0; r < H; r += 2) g.drawImage(spr, 0, r, spr.width, Math.min(2, H - r), px + Math.round(o.lean * Math.pow(1 - (r + 1) / H, 1.5) * 3), py + r, spr.width, Math.min(2, H - r)); } else if (o.sq > 0.02) { const sw = Math.round(spr.width * (1 + 0.14 * o.sq)), sh = Math.round(spr.height * (1 - 0.32 * o.sq)); g.drawImage(spr, Math.round(o.x - cx - spr.ax * sw / spr.width), Math.round(o.y - cy - spr.ay * sh / spr.height), sw, sh); } else g.drawImage(spr, Math.round(o.x - spr.ax - cx), Math.round(o.y - spr.ay - cy)); g.globalAlpha = 1;
       if (o.k === 'mprop' && spr === o.spr) { const ci = caseItem(o); if (ci) g.drawImage(ci.pic, Math.round(o.x - spr.ax - cx) + ci.ix, Math.round(o.y - spr.ay - cy) + ci.iy); }   // the item on display (o.st: a permanent exhibit's build stage, 0 = finished)
       if (o.k === 'mprop' && spr.over && MUSEUM_GLASS) {

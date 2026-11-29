@@ -137,6 +137,26 @@ function groundPatches(c) {
   }
   c.g.putImageData(id, 0, 0);
 }
+const PIT_SHADE = { foot: 0.8, cast: 0.9, footW: 2, castW: 4, castPerLevel: 2, east: 0.92, lip: 1.14 };   // the dig sites' shadows: right at the foot of a wall (foot, 2px), the shadow the light from the top left throws off the north and west walls (cast, 4px plus 2px per level of drop), the east walls' foot, and the sunlit top row of every wall (lip)
+function pitShade(d, W2, H2, X0, Y0, cols, key) {   // the light down in the dig sites: shadows along the foot of the walls and a lit line along their top (pixel-art steps, only on the flat floor and wall colours: never the outlines, steps or finds)
+  const kind = new Uint8Array(W2 * H2), K = new Map(), P = PIT_SHADE, U = PIT_U;
+  let n = 0; for (const [b, S] of cols) { const w = (n >> 1) * 2 + 2 + (n & 1); n++; if (!K.has(b)) K.set(b, w); for (const q of S) if (!K.has(key(q[0], q[1], q[2]))) K.set(key(q[0], q[1], q[2]), w); }   // (cols holds each level's floor, then its wall: kind = 2 x level for a floor, +1 for a wall)
+  for (let i = 0; i < W2 * H2; i++) kind[i] = K.get(key(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])) || 0;
+  const f = new Float32Array(W2 * H2).fill(1), sh = (x, y, v, walls, lv) => { if (x < 0 || y < 0 || x >= W2 || y >= H2) return; const i = y * W2 + x, k = kind[i]; if (k === 2 * lv || (walls && k & 1)) f[i] = Math.min(f[i], v); };   // (only this level's floor: not the higher ground in front of it)
+  const tx0 = Math.floor(X0 / TS), ty0 = Math.floor(Y0 / TS);
+  for (let ty = ty0; ty < ty0 + Math.ceil(H2 / TS); ty++) for (let tx = tx0; tx < tx0 + W2 / TS; tx++) {
+    const v = pitV(tx, ty); if (!v || (v & 1)) continue;
+    const dd = v / 2, off = Math.round(dd * U), ox = tx * TS - X0, oy = ty * TS - Y0, va = pitV(tx, ty - 1), ra = (va & 1) && rampDir(tx, ty - 1);
+    const dn = ra && ra[1] ? (va - 1) / 2 : pitZ(tx * TS + 8, ty * TS - 0.5), top = oy + Math.round(Math.min(dn, dd) * U), bot = oy + TS + off;
+    if (dn < dd - 0.25) { const cw = P.castW + Math.round((dd - dn - 1) * P.castPerLevel); for (let r = 0; r < cw; r++) for (let x = 0; x < TS; x++) sh(ox + x, oy + off + r, r < P.footW ? P.foot : P.cast, false, dd); }   // under the north wall
+    const zw = pitZ(tx * TS - 0.5, ty * TS + 8); if (zw < dd - 0.25) { const cw = P.castW + Math.round((dd - zw - 1) * P.castPerLevel); for (let y = top; y < bot; y++) for (let x = 0; x < cw; x++) sh(ox + x, y, x < P.footW ? P.foot : P.cast, true, dd); }   // beside the west wall (up the back wall too)
+    const ze = pitZ(tx * TS + TS + 0.5, ty * TS + 8); if (ze < dd - 0.25) for (let y = oy + off; y < bot; y++) for (let x = 0; x < P.footW; x++) sh(ox + TS - 1 - x, y, P.east, false, dd);   // the east wall's foot
+  }
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    const i = y * W2 + x; let v = f[i]; if ((kind[i] & 1) && (y === 0 || !(kind[i - W2] & 1))) v *= P.lip;   // the top row of a wall, just under the edge, catches the light
+    if (v !== 1) { const j = i * 4; d[j] = Math.min(255, Math.round(d[j] * v)); d[j + 1] = Math.min(255, Math.round(d[j + 1] * v)); d[j + 2] = Math.min(255, Math.round(d[j + 2] * v)); }
+  }
+}
 function pitPatches(c) {   // the same soft light and shadow patches on the dig sites' floors and walls (each flat colour down there gets a shade a little darker and a little lighter, in the dirt's patch sizes)
   let x0 = MW, y0 = MH, x1 = -1, y1 = -1, maxD = 0;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const v = PIT[ty * MW + tx]; if (!v) continue; x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); maxD = Math.max(maxD, v / 2); }
@@ -155,6 +175,7 @@ function pitPatches(c) {   // the same soft light and shadow patches on the dig 
     n += (hash2(wx, wy, 860) - 0.5) * 0.02;
     const col = n > 0.6 ? S[1] : n < 0.39 ? S[0] : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
   }
+  pitShade(d, W2, H2, X0, Y0, cols, key);
   c.g.putImageData(id, X0, Y0);
 }
 const CLIFF_SHADOW = [0.82, 0.82, 0.87, 0.87, 0.87, 0.92, 0.92, 0.96];   // the cliff's shadow on the water: how much each row below its edge is darkened (two hard steps and a faint one, pixel-art style)
