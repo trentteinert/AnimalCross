@@ -42,9 +42,15 @@ HUD.setTip = function (t) {   // the tip box under the level box: what you can d
 
 // ---- building the HUD -------------------------------------------------------------------------------------------------------------------
 const SIDE_BTNS = [['emoji', 'Emotes', 'sq_emoji'], ['com', 'Community', 'sq_com'], ['chat', 'Chat', 'sq_chat'], ['log', 'Collection log', 'sq_log'], ['bag', 'Bag', 'sq_bag'], ['set', 'Settings', 'sq_set']];
+HUD.snapPx = v => { const d = window.devicePixelRatio || 1; return Math.round(v * d) / d; };   // a page position on a whole screen pixel
+HUD.snap = function (el) {   // nudge a centred window onto whole screen pixels, so its pixel art lines up with the screen's
+  if (!el) return; el.style.translate = ''; const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform, m = t && t !== 'none' ? new DOMMatrix(t) : { m41: 0, m42: 0 }, x = r.left - m.m41, y = r.top - m.m42;   // (where it sits once its slide-in is over)
+  el.style.translate = `${(HUD.snapPx(x) - x).toFixed(3)}px ${(HUD.snapPx(y) - y).toFixed(3)}px`;
+};
 HUD.fit = function () {
-  HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px');
-  HUD.wu = HUD.u; document.documentElement.style.setProperty('--wu', HUD.wu + 'px'); document.documentElement.style.setProperty('--bu', HUD.u + 'px'); document.documentElement.style.setProperty('--cu', HUD.u + 'px');   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere   // the windows: as big as fits (128 x 172 art pixels)
+  HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3;
+  const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr;   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
+  for (const v of ['--ui', '--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.px + 'px'); HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
 };
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
@@ -54,7 +60,8 @@ HUD.init = function () {
   tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
-  HUD.fit(); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
+  if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);   // (load the museum's layout early: the community window draws its exhibits from it)
+  HUD.fit(); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
 
 // ---- the windows ----------------------------------------------------------------------------------------------------------------------
@@ -171,11 +178,43 @@ HUD.p_bag = function () {
   }
   UI.open('hbag', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'clog'); sh.classList.add('bpk'); sh.style.width = `calc(var(--bu)*${W})`; sh.style.height = `calc(var(--bu)*${H})`; }
 };
+// The community window (tools/src/Community_page.aseprite): two tabs, Seasonal (the whole island's season exhibit, its progress bar, how you took part)
+// and Permanent (the museum's four exhibits). Built from pieces like the collection log, about two thirds of the screen at the HUD's pixel size.
+const SEASON = { name: 'The First Dig', pct: 0.05, ends: 'Ends with the season', desc: 'Everyone on the island digs toward one big exhibit. Donate your finds to fill the bar.' };   // (placeholder until seasons are real: the bar starts at 5%)
+const BAR_EDGE = [[2, 'mmdd'], [2, 'mmd'], [1, 'mdd'], [1, 'mmmmd'], [1, 'mmmd'], [1, 'md'], [1, 'mdd'], [2, 'mmd'], [2, 'mmdd'], [2, 'mmdd'], [2, 'mmmmd'], [2, 'md'], [1, 'mmmd'], [1, 'mmd'], [0, 'mmmmmd']];   // the ragged front of the fill, row by row (from the file)
+function comBar(w, pct) {   // the segmented bar at any width: rounded segments about 14 px each, red up to pct with its ragged front
+  const ck = 'cbar' + w + ':' + pct.toFixed(3); if (iconCache[ck]) return iconCache[ck];
+  const c = mk(w, 17), g = c.g, n = Math.max(3, Math.round((w - 1) / 14)), b = k => Math.round(k * (w - 1) / n), O = '#764a44'.replace('#764a44', 'rgb(118,80,68)'), Lt = 'rgb(233,233,221)', C = { r: 'rgb(193,108,85)', m: 'rgb(180,90,65)', d: 'rgb(160,79,80)' };
+  const fx = Math.round(1 + pct * (w - 2)), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  for (let k = 0; k < n; k++) { const x0 = b(k), x1 = b(k + 1);
+    for (let x = x0 + 2; x <= x1 - 2; x++) { px(x, 0, O); px(x, 16, O); }
+    px(x0 + 1, 1, O); px(x1 - 1, 1, O); px(x0 + 1, 15, O); px(x1 - 1, 15, O);
+    for (let y = 2; y <= 14; y++) { px(x0, y, O); px(x1, y, O); }
+    for (let y = 1; y <= 15; y++) for (let x = (y === 1 || y === 15) ? x0 + 2 : x0 + 1; x <= ((y === 1 || y === 15) ? x1 - 2 : x1 - 1); x++) px(x, y, x < fx ? C.r : Lt);
+    if (k) { px(x0, 1, Lt); px(x0, 15, Lt); }
+  }
+  if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= 15; y++) { const [o, t] = BAR_EDGE[y - 1], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
+  return iconCache[ck] = c;
+}
+HUD.comSize = function () { const u = HUD.u; return { W: clamp(Math.floor(innerWidth * 2 / 3 / u), 128, Math.min(200, Math.floor((innerWidth - 8) / u))), H: clamp(Math.floor(innerHeight * 2 / 3 / u), 172, Math.min(260, Math.floor((innerHeight - 8) / u))) }; };
 HUD.p_com = function () {
-  const nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0];
-  const sets = EXHIBIT_SETS.map(([set, label]) => { const pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, p = exhibitPic(set);
-    return `<div class="exh">${p ? pic(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''), 'pic ex') : ''}<b>${esc(label)}</b><small>${have}/${pieces.length}</small></div>`; }).join('');
-  WIN.open('hcom', { title: 'Community', note: (S.kudos | 0) + ' kudos', body: `<p class="wnote">Kudos come from donating to the museum and open new dig sites${nx ? ` (next: ${nx.n} at ${nx.kudos})` : ''}.</p><div class="exhs">${sets}</div>` });
+  const { W, H } = HUD.comSize(), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = H - 65, ph = PB - 30, bw = W - 13;
+  const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
+  const pct = tab === 'season' ? SEASON.pct : piecesHave / Math.max(1, piecesAll);
+  const tw = Math.min(48, Math.floor((W - 18 - 1) / 2));
+  let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">Community</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
+    + [['season', 'Seasonal'], ['perm', 'Permanent']].map(([id, l], k) => `<button class="ctab${id === tab ? ' on' : ''}" data-act="hcomtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
+    + `<i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
+  if (tab === 'season') h += `<div class="cseas" style="${cp(11, 34, pw - 8, ph - 8)}"><b>${esc(SEASON.name)}</b><span>${esc(SEASON.ends)}</span><p>${esc(SEASON.desc)}</p></div>`;
+  else { const cw = Math.floor((pw - 10) / 2), chh = Math.floor((ph - 10) / 2);
+    EXHIBIT_SETS.forEach(([set, label], k) => { const pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, p = exhibitPic(set), x = 11 + (k % 2) * (cw + 2), y = 34 + Math.floor(k / 2) * (chh + 2);
+      h += `<div class="cexh" style="${cp(x, y, cw, chh)}">${p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt="">` : ''}<b>${esc(label)} ${have}/${pieces.length}</b></div>`; }); }
+  h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
+  const lines = tab === 'season'
+    ? [`<b>Season progress ${Math.round(SEASON.pct * 100)}%</b>`, `<span>Events attended: ${st.events | 0}</span>`, `<span>Your donations: ${st.dons | 0}</span>`, `<span>Kudos earned: ${st.kudos | 0}</span>`]
+    : [`<b>Exhibit pieces ${piecesHave}/${piecesAll}</b>`, `<span>Your kudos: ${S.kudos | 0}</span>`, `<span>${nx ? `Next dig site: ${esc(nx.n)} at ${nx.kudos}` : 'Every dig site is open'}</span>`, `<span>Pieces turn up at any dig site</span>`];
+  h += `<div class="cinfo cominfo" style="${cp(9, PB + 22, W - 18, H - PB - 26)}">${lines.join('')}</div>`;
+  UI.open('hcom', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_com;
 };
 HUD.p_set = function () {
   const tg = (label, on, act) => ({ noslot: true, name: label, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
@@ -193,14 +232,15 @@ HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out
   if (!el) { el = document.createElement('div'); el.id = 'emopop'; document.getElementById('hud').appendChild(el); }
   el.style.width = `calc(var(--ui)*${W})`; el.style.height = `calc(var(--ui)*${H})`;
   el.innerHTML = EMOTES.map((e, k) => `<button class="eslot" data-act="hemo:${e}" style="left:calc(var(--ui)*${3 + (k % cols) * 18});top:calc(var(--ui)*${3 + Math.floor(k / cols) * 18})">${e}</button>`).join('');
-  const r = b.getBoundingClientRect(), left = S.lefty, pw = W * HUD.u, ph = H * HUD.u;
-  el.style.left = (left ? r.right : r.left - pw) + 'px'; el.style.top = Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2)) + 'px';
+  const r = b.getBoundingClientRect(), left = S.lefty, pw = W * HUD.px, ph = H * HUD.px;
+  el.style.left = HUD.snapPx(left ? r.right : r.left - pw) + 'px'; el.style.top = HUD.snapPx(Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2))) + 'px';
 };
 HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
     case 'hpanel': HUD.panel(p1); return true;
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
+    case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
     case 'hlogsel': HP.detail = p1; HP.tier = 0; if (S.logNew && S.logNew[p1]) { delete S.logNew[p1]; saveState(); HUD.drawLogBadge(); } HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;

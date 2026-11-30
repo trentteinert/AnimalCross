@@ -89,7 +89,7 @@ const EXHIBIT_SETS = [['Statue', 'STATUE'], ['Monument', 'MONUMENT'], ['Ritual s
 let MUSEUM_OBJS = null, MUSEUM_OBJS_LOADING = false; const EXPIC = {};
 function museumObjs() {
   if (W.theme === 'museum' && MAPDATA) return MAPDATA.objects;
-  if (!MUSEUM_OBJS && !MUSEUM_OBJS_LOADING) { MUSEUM_OBJS_LOADING = true; fetch('maps/museum.json', { cache: 'no-store' }).then(r => r.json()).then(m => { MUSEUM_OBJS = m.objects; if (UI.cur === 'journal' && typeof JR !== 'undefined') JR.render(); }).catch(() => {}); }
+  if (!MUSEUM_OBJS && !MUSEUM_OBJS_LOADING) { MUSEUM_OBJS_LOADING = true; fetch('maps/museum.json', { cache: 'no-store' }).then(r => r.json()).then(m => { MUSEUM_OBJS = m.objects; if (UI.cur === 'journal' && typeof JR !== 'undefined') JR.render(); if (UI.cur === 'hcom' && typeof HUD !== 'undefined') HUD.p_com(); }).catch(() => {}); }
   return MUSEUM_OBJS;
 }
 const EXHIBIT_REVEAL = true;   // testing: the journal's exhibit pictures show every piece as if found (the counts stay true). Set to false for the real game
