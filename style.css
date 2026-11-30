@@ -501,7 +501,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .cex{font-size:calc(var(--wu)*3.8);line-height:1.1;color:#5d4a3c;font-style:italic;overflow:hidden}
 .clog .cempty{text-align:center;color:#6b5646;display:grid;place-items:center;background:#e9e9dd;z-index:1}
 .clog .cslot.empty{cursor:default}
-.clog .cn{display:flex;align-items:flex-end;font-size:calc(var(--wu)*5);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clog .cn{display:flex;align-items:center;line-height:1;font-size:calc(var(--wu)*5);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clog .cst{color:#3f8a3a!important;font-weight:600}
 .clog .cslot.done::before,.clog .ctier.done::before{content:"";position:absolute;inset:var(--wu);background:rgba(127,196,122,.55);z-index:-1}
 .clog .cslot,.clog .ctier{position:absolute;isolation:isolate}

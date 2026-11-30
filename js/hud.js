@@ -127,7 +127,7 @@ HUD.p_log = function () {
   [1, 2, 3].forEach((q, k) => { if (tiered || q === 1) h += `<button class="ctier${q === t ? ' on' : ''}${tierRec(it.id, q) ? ' got' : ''}${logDone(it.id) ? ' done' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" ${tiered ? `data-act="hlogtier:${q}"` : ''} style="${cp(5 + k * 14, 155, 12, 12)}">${clogPic(it.id, q, 8)}</button>`; });
   const at = c && c.at ? Object.keys(c.at).sort((a, b) => c.at[b] - c.at[a]).map(k => (SITES.find(z => z.id === k) || {}).n).filter(Boolean) : [];
   const worth = it.ex ? null : sellArt({ id: it.id, tier: t, pct: rec ? rec.best : 60 }), on = S.donP && S.donP[it.id] != null;
-  h += `<b class="cn" style="${cp(7, 108, 75, 9)};color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered && tierName(it.id, t) ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`;
+  h += `<b class="cn" style="${cp(7, 107, 75, 9)};color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered && tierName(it.id, t) ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`;
   const lines = [
     `<span class="cst">${logDone(it.id) ? 'Complete!' : tiered ? [1, 2, 3].filter(q => tierRec(it.id, q)).length + ' of 3 tiers found' : ''}</span>`,
     `<span>${rar ? rar.n : ''}${it.ex ? ' · Exhibit: ' + esc(it.set) : it.cat ? ' · ' + esc(CAT_NAME[it.cat]) : ''}</span>`,
