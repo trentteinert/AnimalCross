@@ -102,7 +102,7 @@ const joy = { id: null, sx: 0, sy: 0, moved: false, t0: 0, vx: 0, vy: 0, mag: 0 
 const keys = {};
 const inp = $('#inp'), joyEl = $('#joy'), knob = $('#knob');
 inp.addEventListener('pointerdown', e => {
-  if (EDIT || joy.id !== null || UI.isOpen) return; audioInit();
+  if (EDIT || joy.id !== null || UI.isOpen || !$('#loading').classList.contains('hidden')) return; audioInit();   // (not while loading)
   joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
   if (A && actEl.classList.contains('show')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
   try { inp.setPointerCapture(e.pointerId); } catch (_) { }
@@ -146,8 +146,9 @@ addEventListener('keydown', e => {
   if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) actDown(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (['Space', 'KeyE', 'Enter'].includes(e.code)) actUp(); });
+function joyReset() { joy.id = null; joy.mag = 0; joy.act = false; joyEl.classList.remove('on'); knob.style.transform = ''; for (const k in keys) keys[k] = false; }   // (a window opening mid-drag: the stick lets go)
 function inputVec() {
-  if (fading) return [0, 0];   // you stop where you are while the screen changes
+  if (fading || UI.isOpen) return [0, 0];   // you stop where you are while the screen changes, or while a window is open
   if (joy.mag > 0) return [joy.vx * joy.mag, joy.vy * joy.mag];
   let x = 0, y = 0;
   if (keys.KeyA || keys.ArrowLeft) x -= 1; if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyW || keys.ArrowUp) y -= 1; if (keys.KeyS || keys.ArrowDown) y += 1;
@@ -196,7 +197,7 @@ function tick(dt) {
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
   updateWet(dt); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
-  target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick();
+  target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
   if (UI.isOpen) { }   // while a book or window is open, the action button and hint stay exactly as they were (they used to pop away and back)

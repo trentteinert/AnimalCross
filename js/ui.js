@@ -65,7 +65,7 @@ function morph(a, b) {   // make a's insides match b's, touching only what diffe
 UI.open = function (type, html) {
   const cur = UI.isOpen && UI.cur === type && document.querySelector('#modal .sheet');
   if (cur) { const t = document.createElement('div'); t.innerHTML = html; morph(cur, t); if (typeof HUD !== 'undefined') requestAnimationFrame(() => HUD.snap(cur)); return; }   // the same window again: update it in place
-  UI.cur = type; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="sheet px" data-type="${type}">${html}</div>`; m.classList.remove('hidden');
+  if (typeof joyReset === 'function') joyReset(); UI.cur = type; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="sheet px" data-type="${type}">${html}</div>`; m.classList.remove('hidden');
   if (typeof HUD !== 'undefined') requestAnimationFrame(() => HUD.snap(document.querySelector('#modal .sheet')));   // (after its size is set)
 };
 UI.close = function () {

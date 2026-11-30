@@ -247,7 +247,7 @@ HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out
 HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
-    case 'hpanel': HUD.panel(p1); return true;
+    case 'hpanel': if (typeof A !== 'undefined' && A && A.k === 'dig') return true; HUD.panel(p1); return true;   // (not in the middle of a dig)
     case 'dailyclaim': DAILY.claim(); return true;
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
