@@ -24,11 +24,11 @@ UI.openDonate = function () {
   const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) === 'fresh' && (S.tut | 0) === 4 && first[a.id] !== i ? 'wait' : donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
     const k = kudosOf(a), d = donK(a.id) || 0, was = S.donP && S.donP[a.id], shown = (S.don && S.don[a.id] > 1 ? tierName(a.id, S.don[a.id]).toLowerCase() + ' ' : '') + was + '%';
     const sub = st === 'fresh' ? `${a.pct}% intact · new · +${k} kudos` : st === 'swap' ? `${a.pct}% intact · replaces the ${shown} · +${k - d} kudos` : st === 'wait' ? `${a.pct}% intact · donate your first one` : `${a.pct}% intact · the ${shown} on show is better`;
-    return { icon: logPic(a.id, a.tier), name: esc(nameOf(a)), sub, btn: st === 'fresh' ? { label: 'Donate', act: 'donate:' + i, cls: 'on' } : st === 'swap' ? { label: 'Swap in', act: 'donate:' + i, cls: 'on' } : { label: 'On show', dis: true } };
+    return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub, warn: st === 'fresh' || st === 'swap', btn: st === 'fresh' ? { label: 'Donate', act: 'donate:' + i, cls: 'go', w: 27 } : st === 'swap' ? { label: 'Swap in', act: 'donate:' + i, cls: 'go', w: 27 } : { label: 'On show', dis: true, w: 27 } };
   });
   const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
-  const foot = (S.tut | 0) === 4 ? '' : `<button class="wbtn${best.length ? ' on' : ' dis'}"${best.length ? ' data-act="donateall"' : ''}>Donate all${best.length ? ` (${best.length}) +${tot} kudos` : ''}</button>`;
-  WIN.open('donate', { key: 'don', title: 'Curator', note: (S.kudos | 0) + ' kudos', rows, foot, empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }, UI.openDonate);
+  const foot = (S.tut | 0) === 4 ? null : best.length ? { label: `Donate all (${best.length}) +${tot} kudos`, act: 'donateall', cls: 'go' } : { label: 'Donate all', dis: true };
+  UI.listWin('donate', { title: 'Curator', count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'don/', empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }); WIN.redraw = UI.openDonate;
 };
 function bestDonations() {   // for "Donate all": the most valuable copy of each find the museum wants (one per find)
   const by = {}; S.arts.forEach((a, i) => { if (donState(a) === 'have') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
@@ -73,7 +73,7 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
 function tutUiTarget() {   // while a window is open during the walkthrough: the button to press next
   const t = S.tut | 0, q = sel => document.querySelector('#modal ' + sel);
-  if (t === 4 && UI.cur === 'donate') return q('.wrow [data-act^="donate:"]');
+  if (t === 4 && UI.cur === 'donate') return q('.spill[data-act^="donate:"]');
   if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.spill[data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
   if (t === 6 && UI.cur === 'shop') return UI.stab === 'brush' ? q('.spill[data-act^="craft:"]') : q('[data-act="stab:brush"]');
   if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== 'shop') return q('[data-act="close"]');   // (some other window: close it first)
