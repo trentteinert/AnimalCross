@@ -147,6 +147,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 },                      // indexes into MATTOCKS / BRUSHES
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
+    xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0                                               // how many backpack upgrades you own (index into BAGS)
   };
 }
@@ -160,7 +161,7 @@ function loadState() {
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
     S.look = Object.assign(d.look, o.look || {});
-    S.coins = Math.max(0, o.coins | 0); S.bag = clamp(o.bag | 0, 0, BAGS.length);
+    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
     if (/^digger#/.test(S.name)) S.name = 'trent';   // old auto-generated names
   } catch (e) { }

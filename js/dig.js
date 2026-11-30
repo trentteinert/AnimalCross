@@ -50,11 +50,12 @@ function recordFind(res) {
     if (bagFits(res.id)) S.arts.push({ id: res.id, pct: res.pct, tier: (res.tier | 0) || 1 }); else res.lost = true;   // a full bag leaves the find behind (it still counts in your collection)
     res.unlocks = res.isNew ? RECIPES.filter(r => r.unlock === res.id) : [];
   } else { if (!res.wild) st.dry++; if (res.kind === 'salvage') { st.seen = st.seen || {}; res.isNew = !st.seen[res.id]; st.seen[res.id] = 1; if (bagFits(res.id)) S.mats[res.id] = (S.mats[res.id] | 0) + res.n; else res.lost = true; } }
+  gainXP(findXP(res));
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
 const SHOPK = ['camp', 'shop', 'furnace', 'anvil', 'bench', 'museum'];   // the things you press the action button at
-const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'beach' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
+const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'anvil' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
@@ -513,7 +514,7 @@ UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;

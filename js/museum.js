@@ -51,7 +51,7 @@ UI.plaque = function (o) {
   el.classList.remove('hidden');
 };
 function openPlaqueInJournal(o) {   // pressing at a case opens its first find in the journal's collection log
-  const id = caseFinds(o)[0]; if (!id || typeof JR === 'undefined') return;
+  const id = caseFinds(o)[0]; if (!id) return; if (typeof HUD !== 'undefined') { HUD.openLogAt(id); return; }
   const idx = ALL_ART.findIndex(a => a.id === id); if (idx < 0) return;
   JR.page = 'log'; JR.tab.log = 'art'; JR.sel = idx; JR.tierFor = null;
   try { const C = jp('clog_grid').cells.length, L2 = ALL_ART.length, per = L2 > C ? C - 2 : C; JR.pgl = Math.floor(idx / per); } catch (e) { JR.pgl = 0; }

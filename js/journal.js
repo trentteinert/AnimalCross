@@ -311,7 +311,7 @@ UI.journalClick = function (a, p1, p2) {   // returns true when the click was fo
 };
 addEventListener('resize', () => { if (UI.cur === 'journal') JR.render(); });
 addEventListener('keydown', e => {
-  if (typeof EDIT !== 'undefined' && EDIT) return; if (e.code === 'KeyJ' && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { if (UI.cur === 'journal') UI.close(); else if (!UI.isOpen) UI.openJournal(); }
+  if (typeof EDIT !== 'undefined' && EDIT) return; if (e.code === 'KeyJ' && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { if (UI.cur === 'hlog') UI.close(); else if (!UI.isOpen) HUD.panel('log'); }
   else if (UI.cur === 'journal' && JR.mode === 'single' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { JR.side = e.code === 'ArrowRight' ? 1 : 0; JR.render(); }
 });
 (function () { let sx = null; addEventListener('pointerdown', e => { if (UI.cur === 'journal' && e.target.closest('#jr')) sx = e.clientX; }); addEventListener('pointerup', e => { if (sx != null && UI.cur === 'journal' && JR.mode === 'single' && Math.abs(e.clientX - sx) > 50) { JR.side = e.clientX < sx ? 1 : 0; JR.render(); } sx = null; }); })();   // swipe to turn the page on a tall screen

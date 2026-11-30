@@ -4,8 +4,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 UI.init = function () {
   $('#act').insertAdjacentHTML('afterbegin', '<img id="acticon" alt="">');
-  $('#menu').innerHTML = [['journal', 'Journal', 'book']].map(m =>
-    `<button class="mbtn px" data-act="open:${m[0]}" aria-label="${m[1]}"><img src="${actURL(m[2])}" alt=""></button>`).join('');
+  HUD.init();   // the level box, clock, tip and side buttons (js/hud.js)
   if (UI.refreshPortrait) UI.refreshPortrait(); if (typeof JR !== 'undefined') JR.load();
   document.addEventListener('click', UI.onClick);
   addEventListener('keydown', e => { if (e.code === 'Escape' && UI.isOpen && UI.cur !== 'creator') UI.close(); });
@@ -14,13 +13,13 @@ UI.init = function () {
 };
 
 UI.refresh = function () {
-  const m = $('#mats'); if (m) m.innerHTML = UI.matsHTML();
+  const m = $('#mats'); if (m) m.innerHTML = UI.matsHTML(); HUD.drawStats(); HUD.drawBag();
   if (UI.cur === 'camp') UI.renderCamp();
   if (UI.cur === 'shop' && UI.renderShop) UI.renderShop();
   saveState();
 };
 
-UI.setHint = function (t) { if (t === UI.hintTxt) return; UI.hintTxt = t; const h = $('#hint'); h.textContent = t; h.classList.toggle('show', !!t); };
+UI.setHint = function (t) { if (t === UI.hintTxt) return; UI.hintTxt = t; HUD.setTip(t); };   // (shown in the tip box under the level box)
 UI.toast = function (t, cls) {
   const d = document.createElement('div'); d.className = 'toast px fs ' + (cls || ''); d.textContent = t; $('#toasts').appendChild(d);
   setTimeout(() => d.classList.add('out'), 1800); setTimeout(() => d.remove(), 2300);
@@ -41,7 +40,7 @@ UI.gauge = function (pg) {   // the careful-brushing meter: a tall bar next to t
 UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
   if (icon !== UI.actIcon) {
-    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : null), round = !!(rd && ASSET.img['btn_' + rd.slice(1)]);   // digging and brushing use the small round buttons
+    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse'), round = !!(rd && ASSET.img['btn_' + rd.slice(1)]);   // the small round buttons: dig, brush, and the hand for everything else
     if (icon) $('#acticon').src = actURL(round ? rd : icon); a.classList.toggle('round', round); a.classList.toggle('show', !!icon);
   }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
@@ -58,7 +57,7 @@ const head = (t, x) => `<div class="mh"><h2>${t}</h2>${x === false ? '' : '<butt
 
 UI.onClick = function (e) {
   const b = e.target.closest('[data-act]'); if (!b) { if ((e.target.id === 'modal' || e.target.id === 'jr') && UI.cur !== 'creator') UI.close(); return; }
-  const [a, p1, p2, p3] = b.dataset.act.split(':'); sfx('ui'); if (UI.journalClick && UI.journalClick(a, p1, p2)) return;
+  const [a, p1, p2, p3] = b.dataset.act.split(':'); sfx('ui'); if (HUD.click(a, p1, p2)) return; if (UI.journalClick && UI.journalClick(a, p1, p2)) return;
   switch (a) {
     case 'close': UI.close(); break;
     case 'open': UI['open' + p1[0].toUpperCase() + p1.slice(1)](p1 === 'me' ? false : undefined); break;

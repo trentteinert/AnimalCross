@@ -9,6 +9,5 @@ def cut(box, *names):
     im = Image.new('RGBA', (W, H))
     for n in names: im.alpha_composite(I[by[n]])
     return im.crop(box)
-cut((16, 16, 32, 32), 'Layer 2', 'Layer 1 (2)').save('assets/ui/btn_dig.png')      # the disc and the small mattock
-cut((0, 16, 16, 32), 'Layer 2 (2)', 'Layer 3 (2)').save('assets/ui/btn_brush.png')  # the disc and the small brush
+# (the round buttons now come from tools/src/UI.aseprite: tools/ui_export.py)
 cut((0, 0, 16, 16), 'Layer 3').save('assets/ui/icon_brush.png')                     # the big brush (the big mattock is unchanged: assets/ui/icon_mattock.png)
