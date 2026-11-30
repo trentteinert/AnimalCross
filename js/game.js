@@ -135,6 +135,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('dblclick', e => { if (!isField(e.target)) e.preventDefault(); }, { passive: false });
   document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); });
+  for (const el of [inp, joyEl]) { el.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); el.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); }   // the play area: quick taps and holds there never start the iPhone's magnifier (the game reads them as pointer events, which still arrive)
 })();
 const actEl = $('#act');
 function actDown() { if (held) return; held = true; audioInit(); if (UI.isOpen) return; if (A) A.pressed = true; else startAction(); }
