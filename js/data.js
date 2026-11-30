@@ -122,9 +122,9 @@ const RECIPES = [    // unlocked by finding the artifact named in `unlock` (firs
   { id: 'mattock2', kind: 'mattock', to: 1, name: 'Iron Mattock', d: 'Digs faster and opens tier 2 sites.', cost: { nails: 5, boot: 1, scrap: 3 }, coins: 120, unlock: 'bowl' },
   { id: 'mattock3', kind: 'mattock', to: 2, name: 'Steel Mattock', d: 'Digs fastest and opens tier 3 sites.', cost: { nails: 8, boot: 2, fabric: 3, scrap: 5 }, coins: 300, unlock: 'coin' }];
 const SITES = [{ id: 'wild', n: 'Open ground', tier: 0 },   // 0 = ordinary ground: you can dig almost anywhere, but only the marked sites below (painted onto the map, SITE layer) have good odds; a site opens when your mattock tier reaches its tier
-  { id: 'meadow', n: 'Meadow Dig', tier: 1, col: '#7a5a3a' },
-  { id: 'hillside', n: 'Hillside Dig', tier: 2, col: '#6e5238' },
-  { id: 'deep', n: 'Deep Dig', tier: 3, col: '#5e4632' }];
+  { id: 'meadow', n: 'Meadow Dig', tier: 1, col: '#7a5a3a', kudos: 0 },
+  { id: 'hillside', n: 'Hillside Dig', tier: 2, col: '#6e5238', kudos: 40 },   // kudos: earned by donating to the museum (js/tutorial.js); a site also needs this many to open
+  { id: 'deep', n: 'Deep Dig', tier: 3, col: '#5e4632', kudos: 120 }];
 // The character creator only offers these colours: earthy, natural, and all readable against the cream panels and the green grass.
 const SKIN = ['#f6d3b3', '#e9b98f', '#d49a6a', '#b57a4a', '#8a5a36', '#5e3b24'];
 const HAIRC = ['#2b1d1a', '#4a3022', '#6e4a2c', '#a8512f', '#c2652f', '#d8a24a', '#9a968c', '#d9d2bc'];
@@ -147,7 +147,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 },                      // indexes into MATTOCKS / BRUSHES
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
-    tut: 0, don: {}, donP: {},                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
+    tut: 0, don: {}, donP: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0                                               // how many backpack upgrades you own (index into BAGS)
   };
@@ -162,7 +162,7 @@ function loadState() {
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
     S.look = Object.assign(d.look, o.look || {});
-    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {};   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
+    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0);   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
     if (/^digger#/.test(S.name)) S.name = 'trent';   // old auto-generated names
   } catch (e) { }

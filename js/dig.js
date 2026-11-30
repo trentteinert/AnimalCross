@@ -6,8 +6,8 @@
 const HOLES = [], HOLE_LIFE = 50;                 // dug spots: they refill after a while
 const holeAt = (tx, ty) => HOLES.find(h => h.tx === tx && h.ty === ty);
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
-const siteOpen = z => mattock().tier >= SITES[z].tier;
-const toolFor = z => MATTOCKS.find(m => m.tier >= SITES[z].tier).n;
+const siteOpen = z => mattock().tier >= SITES[z].tier && (S.kudos | 0) >= (SITES[z].kudos | 0);   // a site needs a good enough mattock and enough kudos (from donating)
+const toolFor = z => mattock().tier < SITES[z].tier ? 'the ' + MATTOCKS.find(m => m.tier >= SITES[z].tier).n : SITES[z].kudos + ' kudos';   // what a locked site still needs
 const found = id => !!(S.col[id] && S.col[id].n > 0);
 const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
 
@@ -66,7 +66,7 @@ function targetInfo(t) {
   if (t.kind === 'museum') return { icon: 'camp', hint: 'Press to enter the museum' };
   if (t.kind === 'case') return { icon: 'book', hint: 'Press to look it up in your journal' };
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
-  if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs the ' + toolFor(t.zone) + ' to dig here' };
+  if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (bagUsed() >= bagCap()) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
   return { icon: 'beach', hint: 'Press to dig' };
@@ -166,7 +166,7 @@ function startAction() {
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
-    if (!siteOpen(t.zone)) { UI.toast('You need the ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
+    if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
@@ -181,7 +181,7 @@ function updateAct(dt) {
       A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
       if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
       if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
-      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) Object.assign(A.cg, { zs: 0.42, dif: 0.5, pr: 0.45, easy: true }); return; }   // (while learning the find drifts slowly and the bar never drains)
+      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
       if (A.bit && A.nt - A.bt0 > NUDGE.window && !TUT.on()) failCatch('Too slow, it crumbled away');   // (while learning it waits for you)
       return;
     }
@@ -192,7 +192,7 @@ function updateAct(dt) {
       c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.9, 2.2) / Math.sqrt(c.dif); const jump = rnd(0.12, 0.28 + 0.15 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
       c.fv += (c.ft - c.f) * CATCH.fishK * c.dif * dt; c.fv *= Math.exp(-CATCH.fishDamp * dt); c.f = clamp(c.f + c.fv * dt, 0.02, 0.98);
       c.in = c.f >= c.z && c.f <= c.z + c.zs; if (c.in) c.inT += dt;
-      c.pr = clamp(c.pr + (c.in ? CATCH.gain : c.easy ? 0 : -CATCH.loss * Math.sqrt(c.dif)) * dt, 0, 1); A.rv = c.pr;
+      c.pr = clamp(c.pr + (c.in ? CATCH.gain : -CATCH.loss * Math.sqrt(c.dif) * (c.easy ? 0.25 : 1)) * dt, c.easy ? 0.08 : 0, 1); A.rv = c.pr;
       A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; if (c.in) { burst(A.x + rnd(-4, 4), A.y + rnd(-3, 1), '#d8c8a8', 2, 20, 0.5, 60, 1); brushSfx(0.5); } }
       UI.catchBar(c);
       if (c.pr >= 1) winCatch(); else if (c.pr <= 0) failCatch('It got away');
@@ -496,7 +496,7 @@ function craft(id) {
   if (SALVAGE_ON) for (const k in r.cost) S.mats[k] -= r.cost[k]; else S.coins -= r.coins;
   if (r.kind === 'mattock') S.gear.mattock = r.to; else S.gear.brush = r.to;
   sfx('level'); UI.toast(r.name + ' crafted!', 'gold');
-  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0) setTimeout(() => UI.note('New area unlocked', SITES[z].n), 600); }
+  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0 && siteOpen(z)) setTimeout(() => UI.note('New area unlocked', SITES[z].n), 600); }
   UI.refresh(); UI.renderCamp();
 }
 const FURN = { burn: 4, wait: 1.2, slide: 1.1 };   // seconds: the furnace burns, goes quiet for a moment, then the bar slides out along the belt
@@ -531,7 +531,7 @@ UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.tut = 0; S.don = {}; S.donP = {}; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.tut = 0; S.don = {}; S.donP = {}; S.kudos = 0; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;

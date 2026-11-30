@@ -82,7 +82,7 @@ HUD.p_bag = function () {
   if (SALVAGE_ON) SALVAGE.forEach(s => { if ((S.mats[s.id] | 0) > 0) items.push({ id: s.id, n: S.mats[s.id], name: s.name }); });
   S.arts.slice().reverse().forEach(a => items.push({ id: a.id, pct: a.pct, tier: a.tier, name: (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name }));
   const slots = Array.from({ length: Math.max(cap, items.length, BAGS.length ? cap : 0) }, (_, k) => { const it = items[k]; return `<div class="slot${k >= cap ? ' lk' : ''}" title="${it ? esc(it.name) : ''}">${it ? logPic(it.id, it.tier) + `<i>${it.n ? it.n : it.pct + '%'}</i>` : ''}</div>`; }).join('');
-  const rows = [['Level', lv.L + ` <small>(${lv.xp}/${lv.need} XP)</small>`], ['Coins', S.coins | 0], ['Gems', S.gems | 0], ['Digs', S.stats.digs | 0], ['Site digs', S.stats.sdigs | 0], ['Mattock', esc(mattock().n)], ['Brush', esc(brush().n)]];
+  const rows = [['Level', lv.L + ` <small>(${lv.xp}/${lv.need} XP)</small>`], ['Coins', S.coins | 0], ['Gems', S.gems | 0], ['Kudos', S.kudos | 0], ['Digs', S.stats.digs | 0], ['Site digs', S.stats.sdigs | 0], ['Mattock', esc(mattock().n)], ['Brush', esc(brush().n)]];
   UI.open('hbag', `${head('Bag')}<div class="bagtop"><canvas id="hme" width="48" height="72" data-act="hedit" title="Edit your character"></canvas><div class="grow"><b class="nm">${esc(S.name)}</b><button class="btn small" data-act="hedit">Edit look</button></div></div>
     <h3 class="sub">Carrying ${bagUsed()}/${cap}</h3><div class="grid bag">${slots}</div>
     <h3 class="sub">Stats</h3><div class="list">${rows.map(r => `<div class="row"><span class="grow">${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>`);
@@ -92,7 +92,7 @@ HUD.p_bag = function () {
 HUD.p_com = function () {
   const sets = EXHIBIT_SETS.map(([set, label]) => { const pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, p = exhibitPic(set);
     return `<div class="exh">${p ? pic(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''), 'pic ex') : ''}<b>${esc(label)}</b><small>${have}/${pieces.length}</small></div>`; }).join('');
-  UI.open('hcom', `${head('Community')}<h3 class="sub">Permanent exhibits</h3><div class="exhs">${sets}</div><h3 class="sub">Season exhibit</h3><p class="note">Coming soon.</p>`);
+  UI.open('hcom', `${head('Community')}<p class="note"><b>${S.kudos | 0} kudos</b> from donating. Kudos open new dig sites${SITES.filter(z => z.kudos > (S.kudos | 0)).length ? ' (next: ' + SITES.filter(z => z.kudos > (S.kudos | 0))[0].n + ' at ' + SITES.filter(z => z.kudos > (S.kudos | 0))[0].kudos + ')' : ''} and, soon, special items.</p><h3 class="sub">Permanent exhibits</h3><div class="exhs">${sets}</div><h3 class="sub">Season exhibit</h3><p class="note">Coming soon.</p>`);
 };
 HUD.p_set = function () {
   const tg = (label, on, act) => `<div class="row"><span class="grow">${label}</span><button class="btn small${on ? ' on' : ''}" data-act="${act}">${on ? 'On' : 'Off'}</button></div>`;

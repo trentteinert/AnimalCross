@@ -3,7 +3,7 @@
 // then donate the new ones to the curator, swap in the better copy, sell the spare one, and make a better brush. S.tut is the step:
 // 0-3 the four digs, 4 donate, 5 sell, 6 craft, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
 const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 41 }, { id: 'jug', pct: 86 }];   // two new finds, a worse copy of the first, a better one
-const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
+const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 }, DONATE_KUDOS = { fresh: 10, swap: 4 };   // kudos: the museum's thanks, which open new dig sites (SITES[].kudos) and, later, special items   // what the curator gives for a new piece, and for swapping in a better copy
 const TUT = {
   on: () => (S.tut | 0) < 4,                                   // still on the scripted digs
   active: () => (S.tut | 0) < 99,
@@ -22,13 +22,14 @@ UI.openDonate = function () {
     const sub = st === 'fresh' ? `${a.pct}% intact · new to the museum` : st === 'swap' ? `${a.pct}% intact · better than the ${was}% one on show` : `${a.pct}% intact · the museum has a ${was}% one`;
     return `<div class="row"><img src="${itemURL(a.id, a.tier)}" alt=""><div class="grow"><b>${nm}</b><small>${sub}</small></div>${right}</div>`;
   }).join('');
-  UI.open('donate', `${head('Curator')}<p class="note">${rows ? 'New pieces go on show, and a better copy can replace the one on show. Spare copies are best sold to the merchant.' : 'Nothing to donate right now. Bring me what you dig up!'}</p><div class="list">${rows}</div>`);
+  UI.open('donate', `${head('Curator')}<p class="note"><b>${S.kudos | 0} kudos</b> · ${rows ? 'New pieces go on show, and a better copy can replace the one on show. Spare copies are best sold to the merchant.' : 'Nothing to donate right now. Bring me what you dig up!'}</p><div class="list">${rows}</div>`);
 };
 function donate(i) {
   const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have') { sfx('no'); return; }
   S.don = S.don || {}; S.donP = S.donP || {}; S.don[a.id] = Math.max(S.don[a.id] | 0, a.tier | 0 || 1); S.donP[a.id] = a.pct; S.arts.splice(i, 1);
-  S.coins += DONATE_PAY[st]; gainXP(DONATE_XP[st]); sfx(st === 'fresh' ? 'level' : 'coin');
-  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show!') + '  +' + DONATE_PAY[st] + ' coins', 'gold');
+  const k0 = S.kudos | 0; S.coins += DONATE_PAY[st]; S.kudos = k0 + DONATE_KUDOS[st]; gainXP(DONATE_XP[st]);
+  SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => UI.note('New dig site open', z.n), 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
+  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show!') + '  +' + DONATE_PAY[st] + ' coins, +' + DONATE_KUDOS[st] + ' kudos', 'gold');
   UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close();
 }
 // ---- the steps ------------------------------------------------------------------------------------------------------------------------------
