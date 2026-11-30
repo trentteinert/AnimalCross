@@ -47,27 +47,34 @@ setInterval(() => {   // tell the player when a meal or a coffee runs out
 
 // ---- the merchant's Utility tab ---------------------------------------------------------------------------------------------------------------
 const uPic = n => `<img class="pic" src="assets/ui/shop/${n}.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">`;
+// The lunchbox and thermos come with one lunch pack / coffee in them. After that one row refills each: it buys as many as there are empty slots (the lunchbox's
+// size grows with its upgrades; the thermos holds one), shows the total on its button, and every pack works at once, each for its own ten minutes.
+const lunchEmpty = () => Math.max(0, lunchSlots() - utilState().meals.length), coffeeEmpty = () => utilState().thermos && !utilState().coffee ? 1 : 0;
 function utilRows() {
   const u = utilState(), L = UTIL.lunch, T = UTIL.thermos, M = UTIL.meal, C = UTIL.coffee, slots = lunchSlots(), rows = [];
-  rows.push(!u.lunch ? { pic: uPic('lunchbox'), name: L.n, sub: 'Holds a lunch pack (1 slot)', btn: { label: coin(L.cost), act: 'ubuy:lunch', dis: S.coins < L.cost } }
-    : u.lunch < L.slots.length ? { pic: uPic('lunchbox'), name: 'Upgrade Lunchbox', sub: `${slots} slot${slots > 1 ? 's' : ''} now, ${L.slots[u.lunch]} after`, btn: { label: coin(L.up[u.lunch - 1]), act: 'ubuy:lunchup', dis: S.coins < L.up[u.lunch - 1] } }
-    : { pic: uPic('lunchbox'), name: `${L.n} (${slots} slots)`, sub: 'Fully upgraded', btn: { label: 'Owned', dis: true } });
-  const busy = u.meals.length, full = busy >= slots;
-  rows.push({ pic: uPic('lunchpack'), name: M.n, sub: !u.lunch ? 'Needs a lunchbox' : busy ? `${boostTxt(M.b)} · ${busy}/${slots} in, ${minsLeft(Math.min(...u.meals))} min left` : `${boostTxt(M.b)} for ${M.mins} min`, warn: busy > 0, dim: !u.lunch,
-    btn: !u.lunch ? { label: 'Locked', dis: true } : full ? { label: 'Full', dis: true } : { label: coin(M.cost), act: 'ubuy:meal', dis: S.coins < M.cost } });
-  rows.push(!u.thermos ? { pic: uPic('thermos'), name: T.n, sub: 'Holds a coffee', btn: { label: coin(T.cost), act: 'ubuy:thermos', dis: S.coins < T.cost } } : { pic: uPic('thermos'), name: T.n, sub: 'Ready for a coffee', btn: { label: 'Owned', dis: true } });
-  rows.push({ pic: uPic('coffee'), name: C.n, sub: !u.thermos ? 'Needs a thermos' : u.coffee ? `${boostTxt(C.b)} · ${minsLeft(u.coffee)} min left` : `${boostTxt(C.b)} for ${C.mins} min`, warn: !!u.coffee, dim: !u.thermos,
-    btn: !u.thermos ? { label: 'Locked', dis: true } : u.coffee ? { label: 'In use', dis: true } : { label: coin(C.cost), act: 'ubuy:coffee', dis: S.coins < C.cost } });
+  const mb = boostTxt(M.b), cb = boostTxt(C.b), le = lunchEmpty(), ce = coffeeEmpty();
+  if (!u.lunch) rows.push({ pic: uPic('lunchbox'), name: L.n, sub: `${mb} · 1 free pack`, btn: { label: coin(L.cost), act: 'ubuy:lunch', dis: S.coins < L.cost } });
+  else {
+    rows.push({ pic: uPic('lunchpack'), name: `Refill Lunchbox (${slots} slot${slots > 1 ? 's' : ''})`, warn: le < slots,
+      sub: le ? `${le} pack${le > 1 ? 's' : ''}, ${M.mins} min: ${mb.toLowerCase()}` : `Full · ${minsLeft(Math.min(...u.meals))} min left`,
+      btn: le ? { label: coin(le * M.cost), act: 'ubuy:refill_lunch', dis: S.coins < le * M.cost } : { label: 'Full', dis: true } });
+    if (u.lunch < L.slots.length) rows.push({ pic: uPic('lunchbox'), name: 'Upgrade Lunchbox', sub: `${slots} slot${slots > 1 ? 's' : ''} now, ${L.slots[u.lunch]} after`, btn: { label: coin(L.up[u.lunch - 1]), act: 'ubuy:lunchup', dis: S.coins < L.up[u.lunch - 1] } });
+  }
+  if (!u.thermos) rows.push({ pic: uPic('thermos'), name: T.n, sub: `${cb} · 1 free coffee`, btn: { label: coin(T.cost), act: 'ubuy:thermos', dis: S.coins < T.cost } });
+  else rows.push({ pic: uPic('coffee'), name: 'Refill Thermos', warn: !ce, sub: ce ? `1 coffee, ${C.mins} min: ${cb.toLowerCase()}` : `Full · ${minsLeft(u.coffee)} min left`,
+    btn: ce ? { label: coin(C.cost), act: 'ubuy:refill_coffee', dis: S.coins < C.cost } : { label: 'Full', dis: true } });
   return rows;
 }
 function utilBuy(what) {
-  const u = utilState(), price = what === 'lunchup' ? UTIL.lunch.up[u.lunch - 1] : (UTIL[what] || {}).cost;
+  const u = utilState(), now = Date.now(), L = UTIL.lunch, M = UTIL.meal, C = UTIL.coffee;
+  const price = what === 'lunchup' ? L.up[u.lunch - 1] : what === 'refill_lunch' ? lunchEmpty() * M.cost : what === 'refill_coffee' ? coffeeEmpty() * C.cost : (UTIL[what] || {}).cost;
   if (!price || S.coins < price) { sfx('no'); return; }
-  if (what === 'lunch') { if (u.lunch) return; u.lunch = 1; UI.toast('Lunchbox bought!', 'gold'); }
-  else if (what === 'lunchup') { if (!u.lunch || u.lunch >= UTIL.lunch.slots.length) return; u.lunch++; UI.toast(`Lunchbox upgraded: ${lunchSlots()} slots`, 'gold'); }
-  else if (what === 'thermos') { if (u.thermos) return; u.thermos = true; UI.toast('Thermos bought!', 'gold'); }
-  else if (what === 'meal') { if (!u.lunch || u.meals.length >= lunchSlots()) return; u.meals.push(Date.now() + UTIL.meal.mins * MIN); UI.toast(`Lunch pack: ${boostTxt(UTIL.meal.b)} for ${UTIL.meal.mins} min`, 'gold'); }
-  else if (what === 'coffee') { if (!u.thermos || u.coffee) return; u.coffee = Date.now() + UTIL.coffee.mins * MIN; UI.toast(`Coffee: ${boostTxt(UTIL.coffee.b)} for ${UTIL.coffee.mins} min`, 'gold'); }
+  if (what === 'lunch') { if (u.lunch) return; u.lunch = 1; u.meals.push(now + M.mins * MIN); UI.toast(`Lunchbox bought, with a free lunch pack: ${boostTxt(M.b).toLowerCase()} for ${M.mins} min`, 'gold'); }
+  else if (what === 'lunchup') { if (!u.lunch || u.lunch >= L.slots.length) return; u.lunch++; UI.toast(`Lunchbox upgraded: ${lunchSlots()} slots`, 'gold'); }
+  else if (what === 'thermos') { if (u.thermos) return; u.thermos = true; u.coffee = now + C.mins * MIN; UI.toast(`Thermos bought, with a free coffee: ${boostTxt(C.b).toLowerCase()} for ${C.mins} min`, 'gold'); }
+  else if (what === 'refill_lunch') { const n = lunchEmpty(); for (let k = 0; k < n; k++) u.meals.push(now + M.mins * MIN); UI.toast(`Lunchbox refilled: ${n} lunch pack${n > 1 ? 's' : ''} for ${price} coins`, 'gold'); }
+  else if (what === 'refill_coffee') { u.coffee = now + C.mins * MIN; UI.toast(`Thermos refilled: 1 coffee for ${price} coins`, 'gold'); }
+  else return;
   S.coins -= price; sfx('coin'); saveState(); UI.refresh();
 }
 
@@ -89,7 +96,7 @@ UI.renderEquip = function () {
         btn: on ? { label: 'Take off', act: 'wear:' + w.id, w: 27 } : has ? { label: 'Wear', act: 'wear:' + w.id, cls: 'go', w: 27 } : { label: coin(w.cost), act: 'wbuy:' + w.id, dis: S.coins < w.cost, w: 27 } }; });
   }
   const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => BOOST_TXT[k](v)).join(', ') : 'No boosts yet', dis: true, cls: 'note' };
-  UI.listWin('equip', { title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
+  UI.listWin('equip', { title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, fit: Math.max(MATTOCKS.length, BRUSHES.length, ...WEAR_SLOTS.map(([k]) => WEAR.filter(w => w.slot === k).length)), pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
 };
 function wearBuy(id) {
   const w = WEARS[id]; if (!w || S.coins < w.cost || (S.owned || []).includes(id)) { sfx('no'); return; }
@@ -103,7 +110,7 @@ const WARD_SOON = { hat: ['Bucket Hat', 'Beret', 'Flower Crown'], top: ['Striped
 UI.openWardrobe = function (tab) { UI.wtab = WARD_TABS.some(t => t[0] === tab) ? tab : (UI.wtab || 'hat'); UI.renderWardrobe(); sfx('pop'); };
 UI.renderWardrobe = function () {
   const tab = UI.wtab, rows = WARD_SOON[tab].map(n => ({ pic: '', name: n, sub: 'Coming soon', dim: true, btn: { label: 'Soon', dis: true } }));
-  UI.listWin('ward', { title: 'Wardrobe', count: coin(S.coins | 0), tabs: WARD_TABS, tab, tabAct: 'wtab', rows, foot: { label: 'Change your look', act: 'hedit', cls: 'go' }, pk: 'ward/' + tab }); WIN.redraw = UI.renderWardrobe;
+  UI.listWin('ward', { title: 'Wardrobe', count: coin(S.coins | 0), tabs: WARD_TABS, tab, tabAct: 'wtab', rows, fit: Math.max(...WARD_TABS.map(([k]) => WARD_SOON[k].length)), foot: { label: 'Change your look', act: 'hedit', cls: 'go' }, pk: 'ward/' + tab }); WIN.redraw = UI.renderWardrobe;
 };
 
 const _onClick2e = UI.onClick2;

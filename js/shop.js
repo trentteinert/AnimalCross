@@ -22,12 +22,14 @@ UI.renderShop = function (tab) {
       btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
   }
-  UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: SHOP_TABS, tab, tabAct: 'stab', rows, foot, pk: 'shop/' + tab, empty: tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet' }); WIN.redraw = () => UI.renderShop();
+  UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 4),   // (Utility shows at most four rows: lunchbox refill and upgrade, thermos, backpack)
+    pk: 'shop/' + tab, empty: tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet' }); WIN.redraw = () => UI.renderShop();
 };
 // A list window in the shop's pieces: title (with a count beside it), tabs, rows of slot + name + pill button, a wide button along the bottom and page arrows.
 UI.listWin = function (type, o) {
   const rows = o.rows, foot = o.foot, tabs = o.tabs || [], top = tabs.length ? 30 : 20;
-  const { W, H } = HUD.comSize(), pw = W - 14, ph = H - 7 - top, per = Math.max(2, Math.floor((ph - 4 - (foot ? 15 : 0)) / 22)), n = Math.max(1, Math.ceil(rows.length / per)), pk = o.pk, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+  const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), ph = Math.min(sz.H - 7 - top, 4 + fit * 22 + (foot || o.footSpace ? 15 : 0) + 1), H = top + ph + 7, pw = W - 14,   // (as tall as its fullest tab needs, up to two thirds of the screen)
+    per = Math.max(2, Math.floor((ph - 4 - (foot ? 15 : 0)) / 22)), n = Math.max(1, Math.ceil(rows.length / per)), pk = o.pk, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   const tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
