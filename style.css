@@ -484,20 +484,20 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog>*{position:absolute;box-sizing:border-box;margin:0}
 .clog .ct{display:flex;align-items:center;font-size:calc(var(--wu)*5.6);font-weight:600;color:#4a3326;white-space:nowrap}
 .clog .cx{background:transparent;border:0;padding:0;cursor:pointer}
-.clog .ctab{border:solid transparent;border-width:calc(var(--wu)*2);border-image:url(assets/ui/clog/tab.png) 2 fill/calc(var(--wu)*2) stretch;image-rendering:pixelated;background:none;font:inherit;font-size:calc(var(--wu)*4.2);color:#6b5646;padding:0;display:grid;place-items:center;white-space:nowrap;cursor:pointer}
+.clog .ctab{border:solid transparent;border-width:var(--wu) var(--wu) 0;border-image:url(assets/ui/clog/tab.png) 1 1 0 fill/var(--wu) var(--wu) 0 stretch;image-rendering:pixelated;background:none;font:inherit;font-size:calc(var(--wu)*4);color:#6b5646;padding:0;line-height:1;display:grid;place-items:center;white-space:nowrap;cursor:pointer}
 .clog .ctab.on{border-image-source:url(assets/ui/clog/tab_on.png);color:#22283b;font-weight:600}
 .clog .cslot{background:url(assets/ui/clog/slot.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
-.clog .cslot .pic{width:calc(var(--wu)*16);height:calc(var(--wu)*16);image-rendering:pixelated;object-fit:contain}
+.clog .cslot .pic{image-rendering:pixelated}
 .clog .cslot.on{outline:var(--wu) solid #a85a16;outline-offset:calc(var(--wu)*-1)}
 .clog .dim .pic{filter:brightness(0);opacity:.4}
-.clog .carr{background:transparent;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .carr img{width:calc(var(--wu)*4);height:calc(var(--wu)*7);image-rendering:pixelated}.clog .carr.off{opacity:.3;cursor:default}
+.clog .carr{background:transparent;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .carr img{width:calc(var(--wu)*10);height:calc(var(--wu)*9);image-rendering:pixelated}.clog .carr.off{opacity:.3;cursor:default}
 .clog .cpg{display:grid;place-items:center;font-size:calc(var(--wu)*4.4);font-weight:600;color:#4a3326}
 .clog .cbig{display:grid;place-items:center}.clog .cbig .pic.big{max-width:calc(var(--wu)*32);max-height:calc(var(--wu)*32);width:auto;height:auto;min-width:calc(var(--wu)*16);image-rendering:pixelated}
-.clog .ctier{background:transparent;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .ctier .pic{width:calc(var(--wu)*10);height:calc(var(--wu)*10);image-rendering:pixelated;object-fit:contain}
+.clog .ctier{background:transparent;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .ctier .pic{image-rendering:pixelated}
 .clog .ctier.on{outline:var(--wu) solid #a85a16}
 .clog .cinfo{display:flex;flex-direction:column;gap:calc(var(--wu)*.6);overflow:hidden}
 .clog .cinfo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4a3d35}
 .clog .cinfo .cn{font-size:calc(var(--wu)*5.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clog .cex{font-size:calc(var(--wu)*4.2);color:#5d4a3c;font-style:italic;overflow:hidden}
+.clog .cex{font-size:calc(var(--wu)*3.8);line-height:1.1;color:#5d4a3c;font-style:italic;overflow:hidden}
 .clog .cempty{text-align:center;color:#6b5646;display:grid;place-items:center;background:#e9e9dd;z-index:1}
 .clog .cslot.empty{cursor:default}
