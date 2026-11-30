@@ -17,10 +17,10 @@ UI.renderShop = function (tab) {
     const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0); foot = sp.length ? { label: `Sell all spares ${coin(tot)}`, act: 'shopsellall' } : { label: 'Sell all spares', dis: true };
   } else {
     const owned = S.bag | 0;
-    rows = utilRows().concat(BAGS.map((b, i) => ({ pic: '<img class="pic" src="assets/ui/hud/sq_bag.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">', name: esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
+    const bi = Math.min(owned, BAGS.length - 1);   // only the next backpack: the Satchel, then once it is bought the Rucksack in its place
+    rows = utilRows().concat([BAGS[bi]].map((b, k, _, i = bi) => ({ pic: '<img class="pic" src="assets/ui/hud/sq_bag.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">', name: esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
       btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
-    [['Augment crate', 'Small bonuses, at random'], ['Restoration kit', 'Clean a find before donating']].forEach(([n, d]) => rows.push({ pic: '', name: n, sub: d, dim: true, btn: { label: 'Soon', dis: true } }));
   }
   UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: SHOP_TABS, tab, tabAct: 'stab', rows, foot, pk: 'shop/' + tab, empty: tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet' }); WIN.redraw = () => UI.renderShop();
 };
