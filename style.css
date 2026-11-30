@@ -517,8 +517,8 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .cx{background:url(assets/ui/clog/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .ctab.sm{font-size:calc(var(--cu)*3.4)}
 /* the backpack (js/hud.js HUD.p_bag, art from tools/src/Backpack.aseprite): a small panel at the top right, each piece at its art pixel (--bu) */
-#modal:has(.sheet.bpk){background:transparent;align-items:flex-start;justify-content:flex-end}
-.sheet.bpk{position:relative;margin:calc(var(--sat) + 14px + var(--ui)*22) calc(var(--sar) + 12px) 0 0;padding:0;border:solid transparent;border-width:0;border-image:url(assets/ui/bag/frame.png) 4 fill/calc(var(--bu)*4) stretch;background:none;overflow:visible;max-height:none;image-rendering:pixelated;color:#22283b;font-size:calc(var(--bu)*4.4);line-height:1.1;animation:none}
+#modal:has(.sheet.bpk){align-items:center;justify-content:center}   /* in the middle, like the other windows (room kept below for the dropdown, so the panel doesn't jump when it opens) */
+.sheet.bpk{position:relative;margin:0 0 calc(var(--bu)*39) 0;padding:0;border:solid transparent;border-width:0;border-image:url(assets/ui/bag/frame.png) 4 fill/calc(var(--bu)*4) stretch;background:none;overflow:visible;max-height:none;image-rendering:pixelated;color:#22283b;font-size:calc(var(--bu)*4.4);line-height:1.1;animation:none}
 .bpk>*{position:absolute;box-sizing:border-box;margin:0}
 .bpk .bt{display:flex;align-items:center;font-size:calc(var(--bu)*5);font-weight:600;color:#4a3326;white-space:nowrap}
 .bpk .bf{background:url(assets/ui/bag/filter.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;cursor:pointer}.bpk .bf.on{filter:brightness(.85)}
