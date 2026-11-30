@@ -27,7 +27,7 @@ function bumpOf(spr, img) {   // read a bump image into a surface-direction map 
   dk.g.putImageData(od, 0, 0); lt.g.putImageData(ol, 0, 0); spr.nrm = n; spr.bumpv = B; spr.sunD = dk; spr.sunL = lt; spr.lw = w;
 }
 function lightInit() {
-  const I = ASSET.img, pairs = [[SPR.shop, 'shop_stall'], [SPR.shop && SPR.shop.merchant, 'shop_merchant'], [SPR.bench, 'workbench'], [SPR.anvil, 'anvil'], [SPR.hammer, 'hammer']];
+  const I = ASSET.img, pairs = [...STALL_KINDS.flatMap(p => [[SPR[p], p + '_stall'], [SPR[p] && SPR[p].merchant, p + '_merchant']]), [SPR.bench, 'workbench'], [SPR.anvil, 'anvil'], [SPR.hammer, 'hammer']];
   for (const [spr, n] of pairs) if (spr && I[n + '_bump']) { bumpOf(spr, I[n + '_bump']); spr.flat = n !== 'anvil' && n !== 'hammer'; }
   if (SPR.furnace && I.furnace_bump) { bumpOf(SPR.furnace, I.furnace_bump); SPR.furnace.flat = true; }
 }

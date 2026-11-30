@@ -106,6 +106,7 @@ const MATTOCKS = [   // spd: dig speed. tier: the deepest dig site tier it can w
 const BRUSHES = [    // pres: percentage points added to how intact finds are
   { n: 'Brush', pres: 0, spd: 1, wide: 1, col: '#c9a46a' },
   { n: 'Specialty Brush', pres: 14, spd: 1.7, wide: 1.25, col: '#e8d9a2' }];
+const STALL_KINDS = ['shop', 'gear', 'ward'];   // the market stalls: the merchant, the equipment stall, the wardrobe (tools/stalls_export.py)
 const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
   { n: 'Satchel', add: 4, cost: 40, d: '+4 inventory slots' },
@@ -149,7 +150,8 @@ function defaultState() {
     coins: 0,                                            // money, from selling finds to the merchant
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
-    bag: 0                                               // how many backpack upgrades you own (index into BAGS)
+    bag: 0,                                              // how many backpack upgrades you own (index into BAGS)
+    wear: {}, owned: [], util: {}                        // equipment worn (slot -> id) and owned, the lunchbox and thermos and what is in them (js/equip.js)
   };
 }
 let S = defaultState();

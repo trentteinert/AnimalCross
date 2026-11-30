@@ -320,14 +320,14 @@ function validMap(m) {
   return m.tiles.length === h && m.tiles.every(r => typeof r === 'string' && r.length === w);
 }
 
-const SOLIDS = { camp: [[-26, -8, 52, 8], 20], shop: [[-24, -9, 48, 9], 22], bench: [[-14, -6, 28, 6], 22], campfire: [[-6, -3, 12, 3]], anvil: [[-9, -4, 18, 4], 22], hammer: [[-2, -2, 4, 2]], furnace: [[-20, -9, 40, 9], 22], tree: [[-3, -4, 6, 4]] };   // collision boxes (and press range) of the things still in the game; add entries here for new objects
+const SOLIDS = { camp: [[-26, -8, 52, 8], 20], shop: [[-24, -9, 48, 9], 22], gear: [[-24, -9, 48, 9], 22], ward: [[-24, -9, 48, 9], 22], bench: [[-14, -6, 28, 6], 22], campfire: [[-6, -3, 12, 3]], anvil: [[-9, -4, 18, 4], 22], hammer: [[-2, -2, 4, 2]], furnace: [[-20, -9, 40, 9], 22], tree: [[-3, -4, 6, 4]] };   // collision boxes (and press range) of the things still in the game; add entries here for new objects
 function instantiate(s) {
   let o;
   switch (s.k) {
     case 'camp': o = { k: 'camp', spr: SPR.camp }; break;
     case 'tree': { const TV = SPR.trees && SPR.trees.length ? SPR.trees[s.t != null ? clamp(s.t | 0, 0, SPR.trees.length - 1) : treePick(hash2(s.x | 0, s.y | 0, 43))] : SPR.tree; if (!TV) return;   // which variety: the map's choice (t), or mixed by place
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
-    case 'shop': if (!SPR.shop) return; o = { k: 'shop', spr: SPR.shop }; break;
+    case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
     case 'hammer': if (!SPR.hammer) return; o = { k: 'hammer', spr: SPR.hammer }; break;
     case 'furnace': if (!SPR.furnace) return; o = { k: 'furnace', spr: SPR.furnace }; break;

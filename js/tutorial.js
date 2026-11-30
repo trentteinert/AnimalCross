@@ -1,6 +1,6 @@
 'use strict';
 // The first five minutes: a scripted walk through the loop. Four digs that can't go wrong (two new finds, then a worse and a better copy of the first),
-// then donate the new ones to the curator, swap in the better copy, sell the spare one, and buy a better brush from the merchant. S.tut is the step:
+// then donate the new ones to the curator, swap in the better copy, sell the spare one, and buy a better brush at the equipment stall. S.tut is the step:
 // 0-3 the four digs, 4 donate, 5 sell, 6 buy a brush, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
 const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 86 }];   // two new finds, then a better copy of the first (swapped in at the museum, the curator hands the old one back to sell)
 const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
@@ -59,7 +59,7 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
     return { tip: 'Bag full! Take your finds to the museum', at: MDOOR && { x: MDOOR.x, y: MDOOR.y - 24 } };
   }
   if (t === 5) return { tip: 'Sell your spare Clay Jug to the merchant', at: inMuseum() ? exitPt() : objPt('shop') };
-  if (t === 6) return { tip: 'Buy a better brush from the merchant', at: inMuseum() ? exitPt() : objPt('shop') };
+  if (t === 6) return { tip: 'Buy a better brush at the equipment stall', at: inMuseum() ? exitPt() : objPt('gear') };
   return null;
 }
 TUT.tip = () => { const g = tutGoal(); return g ? g.tip : null; };
@@ -75,8 +75,8 @@ function tutUiTarget() {   // while a window is open during the walkthrough: the
   const t = S.tut | 0, q = sel => document.querySelector('#modal ' + sel);
   if (t === 4 && UI.cur === 'donate') return q('.spill[data-act^="donate:"]');
   if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.spill[data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
-  if (t === 6 && UI.cur === 'shop') return UI.stab === 'brush' ? q('.spill[data-act^="craft:"]') : q('[data-act="stab:brush"]');
-  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== 'shop') return q('[data-act="close"]');   // (some other window: close it first)
+  if (t === 6 && UI.cur === 'equip') return UI.etab === 'brush' ? q('.spill[data-act^="craft:"]') : q('[data-act="etab:brush"]');
+  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== (t === 5 ? 'shop' : 'equip')) return q('[data-act="close"]');   // (some other window: close it first)
   return null;
 }
 TUT.tick = function () {

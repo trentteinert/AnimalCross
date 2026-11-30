@@ -48,9 +48,11 @@ def paint(parts, out, round_k=1.0, size=None):
 
 A = 'assets/props/'
 M = layers('tools/src/Market_stall.aseprite'); CW = 56
-crop = lambda im: im.crop((0, 0, CW, im.height))
-paint([(crop(M[4]), 6)], 'shop_merchant')
-paint([(crop(M[i]), 8) for i in (5, 6, 7, 8, 10, 11, 9)], 'shop_stall')   # one depth for the whole stall: the lighting only shows real edges and painted detail, never a rounded bulge
+STALLS = {'shop': (144, 4, [5, 6, 7, 8, 10, 11, 9]), 'gear': (74, 13, [14, 15, 16, 19, 20, 18]), 'ward': (10, 22, [23, 24, 25, 26, 28, 29, 27])}   # left edge, stallholder layer, stall layers (posts, table, cloth, goods, then the roof; hidden ones left out)
+for k, (x0, mi, si) in STALLS.items():
+    crop = lambda im, x0=x0: im.crop((x0, 0, x0 + CW, im.height))
+    paint([(crop(M[mi]), 6)], k + '_merchant')
+    paint([(crop(M[i]), 8) for i in si], k + '_stall')   # one depth for the whole stall: the lighting only shows real edges and painted detail, never a rounded bulge
 paint([(Image.open(A + 'workbench.png'), 4)], 'workbench')
 paint([(Image.open(A + 'anvil.png'), 6)], 'anvil')
 paint([(Image.open(A + 'hammer.png'), 3)], 'hammer')
@@ -75,11 +77,10 @@ def cast(parts, name, pad):
             if 0 <= gx < w + pad and 0 <= gy < h: sp[gx, gy] = (47, 56, 48, 125)
     sh.save('assets/props/%s_shadow.png' % name)
 AY = 65; roof = lambda x, y: 44 + (26 - y) * 0.5
-cast([(crop(M[4]), lambda x, y: max(0, 58 - y)),                                  # the shopkeeper's feet are a little behind the stall's front
-      (crop(M[5]), lambda x, y: max(0, AY - y)), (crop(M[6]), lambda x, y: max(0, AY - y)),   # posts
-      (crop(M[7]), lambda x, y: min(20, max(0, AY - y))), (crop(M[8]), lambda x, y: min(17, max(0, AY - y))),   # table, cloth
-      (crop(M[10]), lambda x, y: min(22, max(0, AY - y))), (crop(M[11]), lambda x, y: min(22, max(0, AY - y))),   # goods
-      (crop(M[9]), roof)], 'shop', 40)                                            # the thatch is a sloping slab above the posts
+for k, (x0, mi, si) in STALLS.items():
+    crop = lambda im, x0=x0: im.crop((x0, 0, x0 + CW, im.height)); post = lambda x, y: max(0, AY - y); low = lambda c: (lambda x, y: min(c, max(0, AY - y)))
+    hts = {si[0]: post, si[1]: post, si[2]: low(20), si[-1]: roof, 8: low(17), 26: low(17)}   # (8 and 26: the cloths)   # posts, table, the thatch is a sloping slab above the posts; the rest (cloth, goods) are low
+    cast([(crop(M[mi]), lambda x, y: max(0, 58 - y))] + [(crop(M[i]), hts.get(i, low(22))) for i in si], k, 40)   # the stallholder's feet are a little behind the stall's front
 cast([(Image.open(A + 'anvil.png'), lambda x, y: 16 - y)], 'anvil', 14)
 cast([(Image.open(A + 'hammer.png'), lambda x, y: 11 - y)], 'hammer', 8)
 cast([(Image.open(A + 'furnace_body.png'), lambda x, y: 64 - y)], 'furnace', 22)

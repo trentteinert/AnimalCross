@@ -181,7 +181,7 @@ function doEmote(e) {
   NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['👋', '❤️', '😄', '✨']); n.bt = 2.4; }, rnd(700, 1600)); });
 }
 
-const walkSp = () => 58 * (1 - 0.28 * ((ME && ME.sub) || 0));   // wading is slower
+const walkSp = () => 58 * (1 - 0.28 * ((ME && ME.sub) || 0)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
 
 // ---- player ---------------------------------------------------------------
 function updateMe(dt) {
@@ -327,7 +327,7 @@ function drawEnt(o, cx, cy, now) {
     default: {
       if (o.frames) o.spr = o.frames[Math.floor(now * 6 + o.ph) % o.frames.length];   // the furnace's flames flicker and its smoke curls: five frames, six a second
       let spr = o.spr; if (!spr) return; if (o.k === 'mprop') { spr = museumSpr(o); if (!spr) return; }
-      if (o.k === 'shop') { drawShop(o, cx, cy, now); return; }
+      if (STALL_KINDS.includes(o.k)) { drawShop(o, cx, cy, now); return; }
       if (o.k === 'furnace') { drawFurnace(o, cx, cy, now); return; }
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }
@@ -396,7 +396,7 @@ function render(now) {
     for (let i = 0; i < 16; i++) { const a = i * 0.3927; g.fillRect(Math.round(r.x + Math.cos(a) * rx - cx), Math.round(r.y + Math.sin(a) * ry - cy), 1, 1); }
   }
   collectLights(now);
-  for (const o of W.objs) if (o.spr && o.spr.shadow && (o.k === 'shop' || o.k === 'bench' || o.k === 'anvil' || o.k === 'hammer' || o.k === 'furnace') && o.x > cx - 70 && o.x < cx + VW + 70 && o.y > cy - 10 && o.y < cy + VH + 90) { const sh = o.spr.shadow, a = sh.own ? SUN : shadowStrength(); if (a > 0.01) { g.globalAlpha = a; g.drawImage(sh, Math.round(o.x - sh.ax - cx), Math.round(o.y - sh.ay - cy)); g.globalAlpha = 1; } }   // the stall's shadow lies flat on the ground, under everything that stands
+  for (const o of W.objs) if (o.spr && o.spr.shadow && (STALL_KINDS.includes(o.k) || o.k === 'bench' || o.k === 'anvil' || o.k === 'hammer' || o.k === 'furnace') && o.x > cx - 70 && o.x < cx + VW + 70 && o.y > cy - 10 && o.y < cy + VH + 90) { const sh = o.spr.shadow, a = sh.own ? SUN : shadowStrength(); if (a > 0.01) { g.globalAlpha = a; g.drawImage(sh, Math.round(o.x - sh.ax - cx), Math.round(o.y - sh.ay - cy)); g.globalAlpha = 1; } }   // the stall's shadow lies flat on the ground, under everything that stands
   const L = [];
   for (const o of W.objs) if (onScreen(o, cx, cy)) L.push(o);   // (by the whole picture, so a big building does not pop in when its foot comes into view)
   for (const l of LEAVES) if (l.x > cx - 10 && l.x < cx + VW + 10 && l.y > cy - 10 && l.y < cy + VH + 10) L.push({ k: 'leaf', x: l.x, y: l.gy, l });   // leaves sort with everything else by where they will land, so they pass behind you or in front like anything on the ground

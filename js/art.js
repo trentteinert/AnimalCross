@@ -172,9 +172,9 @@ function buildSprites() {
     const shadow = cut(im2, T2.shadow); shadow.g.globalCompositeOperation = 'source-in'; shadow.g.fillStyle = '#0c1a0c'; shadow.g.fillRect(0, 0, shadow.width, shadow.height); shadow.ax = -T2.shadow.ox; shadow.ay = -T2.shadow.oy;
     SPR.trees.push({ trunk, crown, shadow, name: T2.name });
   }
-  if (ASSET.img.shop_stall) {   // the merchant's stall is three same-size layers sharing one anchor (bottom of the counter): ground shadow, shopkeeper (behind the counter) and the stall itself
-    const L = {}; for (const k of ['stall', 'merchant', 'shadow']) { const im = ASSET.img['shop_' + k], c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 27; c.ay = 65; L[k] = c; }
-    SPR.shop = L.stall; SPR.shop.merchant = L.merchant; SPR.shop.shadow = L.shadow;
+  for (const p of STALL_KINDS) if (ASSET.img[p + '_stall']) {   // a market stall is three same-size layers sharing one anchor (bottom of the counter): ground shadow, stallholder (behind the counter) and the stall itself
+    const L = {}; for (const k of ['stall', 'merchant', 'shadow']) { const im = ASSET.img[p + '_' + k], c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 27; c.ay = 65; L[k] = c; }
+    SPR[p] = L.stall; SPR[p].merchant = L.merchant; SPR[p].shadow = L.shadow;
   }
   if (ASSET.img.workbench) { const im = ASSET.img.workbench, c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 16; c.ay = 23; SPR.bench = c; const sm = ASSET.img.workbench_shadow, sh = mk(sm.width, sm.height); sh.g.drawImage(sm, 0, 0); sh.ax = 16; sh.ay = 23; c.shadow = sh; sh.own = true; }   // the workbench: table, cloth, mat and hammer in one piece, anchored at the bottom of the table; its shadow is the one you drew
   const prop = (n, ax, ay) => { const im = ASSET.img[n]; if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = ax; c.ay = ay; const sm = ASSET.img[n + '_shadow']; if (sm) { const s = mk(sm.width, sm.height); s.g.drawImage(sm, 0, 0); s.ax = ax; s.ay = ay; c.shadow = s; } return c; };   // a still prop and its cast shadow, sharing one anchor

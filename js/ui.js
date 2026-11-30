@@ -16,6 +16,7 @@ UI.refresh = function () {
   const m = $('#mats'); if (m) m.innerHTML = UI.matsHTML(); HUD.drawStats(); HUD.drawBag();
   if (UI.cur === 'camp') UI.renderCamp();
   if (UI.cur === 'shop' && UI.renderShop) UI.renderShop();
+  if (UI.cur === 'equip') UI.renderEquip(); if (UI.cur === 'ward') UI.renderWardrobe();
   saveState();
 };
 

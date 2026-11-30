@@ -32,7 +32,7 @@ function rollDig(tier, depth, wild) {   // depth: how far down the dug spot is (
   if (kind === 'artifact') {
     const w = (wild ? ART_WILD : ART_W[tier] || ART_W[1]).slice(); w[0] *= Math.max(0.2, 1 - 0.25 * depth); w[2] *= 1 + 0.8 * depth;
     const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : ART_BY_R[rar][Math.floor(Math.random() * ART_BY_R[rar].length)];
-    const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + brush().pres + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
+    const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + brush().pres + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
     return { kind, id: a.id, pct: potential, potential, wild, tier: hasTiers(a.id) ? rollTier(tier, depth, wild) : 1 };
   }
   if (kind === 'salvage') return { kind, id: SALV_IDS[pickW(SALV_W)], n: 1 + (Math.random() < 0.4 ? 1 : 0), wild };
@@ -57,12 +57,14 @@ function recordFind(res) {
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
-const SHOPK = ['camp', 'shop', 'furnace', 'anvil', 'bench', 'museum'];   // the things you press the action button at
+const SHOPK = ['camp', 'shop', 'gear', 'ward', 'furnace', 'anvil', 'bench', 'museum'];   // the things you press the action button at
 const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'anvil' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
   if (t.kind === 'shop') return { icon: 'bag', hint: 'Press to browse the shop' };
+  if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
+  if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
   if (STATION[t.kind]) return { icon: STATION[t.kind].icon, hint: STATION[t.kind].hint };
   if (t.kind === 'museum') return { icon: 'camp', hint: 'Press to enter the museum' };
@@ -162,18 +164,20 @@ function startAction() {
   if (A || UI.isOpen || !target) return; const t = target; faceTo(t); ME.face = FACE_OF_DIR[ME.dir]; ME.faceDir = ME.dir; ME.hold = null;
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
   if (t.kind === 'shop') { held = false; UI.openShop('buy'); return; }
+  if (t.kind === 'gear') { held = false; UI.openEquip(); return; }
+  if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
   if (t.kind === 'case') { held = false; openPlaqueInJournal(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
-  if (t.kind === 'anvil' || t.kind === 'bench') { held = false; UI.openShop(t.kind === 'anvil' ? 'mattock' : 'brush', STATION[t.kind].title); return; }   // (the shop window, on its tools' tab)
+  if (t.kind === 'anvil' || t.kind === 'bench') { held = false; UI.openEquip(t.kind === 'anvil' ? 'mattock' : 'brush'); return; }   // (the equipment window, on its tools' tab)
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
     if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
-    A = { k: 'dig', t: 0, dur: DIG_TIME / mattock().spd, tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS, fx: 0, depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
+    A = { k: 'dig', t: 0, dur: DIG_TIME / (mattock().spd * (1 + boost('dig') / 100)), tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS, fx: 0, depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
   }
 }
 function updateAct(dt) {
@@ -393,7 +397,7 @@ function drawLeaf(l, cx, cy) {
 // ---- a dithered ghost of you over whatever hides you (objects in front of you, the rim of a pit) --------------------------------------------------
 const GHOST_MODE = new URLSearchParams(location.search).get('ghost') || 'outline';   // how you show through things in front of you: 'fade' (the object turns see-through), 'outline' (a thin outline of you), 'dither' (a sparse ghost of you)
 const GHOST = { sil: null, mask: null, checker: null, tmp: null };
-const GHOST_BIG = new Set(['shop', 'camp', 'museumback', 'museumcols', 'wallocc']);   // only walls and buildings show your outline when they hide you; benches, anvils, fires, plants and rocks do not
+const GHOST_BIG = new Set(['shop', 'gear', 'ward', 'camp', 'museumback', 'museumcols', 'wallocc']);   // only walls and buildings show your outline when they hide you; benches, anvils, fires, plants and rocks do not
 function behindAlpha(o) {   // 'fade' mode: an object drawn over you turns see-through while it covers you
   if (GHOST_MODE !== 'fade' || !o.spr || !ME || o.k === 'me' || o.k === 'tree' || o.k === 'decor' || o.nosel) return 1;   // (the top of a doorway arch stays solid: you walk under it)
   const s = o.spr, over = o.y > ME.y && ME.x + 9 > o.x - s.ax && ME.x - 9 < o.x - s.ax + s.width && ME.y > o.y - s.ay && ME.y - 46 < o.y;
@@ -534,7 +538,7 @@ UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.util = {}; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;
