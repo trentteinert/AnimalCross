@@ -76,7 +76,7 @@ WIN.html = function (o) {
 };
 WIN.open = function (type, o, redraw) { WIN.redraw = redraw; UI.open(type, WIN.html(o)); const sh = document.querySelector('#modal .sheet'); if (sh) sh.classList.add('win'); };
 
-const HP = { tab: 'weaponry', detail: null, tier: 0, btab: 'items' };
+const HP = { tab: 'all', detail: null, tier: 0, btab: 'items' };
 const pic = (c, key, cls) => `<img class="${cls || 'pic'}" src="${dataURL(c, key)}" alt="">`;
 function logPic(id, tier, big) {   // a find's picture: the slot picture in a row, the full art on the card
   const it = ITEM[id] || {};
@@ -87,21 +87,39 @@ function logPic(id, tier, big) {   // a find's picture: the slot picture in a ro
 const nameOf = a => (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name;
 const LOG_TABS = ART_CATS.map(c => [c[0], c[1].replace(' & Arts', '')]).concat([['exhibit', 'Exhibits']]);
 const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat === tab);
-HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); if (k === 'log') HP.detail = null; f(); sfx('pop'); };   // (its button again closes it)
+HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
+// The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
+// the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
+const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];
+const cp = (x, y, w, h) => `left:calc(var(--wu)*${x});top:calc(var(--wu)*${y});width:calc(var(--wu)*${w});height:calc(var(--wu)*${h})`;
+const bestOdds = r => { let b = 1; for (let t = 2; t <= 3; t++) if ((ART_W[t][r] / ART_W[t].reduce((a, v) => a + v, 0)) > (ART_W[b][r] / ART_W[b].reduce((a, v) => a + v, 0))) b = t; return SITES.find(z => z.tier === b); };   // the site where a rarity turns up most often
 HUD.p_log = function () {
   const all = ALL_ART, got = all.filter(i => found(i.id)).length;
-  if (HP.detail) {   // one find: its picture, what it is, its tiers and your record
-    const it = ITEM[HP.detail], ok = found(it.id), show = ok || LOG_REVEAL, rar = it.r != null ? RAR[it.r] : null, tiered = hasTiers(it.id), t = tiered ? (HP.tier || bestTier(it.id)) : 0;
-    const rec = tiered ? tierRec(it.id, t) : S.col[it.id], don = S.donP && S.donP[it.id] != null;
-    const stat = rec ? `Found ${rec.n}${it.ex ? '' : ` · Best ${rec.best}%`}` : 'Not found yet';
-    const tiers = tiered ? `<div class="tiers">${[1, 2, 3].map(q => `<button class="wslot${q === t ? ' on' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" data-act="hlogtier:${q}">${logPic(it.id, q)}</button>`).join('')}</div>` : '';
-    const body = `<div class="lcard"><div class="cpic${show ? '' : ' dim'}">${logPic(it.id, t || 1, true)}</div><div class="ctxt"><b>${show ? esc(tiered ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>
-      <small>${show ? (it.ex ? 'Exhibit piece · ' + it.set : (rar ? rar.n : '') + (it.cat ? ' · ' + CAT_NAME[it.cat] : '')) : 'Not found yet'}</small><p>${show ? esc(it.desc || '') : ''}</p><small>${stat}${don ? ` · On show (${S.donP[it.id]}%)` : ''}</small>${tiers}</div></div>`;
-    WIN.open('hlog', { title: 'Collection', note: got + '/' + all.length, body, foot: '<button class="wbtn" data-act="hlogback">&lsaquo; Back</button>' }, HUD.p_log); return;
-  }
-  const rows = logList(HP.tab).map(i => { const ok = found(i.id), show = ok || LOG_REVEAL, c = S.col[i.id], rar = i.r != null ? RAR[i.r].n : '', don = S.donP && S.donP[i.id] != null;
-    return { icon: `<span class="${show ? '' : 'dim'}">${logPic(i.id, bestTier(i.id))}</span>`, name: show ? esc(i.name) : '???', sub: ok ? `${rar}${i.ex ? '' : ` · best ${c.best}%`} · found ${c.n}` : rar + ' · not found yet', right: don ? 'On show' : ok ? '' : '?', act: 'hlogsel:' + i.id }; });
-  WIN.open('hlog', { key: 'log', title: 'Collection', note: got + '/' + all.length, tabs: LOG_TABS, tab: HP.tab, tabAct: 'hlogtab', rows }, HUD.p_log);
+  const list = HP.tab === 'all' || !CLOG_TABS.some(t => t[0] === HP.tab) ? (HP.tab = 'all', all) : all.filter(i => S.col[i.id] && S.col[i.id].at && S.col[i.id].at[HP.tab]);
+  const per = 15, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+  if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
+  let h = `<b class="ct" style="${cp(7, 4, 58, 12)}">Collection Log</b><button class="cx" data-act="close" aria-label="Close" style="${cp(112, 4, 13, 13)}"></button>`;
+  const tw = Math.floor((110 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
+  CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 25, tw, 12)}">${l}</button>`; });
+  list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
+    h += `<button class="cslot${i.id === HP.detail ? ' on' : ''}${show ? '' : ' dim'}" data-act="hlogsel:${i.id}" title="${show ? esc(i.name) : '???'}" style="${cp(10 + (k % 5) * 22, 37 + Math.floor(k / 5) * 21, 20, 19)}">${logPic(i.id, bestTier(i.id))}</button>`; });
+  for (let k = list.slice(pg * per, pg * per + per).length; k < per; k++) h += `<span class="cslot empty" style="${cp(10 + (k % 5) * 22, 37 + Math.floor(k / 5) * 21, 20, 19)}"></span>`;   // (the rest of the page: empty slots)
+  if (!list.length) h += `<p class="cempty" style="${cp(12, 60, 104, 20)}">Nothing found at ${esc((SITES.find(z => z.id === HP.tab) || {}).n || 'this site')} yet</p>`;
+  h += `<button class="carr${pg ? '' : ' off'}" ${pg ? `data-act="wpg:${pk}:-1"` : ''} style="${cp(94, 101, 8, 11)}"><img src="assets/ui/clog/arrow_l.png" alt=""></button><span class="cpg" style="${cp(101, 103, 15, 7)}">${pg + 1}/${n}</span><button class="carr${pg < n - 1 ? '' : ' off'}" ${pg < n - 1 ? `data-act="wpg:${pk}:1"` : ''} style="${cp(114, 101, 8, 11)}"><img src="assets/ui/clog/arrow_r.png" alt=""></button>`;
+  const it = ITEM[HP.detail], ok = found(it.id), show = ok || LOG_REVEAL, rar = it.r != null ? RAR[it.r] : null, tiered = hasTiers(it.id), t = tiered ? (HP.tier || bestTier(it.id)) : 1, c = S.col[it.id], rec = tiered ? tierRec(it.id, t) : c;
+  h += `<div class="cbig${show ? '' : ' dim'}" style="${cp(8, 104, 34, 34)}">${logPic(it.id, t, true)}</div>`;
+  [1, 2, 3].forEach((q, k) => { if (tiered || q === 1) h += `<button class="ctier${q === t ? ' on' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" ${tiered ? `data-act="hlogtier:${q}"` : ''} style="${cp(5 + k * 14, 141, 12, 12)}">${logPic(it.id, q)}</button>`; });
+  const at = c && c.at ? Object.keys(c.at).sort((a, b) => c.at[b] - c.at[a]).map(k => (SITES.find(z => z.id === k) || {}).n).filter(Boolean) : [];
+  const worth = it.ex ? null : sellArt({ id: it.id, tier: t, pct: rec ? rec.best : 60 }), on = S.donP && S.donP[it.id] != null;
+  const lines = [
+    `<b class="cn" style="color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`,
+    `<span>${rar ? rar.n : ''}${it.ex ? ' · Exhibit: ' + esc(it.set) : it.cat ? ' · ' + esc(CAT_NAME[it.cat]) : ''}</span>`,
+    `<span>${rec ? `Best <b>${it.ex ? 'found' : rec.best + '%'}</b> · found ${rec.n}` : 'Not found yet'}</span>`,
+    worth != null ? `<span>Worth about <b>${worth}g</b></span>` : `<span>For the ${esc(it.set)} exhibit</span>`,
+    `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
+    `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
+  h += `<div class="cinfo" style="${cp(47, 112, 75, 42)}">${lines.join('')}</div><p class="cex" style="${cp(5, 155, 118, 14)}">${show ? esc(it.desc || '') : ''}</p>`;
+  UI.open('hlog', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); } WIN.redraw = HUD.p_log;
 };
 HUD.p_bag = function () {
   if (HP.btab === 'stats') {
@@ -136,7 +154,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
   switch (a) {
     case 'hpanel': HUD.panel(p1); return true;
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
-    case 'hlogtab': HP.tab = p1; HP.detail = null; HUD.p_log(); return true;
+    case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
     case 'hlogsel': HP.detail = p1; HP.tier = 0; HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;
     case 'hlogtier': HP.tier = +p1; HUD.p_log(); return true;
