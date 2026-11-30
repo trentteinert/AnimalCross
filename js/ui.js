@@ -3,7 +3,7 @@ const UI = { isOpen: false, cur: null, cr: null, crTimer: 0, hintTxt: '', actIco
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 UI.init = function () {
-  $('#act').insertAdjacentHTML('afterbegin', '<img id="acticon" alt="">');
+  $('#act').insertAdjacentHTML('afterbegin', '<img id="acticon" alt="">'); $('#act').classList.add('round');   // (always the round button: the old square panel never shows)
   HUD.init();   // the level box, clock, tip and side buttons (js/hud.js)
   if (UI.refreshPortrait) UI.refreshPortrait(); if (typeof JR !== 'undefined') JR.load();
   document.addEventListener('click', UI.onClick);
@@ -40,8 +40,9 @@ UI.gauge = function (pg) {   // the careful-brushing meter: a tall bar next to t
 UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
   if (icon !== UI.actIcon) {
-    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse'), round = !!(rd && ASSET.img['btn_' + rd.slice(1)]);   // the small round buttons: dig, brush, and the hand for everything else
-    if (icon) $('#acticon').src = actURL(round ? rd : icon); document.body.dataset.cur = icon ? rd : ''; a.classList.toggle('round', round); a.classList.toggle('show', !!icon);   // (the pointer over the world shows what a click does)
+    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse');   // the round buttons: dig, brush, and the hand for everything else
+    if (rd && UI.actPic !== rd) { UI.actPic = rd; $('#acticon').src = actURL(rd); }   // (only a different picture is swapped in; going away keeps the last one while it fades)
+    document.body.dataset.cur = rd || ''; a.classList.add('round'); a.classList.toggle('show', !!icon);   // (the pointer over the world shows what a click does)
   }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
 };
