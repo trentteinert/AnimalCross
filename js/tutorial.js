@@ -74,9 +74,9 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
 function tutUiTarget() {   // while a window is open during the walkthrough: the button to press next
   const t = S.tut | 0, q = sel => document.querySelector('#modal ' + sel);
   if (t === 4 && UI.cur === 'donate') return q('.wrow [data-act^="donate:"]');
-  if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.wrow [data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
-  if (t === 6 && UI.cur === 'camp') return q('.wrow [data-act^="craft:"]');
-  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== (t === 5 ? 'shop' : 'camp')) return q('[data-act="close"]');   // (some other window: close it first)
+  if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.spill[data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
+  if (t === 6 && UI.cur === 'shop') return UI.stab === 'brush' ? q('.spill[data-act^="craft:"]') : q('[data-act="stab:brush"]');
+  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== 'shop') return q('[data-act="close"]');   // (some other window: close it first)
   return null;
 }
 TUT.tick = function () {

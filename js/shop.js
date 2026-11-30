@@ -1,24 +1,46 @@
 'use strict';
 // The merchant's shop: buy backpack upgrades and general supplies, sell finds. Augment crates, restoration supplies and cosmetics are listed as coming soon.
 const coinTxt = n => `<span class="coins">${n | 0}</span>`;
-UI.openShop = function (tab) { UI.stab = tab === 'sell' || tab === 'gear' ? tab : (S.arts.length ? 'sell' : 'gear'); UI.renderShop(UI.stab); sfx('pop'); };   // (anything else, like the old 'buy': sell if you carry something)
+// The shop window (tools/src/Shop_page.aseprite, tools/shop_export.py): tabs (Sell, Mattocks, Brushes, Utility), a page of rows (the find in its slot, its name and a
+// line under it, the price on a pill button, a divider), page arrows and Sell all at the foot. Built from pieces like the collection log, about two thirds of the screen.
+// The merchant opens it on Sell (or Utility when you carry nothing); the anvil on Mattocks, the workbench on Brushes.
+const SHOP_TABS = [['sell', 'Sell'], ['mattock', 'Mattocks'], ['brush', 'Brushes'], ['util', 'Utility']];
+UI.openShop = function (tab, title) { UI.stitle = title || 'Market Stall'; UI.stab = SHOP_TABS.some(t => t[0] === tab) ? tab : (S.arts.length ? 'sell' : 'util'); UI.renderShop(UI.stab); sfx('pop'); };
 const spareArts = () => S.arts.map((a, i) => ({ a, i })).filter(q => typeof donState !== 'function' || donState(q.a) === 'have');   // what the museum doesn't want: safe to sell
-UI.renderShop = function (tab) {   // the market stall: sell what you carry, buy bags (and supplies, while salvage is on), more coming soon
-  tab = UI.stab = tab === 'sell' || tab === 'gear' ? tab : UI.stab === 'gear' ? 'gear' : 'sell'; let rows = [], foot = '';
+const coin = n => `<img class="sc" src="assets/ui/hud/ic_gold.png" alt="">${n}`;
+UI.renderShop = function (tab) {
+  tab = UI.stab = SHOP_TABS.some(t => t[0] === tab) ? tab : (UI.stab || 'sell'); let rows = [], foot = null;
   if (tab === 'sell') {
     rows = S.arts.map((a, i) => ({ a, i })).sort((p, q) => sellArt(q.a) - sellArt(p.a)).map(({ a, i }) => { const st = typeof donState === 'function' ? donState(a) : 'have';
-      return { icon: logPic(a.id, a.tier), name: esc(nameOf(a)), sub: `${a.pct}% intact${st === 'fresh' ? ' · the museum wants this' : st === 'swap' ? ' · better than the one on show' : ''}`, btn: { label: sellArt(a) + 'g', act: 'shopsell:a' + i, cls: st === 'have' ? '' : 'warn' } }; });
-    if (SALVAGE_ON) Object.keys(SELL_MAT).filter(id => (S.mats[id] | 0) > 0).forEach(id => rows.push({ icon: logPic(id), name: esc(ITEM[id].name), sub: '×' + S.mats[id], btn: { label: SELL_MAT[id] + 'g', act: 'shopsell:m' + id } }));
-    const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0);
-    foot = `<button class="wbtn${sp.length ? '' : ' dis'}"${sp.length ? ' data-act="shopsellall"' : ''}>Sell all spares${sp.length ? ` (${sp.length}) +${tot}g` : ''}</button>`;
-  } else if (tab === 'gear') {
+      return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub: `${a.pct}% intact${st === 'fresh' ? ' · museum wants' : st === 'swap' ? ' · better copy' : ''}`, warn: st !== 'have', btn: { label: coin(sellArt(a)), act: 'shopsell:a' + i } }; });
+    if (SALVAGE_ON) Object.keys(SELL_MAT).filter(id => (S.mats[id] | 0) > 0).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: '×' + S.mats[id], btn: { label: coin(SELL_MAT[id]), act: 'shopsell:m' + id } }));
+    const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0); foot = sp.length ? { label: `Sell all spares ${coin(tot)}`, act: 'shopsellall' } : { label: 'Sell all spares', dis: true };
+  } else if (tab === 'mattock' || tab === 'brush') {
+    const list = tab === 'mattock' ? MATTOCKS : BRUSHES, cur = tab === 'mattock' ? S.gear.mattock : S.gear.brush;
+    rows = list.map((t, k) => { const r = RECIPES.find(q => q.kind === tab && q.to === k), rs = r ? recipeState(r) : 'done';
+      const sub = k === 0 ? 'Your first one' : rs === 'locked' ? 'Find a ' + esc(ITEM[r.unlock].name) + ' to unlock' : esc(r.d);
+      const btn = k <= cur ? { label: k === cur ? 'In use' : 'Owned', dis: true } : rs === 'later' ? { label: 'Later', dis: true } : rs === 'locked' ? { label: 'Locked', dis: true } : { label: SALVAGE_ON ? 'Craft' : coin(r.coins), act: 'craft:' + r.id, dis: rs !== 'ready' };
+      return { pic: clogPic(tab + k, 0, 12), name: esc(t.n), sub, dim: rs === 'locked' || rs === 'later', btn }; });
+  } else {
     const owned = S.bag | 0;
-    rows = BAGS.map((b, i) => ({ icon: '<img class="pic" src="assets/ui/hud/sq_bag.png" alt="">', name: esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
-      btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: b.cost + 'g', act: 'shopbuy:bag', dis: S.coins < b.cost } }));
-    if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ icon: logPic(id), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: BUY_MAT[id] + 'g', act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
-    [['Augment crates', 'Mystery crates with small bonuses'], ['Restoration kit', 'Clean up a find before you donate it'], ['Cosmetics', 'Hats, shirts, boots and cloaks']].forEach(([n, d]) => rows.push({ icon: '', name: n, sub: d, btn: { label: 'Soon', dis: true }, cls: 'dim' }));
+    rows = BAGS.map((b, i) => ({ pic: '<img class="pic" src="assets/ui/hud/sq_bag.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">', name: esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
+      btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } }));
+    if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
+    [['Augment crate', 'Small bonuses, at random'], ['Restoration kit', 'Clean a find before donating'], ['Cosmetics', 'Hats, shirts and boots']].forEach(([n, d]) => rows.push({ pic: '', name: n, sub: d, dim: true, btn: { label: 'Soon', dis: true } }));
   }
-  WIN.open('shop', { key: 'shop', title: 'Market Stall', coins: true, tabs: [['sell', 'Sell'], ['gear', 'Gear']], tab, tabAct: 'stab', rows, foot, empty: 'Nothing to sell. Dig something up first!' }, () => UI.renderShop());
+  const { W, H } = HUD.comSize(), pw = W - 14, ph = H - 37, per = Math.max(2, Math.floor((ph - 4 - 15) / 22)), n = Math.max(1, Math.ceil(rows.length / per)), pk = 'shop/' + tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+  const tw = Math.floor((W - 18 - (SHOP_TABS.length - 1)) / SHOP_TABS.length);
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(UI.stitle || 'Market Stall')}</b><span class="ccount" style="${cp(W - 46, 4, 27, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
+    + SHOP_TABS.map(([id, l], k) => `<button class="ctab${id === tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="stab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
+    + `<i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
+  rows.slice(pg * per, pg * per + per).forEach((r, k) => { const y = 34 + k * 22, bw = 23;
+    h += `<span class="sslot" style="${cp(11, y, 16, 16)}">${r.pic}</span><div class="stx${r.dim ? ' dim' : ''}" style="${cp(30, y, W - 68, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}">${r.sub || ''}</small></div>`
+      + `<button class="spill${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 36, y + 2, bw, 11)}">${r.btn.label}</button><i class="sline" style="${cp(30, y + 18, W - 41, 1)}"></i>`; });
+  if (!rows.length) h += `<p class="cempty" style="${cp(12, 50, pw - 10, 20)}">${tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet'}</p>`;
+  const fy = 30 + ph - 15;
+  if (foot) h += `<button class="spill wide${foot.dis ? ' dis' : ''}" ${foot.dis ? '' : `data-act="${foot.act}"`} style="${cp(11, fy, n > 1 ? W - 62 : W - 22, 11)}">${foot.label}</button>`;
+  if (n > 1) h += `<button class="carr" data-act="wpg:${pk}:-1" style="${cp(W - 45, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_l.png" alt=""></button><span class="cpg" style="${cp(W - 34, fy + 1, 16, 9)}">${pg + 1}/${n}</span><button class="carr" data-act="wpg:${pk}:1" style="${cp(W - 17, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_r.png" alt=""></button>`;
+  UI.open('shop', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = () => UI.renderShop();
 };
 function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); UI.refresh(); }
 function shopBuy(what) {

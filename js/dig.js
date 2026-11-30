@@ -166,6 +166,7 @@ function startAction() {
   if (t.kind === 'case') { held = false; openPlaqueInJournal(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
+  if (t.kind === 'anvil' || t.kind === 'bench') { held = false; UI.openShop(t.kind === 'anvil' ? 'mattock' : 'brush', STATION[t.kind].title); return; }   // (the shop window, on its tools' tab)
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
     if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
@@ -499,7 +500,7 @@ function craft(id) {
   if (r.kind === 'mattock') S.gear.mattock = r.to; else S.gear.brush = r.to;
   sfx('level'); UI.toast(r.name + ' crafted!', 'gold');
   if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0 && siteOpen(z)) setTimeout(() => UI.note('New area unlocked', SITES[z].n), 600); }
-  UI.refresh(); UI.renderCamp();
+  UI.refresh(); if (UI.cur === 'camp') UI.renderCamp();
 }
 const FURN = { burn: 4, wait: 1.2, slide: 1.1 };   // seconds: the furnace burns, goes quiet for a moment, then the bar slides out along the belt
 function furnaceInfo() {   // where the furnace is in its job (saved in S.furnace as { n: scrap in the bar, t0: when it started }, so it carries on if you close the game)
