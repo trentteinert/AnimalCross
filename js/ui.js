@@ -20,18 +20,14 @@ UI.refresh = function () {
 };
 
 UI.setHint = function (t) { t = (TUT.active() && TUT.tip()) || t; if (t === UI.hintTxt) return; UI.hintTxt = t; HUD.setTip(t); };   // (shown in the tip box under the level box)
-UI.toast = function (t, cls) {
-  const d = document.createElement('div'); d.className = 'toast px fs ' + (cls || ''); d.textContent = t; $('#toasts').appendChild(d);
-  setTimeout(() => d.classList.add('out'), 1800); setTimeout(() => d.remove(), 2300);
-  while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+// The pop-ups (finds, coins, level ups, unlocks): small pills stacked under the tip box in the top left, newest at the bottom; they fade on their own.
+UI.pop = function (html, cls, ms) {
+  const box = document.getElementById('pops'); if (!box) return; const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.innerHTML = html; box.appendChild(d);
+  setTimeout(() => d.classList.add('out'), ms || 2200); setTimeout(() => d.remove(), (ms || 2200) + 450); while (box.children.length > 4) box.firstChild.remove();
 };
-UI.note = function (label, name) {   // a small line in the top left, no box: "Recipe unlocked: Specialty Brush"
-  const box = document.getElementById('notes'); if (!box) return; const d = document.createElement('div'); d.className = 'nt';
-  d.innerHTML = `<b>${esc(label)}:</b> ${esc(name)}`; box.appendChild(d); setTimeout(() => d.classList.add('out'), 4200); setTimeout(() => d.remove(), 4800); while (box.children.length > 3) box.firstChild.remove();
-};
-UI.banner = function (t, sub) {
-  const el = $('#banner'); el.innerHTML = `<b>${esc(t)}</b><span>${esc(sub || '')}</span>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
-};
+UI.toast = function (t, cls) { UI.pop(esc(t), cls); };
+UI.note = function (label, name) { UI.pop(`<b>${esc(label)}:</b> ${esc(name)}`, 'gold', 4200); };   // "New dig site open: Hillside"
+UI.banner = function (t, sub) { UI.pop(`<b>${esc(t)}</b>${sub ? ' ' + esc(sub) : ''}`, 'big', 3200); };   // the big moments (level up): the same pill, its title in bold
 UI.gauge = function (pg) {   // the careful-brushing meter: a tall bar next to the action button, within thumb reach, with the needle on the left and the progress bar on the right (it turns from red through amber to green as it fills)
   const el = document.getElementById('bgame'); if (!el) return; if (!pg) { el.classList.add('hidden'); document.body.classList.remove('brushing'); return; }
   el.classList.remove('hidden'); document.body.classList.add('brushing'); document.getElementById('bgband').style.cssText = `bottom:${((pg.c - pg.w / 2) * 100).toFixed(1)}%;height:${(pg.w * 100).toFixed(1)}%`; document.getElementById('bgneedle').style.bottom = (pg.m * 100).toFixed(1) + '%'; el.classList.toggle('good', pg.cr > 0.8);

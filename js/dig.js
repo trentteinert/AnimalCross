@@ -528,7 +528,7 @@ UI.openTest = function () {   // testing tools: start the dig-and-collect loop a
 };
 UI.testConfirm = function (id, label, fn) {   // first tap arms the button, a second tap within a few seconds does it
   const b = document.getElementById(id); if (!b) return; if (b.dataset.armed) { fn(); return; }
-  b.dataset.armed = '1'; b.textContent = 'Tap again to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = label; } }, 3500);
+  b.dataset.armed = '1'; b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = label; } }, 3500);
 };
 UI.onClick2 = function (a, p1) {
   switch (a) {

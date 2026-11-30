@@ -62,7 +62,7 @@ HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
     <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
-    <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div>`);
+    <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div><div id="pops"></div>`);
   tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
@@ -224,14 +224,32 @@ HUD.p_com = function () {
   h += `<div class="cinfo cominfo" style="${cp(9, PB + 22, W - 18, H - PB - 26)}">${lines.join('')}</div>`;
   UI.open('hcom', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_com;
 };
-HUD.p_set = function () {
-  const tg = (label, on, act) => ({ noslot: true, name: label, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
-  const rows = [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { noslot: true, name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
-    tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps'),
-    { noslot: true, name: 'Reset progress', sub: 'testing', btn: { label: 'Reset', act: 'testreset', id: 'tr1' } }, { noslot: true, name: 'Erase all data', sub: 'testing', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2' } }];
-  WIN.open('hset', { key: 'set', title: 'Settings', rows }, HUD.p_set);
+// A plain window in the shop's pieces (frame, title, close box, tabs, the inner panel, rows with a pill button on the right), fitted to what it holds.
+HUD.sheet = function (type, o) {
+  const W = HUD.comSize().W, tabs = o.tabs || [], ty = 21, py = tabs.length ? 30 : 20, rp = 16, rows = o.rows || [];
+  const ph = o.ph || Math.max(24, rows.length * rp + 5), H = py + ph + 7, tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
+  let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${esc(o.title)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
+    + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), ty, tw, 9)}">${l}</button>`).join('')
+    + `<i class="cpanel" style="${cp(7, py, W - 14, ph)}"></i>`;
+  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.btn.w || 23;
+    h += `<div class="stx" style="${cp(12, y + 1, W - 26 - bw, 11)}"><b>${r.name}</b>${r.sub ? `<small>${r.sub}</small>` : ''}</div>`
+      + `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`
+      + (k < rows.length - 1 ? `<i class="sline" style="${cp(12, y + 14, W - 24, 1)}"></i>` : ''); });
+  if (o.body) h += o.body(W, py, ph);
+  UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'set2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
 };
-HUD.p_chat = function () { WIN.open('hchat', { title: 'Chat', body: '<p class="wnote">Chat is coming soon, once there are other diggers on the island.</p>' }); };
+const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['data', 'Data']];
+HUD.p_set = function () {
+  const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
+  const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } }]
+    : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps')]
+    : [{ name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
+  HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 4 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
+};
+HUD.p_chat = function () {
+  HUD.sheet('hchat', { title: 'Chat', ph: 46, body: (W, py, ph) => `<p class="cempty" style="${cp(12, py + 5, W - 24, 20)}">Chat is coming soon, once there are other diggers on the island.</p>`
+    + `<span class="spill dis chin" style="${cp(11, py + ph - 15, W - 46, 11)}">Say something…</span><span class="spill dis wide" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</span>` });
+};
 const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '👍', '❤️'];   // (four to a row: add more and the pop-out grows a row)
 HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out.aseprite): a thin-bordered box beside the emote button, touching it, one emote in each slot
   let el = document.getElementById('emopop'); if (show === undefined) show = !el;
@@ -260,6 +278,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hbagsort': { const s0 = HP.bsort; if (s0.k === p1) s0.d = -s0.d; else { s0.k = p1; s0.d = 1; } HUD.p_bag(); return true; }
     case 'hedit': UI.close(); UI.openMe(false); return true;
     case 'hemo': UI.close(); HUD.emojiPop(false); doEmote(p1); return true;
+    case 'hstab': HP.stab = p1; HUD.p_set(); sfx('pop'); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
