@@ -146,6 +146,10 @@ addEventListener('keydown', e => {
   if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); if (!e.repeat) actDown(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (['Space', 'KeyE', 'Enter'].includes(e.code)) actUp(); });
+function slopeK(vx, vy) {   // on stairs (the dig sites' steps, the museum's) you also move up or down the screen: slow down so you move just as fast on screen as on flat ground
+  const l = Math.hypot(vx, vy); if (!l) return 1; const ux = vx / l * 2, uy = vy / l * 2, sy = (x, y) => y + pitZ(x, y) * PIT_U - elevAt(x, y);
+  const dys = sy(ME.x + ux, ME.y + uy) - sy(ME.x, ME.y), L = Math.hypot(ux, dys); return L > 2 ? clamp(2 / L, 0.5, 1) : 1;
+}
 function joyReset() { joy.id = null; joy.mag = 0; joy.act = false; joyEl.classList.remove('on'); knob.style.transform = ''; for (const k in keys) keys[k] = false; }   // (a window opening mid-drag: the stick lets go)
 function inputVec() {
   if (fading || UI.isOpen) return [0, 0];   // you stop where you are while the screen changes, or while a window is open
@@ -186,7 +190,7 @@ function updateMe(dt) {
   if (mag > 0.05) {
     autoWalk = null; const sp = walkSp() * Math.min(1, mag);
     const nd = dirOf(v[0], v[1]); if (nd !== ME.dir && Math.abs(Math.abs(v[0]) - Math.abs(v[1])) > 0.25 || !DV[ME.dir]) ME.dir = nd; else if (Math.abs(Math.abs(v[0]) - Math.abs(v[1])) <= 0.25) { /* keep */ } else ME.dir = nd;
-    ME.face = faceOf(v[0], v[1]); ME.faceDir = ME.dir; ME.moving = moveEnt(ME, v[0] * sp * dt, v[1] * sp * dt); ME.t += dt * Math.max(0.25, Math.min(1, mag)); { const sn = Math.floor(ME.t * WALK_FPS / 2); if (ME.moving && sn !== ME.lastStep) { ME.lastStep = sn; footstep(); wetPrint(); } }   // the walk animation runs at the pace you move
+    ME.face = faceOf(v[0], v[1]); ME.faceDir = ME.dir; const sk = slopeK(v[0], v[1]); ME.moving = moveEnt(ME, v[0] * sp * sk * dt, v[1] * sp * sk * dt); ME.t += dt * Math.max(0.25, Math.min(1, mag)); { const sn = Math.floor(ME.t * WALK_FPS / 2); if (ME.moving && sn !== ME.lastStep) { ME.lastStep = sn; footstep(); wetPrint(); } }   // the walk animation runs at the pace you move
 
   }
 }
