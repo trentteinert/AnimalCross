@@ -44,7 +44,7 @@ HUD.setTip = function (t) {   // the tip box under the level box: what you can d
 const SIDE_BTNS = [['emoji', 'Emotes', 'sq_emoji'], ['com', 'Community', 'sq_com'], ['chat', 'Chat', 'sq_chat'], ['log', 'Collection log', 'sq_log'], ['bag', 'Bag', 'sq_bag'], ['set', 'Settings', 'sq_set']];
 HUD.fit = function () {
   HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px');
-  HUD.wu = clamp(Math.floor(Math.min((innerWidth - 8) / 120, (innerHeight - 8) / 160)), 2, 4); document.documentElement.style.setProperty('--wu', HUD.wu + 'px');   // the windows: as big as fits (128 x 172 art pixels)
+  HUD.wu = HUD.u; document.documentElement.style.setProperty('--wu', HUD.wu + 'px'); document.documentElement.style.setProperty('--bu', HUD.u + 'px'); document.documentElement.style.setProperty('--cu', HUD.u + 'px');   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere   // the windows: as big as fits (128 x 172 art pixels)
 };
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
@@ -109,11 +109,9 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
   return `<img class="pic" src="${dataURL(c, ck)}" alt="" style="width:calc(var(--cu)*${n});height:calc(var(--cu)*${n})">`;
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
-HUD.clogSize = function () {   // the collection log fills up to about two thirds of the screen: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
-  const tw = innerWidth * 2 / 3, th = innerHeight * 2 / 3, u = Math.max(2, Math.floor(Math.min(tw / 128, th / 155)));
-  document.documentElement.style.setProperty('--cu', u + 'px');
-  const aw = Math.min(Math.floor(tw / u), Math.floor((innerWidth - 8) / u)), ah = Math.min(Math.floor(th / u), Math.floor((innerHeight - 8) / u));
-  const cols = clamp(Math.floor((aw - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((ah - 95 - 8 + 2) / 18), 3, 14);
+HUD.clogSize = function () {   // the collection log fills up to about two thirds of the screen at the HUD's pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
+  const u = HUD.u, aw = Math.floor(Math.max(innerWidth * 2 / 3, 128 * u) / u), ah = Math.floor(Math.max(innerHeight * 2 / 3, 155 * u) / u);
+  const cols = clamp(Math.floor((Math.min(aw, Math.floor((innerWidth - 8) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((innerHeight - 8) / u)) - 95 - 8 + 2) / 18), 3, 14);
   const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 };
 };
 HUD.p_log = function () {
@@ -152,19 +150,18 @@ HUD.p_log = function () {
 const bp = (x, y, w, h) => `left:calc(var(--bu)*${x});top:calc(var(--bu)*${y});width:calc(var(--bu)*${w});height:calc(var(--bu)*${h})`;
 const BAG_SORTS = [['date', 'Newest', 'Oldest'], ['rare', 'Rarest', 'Commonest'], ['pct', 'Most intact', 'Least intact']];   // each sort, its first way and the other
 HUD.p_bag = function () {
-  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), W = cols * 18 + 8, H = rows * 18 + 18;
-  const u = clamp(Math.floor(Math.min(innerWidth * 0.8 / 98, innerHeight * 0.45 / (H + 39))), 2, 4); document.documentElement.style.setProperty('--bu', u + 'px');
+  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), W = Math.max(cols * 18 + 8, 67), H = rows * 18 + 18, sx = 5 + Math.floor((W - (cols * 18 + 8)) / 2);   // (never narrower than the dropdown under it: a small bag's slots sit in the middle)
   const srt = HP.bsort || (HP.bsort = { k: 'date', d: 1 }), key = { date: a => S.arts.indexOf(a), rare: a => ((ITEM[a.id].r | 0) * 3 + ((a.tier | 0) || 1)) * 1000 + a.pct, pct: a => a.pct }[srt.k];
   const items = S.arts.slice().sort((a, b) => (key(b) - key(a)) * srt.d);   // (d = 1: newest / rarest / most intact first)
   if (HP.bsel && !S.arts.includes(HP.bsel)) HP.bsel = null;
   let h = `<b class="bt" style="${bp(5, 4, W - 32, 9)}">Backpack</b><button class="bf${HP.bmenu ? ' on' : ''}" data-act="hbagmenu" aria-label="Sort" style="${bp(W - 25, 5, 7, 7)}"></button><span class="bc${bagUsed() >= cap ? ' full' : ''}" style="${bp(W - 17, 4, 12, 9)}">${bagUsed()}/${cap}</span>`;
   for (let k = 0; k < rows * cols; k++) {
-    const x = 5 + (k % cols) * 18, y = 15 + Math.floor(k / cols) * 18;
+    const x = sx + (k % cols) * 18, y = 15 + Math.floor(k / cols) * 18;
     if (k >= cap) continue; const a = items[k];
     if (!a) { h += `<span class="bs" style="${bp(x, y, 16, 16)}"></span>`; continue; }
     const st = donState(a); h += `<button class="bs${a === HP.bsel ? ' on' : ''}${st !== 'have' ? ' want' : ''}" data-act="hbagsel:${S.arts.indexOf(a)}" title="${esc(nameOf(a))}" style="${bp(x, y, 16, 16)}">${clogPic(a.id, a.tier, 12).replace(/var\(--cu\)/g, 'var(--bu)')}<i>${a.pct}</i></button>`;
   }
-  if (!S.arts.length) h += `<span class="be" style="${bp(5, 15, W - 10, 16)}">Empty. Go dig!</span>`;
+  if (!S.arts.length) h += `<span class="be" style="${bp(sx, 15, W - 2 * sx, 16)}">Empty. Go dig!</span>`;
   if (HP.bmenu) h += `<div class="bmenu" style="left:calc(var(--bu)*${W - 60});top:calc(var(--bu)*14);width:calc(var(--bu)*58)">${BAG_SORTS.map(([k, a, b]) => `<button class="${srt.k === k ? 'on' : ''}" data-act="hbagsort:${k}">${srt.k === k ? (srt.d > 0 ? a : b) + (srt.d > 0 ? ' ▾' : ' ▴') : a}</button>`).join('')}</div>`;
   if (HP.bsel) {   // the dropdown: the find big, its name over the box, a few words beside it
     const a = HP.bsel, it = ITEM[a.id], rar = RAR[it.r | 0], st = donState(a), tx = W - 67, ty = H - 2;
