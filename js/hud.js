@@ -88,7 +88,7 @@ function logPic(id, tier, big) {   // a find's picture: the slot picture in a ro
 const nameOf = a => (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name;
 const LOG_TABS = ART_CATS.map(c => [c[0], c[1].replace(' & Arts', '')]).concat([['exhibit', 'Exhibits']]);
 const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat === tab);
-HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
+HUD.panel = function (k) { if (k === 'emoji') { if (UI.isOpen) UI.close(); HUD.emojiPop(); sfx('pop'); return; } HUD.emojiPop(false); const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
 // The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
 // the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
 const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];
@@ -185,7 +185,17 @@ HUD.p_set = function () {
   WIN.open('hset', { key: 'set', title: 'Settings', rows }, HUD.p_set);
 };
 HUD.p_chat = function () { WIN.open('hchat', { title: 'Chat', body: '<p class="wnote">Chat is coming soon, once there are other diggers on the island.</p>' }); };
-const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '😡', '👍', '❤️', '✨', '🎉', '🦴'];
+const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '👍', '❤️'];   // (four to a row: add more and the pop-out grows a row)
+HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out.aseprite): a thin-bordered box beside the emote button, touching it, one emote in each slot
+  let el = document.getElementById('emopop'); if (show === undefined) show = !el;
+  if (!show) { if (el) el.remove(); return; }
+  const cols = 4, rows = Math.ceil(EMOTES.length / cols), W = cols * 18 + 4, H = rows * 18 + 4, b = document.querySelector('#menu [data-act="hpanel:emoji"]'); if (!b) return;
+  if (!el) { el = document.createElement('div'); el.id = 'emopop'; document.getElementById('hud').appendChild(el); }
+  el.style.width = `calc(var(--ui)*${W})`; el.style.height = `calc(var(--ui)*${H})`;
+  el.innerHTML = EMOTES.map((e, k) => `<button class="eslot" data-act="hemo:${e}" style="left:calc(var(--ui)*${3 + (k % cols) * 18});top:calc(var(--ui)*${3 + Math.floor(k / cols) * 18})">${e}</button>`).join('');
+  const r = b.getBoundingClientRect(), left = S.lefty, pw = W * HUD.u, ph = H * HUD.u;
+  el.style.left = (left ? r.right : r.left - pw) + 'px'; el.style.top = Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2)) + 'px';
+};
 HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
@@ -199,7 +209,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hbagmenu': HP.bmenu = !HP.bmenu; HUD.p_bag(); return true;
     case 'hbagsort': { const s0 = HP.bsort; if (s0.k === p1) s0.d = -s0.d; else { s0.k = p1; s0.d = 1; } HUD.p_bag(); return true; }
     case 'hedit': UI.close(); UI.openMe(false); return true;
-    case 'hemo': UI.close(); doEmote(p1); return true;
+    case 'hemo': UI.close(); HUD.emojiPop(false); doEmote(p1); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
