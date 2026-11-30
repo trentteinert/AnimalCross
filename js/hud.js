@@ -233,7 +233,8 @@ HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out
   el.style.width = `calc(var(--ui)*${W})`; el.style.height = `calc(var(--ui)*${H})`;
   el.innerHTML = EMOTES.map((e, k) => `<button class="eslot" data-act="hemo:${e}" style="left:calc(var(--ui)*${3 + (k % cols) * 18});top:calc(var(--ui)*${3 + Math.floor(k / cols) * 18})">${e}</button>`).join('');
   const r = b.getBoundingClientRect(), left = S.lefty, pw = W * HUD.px, ph = H * HUD.px;
-  el.style.left = HUD.snapPx(left ? r.right + HUD.px : r.left - pw - HUD.px) + 'px';   // (an art pixel's gap from the button) el.style.top = HUD.snapPx(Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2))) + 'px';
+  el.style.left = HUD.snapPx(left ? r.right + HUD.px : r.left - pw - HUD.px) + 'px';   // (an art pixel's gap from the button)
+  el.style.top = HUD.snapPx(Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2))) + 'px';
 };
 HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
