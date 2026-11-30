@@ -571,3 +571,8 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .crt .crhs{font-size:calc(var(--cu)*3.8)}.crt .spill.on,.crt .spill.go{background:#cfe3b0;background-clip:padding-box}
 .crt .crsw{border:var(--cu) solid #764a44;padding:0;cursor:pointer;box-shadow:none}.crt .crsw.on{outline:var(--cu) solid #a85a16;outline-offset:var(--cu)}
 #meprev.crprev{background:none;width:auto;height:auto}
+/* no magnifier, selection, callout or double-tap zoom on phones (it breaks the feel of a game); the name field can still be typed in */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
+button,#hud,#hud *,#modal,#modal *,#emopop,#emopop *{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,input *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

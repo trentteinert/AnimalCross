@@ -130,6 +130,12 @@ function joyEnd(e) {
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);
 document.addEventListener('contextmenu', e => e.preventDefault());
+(function () {   // iPhone: no pinch-zoom, no text selection loupe (double-tap zoom is off through touch-action in style.css, which keeps quick taps on buttons working); text fields are left alone
+  const isField = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  document.addEventListener('dblclick', e => { if (!isField(e.target)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); });
+})();
 const actEl = $('#act');
 function actDown() { if (held) return; held = true; audioInit(); if (UI.isOpen) return; if (A) A.pressed = true; else startAction(); }
 function actUp() { held = false; }
