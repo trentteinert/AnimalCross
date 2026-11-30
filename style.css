@@ -534,3 +534,4 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .bpk .bbig{display:grid;place-items:center}
 .bpk .bn{display:flex;align-items:center;font-size:calc(var(--bu)*4.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bpk .bi{display:flex;flex-direction:column;gap:calc(var(--bu)*.5);font-size:calc(var(--bu)*3.6);color:#4a3d35;overflow:hidden}.bpk .bi span{white-space:nowrap}.bpk .bi .w{color:#8a5216;font-weight:600}
+.clog .ccount{display:flex;align-items:center;justify-content:flex-end;font-size:calc(var(--cu)*4.6);font-weight:600;color:#4a3326;white-space:nowrap}

@@ -121,7 +121,7 @@ HUD.p_log = function () {
   const gx = 7 + 4, gy = 30 + 4, slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
   const per = cols * rows, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
-  let h = `<b class="ct" style="${cp(6, 4, 100, 12)}">Collection Log</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Collection Log</b><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   const tw = Math.floor((W - 18 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
   CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
   list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
