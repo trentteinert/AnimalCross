@@ -117,10 +117,15 @@ function tapBar(e) {   // tapping the finished bar on the belt picks it up (if y
   const b = barSpot(o), wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
   if (Math.abs(wx - b.x) < 14 && Math.abs(wy - b.y) < 14) { if (Math.hypot(ME.x - b.x, ME.y - b.y) < 80) collectBar(); else { UI.toast('Walk closer to the furnace', 'info'); sfx('no'); } return true; }
 }
+function nearHud(x, y) {   // a tap just beside the side buttons, the action button or the boxes at the top is a missed button, not a dig
+  const pad = 14 + 6 * (typeof HUD !== 'undefined' ? HUD.px : 2);
+  for (const sel of ['#menu', '#act.show', '#hstats', '#htip.show', '#hclock']) { const el = document.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) return true; }
+  return false;
+}
 function joyEnd(e) {
   if (EDIT || e.pointerId !== joy.id) return;
   if (joy.act) actUp();
-  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !tapBar(e) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
+  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);

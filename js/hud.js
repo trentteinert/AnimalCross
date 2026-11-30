@@ -164,7 +164,8 @@ HUD.p_log = function () {
 const bp = (x, y, w, h) => `left:calc(var(--bu)*${x});top:calc(var(--bu)*${y});width:calc(var(--bu)*${w});height:calc(var(--bu)*${h})`;
 const BAG_SORTS = [['date', 'Newest', 'Oldest'], ['rare', 'Rarest', 'Commonest'], ['pct', 'Most intact', 'Least intact']];   // each sort, its first way and the other
 HUD.p_bag = function () {
-  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), W = Math.max(cols * 18 + 8, 64), H = rows * 18 + 18, sx = 5 + Math.floor((W - (cols * 18 + 8)) / 2);   // (never narrower than the dropdown under it: a small bag's slots sit in the middle)
+  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), chin = !S.arts.length ? 'Empty. Go dig!' : !S.bagTip ? 'Tap a find for details' : '', W = Math.max(cols * 18 + 8, 65), H = rows * 18 + 18 + (chin ? 9 : 0),   // (a line under the slots while the bag is empty, or until you have tapped a find once)
+        sx = 5 + Math.floor((W - (cols * 18 + 8)) / 2);   // (never narrower than the dropdown under it: a small bag's slots sit in the middle)
   const srt = HP.bsort || (HP.bsort = { k: 'date', d: 1 }), key = { date: a => S.arts.indexOf(a), rare: a => ((ITEM[a.id].r | 0) * 3 + ((a.tier | 0) || 1)) * 1000 + a.pct, pct: a => a.pct }[srt.k];
   const items = S.arts.slice().sort((a, b) => (key(b) - key(a)) * srt.d);   // (d = 1: newest / rarest / most intact first)
   if (HP.bsel && !S.arts.includes(HP.bsel)) HP.bsel = null;
@@ -175,13 +176,13 @@ HUD.p_bag = function () {
     if (!a) { h += `<span class="bs" style="${bp(x, y, 16, 16)}"></span>`; continue; }
     const st = donState(a); h += `<button class="bs${a === HP.bsel ? ' on' : ''}${st !== 'have' ? ' want' : ''}" data-act="hbagsel:${S.arts.indexOf(a)}" title="${esc(nameOf(a))}" style="${bp(x, y, 16, 16)}">${clogPic(a.id, a.tier, 12).replace(/var\(--cu\)/g, 'var(--bu)')}<i>${a.pct}</i></button>`;
   }
-  if (!S.arts.length) h += `<span class="be" style="${bp(sx, 15, W - 2 * sx, 16)}">Empty. Go dig!</span>`;
+  if (chin) h += `<span class="be" style="${bp(5, rows * 18 + 15, W - 10, 7)}">${chin}</span>`;
   if (HP.bmenu) h += `<div class="bmenu" style="left:calc(var(--bu)*${W - 60});top:calc(var(--bu)*14);width:calc(var(--bu)*58)">${BAG_SORTS.map(([k, a, b]) => `<button class="${srt.k === k ? 'on' : ''}" data-act="hbagsort:${k}">${srt.k === k ? (srt.d > 0 ? a : b) + (srt.d > 0 ? ' ▾' : ' ▴') : a}</button>`).join('')}</div>`;
   if (HP.bsel) {   // the dropdown: the find big, its name over the box, a few words beside it
-    const a = HP.bsel, it = ITEM[a.id], rar = RAR[it.r | 0], st = donState(a), tx = W - 64, ty = H + 1;   // (a pixel's gap under the panel)
-    h += `<i class="btip" style="${bp(tx, ty, 64, 39)}"></i><div class="bbig" style="${bp(tx + 3, ty + 9, 26, 26)}">${clogPic(a.id, a.tier, 26).replace(/var\(--cu\)/g, 'var(--bu)')}</div>`
-      + `<b class="bn" style="${bp(tx + 3, ty + 1, 58, 7)};color:color-mix(in srgb,${rar.c} 35%,#3a2a1e)">${esc(nameOf(a))}</b>`
-      + `<div class="bi" style="${bp(tx + 33, ty + 9, 29, 27)}"><span>${rar.n}</span><span>${a.pct}% intact</span><span>${sellArt(a)}g</span>${st !== 'have' ? `<span class="w">${st === 'fresh' ? 'Museum wants' : 'Better copy'}</span>` : ''}</div>`;
+    const a = HP.bsel, it = ITEM[a.id], rar = RAR[it.r | 0], st = donState(a), tx = W - 65, ty = H + 1;   // (a pixel's gap under the panel)
+    h += `<i class="btip" style="${bp(tx, ty, 65, 39)}"></i><div class="bbig" style="${bp(tx + 4, ty + 9, 26, 26)}">${clogPic(a.id, a.tier, 26).replace(/var\(--cu\)/g, 'var(--bu)')}</div>`
+      + `<b class="bn" style="${bp(tx + 4, ty + 1, 58, 7)};color:color-mix(in srgb,${rar.c} 35%,#3a2a1e)">${esc(nameOf(a))}</b>`
+      + `<div class="bi" style="${bp(tx + 34, ty + 9, 29, 27)}"><span>${rar.n}</span><span>${a.pct}% intact</span><span>${sellArt(a)}g</span>${st !== 'have' ? `<span class="w">${st === 'fresh' ? 'Museum wants' : 'Better copy'}</span>` : ''}</div>`;
   }
   UI.open('hbag', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'clog'); sh.classList.add('bpk'); sh.style.width = `calc(var(--bu)*${W})`; sh.style.height = `calc(var(--bu)*${H})`; }
 };
@@ -253,7 +254,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hlogsel': HP.detail = p1; HP.tier = 0; if (S.logNew && S.logNew[p1]) { delete S.logNew[p1]; saveState(); HUD.drawLogBadge(); } HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;
     case 'hlogtier': HP.tier = +p1; HUD.p_log(); return true;
-    case 'hbagsel': { const a = S.arts[+p1]; HP.bsel = HP.bsel === a ? null : a; HP.bmenu = false; HUD.p_bag(); return true; }
+    case 'hbagsel': { const a = S.arts[+p1]; HP.bsel = HP.bsel === a ? null : a; if (!S.bagTip) { S.bagTip = true; saveState(); } HP.bmenu = false; HUD.p_bag(); return true; }
     case 'hbagmenu': HP.bmenu = !HP.bmenu; HUD.p_bag(); return true;
     case 'hbagsort': { const s0 = HP.bsort; if (s0.k === p1) s0.d = -s0.d; else { s0.k = p1; s0.d = 1; } HUD.p_bag(); return true; }
     case 'hedit': UI.close(); UI.openMe(false); return true;
