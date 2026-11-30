@@ -57,7 +57,7 @@ function recordFind(res) {
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
-const SHOPK = ['camp', 'shop', 'gear', 'ward', 'furnace', 'anvil', 'bench', 'museum'];   // the things you press the action button at
+const SHOPK = ['camp', 'shop', 'gear', 'ward', 'furnace', 'museum'];   // the things you press the action button at (the anvil and workbench are only scenery now: tools are bought at the equipment stall)
 const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'anvil' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
@@ -170,7 +170,6 @@ function startAction() {
   if (t.kind === 'case') { held = false; openPlaqueInJournal(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
-  if (t.kind === 'anvil' || t.kind === 'bench') { held = false; UI.openEquip(t.kind === 'anvil' ? 'mattock' : 'brush'); return; }   // (the equipment window, on its tools' tab)
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
     if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
