@@ -24,8 +24,8 @@ const HUD = { u: 3, el: {} };
 const setTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };   // (only touch what changed)
 HUD.drawStats = function () {   // Lv and the XP bar on top, coins and gems below
   const e = HUD.el; if (!e.lv) return; const lv = levelOf(S.xp);
-  setTxt(e.lv, 'Lv. ' + lv.L); e.xp.style.width = (100 * lv.xp / lv.need).toFixed(1) + '%'; setTxt(e.co, shortNum(S.coins)); setTxt(e.ge, shortNum(S.gems));
-  e.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems`;
+  setTxt(e.lv, 'Lv. ' + lv.L); e.xp.style.width = (100 * lv.xp / lv.need).toFixed(1) + '%'; setTxt(e.co, shortNum(S.coins)); setTxt(e.ge, shortNum(S.gems)); setTxt(e.ku, shortNum(S.kudos));
+  e.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems · ${S.kudos | 0} kudos`;
 };
 HUD.drawClock = function () {   // the sun by day, the moon by night, and the time (12 hour)
   const e = HUD.el; if (!e.time) return; const hr = hourNow(), H = Math.floor(hr) % 24, day = H >= 6 && H < 19;
@@ -55,11 +55,11 @@ HUD.fit = function () {
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show" data-act="hpanel:bag"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
-    <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span></div></div>
+    <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
     <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div>`);
   tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
-  HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
+  HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);   // (load the museum's layout early: the community window draws its exhibits from it)
   HUD.fit(); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
