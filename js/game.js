@@ -135,6 +135,9 @@ document.addEventListener('contextmenu', e => e.preventDefault());
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('dblclick', e => { if (!isField(e.target)) e.preventDefault(); }, { passive: false });
   document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); });
+  const hudBtn = t => t && t.closest && t.closest('#act, #menu, #emopop, #hstats');   // the action button and the HUD's buttons: the browser never sees their touches (no magnifier, no selection); the game handles them itself
+  document.addEventListener('touchstart', e => { if (hudBtn(e.target)) e.preventDefault(); }, { passive: false, capture: true });
+  document.addEventListener('touchend', e => { const h = hudBtn(e.target); if (!h) return; e.preventDefault(); if (h.id !== 'act' && typeof UI !== 'undefined') { audioInit(); UI.onClick({ target: e.target }); } }, { passive: false, capture: true });   // (the action button already works from its own presses; the others get their tap here, since the browser's click no longer comes)
   for (const el of [inp, joyEl]) { el.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); el.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); }   // the play area: quick taps and holds there never start the iPhone's magnifier (the game reads them as pointer events, which still arrive)
 })();
 const actEl = $('#act');
