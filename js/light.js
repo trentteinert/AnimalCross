@@ -65,12 +65,12 @@ function lightOverlay(q, now) {   // per pixel: how much does each light (that f
 // ground (terrain, holes, shadows)  ->  night tint  ->  glow on the ground  ->  props and people on their own layer  ->  tint  ->  light on them  ->  laid over the ground
 // so the glow lies on the ground only (things standing in it cover it) and every prop and person is lit from its own shape instead.
 const EC = document.createElement('canvas'), EG = EC.getContext('2d'), MC = document.createElement('canvas'), MG = MC.getContext('2d');
-let ENT_ON = false, LORD = [];
+let ENT_ON = false, LORD = [], LIGHT_VIS = false;
 const EM = { c: document.createElement('canvas') }; EM.g = EM.c.getContext('2d');
 function nightTint() { if (W.theme === 'museum') return null; const tc = tintAt(hourNow()).map(v => Math.round(255 - (255 - v) * 0.72)); return tc[0] + tc[1] + tc[2] < 750 ? tc : null; }
 function lightGround(cx, cy, now) {
-  if (!FEATURES.light) return; const tc = nightTint();
-  if (tc) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(-2, -2, VW + 4, VH + 4); g.globalCompositeOperation = 'source-over'; }
+  if (!FEATURES.light) return; const tc = nightTint(); LIGHT_VIS = SUN < 0.9 && LIGHTS.some(L => L.k > 0.02 && L.x > cx - L.r - 40 && L.x < cx + VW + L.r + 40 && L.y > cy - L.r - 40 && L.y < cy + VH + L.r + 60);
+  if (tc && LIGHT_VIS) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(-2, -2, VW + 4, VH + 4); g.globalCompositeOperation = 'source-over'; }   // (with no light on screen the tint is laid over the finished frame instead, in one go: see entEnd)
   g.globalCompositeOperation = 'lighter'; for (const L of LIGHTS) groundGlow(L, cx, cy, now); g.globalCompositeOperation = 'source-over';
 }
 const GLOW_K = { 0: 0.22, 1: 0.5, 2: 1.15, 3: 0.8, 4: 0.7, 5: 1.0, 6: 0.5 };   // how much of the light each ground takes: pale sand throws it back, grass and dirt soak it up, water barely holds it (it gets glints instead)
@@ -95,7 +95,8 @@ function groundGlow(L, cx, cy, now) {   // the circle, tile by tile, so each kin
   g.globalAlpha = 1;
 }
 function entBegin() {
-  ENT_ON = FEATURES.light; if (!ENT_ON) return; const w = cv.width, h = cv.height;
+  ENT_ON = FEATURES.light && LIGHT_VIS;   // the separate layer is only needed when a light is on screen (the glow lies on the ground under people and props); otherwise everything is drawn straight on and tinted once at the end
+  if (!ENT_ON) return; const w = cv.width, h = cv.height;
   if (EC.width !== w || EC.height !== h) { EC.width = w; EC.height = h; MC.width = w; MC.height = h; }
   EG.setTransform(1, 0, 0, 1, 0, 0); EG.clearRect(0, 0, w, h); EG.setTransform(G0.getTransform()); EG.imageSmoothingEnabled = false; g = EG;
 }
@@ -109,7 +110,7 @@ function charLight(e, now) {   // a person standing in a light is warmed by it (
   g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
 }
 function entEnd(cx, cy, now) {
-  if (!ENT_ON) { LITQ.length = 0; return; } ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
+  if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
   if (tc) {   // tint only what is on this layer
     MG.setTransform(1, 0, 0, 1, 0, 0); MG.clearRect(0, 0, w, h); MG.drawImage(EC, 0, 0);
     EG.setTransform(1, 0, 0, 1, 0, 0); EG.globalCompositeOperation = 'multiply'; EG.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; EG.fillRect(0, 0, w, h); EG.globalCompositeOperation = 'destination-in'; EG.drawImage(MC, 0, 0); EG.globalCompositeOperation = 'source-over'; EG.setTransform(T);

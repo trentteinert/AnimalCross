@@ -90,7 +90,8 @@ const vib = ms => { try { if (navigator.vibrate && (!navigator.userActivation ||
 
 // ---- canvas ---------------------------------------------------------------
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 3); const r = cv.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight;   // the canvas fills the page by CSS; its size is read back from the page, so it matches exactly on phones with browser bars, notches and folding screens
+  DPR = Math.max(1, Math.min(2, Math.floor(window.devicePixelRatio || 1)));   // at most 2 drawn pixels per screen pixel: a 3x phone would draw 2.25 times as many for no gain (a world pixel is still a whole number of drawn pixels, so the art stays crisp)
+  const r = cv.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight;   // the canvas fills the page by CSS; its size is read back from the page, so it matches exactly on phones with browser bars, notches and folding screens
   cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR);   // rounded up, and the world is drawn over the whole buffer, so no strip at the edge is left unpainted
   Z = Math.max(2, Math.round(Math.min(w, h * 0.62) / 190)); VW = cv.width / (DPR * Z); VH = cv.height / (DPR * Z);
 }
@@ -428,10 +429,20 @@ function render(now) {
 }
 
 // ---- boot ------------------------------------------------------------------
+const PERF = { n: 0, t: 0, upd: 0, ren: 0, worst: 0, el: null };   // the frame-rate readout (Settings > Show FPS, or ?fps): frames per second, and how long the update and the drawing take
+function perfNote(upd, ren, dt) {
+  if (!(S.fps || qs.has('fps'))) { if (PERF.el) { PERF.el.remove(); PERF.el = null; } return; }
+  PERF.n++; PERF.t += dt; PERF.upd += upd; PERF.ren += ren; PERF.worst = Math.max(PERF.worst, upd + ren);
+  if (PERF.t >= 0.5) {
+    if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.id = 'fps'; document.body.appendChild(PERF.el); }
+    const f = PERF.n / PERF.t; PERF.el.textContent = `${f.toFixed(0)} fps · update ${(PERF.upd / PERF.n).toFixed(1)}ms · draw ${(PERF.ren / PERF.n).toFixed(1)}ms · worst ${PERF.worst.toFixed(0)}ms`;
+    PERF.el.className = f < 50 ? 'bad' : ''; PERF.n = PERF.t = PERF.upd = PERF.ren = PERF.worst = 0;
+  }
+}
 let last = 0;
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
-  try { tick(dt); render(ts / 1000); } catch (e) { console.error(e); }
+  const t0 = performance.now(); try { tick(dt); const t1 = performance.now(); render(ts / 1000); perfNote(t1 - t0, performance.now() - t1, dt); } catch (e) { console.error(e); }
   requestAnimationFrame(loop);
 }
 const areaDraftKey = a => a === 'island' ? MAP_DRAFT_KEY : MAP_DRAFT_KEY + '.' + a;

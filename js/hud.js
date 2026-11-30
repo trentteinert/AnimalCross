@@ -125,7 +125,7 @@ HUD.p_com = function () {
 HUD.p_set = function () {
   const tg = (label, on, act) => ({ noslot: true, name: label, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
   const rows = [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { noslot: true, name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
-    tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'),
+    tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps'),
     { noslot: true, name: 'Reset progress', sub: 'testing', btn: { label: 'Reset', act: 'testreset', id: 'tr1' } }, { noslot: true, name: 'Erase all data', sub: 'testing', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2' } }];
   WIN.open('hset', { key: 'set', title: 'Settings', rows }, HUD.p_set);
 };
@@ -145,6 +145,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hemo': UI.close(); doEmote(p1); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
+      if (p1 === 'fps') S.fps = !S.fps;
       if (p1 === 'lefty') { S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); }
       if (p1 === 'light') { S.light = !(S.light !== false); FEATURES.light = S.light; }
       if (p1 === 'shadow') { S.objShadow = !S.objShadow; FEATURES.shadows = S.objShadow; }

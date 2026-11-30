@@ -271,7 +271,8 @@ function drawHoles(cx, cy) {
 function drawLockedShade(cx, cy) {   // dig sites you can't work yet are dimmed
   for (const r of W.sites) {
     if (siteOpen(r.zone) || r.x1 < cx || r.x0 > cx + VW || r.y1 < cy || r.y0 > cy + VH) continue;
-    g.fillStyle = 'rgba(30,14,14,0.42)'; for (const j of r.tiles) { const tx = j % MW, ty = (j / MW) | 0; g.fillRect(tx * TS - cx, ty * TS - cy, TS, TS); }
+    if (!r._sh) { const c = mk(Math.ceil(r.x1 - r.x0) + TS, Math.ceil(r.y1 - r.y0) + TS); c.g.fillStyle = 'rgba(30,14,14,0.42)'; for (const j of r.tiles) { const tx = j % MW, ty = (j / MW) | 0; c.g.fillRect(tx * TS - r.x0, ty * TS - r.y0, TS, TS); } r._sh = c; }   // (drawn once, then laid down in one go)
+    g.drawImage(r._sh, Math.round(r.x0 - cx), Math.round(r.y0 - cy));
   }
 }
 function drawSiteBoards(cx, cy) {   // a sign on every dig site: its name and what it needs
