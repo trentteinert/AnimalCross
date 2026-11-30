@@ -150,7 +150,7 @@ HUD.p_log = function () {
 const bp = (x, y, w, h) => `left:calc(var(--bu)*${x});top:calc(var(--bu)*${y});width:calc(var(--bu)*${w});height:calc(var(--bu)*${h})`;
 const BAG_SORTS = [['date', 'Newest', 'Oldest'], ['rare', 'Rarest', 'Commonest'], ['pct', 'Most intact', 'Least intact']];   // each sort, its first way and the other
 HUD.p_bag = function () {
-  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), W = Math.max(cols * 18 + 8, 67), H = rows * 18 + 18, sx = 5 + Math.floor((W - (cols * 18 + 8)) / 2);   // (never narrower than the dropdown under it: a small bag's slots sit in the middle)
+  const cap = bagCap(), cols = Math.min(5, Math.max(cap, 1)), rows = Math.ceil(cap / 5), W = Math.max(cols * 18 + 8, 65), H = rows * 18 + 18, sx = 5 + Math.floor((W - (cols * 18 + 8)) / 2);   // (never narrower than the dropdown under it: a small bag's slots sit in the middle)
   const srt = HP.bsort || (HP.bsort = { k: 'date', d: 1 }), key = { date: a => S.arts.indexOf(a), rare: a => ((ITEM[a.id].r | 0) * 3 + ((a.tier | 0) || 1)) * 1000 + a.pct, pct: a => a.pct }[srt.k];
   const items = S.arts.slice().sort((a, b) => (key(b) - key(a)) * srt.d);   // (d = 1: newest / rarest / most intact first)
   if (HP.bsel && !S.arts.includes(HP.bsel)) HP.bsel = null;
@@ -164,10 +164,10 @@ HUD.p_bag = function () {
   if (!S.arts.length) h += `<span class="be" style="${bp(sx, 15, W - 2 * sx, 16)}">Empty. Go dig!</span>`;
   if (HP.bmenu) h += `<div class="bmenu" style="left:calc(var(--bu)*${W - 60});top:calc(var(--bu)*14);width:calc(var(--bu)*58)">${BAG_SORTS.map(([k, a, b]) => `<button class="${srt.k === k ? 'on' : ''}" data-act="hbagsort:${k}">${srt.k === k ? (srt.d > 0 ? a : b) + (srt.d > 0 ? ' ▾' : ' ▴') : a}</button>`).join('')}</div>`;
   if (HP.bsel) {   // the dropdown: the find big, its name over the box, a few words beside it
-    const a = HP.bsel, it = ITEM[a.id], rar = RAR[it.r | 0], st = donState(a), tx = W - 67, ty = H - 2;
-    h += `<i class="btip" style="${bp(tx, ty, 67, 41)}"></i><div class="bbig" style="${bp(tx + 5, ty + 10, 26, 26)}">${clogPic(a.id, a.tier, 26).replace(/var\(--cu\)/g, 'var(--bu)')}</div>`
-      + `<b class="bn" style="${bp(tx + 4, ty + 2, 59, 8)};color:color-mix(in srgb,${rar.c} 35%,#3a2a1e)">${esc(nameOf(a))}</b>`
-      + `<div class="bi" style="${bp(tx + 34, ty + 10, 30, 27)}"><span>${rar.n}</span><span>${a.pct}% intact</span><span>${sellArt(a)}g</span>${st !== 'have' ? `<span class="w">${st === 'fresh' ? 'Museum wants' : 'Better copy'}</span>` : ''}</div>`;
+    const a = HP.bsel, it = ITEM[a.id], rar = RAR[it.r | 0], st = donState(a), tx = W - 65, ty = H - 2;
+    h += `<i class="btip" style="${bp(tx, ty, 65, 40)}"></i><div class="bbig" style="${bp(tx + 4, ty + 10, 26, 26)}">${clogPic(a.id, a.tier, 26).replace(/var\(--cu\)/g, 'var(--bu)')}</div>`
+      + `<b class="bn" style="${bp(tx + 3, ty + 2, 59, 7)};color:color-mix(in srgb,${rar.c} 35%,#3a2a1e)">${esc(nameOf(a))}</b>`
+      + `<div class="bi" style="${bp(tx + 33, ty + 10, 30, 27)}"><span>${rar.n}</span><span>${a.pct}% intact</span><span>${sellArt(a)}g</span>${st !== 'have' ? `<span class="w">${st === 'fresh' ? 'Museum wants' : 'Better copy'}</span>` : ''}</div>`;
   }
   UI.open('hbag', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'clog'); sh.classList.add('bpk'); sh.style.width = `calc(var(--bu)*${W})`; sh.style.height = `calc(var(--bu)*${H})`; }
 };

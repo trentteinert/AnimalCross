@@ -528,7 +528,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .bpk .bs i{position:absolute;right:calc(var(--bu)*1.2);bottom:calc(var(--bu)*.6);line-height:1;font-style:normal;font-size:calc(var(--bu)*3.2);font-weight:600;color:#4a3326;text-shadow:1px 0 0 #e1e1cc,-1px 0 0 #e1e1cc,0 1px 0 #e1e1cc,0 -1px 0 #e1e1cc;pointer-events:none}
 .bpk .bs.want::after{content:"";position:absolute;left:var(--bu);top:var(--bu);width:calc(var(--bu)*2);height:calc(var(--bu)*2);background:#f2c14e;box-shadow:0 0 0 1px #8a5216}
 .bpk .be{display:grid;place-items:center;color:#6b5646}
-.bpk .bmenu{display:flex;flex-direction:column;z-index:3;border:solid transparent;border-width:calc(var(--bu)*2);border-image:url(assets/ui/bag/frame.png) 4 fill/calc(var(--bu)*3) stretch;padding:var(--bu)}
+.bpk .bmenu{display:flex;flex-direction:column;z-index:3;border:solid transparent;border-width:calc(var(--bu)*2);border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--bu)*3) stretch;image-rendering:pixelated;padding:var(--bu)}   /* dropdowns use the thin border (assets/ui/bag/thin.png), the windows the thick one */
 .bpk .bmenu button{font:inherit;font-size:calc(var(--bu)*4.2);text-align:left;background:none;border:0;padding:calc(var(--bu)*.8) calc(var(--bu)*1.5);color:#5d4a3c;cursor:pointer}.bpk .bmenu button.on{color:#22283b;font-weight:600;background:#d6d6bf}
 .bpk .btip{background:url(assets/ui/bag/tip.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .bpk .bbig{display:grid;place-items:center}
