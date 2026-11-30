@@ -51,7 +51,7 @@ function recordFind(res) {
     if (bagFits(res.id)) S.arts.push({ id: res.id, pct: res.pct, tier: (res.tier | 0) || 1 }); else res.lost = true;   // a full bag leaves the find behind (it still counts in your collection)
     res.unlocks = res.isNew ? RECIPES.filter(r => r.unlock === res.id) : [];
   } else { if (!res.wild) st.dry++; if (res.kind === 'salvage') { st.seen = st.seen || {}; res.isNew = !st.seen[res.id]; st.seen[res.id] = 1; if (bagFits(res.id)) S.mats[res.id] = (S.mats[res.id] | 0) + res.n; else res.lost = true; } }
-  gainXP(findXP(res));
+  gainXP(findXP(res) * (res.mult || 1));
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
@@ -101,10 +101,11 @@ function findTarget() {
   return best;
 }
 function faceTo(t) { if (t.dir) ME.dir = t.dir; }
-function endAct(msg) { A = null; UI.gauge(null); if (msg) UI.toast(msg, 'info'); }
+function endAct(msg) { A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
-const BRUSH_TIME = 8;   // the most seconds the careful brushing game lasts when a dig turns something up (it ends sooner when you win or lose)
-const PR = { start: 0.3, up: 0.2, down: 0.13, grow: 2.2, cap: 1.8, calm: 2.5, grace: 0.6 };   // the progress bar: it starts a third full, climbs steadily while the needle is in the green, and drains faster and faster the longer it stays outside
+const NUDGE = { wait: [0.4, 1.6], window: 1.1 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
+const CATCH = { up: 3.0, down: 2.4, vmax: 1.5, bounce: 0.35, gain: 0.3, loss: 0.18, start: 0.3, zone: 0.28, fishK: 5.5, fishDamp: 3.2 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
+const streakMult = () => Math.min(5, 1 + Math.floor((S.stats.streak | 0) / 2));   // finds brought up in a row: every two raise the multiplier (on the XP), up to x5
 // The dig animation sheet (assets/chars/dig_sheet.png): 12 rows (one per animation frame), 20 columns of 32x48 cells: body, hair, brush, the find, mattock, each with 4 directions (down, right, up, left).
 const DIGD = { ax: 16, ay: 48, dirs: { d: 0, r: 1, u: 2, l: 3 }, hands: [-0.5, -37] };   // hands: where the find is held up in the last frame, from his feet
 const digAnim = dir => ASSET.img.dig_sheet && DIGD.dirs[dir] != null ? DIGD : null;
@@ -148,7 +149,8 @@ function digObjAt(dir, fr) {   // where the find sits in the hole on this frame 
 }
 const DIGE = { fps: 8, begin: [0, 1, 2, 3, 4, 5], clips: [[3, 4, 5], [4, 5]], brush: [6, 7], reward: [8, 9, 10, 11] };   // frames 1-6 dig, 7-8 brushing, 9-12 reward; hands: where the find is held, from the feet   // the east dig strip: frames 1-6 play when digging starts, then 'dig 2' (frames 4-6) and 'prospect' (frames 5-6) at random
 function digFrameE(a) {
-  if (a.ph === 'brush') return DIGE.brush[Math.floor(a.bt * DIGE.fps * 0.75) % 2];
+  if (a.ph === 'catch') return DIGE.brush[Math.floor(a.bt * DIGE.fps * 0.75) % 2];
+  if (a.ph === 'nudge') return DIGE.brush[0];
   if (a.ph === 'reward') return DIGE.reward[Math.min(3, Math.floor(a.rt * DIGE.fps))];
   if (a.rise != null) return [2, 1, 0][Math.min(2, Math.floor(a.rise * DIGE.fps))];   // which frame of the east dig strip is showing; the random clips are chosen once and remembered so they don't flicker
   if (!a.seq) a.seq = DIGE.begin.slice(); const i = Math.floor(a.t * DIGE.fps);
@@ -176,19 +178,24 @@ function updateAct(dt) {
   if (!A) return; A.t += dt;
   if (A.k === 'dig') {
     if (A.rise != null) { A.rise += dt; if (A.rise >= 3 / DIGE.fps) endAct(); return; }   // standing back up: frames 3-2-1 played in reverse
-    if (A.ph === 'brush') {   // the careful brushing game: hold to press the brush up the meter, let go to let it sink, and keep the needle in the drifting green band
-      const pg = A.pg, hold = held && !UI.isOpen; A.bt += dt;
-      pg.v += (hold ? 0.62 : -0.5) * dt; pg.v *= Math.exp(-1.15 * dt); pg.m += pg.v * dt;   // pressing slowly lifts the needle, which builds speed and then floats; letting go lets it drift down just as gently
-      if (pg.m < 0) { pg.m = 0; pg.v = Math.max(0, pg.v); } else if (pg.m > 1) { pg.m = 1; pg.v = Math.min(0, pg.v); }
-      pg.c = 0.5 + 0.27 * Math.sin(A.bt * 0.7 + pg.ph) + 0.08 * Math.sin(A.bt * 1.6 + pg.ph2);   // the sweet spot drifts smoothly
-      const d = Math.abs(pg.m - pg.c), half = pg.w / 2; pg.cr = d <= half ? 1 : Math.pow(Math.max(0, 1 - (d - half) / (pg.w * 0.7)), 1.5);   // full credit inside the band, partial just outside it
-      pg.sc += pg.cr * dt;
-      if (d <= half) { pg.pr += PR.up * dt; pg.tout = Math.max(0, pg.tout - PR.calm * dt); } else if (A.bt > PR.grace) { pg.tout += dt; pg.pr -= Math.min(PR.cap, PR.down * Math.exp(PR.grow * pg.tout)) * dt; }   // in the green it climbs a little at a time; outside it falls exponentially faster
-      pg.pr = clamp(pg.pr, 0, 1); A.rv = Math.max(A.rv, pg.pr);   // the dirt blob clears as the progress bar fills
-      A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; if (hold) { burst(A.x + rnd(-4, 4), A.y + rnd(-3, 1), '#d8c8a8', 1 + Math.round(pg.cr * 2), 20, 0.5, 60, 1); brushSfx(0.4 + 0.6 * pg.m); } }
-      UI.gauge(pg);
-      const end = pg.pr >= 1 ? 'win' : pg.pr <= 0 ? 'lose' : A.bt >= A.bdur ? (pg.pr >= 0.5 ? 'win' : 'lose') : null;   // full bar: done. empty bar: missed it. out of time: judged by how full it is
-      if (end) { finishBrush(A, false, end); A.ph = 'reward'; A.rt = 0; }
+    if (A.ph === 'nudge') {   // waiting for the find to show itself, then a short window to tap for it
+      A.nt += dt;
+      if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
+      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; return; }
+      if (A.bit && A.nt - A.bt0 > NUDGE.window) failCatch('Too slow, it crumbled away');
+      return;
+    }
+    if (A.ph === 'catch') {   // the catch bar: keep the find inside the green zone until the bar on the right is full
+      const c = A.cg, hold = held && !UI.isOpen; A.bt += dt;
+      c.zv = clamp(c.zv + (hold ? CATCH.up : -CATCH.down) * dt, -CATCH.vmax, CATCH.vmax); c.z += c.zv * dt;
+      if (c.z < 0) { c.z = 0; c.zv = -c.zv * CATCH.bounce; } else if (c.z > 1 - c.zs) { c.z = 1 - c.zs; c.zv = -c.zv * CATCH.bounce; }
+      c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.5, 1.5) / Math.sqrt(c.dif); const jump = rnd(0.15, 0.35 + 0.2 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
+      c.fv += (c.ft - c.f) * CATCH.fishK * c.dif * dt; c.fv *= Math.exp(-CATCH.fishDamp * dt); c.f = clamp(c.f + c.fv * dt, 0.02, 0.98);
+      c.in = c.f >= c.z && c.f <= c.z + c.zs; if (c.in) c.inT += dt;
+      c.pr = clamp(c.pr + (c.in ? CATCH.gain : -CATCH.loss * Math.sqrt(c.dif)) * dt, 0, 1); A.rv = c.pr;
+      A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; if (c.in) { burst(A.x + rnd(-4, 4), A.y + rnd(-3, 1), '#d8c8a8', 2, 20, 0.5, 60, 1); brushSfx(0.5); } }
+      UI.catchBar(c);
+      if (c.pr >= 1) winCatch(); else if (c.pr <= 0) failCatch('It got away');
       return;
     }
     if (A.ph === 'reward') {   // stand and hold the find up; it is revealed when the last frame lands
@@ -202,27 +209,35 @@ function updateAct(dt) {
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
       const res = rollDig(SITES[A.zone].tier, A.depth, !A.zone); HOLES.push({ tx: A.tx, ty: A.ty, t: 0 }); const hx = A.x, hy = A.y;
-      if (digAnim(A.dir) && res.kind !== 'dirt') { A.res = res; A.ph = 'brush'; A.bt = 0; A.bdur = BRUSH_TIME; A.fx = 0; A.rv = 0; const ph0 = rnd(0, 6.28), ph1 = rnd(0, 6.28), c0 = 0.5 + 0.27 * Math.sin(ph0) + 0.08 * Math.sin(ph1); A.pg = { pr: PR.start, tout: 0, m: 0.5, v: 0, c: c0, w: 0.17 * brush().wide, cr: 0, sc: 0, ph: ph0, ph2: ph1 }; sfx('pop'); return; }   // something is in the hole: brush it clear (the careful brushing game), then hold it up
+      if (res.kind !== 'dirt') { A.res = res; A.ph = 'nudge'; A.nt = 0; A.nw = rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();
       showFind(res, hx, hy);
     }
   }
 }
-function finishBrush(a, cancelled, outcome) {   // how well you brushed sets how intact an artifact is (or a bonus piece of salvage). Filling the bar wins the brush bonus; emptying it loses it; walking away counts as a rough job
-  const pg = a.pg; let P = clamp((pg.sc + (cancelled ? 0.2 * Math.max(0, a.bdur - a.bt) : 0)) / Math.max(0.5, cancelled ? a.bdur : a.bt), 0, 1), r = a.res;
-  if (outcome === 'win') P = Math.max(P, 0.85); else if (outcome === 'lose' || cancelled) P = Math.min(P, 0.2);   // a win keeps the find nearly whole; a miss earns no bonus
-  r.P = P; r.win = outcome === 'win';
-  if (r.kind === 'artifact' && !r.ex) r.pct = finalPct(r.potential, P); else if (r.kind === 'salvage' && r.win) r.n += 1;
-  if (outcome) { floater(a.x, a.y - 12, r.win ? 'Clean!' : 'Rough job', r.win ? '#8fe09a' : '#ff9a8a'); sfx(r.win ? 'catch' : 'no'); }
-  UI.gauge(null);
+function winCatch() {   // caught: how long it spent in the green sets how intact it is; then it is held up
+  const a = A, c = a.cg, r = a.res, P = clamp(c.inT / Math.max(0.5, a.bt), 0, 1); r.P = P; r.win = true; r.mult = c.mult;
+  if (r.kind === 'artifact' && !r.ex) r.pct = finalPct(r.potential, P);
+  S.stats.streak = (S.stats.streak | 0) + 1; floater(a.x, a.y - 12, streakMult() > c.mult ? 'x' + streakMult() + ' streak!' : 'Got it!', '#8fe09a'); sfx('catch');
+  UI.catchBar(null); a.ph = 'reward'; a.rt = 0;
 }
-function cancelAct() {   // pushing the stick walks away: before something turns up it just stops, after that you take the find with a rough brush job
-  if (A && A.k === 'dig' && A.res && (A.ph === 'brush' || A.ph === 'reward')) { if (A.ph === 'brush') finishBrush(A, true); const r = A.res, hx = A.x, hy = A.y; endAct(); recordFind(r); showFind(r, hx, hy); return; }
+function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and the streak starts again
+  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
+  if (digAnim(a.dir)) { a.ph = null; a.res = null; a.rise = 0; } else endAct();
+  UI.refresh();
+}
+function cancelAct() {   // pushing the stick walks away: during the catch (or before tapping the "!") the find is lost
+  if (A && A.k === 'dig' && A.res && (A.ph === 'nudge' || A.ph === 'catch')) { failCatch('Walked away'); endAct(); return; }
+  if (A && A.k === 'dig' && A.res && A.ph === 'reward') { const r = A.res, hx = A.x, hy = A.y; endAct(); recordFind(r); showFind(r, hx, hy); return; }
   endAct();
 }
 function actState() {
   if (!A) return null;
-  if (A.k === 'dig') return { icon: A.ph ? 'brush' + S.gear.brush : 'beach', prog: A.ph === 'brush' ? A.bt / A.bdur : A.ph === 'reward' ? 1 : (A.d || 0) / A.dur, alert: false, hint: A.ph === 'brush' ? 'Hold to lift, let go to sink. Stay in the green' : A.ph ? 'Nice!' : 'Digging...' };
+  if (A.k === 'dig') {
+    if (A.ph === 'nudge') return { icon: 'beach', prog: 0, alert: !!A.bit, hint: A.bit ? 'Something is there! Tap!' : 'Digging...' };
+    if (A.ph === 'catch') return { icon: 'brush' + S.gear.brush, prog: 0, alert: false, hint: 'Hold to lift the green. Keep the find inside it' };
+    return { icon: A.ph ? 'brush' + S.gear.brush : 'beach', prog: A.ph === 'reward' ? 1 : (A.d || 0) / A.dur, alert: false, hint: A.ph ? 'Nice!' : 'Digging...' };
+  }
 }
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
   if (res.kind === 'dirt') { floater(hx, hy - 8, 'Just dirt and pebbles', '#d8c8a8'); sfx('no'); UI.refresh(); return; }
