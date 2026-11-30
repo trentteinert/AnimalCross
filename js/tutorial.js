@@ -68,22 +68,34 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
   if (S.tut !== t) { saveState(); sfx('pop'); }
 };
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
+function tutUiTarget() {   // while a window is open during the walkthrough: the button to press next
+  const t = S.tut | 0, q = sel => document.querySelector('#modal ' + sel);
+  if (t === 4 && UI.cur === 'donate') return q('.wrow [data-act^="donate:"]');
+  if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.wrow [data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
+  if (t === 6 && UI.cur === 'camp') return q('.wrow [data-act^="craft:"]');
+  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== (t === 5 ? 'shop' : 'camp')) return q('[data-act="close"]');   // (some other window: close it first)
+  return null;
+}
 TUT.tick = function () {
-  const el = document.getElementById('tuthand'); if (!el) return; if (!TUT.active() || EDIT) { el.className = 'hidden'; return; }
+  const el = document.getElementById('tuthand'); if (!el) return; if (!TUT.active() || EDIT) { el.className = 'hidden'; tutGlow(null); return; }
   TUT.step();
   const scr = (wx, wy) => [(wx - Math.round(cam.x)) * Z, (wy - Math.round(cam.y)) * Z];
-  let mode = null, x = 0, y = 0, label = '';
+  let mode = null, x = 0, y = 0, label = '', glow = null;
   if (TUT.on() && !UI.isOpen) {
     if (A && A.ph === 'catch') { const b = document.querySelector('#cgame .cfr'); if (b) { const r = b.getBoundingClientRect(); mode = 'hold'; x = r.right + 10; y = r.top + r.height * 0.55; label = 'Hold'; } }
     else if (A && A.ph === 'nudge' && A.bit) { [x, y] = scr(ME.x, ME.y - 10 + pitZ(ME.x, ME.y) * PIT_U); mode = 'tap'; label = 'Tap!'; }
     else if (!A && target && target.kind === 'dig') { const wx = (target.tx + 0.5) * TS, wy = (target.ty + 0.5) * TS; [x, y] = scr(wx, wy + pitZ(wx, wy) * PIT_U); mode = 'tap'; label = 'Tap to dig'; }
-  } else if (!UI.isOpen) {
+  } else if (UI.isOpen) {
+    glow = tutUiTarget(); if (glow) { const r = glow.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top - 2; mode = 'point'; }
+  } else {
     const g = tutGoal(); if (g && g.at) {
-      [x, y] = scr(g.at.x, g.at.y); const m = 44, W2 = innerWidth, H2 = innerHeight;
-      if (x > m && x < W2 - m && y > m && y < H2 - m) mode = 'point';
-      else { const cx = W2 / 2, cy = H2 / 2, dx = x - cx, dy = y - cy, k = Math.min((W2 / 2 - m) / Math.abs(dx || 1), (H2 / 2 - m) / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(dy, dx) * 180 / Math.PI + 90).toFixed(0) + 'deg'); }
+      [x, y] = scr(g.at.x, g.at.y); const m = 24, mt = 48 * HUD.u, W2 = innerWidth, H2 = innerHeight;   // (kept clear of the boxes along the top)
+      if (x > m && x < W2 - m && y > mt && y < H2 - m) mode = 'point';
+      else { const cx = W2 / 2, cy = (H2 + mt - m) / 2, dx = x - cx, dy = y - cy, k = Math.min((W2 / 2 - m) / Math.abs(dx || 1), (dy < 0 ? cy - mt : H2 - m - cy) / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(dy, dx) * 180 / Math.PI - 90).toFixed(0) + 'deg'); }
     }
   }
+  tutGlow(glow);
   if (!mode) { el.className = 'hidden'; return; }
   el.className = mode; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; const lb = el.querySelector('b'); if (lb.textContent !== label) lb.textContent = label;
 };
+function tutGlow(e) { if (TUT.glow === e) return; if (TUT.glow) TUT.glow.classList.remove('tutglow'); TUT.glow = e; if (e) e.classList.add('tutglow'); }   // the button to press pulses

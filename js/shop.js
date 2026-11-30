@@ -1,10 +1,10 @@
 'use strict';
 // The merchant's shop: buy backpack upgrades and general supplies, sell finds. Augment crates, restoration supplies and cosmetics are listed as coming soon.
 const coinTxt = n => `<span class="coins">${n | 0}</span>`;
-UI.openShop = function (tab) { UI.stab = tab || (S.arts.length ? 'sell' : 'gear'); UI.renderShop(); sfx('pop'); };
+UI.openShop = function (tab) { UI.stab = tab === 'sell' || tab === 'gear' ? tab : (S.arts.length ? 'sell' : 'gear'); UI.renderShop(UI.stab); sfx('pop'); };   // (anything else, like the old 'buy': sell if you carry something)
 const spareArts = () => S.arts.map((a, i) => ({ a, i })).filter(q => typeof donState !== 'function' || donState(q.a) === 'have');   // what the museum doesn't want: safe to sell
 UI.renderShop = function (tab) {   // the market stall: sell what you carry, buy bags (and supplies, while salvage is on), more coming soon
-  tab = UI.stab = tab || UI.stab || 'sell'; let rows = [], foot = '';
+  tab = UI.stab = tab === 'sell' || tab === 'gear' ? tab : UI.stab === 'gear' ? 'gear' : 'sell'; let rows = [], foot = '';
   if (tab === 'sell') {
     rows = S.arts.map((a, i) => ({ a, i })).sort((p, q) => sellArt(q.a) - sellArt(p.a)).map(({ a, i }) => { const st = typeof donState === 'function' ? donState(a) : 'have';
       return { icon: logPic(a.id, a.tier), name: esc(nameOf(a)), sub: `${a.pct}% intact${st === 'fresh' ? ' · the museum wants this' : st === 'swap' ? ' · better than the one on show' : ''}`, btn: { label: sellArt(a) + 'g', act: 'shopsell:a' + i, cls: st === 'have' ? '' : 'warn' } }; });
