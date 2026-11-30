@@ -587,9 +587,9 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 .ld .sub{margin:0 0 16px;font-size:15px;font-weight:600;letter-spacing:.08em;color:#a85a16}
 #inp,#joy,#knob,canvas#game{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #act,#act *,#menu,#menu *,#emopop,#emopop *,#hstats,#hstats *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;touch-action:none}#act img,#menu img,#menu canvas,#emopop img{pointer-events:none}
-#pops{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ui);pointer-events:none}
-.pop{border:solid transparent;border-width:calc(var(--ui)*3);border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--ui)*3) stretch;image-rendering:pixelated;padding:0 calc(var(--ui)*1.5);height:calc(var(--ui)*11);box-sizing:border-box;display:flex;align-items:center;font-size:calc(var(--ui)*4.4);line-height:1;color:#22283b;white-space:nowrap;max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;animation:popin .25s ease-out both}
-.pop b{font-weight:600;margin-right:calc(var(--ui)*1)}.pop.gold{color:#8a5216}.pop.big b{color:#a85a16}.pop.info{color:#3a5f86}.pop.out{opacity:0;transition:opacity .4s}
+#pops{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--ui)*1.5);pointer-events:none}
+.pop{padding:0 calc(var(--ui)*.5);display:flex;align-items:center;font-size:calc(var(--ui)*5);line-height:1.2;color:var(--cream);letter-spacing:.02em;text-shadow:0 calc(var(--ui)*.5) 0 #3a2a1e,calc(var(--ui)*.5) 0 0 #3a2a1e,calc(var(--ui)*-.5) 0 0 #3a2a1e,0 calc(var(--ui)*-.5) 0 #3a2a1e,0 var(--ui) 0 rgba(58,42,30,.6);white-space:nowrap;max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;animation:popin .25s ease-out both}
+.pop b{font-weight:600;margin-right:calc(var(--ui)*1)}.pop.out{opacity:0;transition:opacity .4s}
 @keyframes popin{from{opacity:0;transform:translateX(calc(var(--ui)*-6))}to{opacity:1;transform:none}}
 #toasts,#banner,#notes{display:none}
 .set2 .stx{gap:0}.set2 .stx small{font-size:calc(var(--cu)*3.4)}.set2 .spill.on{background:#cfe3b0;background-clip:padding-box}.set2 .spill.bad{color:#b0402f}.set2 .spill.chin{justify-content:flex-start;padding-left:calc(var(--cu)*2)}
