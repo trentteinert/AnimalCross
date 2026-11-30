@@ -76,7 +76,7 @@ const bestTier = id => { const t = S.col[id] && S.col[id].tiers; return t ? Math
 const tierRec = (id, t) => { const c = S.col[id]; if (!c || !(c.n > 0)) return null; if (c.tiers) return c.tiers[t] || null; return t === 1 ? c : null; };
 const ALL_ART = ARTIFACTS.concat(EXHIBITS);   // the exhibit pieces are the special, rarer ones at the end of the artifacts: they all end up in the museum's exhibits, so they are not on a page of their own
 function jlist(tab) { return tab === 'salv' ? SALVAGE : ALL_ART; }
-const LOG_REVEAL = true;   // testing: the collection log shows every find in full (not as a silhouette), with its name and text. Set to false for the real thing
+const LOG_REVEAL = false;   // testing: the collection log shows every find in full (not as a silhouette), with its name and text. Set to false for the real thing
 const jstat = [['TOTAL DIGS', () => S.stats.digs | 0], ['SITE DIGS', () => S.stats.sdigs | 0], ['BAG', () => bagUsed() + '/' + bagCap()], ['COINS', () => S.coins | 0],
   ['COLLECTION', () => ALL_ART.filter(a => found(a.id)).length + '/' + ALL_ART.length], ['BEST FIND', () => (S.arts.reduce((m, a) => Math.max(m, a.pct), 0) || '-') + (S.arts.length ? '%' : '')], ['SALVAGE', () => Object.values(S.mats).reduce((a, b) => a + (b | 0), 0)]];
 

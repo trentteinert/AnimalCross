@@ -74,7 +74,8 @@ function mitemPic(id, st) {   // what stands in a display case: the item as draw
 }
 const hasTiers = id => !!(typeof SPR !== 'undefined' && SPR.mtier && SPR.mtier[id]);
 const TIER_DEF = ['Basic', 'Decorated', 'Gilded'];
-const tierName = (id, t) => (ASSET.mTiers && ASSET.mTiers[id] && ASSET.mTiers[id].names[t - 1]) || TIER_DEF[t - 1] || '';
+const tierName0 = (id, t) => (ASSET.mTiers && ASSET.mTiers[id] && ASSET.mTiers[id].names[t - 1]) || TIER_DEF[t - 1] || '';
+const tierName = (id, t) => { const n = tierName0(id, t), nm = ITEM[id] && ITEM[id].name; return n && nm && nm.toLowerCase().split(' ').includes(n.toLowerCase()) ? '' : n; };   // (no "Bone Bone Flute": a tier word already in the name is left out)
 const tierPic = (id, t) => hasTiers(id) ? SPR.mtier[id][clamp(t | 0 || 1, 1, 3) - 1] : null;
 function itemIcon(id, tier) {   // icons of finds and salvage (painted 8x8) and tools (16x16 placeholders). A find that has tiers is drawn in its tier
   const tk = hasTiers(id) ? clamp(tier | 0 || 1, 1, 3) : 0, ck = 'i' + id + (tk ? '#' + tk : '');

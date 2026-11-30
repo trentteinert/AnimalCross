@@ -51,6 +51,7 @@ function recordFind(res) {
     if (bagFits(res.id)) S.arts.push({ id: res.id, pct: res.pct, tier: (res.tier | 0) || 1 }); else res.lost = true;   // a full bag leaves the find behind (it still counts in your collection)
     res.unlocks = res.isNew ? RECIPES.filter(r => r.unlock === res.id) : [];
   } else { if (!res.wild) st.dry++; if (res.kind === 'salvage') { st.seen = st.seen || {}; res.isNew = !st.seen[res.id]; st.seen[res.id] = 1; if (bagFits(res.id)) S.mats[res.id] = (S.mats[res.id] | 0) + res.n; else res.lost = true; } }
+  if (res.id && (res.isNew || res.isNewTier)) { S.logNew = S.logNew || {}; S.logNew[res.id] = 1; if (typeof HUD !== 'undefined') HUD.drawLogBadge(); }   // new in the collection log: it glows there (and the log button shows a "!") until you look at it
   if (res.id && S.col[res.id] && res.zone != null) { const c = S.col[res.id], k = SITES[res.zone].id; c.at = c.at || {}; c.at[k] = (c.at[k] | 0) + 1; }   // where it was found (the collection log's site tabs)
   gainXP(findXP(res) * (res.mult || 1));
 }
