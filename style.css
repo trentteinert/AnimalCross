@@ -516,3 +516,21 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .ctiersf{background:url(assets/ui/clog/tiers.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .cx{background:url(assets/ui/clog/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .ctab.sm{font-size:calc(var(--cu)*3.4)}
+/* the backpack (js/hud.js HUD.p_bag, art from tools/src/Backpack.aseprite): a small panel at the top right, each piece at its art pixel (--bu) */
+#modal:has(.sheet.bpk){background:transparent;align-items:flex-start;justify-content:flex-end}
+.sheet.bpk{position:relative;margin:calc(var(--sat) + 14px + var(--ui)*22) calc(var(--sar) + 12px) 0 0;padding:0;border:solid transparent;border-width:0;border-image:url(assets/ui/bag/frame.png) 4 fill/calc(var(--bu)*4) stretch;background:none;overflow:visible;max-height:none;image-rendering:pixelated;color:#22283b;font-size:calc(var(--bu)*4.4);line-height:1.1;animation:none}
+.bpk>*{position:absolute;box-sizing:border-box;margin:0}
+.bpk .bt{display:flex;align-items:center;font-size:calc(var(--bu)*5);font-weight:600;color:#4a3326;white-space:nowrap}
+.bpk .bf{background:url(assets/ui/bag/filter.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;cursor:pointer}.bpk .bf.on{filter:brightness(.85)}
+.bpk .bc{display:flex;align-items:center;justify-content:flex-end;font-weight:600;color:#4a3326}.bpk .bc.full{color:#b0402f}
+.bpk .bs{background:url(assets/ui/bag/slot.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
+.bpk .bs.on{outline:var(--bu) solid #a85a16;outline-offset:calc(var(--bu)*-1)}
+.bpk .bs i{position:absolute;right:calc(var(--bu)*1.2);bottom:calc(var(--bu)*.6);line-height:1;font-style:normal;font-size:calc(var(--bu)*3.2);font-weight:600;color:#4a3326;text-shadow:1px 0 0 #e1e1cc,-1px 0 0 #e1e1cc,0 1px 0 #e1e1cc,0 -1px 0 #e1e1cc;pointer-events:none}
+.bpk .bs.want::after{content:"";position:absolute;left:var(--bu);top:var(--bu);width:calc(var(--bu)*2);height:calc(var(--bu)*2);background:#f2c14e;box-shadow:0 0 0 1px #8a5216}
+.bpk .be{display:grid;place-items:center;color:#6b5646}
+.bpk .bmenu{display:flex;flex-direction:column;z-index:3;border:solid transparent;border-width:calc(var(--bu)*2);border-image:url(assets/ui/bag/frame.png) 4 fill/calc(var(--bu)*3) stretch;padding:var(--bu)}
+.bpk .bmenu button{font:inherit;font-size:calc(var(--bu)*4.2);text-align:left;background:none;border:0;padding:calc(var(--bu)*.8) calc(var(--bu)*1.5);color:#5d4a3c;cursor:pointer}.bpk .bmenu button.on{color:#22283b;font-weight:600;background:#d6d6bf}
+.bpk .btip{background:url(assets/ui/bag/tip.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.bpk .bbig{display:grid;place-items:center}
+.bpk .bn{display:flex;align-items:center;font-size:calc(var(--bu)*4.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bpk .bi{display:flex;flex-direction:column;gap:calc(var(--bu)*.5);font-size:calc(var(--bu)*3.6);color:#4a3d35;overflow:hidden}.bpk .bi span{white-space:nowrap}.bpk .bi .w{color:#8a5216;font-weight:600}

@@ -106,7 +106,7 @@ const MATTOCKS = [   // spd: dig speed. tier: the deepest dig site tier it can w
 const BRUSHES = [    // pres: percentage points added to how intact finds are
   { n: 'Brush', pres: 0, spd: 1, wide: 1, col: '#c9a46a' },
   { n: 'Specialty Brush', pres: 14, spd: 1.7, wide: 1.25, col: '#e8d9a2' }];
-const BAG_BASE = 4;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
+const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
   { n: 'Satchel', add: 4, cost: 40, d: '+4 inventory slots' },
   { n: 'Rucksack', add: 8, cost: 120, d: '+8 inventory slots' }];

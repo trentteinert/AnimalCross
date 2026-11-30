@@ -2,7 +2,7 @@
 // The first five minutes: a scripted walk through the loop. Four digs that can't go wrong (two new finds, then a worse and a better copy of the first),
 // then donate the new ones to the curator, swap in the better copy, sell the spare one, and make a better brush. S.tut is the step:
 // 0-3 the four digs, 4 donate, 5 sell, 6 craft, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
-const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 41 }, { id: 'jug', pct: 86 }];   // two new finds, a worse copy of the first, a better one
+const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 86 }];   // two new finds, then a better copy of the first (swapped in at the museum, the curator hands the old one back to sell)
 const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
 // Kudos: the museum's thanks. Each piece on show is worth some (rarer, a better tier and more intact are worth more), and your kudos are the sum of what is on show:
 // they stack up and are never spent, and open new dig sites (SITES[].kudos) and, later, special items. Swapping in a better copy adds only the difference.
@@ -10,10 +10,10 @@ const KUDOS_R = [5, 8, 12], KUDOS_T = [1, 1.5, 2];   // by rarity (common, uncom
 const kudosOf = a => { const it = ITEM[a.id], r = it.r | 0; if (it.ex) return KUDOS_R[r]; return Math.max(1, Math.round(KUDOS_R[r] * KUDOS_T[clamp(a.tier | 0 || 1, 1, 3) - 1] * (0.5 + 0.5 * (a.pct | 0) / 100))); };   // (a 40% plain comb is 4, a 100% gilded one 10)
 const donK = id => S.donK && S.donK[id] != null ? S.donK[id] : S.donP && S.donP[id] != null ? kudosOf({ id, tier: (S.don && S.don[id]) || 1, pct: S.donP[id] }) : null;   // what the piece on show is worth   // what the curator gives for a new piece, and for swapping in a better copy
 const TUT = {
-  on: () => (S.tut | 0) < 4,                                   // still on the scripted digs
+  on: () => (S.tut | 0) < TUT_FINDS.length,                    // still on the scripted digs
   active: () => (S.tut | 0) < 99,
   find() { const f = TUT_FINDS[S.tut | 0] || TUT_FINDS[0]; return { kind: 'artifact', id: f.id, pct: f.pct, potential: f.pct, fixed: true, wild: true, tier: 1 }; },
-  found() { if (TUT.on()) { S.tut = (S.tut | 0) + 1; if (S.tut === 4) setTimeout(() => { UI.toast('Your bag is full!', 'gold'); sfx('level'); }, 1400); saveState(); } },
+  found() { if (TUT.on()) { S.tut = (S.tut | 0) + 1; if (S.tut >= TUT_FINDS.length) S.tut = 4; if (S.tut === 4) setTimeout(() => { UI.toast('Your bag is full!', 'gold'); sfx('level'); }, 1400); saveState(); } },
   failed() { },   // (the scripted digs can't be failed: see the catch settings in js/dig.js)
 };
 // ---- donations (the curator) ------------------------------------------------------------------------------------------------------------------
@@ -37,11 +37,13 @@ function donateAll() { const b = bestDonations().sort((p, q) => q.i - p.i); if (
 function donate(i) {
   const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have') { sfx('no'); return; }
   const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.max(0, val - (donK(a.id) || 0));
-  S.don = S.don || {}; S.donP = S.donP || {}; S.donK = S.donK || {}; S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);   // (the copy on show is the one just given)
+  S.don = S.don || {}; S.donP = S.donP || {}; S.donK = S.donK || {}; const old = st === 'swap' && S.donP[a.id] != null ? { id: a.id, pct: S.donP[a.id], tier: S.don[a.id] || 1 } : null;
+  S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);
+  if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)
   S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => UI.note('New dig site open', z.n), 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   if (UI.donQuiet) return;
-  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show!') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');
+  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show! The old one is back in your bag.') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');
   UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close();
 }
 // ---- the steps ------------------------------------------------------------------------------------------------------------------------------
