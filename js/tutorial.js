@@ -1,0 +1,76 @@
+'use strict';
+// The first five minutes: a scripted walk through the loop. Four digs that can't go wrong (two new finds, then a worse and a better copy of the first),
+// then donate the new ones to the curator, swap in the better copy, sell the spare one, and make a better brush. S.tut is the step:
+// 0-3 the four digs, 4 donate, 5 sell, 6 craft, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
+const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 41 }, { id: 'jug', pct: 86 }];   // two new finds, a worse copy of the first, a better one
+const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
+const TUT = {
+  on: () => (S.tut | 0) < 4,                                   // still on the scripted digs
+  active: () => (S.tut | 0) < 99,
+  find() { const f = TUT_FINDS[S.tut | 0] || TUT_FINDS[0]; return { kind: 'artifact', id: f.id, pct: f.pct, potential: f.pct, fixed: true, wild: true, tier: 1 }; },
+  found() { if (TUT.on()) { S.tut = (S.tut | 0) + 1; if (S.tut === 4) setTimeout(() => { UI.toast('Your bag is full!', 'gold'); sfx('level'); }, 1400); saveState(); } },
+  failed() { },   // (the scripted digs can't be failed: see the catch settings in js/dig.js)
+};
+// ---- donations (the curator) ------------------------------------------------------------------------------------------------------------------
+const donState = a => { const d = S.donP && S.donP[a.id]; return d == null ? 'fresh' : a.pct > d ? 'swap' : 'have'; };   // a find you hold: new to the museum, better than the one there, or not
+UI.openDonate = function () {
+  const first = {}; S.arts.forEach((a, i) => { if (first[a.id] == null) first[a.id] = i; });
+  const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) === 'fresh' && (S.tut | 0) === 4 && first[a.id] !== i ? 'wait' : donState(a) })).sort((p, q) => ['fresh', 'swap', 'wait', 'have'].indexOf(p.st) - ['fresh', 'swap', 'wait', 'have'].indexOf(q.st)).map(({ a, i, st }) => {
+    const nm = esc((a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name), was = S.donP && S.donP[a.id];
+    if (st === 'wait') return `<div class="row dim"><img src="${itemURL(a.id, a.tier)}" alt=""><div class="grow"><b>${nm}</b><small>${a.pct}% intact · another copy</small></div><span class="lockt">Donate your first one</span></div>`;   // (while learning: the first copy goes on show, then the better one swaps in)
+    const right = st === 'fresh' ? `<button class="btn small on" data-act="donate:${i}">Donate</button>` : st === 'swap' ? `<button class="btn small on" data-act="donate:${i}">Swap in</button>` : '<span class="lockt">Already on show</span>';
+    const sub = st === 'fresh' ? `${a.pct}% intact · new to the museum` : st === 'swap' ? `${a.pct}% intact · better than the ${was}% one on show` : `${a.pct}% intact · the museum has a ${was}% one`;
+    return `<div class="row"><img src="${itemURL(a.id, a.tier)}" alt=""><div class="grow"><b>${nm}</b><small>${sub}</small></div>${right}</div>`;
+  }).join('');
+  UI.open('donate', `${head('Curator')}<p class="note">${rows ? 'New pieces go on show, and a better copy can replace the one on show. Spare copies are best sold to the merchant.' : 'Nothing to donate right now. Bring me what you dig up!'}</p><div class="list">${rows}</div>`);
+};
+function donate(i) {
+  const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have') { sfx('no'); return; }
+  S.don = S.don || {}; S.donP = S.donP || {}; S.don[a.id] = Math.max(S.don[a.id] | 0, a.tier | 0 || 1); S.donP[a.id] = a.pct; S.arts.splice(i, 1);
+  S.coins += DONATE_PAY[st]; gainXP(DONATE_XP[st]); sfx(st === 'fresh' ? 'level' : 'coin');
+  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show!') + '  +' + DONATE_PAY[st] + ' coins', 'gold');
+  UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close();
+}
+// ---- the steps ------------------------------------------------------------------------------------------------------------------------------
+const inMuseum = () => W.theme === 'museum';
+function tutGoal() {   // what to do now: the tip, and where the pointer leads (a world point, or null)
+  const t = S.tut | 0;
+  if (t < 4) return null;   // (the digs use the hand and the usual hints)
+  const exitPt = () => { const o = W.objs.find(q => q.k === 'mexit'); return o && { x: o.x, y: o.y - 8 }; };
+  const objPt = k => { const o = W.objs.find(q => q.k === k); return o && { x: o.x, y: o.y - 20 }; };
+  if (t === 4) {
+    if (inMuseum()) { const c = W.objs.find(o => typeof isCuratorObj === 'function' && isCuratorObj(o)); return { tip: S.don && S.don.jug && S.don.ancient_bowl ? 'Swap in your better Clay Jug' : 'Donate your new finds to the curator', at: c && { x: c.x, y: c.y - 30 } }; }
+    return { tip: 'Bag full! Take your finds to the museum', at: MDOOR && { x: MDOOR.x, y: MDOOR.y - 24 } };
+  }
+  if (t === 5) return { tip: 'Sell your spare Clay Jug to the merchant', at: inMuseum() ? exitPt() : objPt('shop') };
+  if (t === 6) return { tip: 'Make a better brush at the workbench', at: inMuseum() ? exitPt() : objPt('bench') };
+  return null;
+}
+TUT.tip = () => { const g = tutGoal(); return g ? g.tip : null; };
+TUT.step = function () {   // move on when a step is done (checked every frame; cheap)
+  const t = S.tut | 0; if (t >= 99) return;
+  if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
+  else if (t === 5 && !S.arts.length) { S.tut = 6; }
+  else if (t === 6 && ((S.gear.brush | 0) > 0 || (S.gear.mattock | 0) > 0)) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); }
+  if (S.tut !== t) { saveState(); sfx('pop'); }
+};
+// ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
+TUT.tick = function () {
+  const el = document.getElementById('tuthand'); if (!el) return; if (!TUT.active() || EDIT) { el.className = 'hidden'; return; }
+  TUT.step();
+  const scr = (wx, wy) => [(wx - Math.round(cam.x)) * Z, (wy - Math.round(cam.y)) * Z];
+  let mode = null, x = 0, y = 0, label = '';
+  if (TUT.on() && !UI.isOpen) {
+    if (A && A.ph === 'catch') { const b = document.querySelector('#cgame .cfr'); if (b) { const r = b.getBoundingClientRect(); mode = 'hold'; x = r.right + 10; y = r.top + r.height * 0.55; label = 'Hold'; } }
+    else if (A && A.ph === 'nudge' && A.bit) { [x, y] = scr(ME.x, ME.y - 10 + pitZ(ME.x, ME.y) * PIT_U); mode = 'tap'; label = 'Tap!'; }
+    else if (!A && target && target.kind === 'dig') { const wx = (target.tx + 0.5) * TS, wy = (target.ty + 0.5) * TS; [x, y] = scr(wx, wy + pitZ(wx, wy) * PIT_U); mode = 'tap'; label = 'Tap to dig'; }
+  } else if (!UI.isOpen) {
+    const g = tutGoal(); if (g && g.at) {
+      [x, y] = scr(g.at.x, g.at.y); const m = 44, W2 = innerWidth, H2 = innerHeight;
+      if (x > m && x < W2 - m && y > m && y < H2 - m) mode = 'point';
+      else { const cx = W2 / 2, cy = H2 / 2, dx = x - cx, dy = y - cy, k = Math.min((W2 / 2 - m) / Math.abs(dx || 1), (H2 / 2 - m) / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(dy, dx) * 180 / Math.PI + 90).toFixed(0) + 'deg'); }
+    }
+  }
+  if (!mode) { el.className = 'hidden'; return; }
+  el.className = mode; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; const lb = el.querySelector('b'); if (lb.textContent !== label) lb.textContent = label;
+};

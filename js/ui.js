@@ -19,7 +19,7 @@ UI.refresh = function () {
   saveState();
 };
 
-UI.setHint = function (t) { if (t === UI.hintTxt) return; UI.hintTxt = t; HUD.setTip(t); };   // (shown in the tip box under the level box)
+UI.setHint = function (t) { t = (TUT.active() && TUT.tip()) || t; if (t === UI.hintTxt) return; UI.hintTxt = t; HUD.setTip(t); };   // (shown in the tip box under the level box)
 UI.toast = function (t, cls) {
   const d = document.createElement('div'); d.className = 'toast px fs ' + (cls || ''); d.textContent = t; $('#toasts').appendChild(d);
   setTimeout(() => d.classList.add('out'), 1800); setTimeout(() => d.remove(), 2300);

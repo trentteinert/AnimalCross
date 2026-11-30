@@ -79,7 +79,7 @@ function findTarget() {
   if (A || UI.isOpen) return null;
   const px = ME.x, py = ME.y, fv = DV[ME.dir]; let best = null;
   const consider = (kind, ref, x, y, dist, range, bias) => {
-    if (dist > range) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;
+    if (dist > range || (TUT.on() && kind !== 'dig')) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
     const sc = dist - (dx / d * fv[0] + dy / d * fv[1]) * 5 + (bias || 0);
     if (!best || sc < best.sc) best = { kind, ref, sc, dist, dir: dirOf(dx, dy) };
   };
@@ -181,8 +181,8 @@ function updateAct(dt) {
       A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
       if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
       if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
-      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; return; }
-      if (A.bit && A.nt - A.bt0 > NUDGE.window) failCatch('Too slow, it crumbled away');
+      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) Object.assign(A.cg, { zs: 0.42, dif: 0.5, pr: 0.45, easy: true }); return; }   // (while learning the find drifts slowly and the bar never drains)
+      if (A.bit && A.nt - A.bt0 > NUDGE.window && !TUT.on()) failCatch('Too slow, it crumbled away');   // (while learning it waits for you)
       return;
     }
     if (A.ph === 'catch') {   // the catch bar: keep the find inside the green zone until the bar on the right is full
@@ -192,7 +192,7 @@ function updateAct(dt) {
       c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.9, 2.2) / Math.sqrt(c.dif); const jump = rnd(0.12, 0.28 + 0.15 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
       c.fv += (c.ft - c.f) * CATCH.fishK * c.dif * dt; c.fv *= Math.exp(-CATCH.fishDamp * dt); c.f = clamp(c.f + c.fv * dt, 0.02, 0.98);
       c.in = c.f >= c.z && c.f <= c.z + c.zs; if (c.in) c.inT += dt;
-      c.pr = clamp(c.pr + (c.in ? CATCH.gain : -CATCH.loss * Math.sqrt(c.dif)) * dt, 0, 1); A.rv = c.pr;
+      c.pr = clamp(c.pr + (c.in ? CATCH.gain : c.easy ? 0 : -CATCH.loss * Math.sqrt(c.dif)) * dt, 0, 1); A.rv = c.pr;
       A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; if (c.in) { burst(A.x + rnd(-4, 4), A.y + rnd(-3, 1), '#d8c8a8', 2, 20, 0.5, 60, 1); brushSfx(0.5); } }
       UI.catchBar(c);
       if (c.pr >= 1) winCatch(); else if (c.pr <= 0) failCatch('It got away');
@@ -208,8 +208,8 @@ function updateAct(dt) {
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
-      const res = rollDig(SITES[A.zone].tier, A.depth, !A.zone); HOLES.push({ tx: A.tx, ty: A.ty, t: 0 }); const hx = A.x, hy = A.y;
-      if (res.kind !== 'dirt') { A.res = res; A.ph = 'nudge'; A.nt = 0; A.nw = rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
+      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone);   // (the first four digs are scripted: js/tutorial.js) HOLES.push({ tx: A.tx, ty: A.ty, t: 0 }); const hx = A.x, hy = A.y;
+      if (res.kind !== 'dirt') { A.res = res; A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();
       showFind(res, hx, hy);
     }
@@ -217,9 +217,9 @@ function updateAct(dt) {
 }
 function winCatch() {   // caught: how long it spent in the green sets how intact it is; then it is held up
   const a = A, c = a.cg, r = a.res, P = clamp(c.inT / Math.max(0.5, a.bt), 0, 1); r.P = P; r.win = true; r.mult = c.mult;
-  if (r.kind === 'artifact' && !r.ex) r.pct = finalPct(r.potential, P);
+  if (r.kind === 'artifact' && !r.ex && !r.fixed) r.pct = finalPct(r.potential, P);
   S.stats.streak = (S.stats.streak | 0) + 1; floater(a.x, a.y - 12, streakMult() > c.mult ? 'x' + streakMult() + ' streak!' : 'Got it!', '#8fe09a'); sfx('catch');
-  UI.catchBar(null); a.ph = 'reward'; a.rt = 0;
+  UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found();
 }
 function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and the streak starts again
   const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
@@ -479,6 +479,7 @@ function recipeState(r) {   // 'done' | 'locked' | 'later' | 'ready' | 'short'
   const cur = r.kind === 'mattock' ? S.gear.mattock : S.gear.brush;
   if (cur >= r.to) return 'done'; if (cur < r.to - 1) return 'later';   // a recipe makes the tool right after the one you hold
   if (!found(r.unlock)) return 'locked';
+  if (!SALVAGE_ON) return S.coins >= r.coins ? 'ready' : 'short';   // (without salvage the tools cost coins)
   return Object.keys(r.cost).every(id => (S.mats[id] | 0) >= r.cost[id]) ? 'ready' : 'short';
 }
 function recipeRow(r) {
@@ -487,12 +488,12 @@ function recipeRow(r) {
   if (st === 'done') right = '<span class="okt">Owned</span>'; else if (st === 'later') right = '<span class="lockt">Craft the one before first</span>';
   else if (st === 'locked') right = `<span class="lockt">Find a ${esc(ITEM[r.unlock].name)} to unlock</span>`;
   else right = `<button class="btn small ${st === 'ready' ? '' : 'dis'}" data-act="craft:${r.id}">Craft</button>`;
-  const cost = st === 'locked' || st === 'later' ? '' : `<div class="costs">${costHTML(r.cost)}</div>`;
+  const cost = st === 'locked' || st === 'later' ? '' : `<div class="costs">${SALVAGE_ON ? costHTML(r.cost) : '<span class="coins">' + r.coins + ' coins</span>'}</div>`;
   return `<div class="row ${st === 'locked' || st === 'later' ? 'dim' : ''}"><img src="${icon}" alt=""><div class="grow"><b>${esc(r.name)}</b><small>${esc(r.d)}</small>${cost}</div>${right}</div>`;
 }
 function craft(id) {
   const r = RECIPES.find(x => x.id === id); if (!r || recipeState(r) !== 'ready') { sfx('no'); return; }
-  for (const k in r.cost) S.mats[k] -= r.cost[k];
+  if (SALVAGE_ON) for (const k in r.cost) S.mats[k] -= r.cost[k]; else S.coins -= r.coins;
   if (r.kind === 'mattock') S.gear.mattock = r.to; else S.gear.brush = r.to;
   sfx('level'); UI.toast(r.name + ' crafted!', 'gold');
   if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0) setTimeout(() => UI.note('New area unlocked', SITES[z].n), 600); }
@@ -530,7 +531,7 @@ UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.tut = 0; S.don = {}; S.donP = {}; S.bag = 0; S.furnace = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;

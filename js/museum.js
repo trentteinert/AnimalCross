@@ -63,11 +63,12 @@ const CURATOR_TIPS = ['The rarest pieces sleep deep. Dig lower at the Deep Dig f
   'Pieces of our great exhibits turn up at every dig site. The statue is still missing a few parts.', 'Most finds come in three tiers. Keep an eye out for the gilded ones.',
   'Every case here has a plaque. Walk up to one to see what belongs in it.'];
 UI.openTalk = function () {
+  if (S.arts.some(a => donState(a) !== 'have')) { UI.openDonate(); sfx('pop'); return; }   // you brought something the museum wants: straight to the donations
   const have = ARTIFACTS.filter(a => found(a.id)).length, exh = EXHIBITS.filter(e => found(e.id)).length, nm = S.name || 'friend';
   const lines = [`Welcome to the museum, ${nm}!`,
     have ? `You have found ${have} of ${ARTIFACTS.length} artifacts, and ${exh} of ${EXHIBITS.length} exhibit pieces. Splendid work.` : 'Our cases are waiting. Bring me whatever you dig up: every find has a place here.',
     CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)],
-    'Donations open soon. Until then, have a look around!'];
+    'Bring me anything new you dig up, or a better copy of something on show.'];
   UI.talk = { lines, i: 0 }; UI.renderTalk(); sfx('pop');
 };
 UI.renderTalk = function () {
@@ -76,6 +77,7 @@ UI.renderTalk = function () {
 };
 const _onClick2 = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
+  if (a === 'donate') { donate(+p1); return; }
   if (a === 'talknext') { const t = UI.talk; if (t && t.i < t.lines.length - 1) { t.i++; UI.renderTalk(); } else { UI.talk = null; UI.close(); } return; }
   if (_onClick2) _onClick2(a, p1, p2, p3);
 };

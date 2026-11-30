@@ -184,7 +184,7 @@ function tick(dt) {
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
   updateWet(dt); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
-  target = findTarget(); updateAct(dt); if (A) target = null;
+  target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick();
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
   if (UI.isOpen) { }   // while a book or window is open, the action button and hint stay exactly as they were (they used to pop away and back)

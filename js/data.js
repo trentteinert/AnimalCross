@@ -106,7 +106,7 @@ const MATTOCKS = [   // spd: dig speed. tier: the deepest dig site tier it can w
 const BRUSHES = [    // pres: percentage points added to how intact finds are
   { n: 'Brush', pres: 0, spd: 1, wide: 1, col: '#c9a46a' },
   { n: 'Specialty Brush', pres: 14, spd: 1.7, wide: 1.25, col: '#e8d9a2' }];
-const BAG_BASE = 6;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
+const BAG_BASE = 4;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
   { n: 'Satchel', add: 4, cost: 40, d: '+4 inventory slots' },
   { n: 'Rucksack', add: 8, cost: 120, d: '+8 inventory slots' }];
@@ -118,9 +118,9 @@ const TIER_MULT = [1, 1.7, 3];   // a decorated find sells for more, a gilded on
 const sellArt = a => Math.max(1, Math.round(SELL_ART[ITEM[a.id].r] * TIER_MULT[clamp((a.tier | 0) || 1, 1, 3) - 1] * (0.4 + 0.6 * a.pct / 100)));
 const BUY_MAT = { nails: 5, fabric: 6, boot: 10, scrap: 8 }, SELL_MAT = { nails: 2, fabric: 3, boot: 5, scrap: 4 };   // general supplies: what one costs, and what the merchant pays for one
 const RECIPES = [    // unlocked by finding the artifact named in `unlock` (first find of it)
-  { id: 'brush2', kind: 'brush', to: 1, name: 'Specialty Brush', d: 'Finds come up 14% more intact.', cost: { fabric: 3, scrap: 2 }, unlock: 'jug' },
-  { id: 'mattock2', kind: 'mattock', to: 1, name: 'Iron Mattock', d: 'Digs faster and opens tier 2 sites.', cost: { nails: 5, boot: 1, scrap: 3 }, unlock: 'bowl' },
-  { id: 'mattock3', kind: 'mattock', to: 2, name: 'Steel Mattock', d: 'Digs fastest and opens tier 3 sites.', cost: { nails: 8, boot: 2, fabric: 3, scrap: 5 }, unlock: 'coin' }];
+  { id: 'brush2', kind: 'brush', to: 1, name: 'Specialty Brush', d: 'Finds come up 14% more intact.', cost: { fabric: 3, scrap: 2 }, coins: 35, unlock: 'jug' },
+  { id: 'mattock2', kind: 'mattock', to: 1, name: 'Iron Mattock', d: 'Digs faster and opens tier 2 sites.', cost: { nails: 5, boot: 1, scrap: 3 }, coins: 120, unlock: 'bowl' },
+  { id: 'mattock3', kind: 'mattock', to: 2, name: 'Steel Mattock', d: 'Digs fastest and opens tier 3 sites.', cost: { nails: 8, boot: 2, fabric: 3, scrap: 5 }, coins: 300, unlock: 'coin' }];
 const SITES = [{ id: 'wild', n: 'Open ground', tier: 0 },   // 0 = ordinary ground: you can dig almost anywhere, but only the marked sites below (painted onto the map, SITE layer) have good odds; a site opens when your mattock tier reaches its tier
   { id: 'meadow', n: 'Meadow Dig', tier: 1, col: '#7a5a3a' },
   { id: 'hillside', n: 'Hillside Dig', tier: 2, col: '#6e5238' },
@@ -147,6 +147,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 },                      // indexes into MATTOCKS / BRUSHES
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
+    tut: 0, don: {}, donP: {},                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0                                               // how many backpack upgrades you own (index into BAGS)
   };
@@ -161,7 +162,7 @@ function loadState() {
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
     S.look = Object.assign(d.look, o.look || {});
-    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.bag = clamp(o.bag | 0, 0, BAGS.length);
+    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {};   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
     if (/^digger#/.test(S.name)) S.name = 'trent';   // old auto-generated names
   } catch (e) { }
