@@ -92,7 +92,7 @@ HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur =
 // The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
 // the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
 const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];
-const cp = (x, y, w, h) => `left:calc(var(--wu)*${x});top:calc(var(--wu)*${y});width:calc(var(--wu)*${w});height:calc(var(--wu)*${h})`;
+const cp = (x, y, w, h) => `left:calc(var(--cu)*${x});top:calc(var(--cu)*${y});width:calc(var(--cu)*${w});height:calc(var(--cu)*${h})`;
 const bestOdds = r => { let b = 1; for (let t = 2; t <= 3; t++) if ((ART_W[t][r] / ART_W[t].reduce((a, v) => a + v, 0)) > (ART_W[b][r] / ART_W[b].reduce((a, v) => a + v, 0))) b = t; return SITES.find(z => z.tier === b); };   // the site where a rarity turns up most often
 function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pixel clear of the slot's edge): small art is blown up by whole steps, big art shrunk with crisp edges; pale art gets a soft outline so it shows on the cream
   const tk = hasTiers(id) ? clamp(tier | 0 || 1, 1, 3) : 0, ck = 'cl' + n + id + '#' + tk; let c = iconCache[ck];
@@ -106,11 +106,13 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
     if (bb.pale) { const A = new Uint8Array(N * N); for (let q = 0; q < N * N; q++) A[q] = P[q * 4 + 3] > 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const q = y * N + x; if (A[q]) continue; if ((x > 0 && A[q - 1]) || (x < N - 1 && A[q + 1]) || (y > 0 && A[q - N]) || (y < N - 1 && A[q + N])) { P[q * 4] = 118; P[q * 4 + 1] = 88; P[q * 4 + 2] = 70; P[q * 4 + 3] = 255; } } }   // (a soft brown edge round pale finds, like the bone flute)
     c.g.putImageData(d, 0, 0); iconCache[ck] = c;
   }
-  return `<img class="pic" src="${dataURL(c, ck)}" alt="" style="width:calc(var(--wu)*${n});height:calc(var(--wu)*${n})">`;
+  return `<img class="pic" src="${dataURL(c, ck)}" alt="" style="width:calc(var(--cu)*${n});height:calc(var(--cu)*${n})">`;
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
-HUD.clogSize = function () {   // the collection log at this screen: as big as fits (a margin of 4 screen pixels), at least its drawn size, at most 200 x 300
-  const u = HUD.wu || 3; return { W: clamp(Math.floor((innerWidth - 8) / u), 120, 200), H: clamp(Math.floor((innerHeight - 8) / u), 160, 300) };
+HUD.clogSize = function () {   // the collection log fills about two thirds of the screen: the biggest whole-pixel scale at which its smallest size (120 x 160) fits in that, then stretched to fill it (at most 200 x 300)
+  const tw = innerWidth * 2 / 3, th = innerHeight * 2 / 3, u = Math.max(2, Math.floor(Math.min(tw / 120, th / 160)));
+  document.documentElement.style.setProperty('--cu', u + 'px');
+  return { W: clamp(Math.floor(tw / u), 120, Math.min(200, Math.floor((innerWidth - 8) / u))), H: clamp(Math.floor(th / u), 160, Math.min(300, Math.floor((innerHeight - 8) / u))) };
 };
 HUD.p_log = function () {
   const all = ALL_ART, got = all.filter(i => found(i.id)).length;
@@ -141,7 +143,7 @@ HUD.p_log = function () {
     `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
   h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51, H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
-  UI.open('hlog', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--wu)*${W})`; sh.style.height = `calc(var(--wu)*${H})`; } WIN.redraw = HUD.p_log;
+  UI.open('hlog', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
 };
 HUD.p_bag = function () {
   if (HP.btab === 'stats') {
