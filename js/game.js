@@ -481,7 +481,7 @@ function boot() {
     if (EDIT) { startEditor(src); return; }
     ME = { k: 'me', x: W.spawn.x, y: W.spawn.y, dir: 'd', t: 0, moving: false, bubble: null, bt: 0 };
     loadProgress(1); if (!qs.has('loadhold')) setTimeout(() => $('#loading').classList.add('hidden'), Math.max(250, LOAD_MIN - (performance.now() - t0))); requestAnimationFrame(loop);
-    if (!S.created) setTimeout(() => UI.openMe(true), 600);
+    if (!S.created && (S.tut | 0) >= 99) setTimeout(() => UI.openMe(true), 600);   // (a new player is asked for a name and look once the walkthrough is done: js/tutorial.js)
     if (src === 'draft') UI.toast('Playing your draft map', 'info');
     window.__game = { get ME() { return ME; }, get A() { return A; }, S, W, NPCS, get target() { return target; } };
   })), 40);

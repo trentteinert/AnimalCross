@@ -67,7 +67,7 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
   const t = S.tut | 0; if (t >= 99) return;
   if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
   else if (t === 5 && !S.arts.length) { S.tut = 6; }
-  else if (t === 6 && ((S.gear.brush | 0) > 0 || (S.gear.mattock | 0) > 0)) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); }
+  else if (t === 6 && ((S.gear.brush | 0) > 0 || (S.gear.mattock | 0) > 0)) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
   if (S.tut !== t) { saveState(); sfx('pop'); }
 };
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------

@@ -563,3 +563,11 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .shop2 .sc{width:calc(var(--cu)*5);height:calc(var(--cu)*5);image-rendering:pixelated}
 .shop2 .ccount{gap:var(--cu)}.shop2 .ccount .sc{margin-right:var(--cu)}
 .shop2 .sline{background:#764a44}
+.crt .crbox{background:url(assets/ui/clog/big.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.crt .crprev{image-rendering:pixelated;cursor:pointer;background:none;box-shadow:none;border:0;border-radius:0}
+.crt .crlab{font-size:calc(var(--cu)*4);font-weight:600;color:#4a3326;display:flex;align-items:center;white-space:nowrap}
+.crt .crname{font:inherit;font-size:calc(var(--cu)*5);color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none}
+.crt .crerr{font-size:calc(var(--cu)*3.4);color:#b0402f;white-space:nowrap;overflow:hidden}
+.crt .crhs{font-size:calc(var(--cu)*3.8)}.crt .spill.on,.crt .spill.go{background:#cfe3b0;background-clip:padding-box}
+.crt .crsw{border:var(--cu) solid #764a44;padding:0;cursor:pointer;box-shadow:none}.crt .crsw.on{outline:var(--cu) solid #a85a16;outline-offset:var(--cu)}
+#meprev.crprev{background:none;width:auto;height:auto}

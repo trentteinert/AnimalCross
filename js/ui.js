@@ -69,7 +69,7 @@ UI.open = function (type, html) {
   if (typeof HUD !== 'undefined') requestAnimationFrame(() => HUD.snap(document.querySelector('#modal .sheet')));   // (after its size is set)
 };
 UI.close = function () {
-  if (!UI.isOpen) return; if (UI.journalClosed) UI.journalClosed(); clearInterval(UI.crTimer); UI.isOpen = false; UI.cur = null; $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; saveState();
+  if (!UI.isOpen) return; if (UI.journalClosed) UI.journalClosed(); if (UI.wantMe && UI.cur !== 'creator') { UI.wantMe = false; setTimeout(() => UI.openMe(true), 400); } clearInterval(UI.crTimer); UI.isOpen = false; UI.cur = null; $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; saveState();
 };
 const head = (t, x) => `<div class="mh"><h2>${t}</h2>${x === false ? '' : '<button class="x" data-act="close" aria-label="Close">✕</button>'}</div>`;
 

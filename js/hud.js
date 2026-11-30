@@ -47,6 +47,12 @@ HUD.snap = function (el) {   // nudge a centred window onto whole screen pixels,
   if (!el) return; el.style.translate = ''; const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform, m = t && t !== 'none' ? new DOMMatrix(t) : { m41: 0, m42: 0 }, x = r.left - m.m41, y = r.top - m.m42;   // (where it sits once its slide-in is over)
   el.style.translate = `${(HUD.snapPx(x) - x).toFixed(3)}px ${(HUD.snapPx(y) - y).toFixed(3)}px`;
 };
+const UI_FILES = ['bag/filter.png','bag/frame.png','bag/slot.png','bag/thin.png','bag/tip.png','clog/arrow_l.png','clog/arrow_r.png','clog/bg.png','clog/big.png','clog/close.png','clog/frame.png','clog/panel.png','clog/slot.png','clog/tab.png','clog/tab_on.png','clog/tiers.png','com/close.png','com/frame.png','com/panel.png','com/tab.png','com/tab_on.png','emoji/frame.png','emoji/slot.png','hud/box_pill.png','hud/box_rect.png','hud/box_semi.png','hud/btn_brush.png','hud/btn_dig.png','hud/btn_use.png','hud/cursor.png','hud/cursor3.png','hud/cursor_dig3.png','hud/ic_gem.png','hud/ic_gold.png','hud/ic_kudos.png','hud/ic_moon.png','hud/ic_sun.png','hud/ic_tip.png','hud/joy_knob.png','hud/joy_ring.png','hud/sq_bag.png','hud/sq_chat.png','hud/sq_com.png','hud/sq_emoji.png','hud/sq_log.png','hud/sq_set.png','hud/xp_frame.png','shop/close.png','shop/frame.png','shop/panel.png','shop/pill.png','shop/slot.png','shop/tab.png','shop/tab_on.png'];   // every window's art (assets/ui/...): loaded and decoded at the start, so a window shows complete the first time it opens
+HUD.preload = function () {
+  HUD.imgs = UI_FILES.map(f => { const im = new Image(); im.src = 'assets/ui/' + f; if (im.decode) im.decode().catch(() => {}); return im; });   // (kept, so they stay decoded)
+  const warm = () => { const list = ALL_ART.slice(); let k = 0; const step = dl => { while (k < list.length && (!dl || dl.timeRemaining() > 2)) { const it = list[k++]; try { clogPic(it.id, bestTier(it.id), 12); } catch (e) { } } if (k < list.length) idle(step); }; idle(step); };   // the log's item pictures, a few at a time when the game is idle
+  const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50)); setTimeout(warm, 2500);
+};
 HUD.fit = function () {
   HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3;
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr;   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
@@ -60,7 +66,8 @@ HUD.init = function () {
   tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
-  if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);   // (load the museum's layout early: the community window draws its exhibits from it)
+  if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
+  HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)
   HUD.fit(); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
 
@@ -274,4 +281,25 @@ UI.catchBar = function (c) {
   const z = document.getElementById('czone'), f = document.getElementById('cfish'), p = document.getElementById('cprog');
   z.style.bottom = (c.z * 100).toFixed(2) + '%'; z.style.height = (c.zs * 100).toFixed(2) + '%';
   f.style.bottom = (c.f * 100).toFixed(2) + '%'; p.style.height = (c.pr * 100).toFixed(1) + '%';
+};
+
+// ---- the character window (your look), in the same pieces as the other windows: offered once the walkthrough is done, and from Settings any time ----
+UI.openMe = function (first) {
+  const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
+  const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
+  const { W } = HUD.comSize(), H = 172, rx = 52;
+  let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${first ? 'Make it yours' : 'Your look'}</b>${first ? '' : `<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`}`
+    + `<i class="cpanel" style="${cp(7, 20, W - 14, H - 41)}"></i><i class="cbigf crbox" style="${cp(11, 24, 38, 54)}"></i><canvas id="meprev" class="crprev" width="32" height="48" data-act="meturn" title="Tap to turn" style="${cp(14, 27, 32, 48)}"></canvas>`
+    + `<span class="crlab" style="${cp(rx, 24, W - rx - 11, 6)}">Name</span><input id="mename" class="crname" maxlength="14" value="${esc(S.name)}" autocomplete="off" spellcheck="false" style="${cp(rx, 31, W - rx - 11, 11)}"><span id="meerr" class="crerr" style="${cp(rx, 43, W - rx - 11, 6)}"></span>`
+    + `<span class="crlab" style="${cp(rx, 50, W - rx - 11, 6)}">Hair</span>` + ['none', ...HAIR_STYLES].map((id, k) => `<button class="spill crhs${hs === id ? ' on' : ''}" data-act="mehair:${id}" style="${cp(rx + k * 28, 57, 26, 11)}">${id === 'none' ? 'Bald' : id[0].toUpperCase() + id.slice(1)}</button>`).join('');
+  roles.forEach(([r, n], k) => { const cur = HERO.tint[r] || nearestIn(PALETTE[r], hex(r === 'hair' ? hh.main : heroRoleColor(r))), y = 82 + k * 11;
+    h += `<span class="crlab" style="${cp(11, y, 24, 9)}">${n}</span>` + PALETTE[r].map((c, q) => `<button class="sw crsw${c === cur ? ' on' : ''}" style="${cp(36 + q * 10, y, 9, 9)};background:${c}" data-act="mecol:${r}:${c}" aria-label="${n} ${c}"></button>`).join(''); });
+  const bw = Math.floor((W - 26) / 3);
+  h += [['merand', 'Random'], ['mereset', 'Reset'], ['medone', first ? 'Done!' : 'Save']].map(([a, l], k) => `<button class="spill${a === 'medone' ? ' go' : ''}" data-act="${a}" style="${cp(11 + k * (bw + 2), H - 17, bw, 11)}">${l}</button>`).join('');
+  UI.open('creator', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'crt'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+  clearInterval(UI.crTimer); UI.crTimer = setInterval(UI.meDraw, 160); UI.meDraw();
+};
+UI.meDraw = function () {
+  const c = document.getElementById('meprev'); if (!c) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(heroSprite([0, 2, 4, 6][UI.me.dir], Math.floor(Date.now() / 160) % 4 + 1), 0, 0, c.width, c.height);
 };
