@@ -480,7 +480,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 #fps{position:fixed;left:50%;bottom:calc(var(--sab) + 4px);transform:translateX(-50%);z-index:40;font:12px/1.2 monospace;color:#e8ffe8;background:rgba(10,14,24,.7);padding:2px 6px;pointer-events:none;white-space:nowrap}#fps.bad{color:#ffb0a0}
 /* the collection log window (js/hud.js HUD.p_log, art from tools/src/Clog.aseprite): every piece placed at its art pixel */
 #modal:has(.sheet.clog){align-items:center}
-.sheet.clog{position:relative;width:calc(var(--wu)*128);height:calc(var(--wu)*172);padding:0;border:0;border-image:none;background:url(assets/ui/clog/bg.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;overflow:hidden;max-height:none;color:#22283b;font-size:calc(var(--wu)*4.4);line-height:1.15}
+.sheet.clog{position:relative;width:calc(var(--wu)*128);height:calc(var(--wu)*172);padding:0;border:solid transparent;border-width:0;border-image:url(assets/ui/clog/frame.png) 4 fill/calc(var(--wu)*4) stretch;background:none;image-rendering:pixelated;overflow:hidden;max-height:none;color:#22283b;font-size:calc(var(--wu)*4.4);line-height:1.15}
 .clog>*{position:absolute;box-sizing:border-box;margin:0}
 .clog .ct{display:flex;align-items:center;font-size:calc(var(--wu)*5.6);font-weight:600;color:#4a3326;white-space:nowrap}
 .clog .cx{background:transparent;border:0;padding:0;cursor:pointer}
@@ -511,3 +511,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .cslot.new{animation:clnew 1.1s ease-in-out infinite}
 @keyframes clnew{0%,100%{filter:none}50%{filter:drop-shadow(0 0 calc(var(--wu)*1.5) #f2c14e) brightness(1.08)}}
 .sq.badge::after{content:"!";position:absolute;right:calc(var(--ui)*-1);top:calc(var(--ui)*-2);width:calc(var(--ui)*6);height:calc(var(--ui)*6);border-radius:50%;background:#f2c14e;color:#3a2a1e;font-weight:700;font-size:calc(var(--ui)*4.6);line-height:calc(var(--ui)*6);text-align:center;box-shadow:0 0 0 var(--ui) #3a2a1e}
+.clog .cpanel{border-image:url(assets/ui/clog/panel.png) 3 fill/calc(var(--wu)*3) stretch;border:solid transparent;image-rendering:pixelated}
+.clog .cbigf{background:url(assets/ui/clog/big.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.clog .ctiersf{background:url(assets/ui/clog/tiers.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.clog .cx{background:url(assets/ui/clog/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
