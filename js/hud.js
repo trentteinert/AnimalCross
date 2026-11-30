@@ -109,21 +109,23 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
   return `<img class="pic" src="${dataURL(c, ck)}" alt="" style="width:calc(var(--cu)*${n});height:calc(var(--cu)*${n})">`;
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
-HUD.clogSize = function () {   // the collection log fills about two thirds of the screen: the biggest whole-pixel scale at which its smallest size (120 x 160) fits in that, then stretched to fill it (at most 200 x 300)
-  const tw = innerWidth * 2 / 3, th = innerHeight * 2 / 3, u = Math.max(2, Math.floor(Math.min(tw / 120, th / 160)));
+HUD.clogSize = function () {   // the collection log fills up to about two thirds of the screen: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
+  const tw = innerWidth * 2 / 3, th = innerHeight * 2 / 3, u = Math.max(2, Math.floor(Math.min(tw / 128, th / 155)));
   document.documentElement.style.setProperty('--cu', u + 'px');
-  return { W: clamp(Math.floor(tw / u), 120, Math.min(200, Math.floor((innerWidth - 8) / u))), H: clamp(Math.floor(th / u), 160, Math.min(300, Math.floor((innerHeight - 8) / u))) };
+  const aw = Math.min(Math.floor(tw / u), Math.floor((innerWidth - 8) / u)), ah = Math.min(Math.floor(th / u), Math.floor((innerHeight - 8) / u));
+  const cols = clamp(Math.floor((aw - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((ah - 95 - 8 + 2) / 18), 3, 14);
+  const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 };
 };
 HUD.p_log = function () {
   const all = ALL_ART, got = all.filter(i => found(i.id)).length;
   const list = HP.tab === 'all' || !CLOG_TABS.some(t => t[0] === HP.tab) ? (HP.tab = 'all', all) : all.filter(i => S.col[i.id] && S.col[i.id].at && S.col[i.id].at[HP.tab]);
-  const { W, H } = HUD.clogSize(), PB = H - 65, pw = W - 14, ph = PB - 30, cols = Math.max(1, Math.floor((pw - 6) / 18)), rows = Math.max(1, Math.floor((ph - 5) / 18));   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
-  const gx = 7 + Math.floor((pw - (cols * 18 - 2)) / 2), gy = 30 + Math.floor((ph - (rows * 18 - 2)) / 2), slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
+  const { W, H, cols, rows, pw, ph } = HUD.clogSize(), PB = H - 65;   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
+  const gx = 7 + 4, gy = 30 + 4, slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
   const per = cols * rows, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
   let h = `<b class="ct" style="${cp(6, 4, 100, 12)}">Collection Log</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   const tw = Math.floor((W - 18 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
-  CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
+  CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
   list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
     h += `<button class="cslot${i.id === HP.detail ? ' on' : ''}${show ? '' : ' dim'}${ok && logDone(i.id) ? ' done' : ''}${S.logNew && S.logNew[i.id] ? ' new' : ''}" data-act="hlogsel:${i.id}" title="${show ? esc(i.name) : '???'}" style="${slotAt(k)}">${clogPic(i.id, bestTier(i.id), 12)}</button>`; });
   for (let k = list.slice(pg * per, pg * per + per).length; k < per; k++) h += `<span class="cslot empty" style="${slotAt(k)}"></span>`;   // (the rest of the page: empty slots)

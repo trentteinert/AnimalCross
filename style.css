@@ -515,3 +515,4 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .cbigf{background:url(assets/ui/clog/big.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .ctiersf{background:url(assets/ui/clog/tiers.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .cx{background:url(assets/ui/clog/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.clog .ctab.sm{font-size:calc(var(--cu)*3.4)}
