@@ -251,7 +251,7 @@ function drawChar(e, cx, cy, now) {
   const spr0 = heroSprite(faceIdx(e), digging || holding ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
   const wy = e === ME && ME.sub > 0.03 ? Math.round(e.y - cy - 9 * ME.sub) : null;   // the water line on your legs
   if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) {
-    const pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0), ry = pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet)
+    const same = g === G0, pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
     if (ry != null) { G0.save(); G0.beginPath(); G0.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); G0.clip(); }
     G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (ry != null) G0.restore();
   }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
