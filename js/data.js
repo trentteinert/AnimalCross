@@ -109,8 +109,8 @@ const BRUSHES = [    // pres: percentage points added to how intact finds are
 const STALL_KINDS = ['shop', 'gear', 'ward'];   // the market stalls: the merchant, the equipment stall, the wardrobe (tools/stalls_export.py)
 const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
-  { n: 'Satchel', add: 4, cost: 40, d: '+4 inventory slots' },
-  { n: 'Rucksack', add: 8, cost: 120, d: '+8 inventory slots' }];
+  { n: 'Backpack', add: 4, cost: 40, d: '+4 slots' },
+  { n: 'Backpack', add: 8, cost: 120, d: '+8 slots' }];
 const bagCap = () => BAG_BASE + BAGS.slice(0, S.bag | 0).reduce((a, b) => a + b.add, 0);
 const bagUsed = () => S.arts.length + Object.keys(S.mats).filter(k => (S.mats[k] | 0) > 0).length;
 const bagFits = id => bagUsed() < bagCap() || (id in S.mats && (S.mats[id] | 0) > 0);   // room for one more of this: a new artifact or a new kind of salvage needs a free slot; more of a salvage you already carry does not

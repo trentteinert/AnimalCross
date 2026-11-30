@@ -17,8 +17,8 @@ UI.renderShop = function (tab) {
     const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0); foot = sp.length ? { label: `Sell all spares ${coin(tot)}`, act: 'shopsellall' } : { label: 'Sell all spares', dis: true };
   } else {
     const owned = S.bag | 0;
-    const bi = Math.min(owned, BAGS.length - 1);   // only the next backpack: the Satchel, then once it is bought the Rucksack in its place
-    rows = utilRows().concat([BAGS[bi]].map((b, k, _, i = bi) => ({ pic: '<img class="pic" src="assets/ui/hud/sq_bag.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">', name: esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
+    const bi = Math.min(owned, BAGS.length - 1);   // only the next backpack: buy it, then the upgrade takes its place
+    rows = utilRows().concat([BAGS[bi]].map((b, k, _, i = bi) => ({ pic: uPic('backpack'), name: owned > i ? 'Backpack (fully upgraded)' : i ? 'Upgrade Backpack' : esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
       btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
   }
@@ -45,7 +45,7 @@ function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); re
 function shopBuy(what) {
   if (what === 'bag') {
     const b = BAGS[S.bag | 0]; if (!b || S.coins < b.cost) { sfx('no'); return; }
-    S.coins -= b.cost; S.bag++; sfx('level'); UI.toast(b.n + ' bought: ' + bagCap() + ' slots', 'gold');
+    S.coins -= b.cost; S.bag++; sfx('level'); UI.toast((S.bag > 1 ? 'Backpack upgraded: ' : 'Backpack bought: ') + bagCap() + ' slots', 'gold');
   } else {
     const p = BUY_MAT[what]; if (!p || S.coins < p) { sfx('no'); return; } if (!bagFits(what)) { UI.toast('Your bag is full', 'info'); sfx('no'); return; }
     S.coins -= p; S.mats[what] = (S.mats[what] | 0) + 1; sfx('coin');

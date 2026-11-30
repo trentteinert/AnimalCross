@@ -10,12 +10,12 @@
 // ---- equipment you wear (placeholders: names, prices and boosts to be tuned; icons to come) -------------------------------------------------------
 const WEAR_SLOTS = [['head', 'Hats', 'headgear'], ['hands', 'Gloves', 'gloves'], ['feet', 'Boots', 'boots']];
 const WEAR = [
-  { id: 'hat1', slot: 'head', n: 'Sun Hat', cost: 60, b: { pres: 2 } },
-  { id: 'hat2', slot: 'head', n: "Explorer's Hat", cost: 220, b: { pres: 5 } },
-  { id: 'glove1', slot: 'hands', n: 'Work Gloves', cost: 50, b: { dig: 10 } },
-  { id: 'glove2', slot: 'hands', n: 'Leather Gloves', cost: 200, b: { dig: 20 } },
-  { id: 'boot1', slot: 'feet', n: 'Walking Boots', cost: 50, b: { speed: 4 } },
-  { id: 'boot2', slot: 'feet', n: 'Trail Boots', cost: 200, b: { speed: 8 } }];
+  { id: 'hat1', slot: 'head', n: 'Explorer Hat', icon: 'explorer_hat', cost: 60, b: { pres: 2 } },
+  { id: 'hat2', slot: 'head', n: 'Headlamp', icon: 'headlamp', cost: 220, b: { pres: 5 } },
+  { id: 'glove1', slot: 'hands', n: 'Work Gloves', icon: 'work_gloves', cost: 50, b: { dig: 10 } },
+  { id: 'glove2', slot: 'hands', n: 'Leather Gloves', icon: 'leather_gloves', cost: 200, b: { dig: 20 } },
+  { id: 'boot1', slot: 'feet', n: 'Walking Boots', icon: 'walking_boots', cost: 50, b: { speed: 4 } },
+  { id: 'boot2', slot: 'feet', n: 'Leather Boots', icon: 'leather_boots', cost: 200, b: { speed: 8 } }];   // (icons: tools/stalls_export.py)
 const WEARS = {}; WEAR.forEach(w => WEARS[w.id] = w);
 const BOOST_TXT = { pres: v => `Finds +${v}% intact`, speed: v => `Walk +${v}% faster`, dig: v => `Dig +${v}% faster` };
 const boostTxt = b => Object.keys(b).map(k => BOOST_TXT[k](b[k])).join(', ');
@@ -85,7 +85,7 @@ UI.renderEquip = function () {
   } else {
     const wear = S.wear || {}, own = S.owned || [];
     rows = WEAR.filter(w => w.slot === tab).map(w => { const has = own.includes(w.id), on = wear[tab] === w.id;
-      return { pic: '', name: esc(w.n), sub: boostTxt(w.b) + (on ? ' · wearing' : ''), warn: on,
+      return { pic: uPic(w.icon), name: esc(w.n), sub: boostTxt(w.b) + (on ? ' · wearing' : ''), warn: on,
         btn: on ? { label: 'Take off', act: 'wear:' + w.id, w: 27 } : has ? { label: 'Wear', act: 'wear:' + w.id, cls: 'go', w: 27 } : { label: coin(w.cost), act: 'wbuy:' + w.id, dis: S.coins < w.cost, w: 27 } }; });
   }
   const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => BOOST_TXT[k](v)).join(', ') : 'No boosts yet', dis: true, cls: 'note' };
