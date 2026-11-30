@@ -60,7 +60,7 @@ HUD.fit = function () {
 };
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
-  tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show" data-act="hpanel:bag"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
+  tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
     <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
     <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div>`);
   tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
@@ -289,15 +289,17 @@ UI.catchBar = function (c) {
 UI.openMe = function (first) {
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
   const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
-  const { W } = HUD.comSize(), H = 172, rx = 52;
+  const W = clamp(Math.floor((innerWidth - 16) / HUD.px), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
+  const ncol = Math.max(...roles.map(([r]) => PALETTE[r].length)), sx = 38, pitch = clamp(Math.floor((W - 11 - sx) / ncol), 10, 13), sw = pitch - 3, rp = sw + 5, y0 = 84;
+  const pEnd = y0 + roles.length * rp + 1, H = pEnd + 21;
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${first ? 'Make it yours' : 'Your look'}</b>${first ? '' : `<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`}`
-    + `<i class="cpanel" style="${cp(7, 20, W - 14, H - 41)}"></i><i class="cbigf crbox" style="${cp(11, 24, 38, 54)}"></i><canvas id="meprev" class="crprev" width="32" height="48" data-act="meturn" title="Tap to turn" style="${cp(14, 27, 32, 48)}"></canvas>`
+    + `<i class="cpanel" style="${cp(7, 20, W - 14, pEnd - 20)}"></i><i class="cbigf crbox" style="${cp(11, 24, 38, 54)}"></i><canvas id="meprev" class="crprev" width="32" height="48" data-act="meturn" title="Tap to turn" style="${cp(14, 27, 32, 48)}"></canvas>`
     + `<span class="crlab" style="${cp(rx, 24, W - rx - 11, 6)}">Name</span><input id="mename" class="crname" maxlength="14" value="${esc(S.name)}" autocomplete="off" spellcheck="false" style="${cp(rx, 31, W - rx - 11, 11)}"><span id="meerr" class="crerr" style="${cp(rx, 43, W - rx - 11, 6)}"></span>`
     + `<span class="crlab" style="${cp(rx, 50, W - rx - 11, 6)}">Hair</span>` + ['none', ...HAIR_STYLES].map((id, k) => `<button class="spill crhs${hs === id ? ' on' : ''}" data-act="mehair:${id}" style="${cp(rx + k * 28, 57, 26, 11)}">${id === 'none' ? 'Bald' : id[0].toUpperCase() + id.slice(1)}</button>`).join('');
-  roles.forEach(([r, n], k) => { const cur = HERO.tint[r] || nearestIn(PALETTE[r], hex(r === 'hair' ? hh.main : heroRoleColor(r))), y = 82 + k * 11;
-    h += `<span class="crlab" style="${cp(11, y, 24, 9)}">${n}</span>` + PALETTE[r].map((c, q) => `<button class="sw crsw${c === cur ? ' on' : ''}" style="${cp(36 + q * 10, y, 9, 9)};background:${c}" data-act="mecol:${r}:${c}" aria-label="${n} ${c}"></button>`).join(''); });
+  roles.forEach(([r, n], k) => { const cur = HERO.tint[r] || nearestIn(PALETTE[r], hex(r === 'hair' ? hh.main : heroRoleColor(r))), y = y0 + k * rp;
+    h += `<span class="crlab" style="${cp(12, y, sx - 14, sw)}">${n}</span>` + PALETTE[r].map((c, q) => `<button class="sw crsw${c === cur ? ' on' : ''}" style="${cp(sx + q * pitch, y, sw, sw)};background:${c}" data-act="mecol:${r}:${c}" aria-label="${n} ${c}"></button>`).join(''); });
   const bw = Math.floor((W - 26) / 3);
-  h += [['merand', 'Random'], ['mereset', 'Reset'], ['medone', first ? 'Done!' : 'Save']].map(([a, l], k) => `<button class="spill${a === 'medone' ? ' go' : ''}" data-act="${a}" style="${cp(11 + k * (bw + 2), H - 17, bw, 11)}">${l}</button>`).join('');
+  h += [['merand', 'Random'], ['mereset', 'Reset'], ['medone', first ? 'Done!' : 'Save']].map(([a, l], k) => `<button class="spill${a === 'medone' ? ' go' : ''}" data-act="${a}" style="${cp(11 + k * (bw + 2), pEnd + 4, bw, 11)}">${l}</button>`).join('');
   UI.open('creator', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'crt'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   clearInterval(UI.crTimer); UI.crTimer = setInterval(UI.meDraw, 160); UI.meDraw();
 };

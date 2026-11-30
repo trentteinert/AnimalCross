@@ -63,7 +63,7 @@ const CURATOR_TIPS = ['The rarest pieces sleep deep. Dig lower at the Deep Dig f
   'Pieces of our great exhibits turn up at every dig site. The statue is still missing a few parts.', 'Most finds come in three tiers. Keep an eye out for the gilded ones.',
   'Every case here has a plaque. Walk up to one to see what belongs in it.'];
 UI.openTalk = function () {
-  if (S.arts.some(a => donState(a) !== 'have')) { UI.openDonate(); sfx('pop'); return; }   // you brought something the museum wants: straight to the donations
+  UI.openDonate(); sfx('pop'); return;   // always the curator's window (donations, or a word from him when there is nothing to give)
   const have = ARTIFACTS.filter(a => found(a.id)).length, exh = EXHIBITS.filter(e => found(e.id)).length, nm = S.name || 'friend';
   const lines = [`Welcome to the museum, ${nm}!`,
     have ? `You have found ${have} of ${ARTIFACTS.length} artifacts, and ${exh} of ${EXHIBITS.length} exhibit pieces. Splendid work.` : 'Our cases are waiting. Bring me whatever you dig up: every find has a place here.',

@@ -28,12 +28,12 @@ UI.openDonate = function () {
   });
   const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
   const foot = (S.tut | 0) === 4 ? '' : `<button class="wbtn${best.length ? ' on' : ' dis'}"${best.length ? ' data-act="donateall"' : ''}>Donate all${best.length ? ` (${best.length}) +${tot} kudos` : ''}</button>`;
-  WIN.open('donate', { key: 'don', title: 'Curator', note: (S.kudos | 0) + ' kudos', rows, foot, empty: 'Nothing to donate right now. Bring me what you dig up!' }, UI.openDonate);
+  WIN.open('donate', { key: 'don', title: 'Curator', note: (S.kudos | 0) + ' kudos', rows, foot, empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }, UI.openDonate);
 };
 function bestDonations() {   // for "Donate all": the most valuable copy of each find the museum wants (one per find)
   const by = {}; S.arts.forEach((a, i) => { if (donState(a) === 'have') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
 }
-function donateAll() { const b = bestDonations().sort((p, q) => q.i - p.i); if (!b.length) { sfx('no'); return; } const k0 = S.kudos | 0, c0 = S.coins | 0; UI.donQuiet = true; b.forEach(q => donate(q.i)); UI.donQuiet = false; UI.toast(b.length + ' donated!  +' + (S.coins - c0) + ' coins, +' + (S.kudos - k0) + ' kudos', 'gold'); UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close(); }
+function donateAll() { const b = bestDonations().sort((p, q) => q.i - p.i); if (!b.length) { sfx('no'); return; } const k0 = S.kudos | 0, c0 = S.coins | 0; UI.donQuiet = true; b.forEach(q => donate(q.i)); UI.donQuiet = false; UI.toast(b.length + ' donated!  +' + (S.coins - c0) + ' coins, +' + (S.kudos - k0) + ' kudos', 'gold'); UI.refresh(); UI.openDonate(); }
 function donate(i) {
   const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have') { sfx('no'); return; }
   const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.max(0, val - (donK(a.id) || 0));
@@ -45,7 +45,7 @@ function donate(i) {
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => UI.note('New dig site open', z.n), 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   if (UI.donQuiet) return;
   UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show! The old one is back in your bag.') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');
-  UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close();
+  UI.refresh(); UI.openDonate();
 }
 // ---- the steps ------------------------------------------------------------------------------------------------------------------------------
 const inMuseum = () => W.theme === 'museum';

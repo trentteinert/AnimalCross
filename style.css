@@ -569,7 +569,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .crt .crname{font:inherit;font-size:calc(var(--cu)*5);color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none}
 .crt .crerr{font-size:calc(var(--cu)*3.4);color:#b0402f;white-space:nowrap;overflow:hidden}
 .crt .crhs{font-size:calc(var(--cu)*3.8)}.crt .spill.on,.crt .spill.go{background:#cfe3b0;background-clip:padding-box}
-.crt .crsw{border:var(--cu) solid #764a44;padding:0;cursor:pointer;box-shadow:none}.crt .crsw.on{outline:var(--cu) solid #a85a16;outline-offset:var(--cu)}
+.crt .crsw{border:var(--cu) solid #764a44;padding:0;cursor:pointer;box-shadow:none;border-radius:0}.crt .crsw.on{border-color:#4a3326;box-shadow:inset 0 0 0 var(--cu) #fff8e6;outline:var(--cu) solid #d9a441;outline-offset:0}
 #meprev.crprev{background:none;width:auto;height:auto}
 /* no magnifier, selection, callout or double-tap zoom on phones (it breaks the feel of a game); the name field can still be typed in */
 html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
@@ -583,7 +583,7 @@ input,input *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:de
 .daily .dslot i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:calc(var(--cu)*9);color:#3f8a3a;text-shadow:0 0 var(--cu) #e9e9dd}
 .daily .damt,.daily .dday{display:flex;align-items:center;justify-content:center;font-size:calc(var(--cu)*3.6);color:#4a3326;white-space:nowrap}
 .daily .dday{font-size:calc(var(--cu)*3.2);color:#7d6a56}.daily .dday.now{color:#a85a16;font-weight:700}
-body.busy #menu,body.busy #hstats{pointer-events:none;opacity:.55;transition:opacity .2s}#menu,#hstats{transition:opacity .2s}
+body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{transition:opacity .2s}
 .ld .sub{margin:0 0 16px;font-size:15px;font-weight:600;letter-spacing:.08em;color:#a85a16}
 #inp,#joy,#knob,canvas#game{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #act,#act *,#menu,#menu *,#emopop,#emopop *,#hstats,#hstats *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;touch-action:none}#act img,#menu img,#menu canvas,#emopop img{pointer-events:none}
