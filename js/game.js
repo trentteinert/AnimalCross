@@ -102,7 +102,8 @@ const keys = {};
 const inp = $('#inp'), joyEl = $('#joy'), knob = $('#knob');
 inp.addEventListener('pointerdown', e => {
   if (EDIT || joy.id !== null || UI.isOpen) return; audioInit();
-  joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0;
+  joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
+  if (A && actEl.classList.contains('show')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
   try { inp.setPointerCapture(e.pointerId); } catch (_) { }
 });
 inp.addEventListener('pointermove', e => {
@@ -111,13 +112,14 @@ inp.addEventListener('pointermove', e => {
   if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = d < 8 ? 0 : Math.min(1, (d - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
 });
 function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)
-  if (typeof furnaceInfo !== 'function' || furnaceInfo().st !== 'ready') return; const o = W.objs.find(q => q.k === 'furnace'); if (!o) return;
+  if (typeof furnaceInfo !== 'function' || furnaceInfo().st !== 'ready') return false; const o = W.objs.find(q => q.k === 'furnace'); if (!o) return;
   const b = barSpot(o), wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
-  if (Math.abs(wx - b.x) < 14 && Math.abs(wy - b.y) < 14) { if (Math.hypot(ME.x - b.x, ME.y - b.y) < 80) collectBar(); else { UI.toast('Walk closer to the furnace', 'info'); sfx('no'); } }
+  if (Math.abs(wx - b.x) < 14 && Math.abs(wy - b.y) < 14) { if (Math.hypot(ME.x - b.x, ME.y - b.y) < 80) collectBar(); else { UI.toast('Walk closer to the furnace', 'info'); sfx('no'); } return true; }
 }
 function joyEnd(e) {
   if (EDIT || e.pointerId !== joy.id) return;
-  if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen) tapBar(e);
+  if (joy.act) actUp();
+  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !tapBar(e) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);

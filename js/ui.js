@@ -41,13 +41,29 @@ UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
   if (icon !== UI.actIcon) {
     UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse'), round = !!(rd && ASSET.img['btn_' + rd.slice(1)]);   // the small round buttons: dig, brush, and the hand for everything else
-    if (icon) $('#acticon').src = actURL(round ? rd : icon); a.classList.toggle('round', round); a.classList.toggle('show', !!icon);
+    if (icon) $('#acticon').src = actURL(round ? rd : icon); document.body.dataset.cur = icon ? rd : ''; a.classList.toggle('round', round); a.classList.toggle('show', !!icon);   // (the pointer over the world shows what a click does)
   }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
 };
 
 // ---- modal plumbing -------------------------------------------------------
+function morph(a, b) {   // make a's insides match b's, touching only what differs (so pictures don't reload and nothing flashes)
+  const an = [...a.childNodes], bn = [...b.childNodes];
+  for (let i = 0; i < bn.length; i++) {
+    const x = an[i], y = bn[i];
+    if (!x) { a.appendChild(y.cloneNode(true)); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { a.replaceChild(y.cloneNode(true), x); continue; }
+    if (x.nodeType === 3) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+    if (x.nodeType !== 1) continue;
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    if (x.tagName !== 'CANVAS') morph(x, y);
+  }
+  for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
+}
 UI.open = function (type, html) {
+  const cur = UI.isOpen && UI.cur === type && document.querySelector('#modal .sheet');
+  if (cur) { const t = document.createElement('div'); t.innerHTML = html; morph(cur, t); return; }   // the same window again: update it in place
   UI.cur = type; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="sheet px" data-type="${type}">${html}</div>`; m.classList.remove('hidden');
 };
 UI.close = function () {

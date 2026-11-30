@@ -19,66 +19,21 @@ function findXP(res) {   // what a dig is worth: a little for digging, more for 
   return n;
 }
 
-// ---- pixel fonts (the small one from the level box, the big one from the clock) ------------------------------------------------------------
-const FONT_S = { h: 5, g: {
-  '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'], '2': ['###', '..#', '.#.', '#..', '###'], '3': ['###', '..#', '.##', '..#', '###'],
-  '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '###', '..#', '###'], '6': ['###', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
-  '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '###'], 'L': ['#..', '#..', '#..', '#..', '###'], 'v': ['...', '#.#', '#.#', '#.#', '.#.'],
-  '.': ['.', '.', '.', '.', '#'], '/': ['..#', '..#', '.#.', '#..', '#..'], 'k': ['#..', '#.#', '##.', '#.#', '#.#'], ' ': ['.', '.', '.', '.', '.'] } };
-const FONT_B = { h: 10, g: {
-  '0': ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'],
-  '1': ['..##..', '.###..', '####..', '..##..', '..##..', '..##..', '..##..', '..##..', '######', '######'],
-  '2': ['.####.', '######', '##..##', '....##', '...###', '..###.', '.###..', '###...', '######', '######'],
-  '3': ['.####.', '######', '##..##', '....##', '..###.', '..####', '....##', '##..##', '######', '.####.'],
-  '4': ['##..##', '##..##', '##..##', '##..##', '######', '######', '....##', '....##', '....##', '....##'],
-  '5': ['######', '######', '##....', '#####.', '######', '....##', '....##', '##..##', '######', '.####.'],
-  '6': ['.####.', '######', '##....', '#####.', '######', '##..##', '##..##', '##..##', '######', '.####.'],
-  '7': ['######', '######', '....##', '...##.', '...##.', '..##..', '..##..', '.##...', '.##...', '.#....'],
-  '8': ['.####.', '######', '##..##', '##..##', '.####.', '######', '##..##', '##..##', '######', '.####.'],
-  '9': ['.####.', '######', '##..##', '##..##', '######', '.#####', '....##', '##..##', '######', '.####.'],
-  ':': ['..', '..', '##', '##', '..', '..', '##', '##', '..', '..'] } };
-const HUD_INK = '#22283b';
-function textW(s, F) { let w = 0; for (const ch of String(s)) w += ((F.g[ch] || F.g['0'])[0].length) + 1; return Math.max(0, w - 1); }
-function drawText(g, s, x, y, F, col) {
-  g.fillStyle = col || HUD_INK;
-  for (const ch of String(s)) { const gl = F.g[ch] || F.g['0']; for (let r = 0; r < gl.length; r++) for (let c = 0; c < gl[r].length; c++) if (gl[r][c] === '#') g.fillRect(x + c, y + r, 1, 1); x += gl[0].length + 1; }
-}
 const shortNum = n => n >= 100000 ? Math.floor(n / 1000) + 'k' : String(n | 0);
-
-// ---- drawing the boxes ------------------------------------------------------------------------------------------------------------------
-function nine(g, im, x, y, w, h, s) {   // a box of any size from a small one: its corners (s pixels) kept, the edges and middle stretched
-  const W = im.width, H = im.height, mw = W - 2 * s, mh = H - 2 * s, iw = w - 2 * s, ih = h - 2 * s;
-  const part = (sx, sy, sw, sh, dx, dy, dw, dh) => { if (dw > 0 && dh > 0) g.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); };
-  part(0, 0, s, s, x, y, s, s); part(W - s, 0, s, s, x + w - s, y, s, s); part(0, H - s, s, s, x, y + h - s, s, s); part(W - s, H - s, s, s, x + w - s, y + h - s, s, s);
-  part(s, 0, mw, s, x + s, y, iw, s); part(s, H - s, mw, s, x + s, y + h - s, iw, s); part(0, s, s, mh, x, y + s, s, ih); part(W - s, s, s, mh, x + w - s, y + s, s, ih);
-  part(s, s, mw, mh, x + s, y + s, iw, ih);
-}
 const HUD = { u: 3, el: {} };
-const hudImg = n => ASSET.img['hud_' + n];
-HUD.canvas = function (id, w, h) {   // (re)size one of the HUD's canvases: w x h art pixels shown at HUD.u
-  const c = HUD.el[id]; if (!c) return null; if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
-  c.style.width = w * HUD.u + 'px'; c.style.height = h * HUD.u + 'px'; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h); return g;
-};
-
-HUD.drawStats = function () {   // Lv and the XP bar on top, coins and gems below (the box widens if the numbers need it)
-  if (!HUD.el.stats || !hudImg('box_rect')) return;
-  const lv = levelOf(S.xp), lt = 'Lv.' + lv.L, cs = shortNum(S.coins), gs = shortNum(S.gems);
-  const barX = Math.max(24, 5 + textW(lt, FONT_S) + 3), gemX = Math.max(26, 12 + textW(cs, FONT_S) + 4), w = Math.max(48, barX + 24, gemX + 6 + textW(gs, FONT_S) + 5);
-  const g = HUD.canvas('stats', w, 18); nine(g, hudImg('box_rect'), 0, 0, w, 18, 4);
-  drawText(g, lt, 5, 3, FONT_S); g.drawImage(hudImg('xp_frame'), barX, 4); const bw = Math.round(18 * lv.xp / lv.need); if (bw > 0) { g.fillStyle = '#e7c064'; g.fillRect(barX + 1, 5, bw, 1); }
-  g.drawImage(hudImg('ic_gold'), 6, 10); drawText(g, cs, 12, 10, FONT_S); g.drawImage(hudImg('ic_gem'), gemX, 10); drawText(g, gs, gemX + 6, 10, FONT_S);
-  HUD.el.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems`;
+const setTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };   // (only touch what changed)
+HUD.drawStats = function () {   // Lv and the XP bar on top, coins and gems below
+  const e = HUD.el; if (!e.lv) return; const lv = levelOf(S.xp);
+  setTxt(e.lv, 'Lv. ' + lv.L); e.xp.style.width = (100 * lv.xp / lv.need).toFixed(1) + '%'; setTxt(e.co, shortNum(S.coins)); setTxt(e.ge, shortNum(S.gems));
+  e.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems`;
 };
 HUD.drawClock = function () {   // the sun by day, the moon by night, and the time (12 hour)
-  if (!HUD.el.clock || !hudImg('box_semi')) return;
-  const hr = hourNow(), H = Math.floor(hr) % 24, t = (H % 12 || 12) + ':' + String(Math.floor((hr % 1) * 60)).padStart(2, '0'), day = H >= 6 && H < 19;
-  const tw = textW(t, FONT_B), w = Math.max(48, 15 + tw + 6), g = HUD.canvas('clock', w, 18); nine(g, hudImg('box_semi'), 0, 0, w, 18, 7);
-  const ic = hudImg(day ? 'ic_sun' : 'ic_moon'); g.drawImage(ic, 4, 4); drawText(g, t, 15 + Math.floor((w - 21 - tw) / 2), 4, FONT_B);
+  const e = HUD.el; if (!e.time) return; const hr = hourNow(), H = Math.floor(hr) % 24, day = H >= 6 && H < 19;
+  setTxt(e.time, (H % 12 || 12) + ':' + String(Math.floor((hr % 1) * 60)).padStart(2, '0') + (H < 12 ? 'am' : 'pm'));
+  const src = 'assets/ui/hud/' + (day ? 'ic_sun' : 'ic_moon') + '.png'; if (!e.sky.src.endsWith(src)) e.sky.src = src;
 };
 HUD.drawBag = function () {   // the bag button shows how full the bag is
-  if (!HUD.el.bagc || !hudImg('sq_bag')) return; const g = HUD.canvas('bagc', 18, 18); g.drawImage(hudImg('sq_bag'), 0, 0);
-  const t = bagUsed() + '/' + bagCap(), w = textW(t, FONT_S), full = bagUsed() >= bagCap();
-  drawText(g, t, 16 - w, 11, FONT_S, full ? '#b0402f' : HUD_INK);
+  const e = HUD.el.bagn; if (!e) return; setTxt(e, bagUsed() + '/' + bagCap()); e.classList.toggle('full', bagUsed() >= bagCap());
 };
 HUD.setTip = function (t) {   // the tip box under the level box: what you can do right here (hidden when there is nothing)
   const el = HUD.el.tip; if (!el) return; el.querySelector('span').textContent = t || ''; el.classList.toggle('show', !!t);
@@ -86,17 +41,16 @@ HUD.setTip = function (t) {   // the tip box under the level box: what you can d
 
 // ---- building the HUD -------------------------------------------------------------------------------------------------------------------
 const SIDE_BTNS = [['emoji', 'Emotes', 'sq_emoji'], ['com', 'Community', 'sq_com'], ['chat', 'Chat', 'sq_chat'], ['log', 'Collection log', 'sq_log'], ['bag', 'Bag', 'sq_bag'], ['set', 'Settings', 'sq_set']];
-HUD.fit = function () {
-  HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px');
-  HUD.drawStats(); HUD.drawClock(); HUD.drawBag();
-};
+HUD.fit = function () { HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px'); };
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
-  tl.insertAdjacentHTML('afterbegin', '<canvas id="hstats" class="hcv" data-act="hpanel:bag"></canvas><div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div>');
-  tr.insertAdjacentHTML('afterbegin', '<canvas id="hclock" class="hcv"></canvas>');
-  $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}">${k === 'bag' ? '<canvas id="hbag" class="hcv"></canvas>' : `<img src="assets/ui/hud/${img}.png" alt="">`}</button>`).join('');
-  HUD.el = { stats: $('#hstats'), clock: $('#hclock'), tip: $('#htip'), bagc: $('#hbag') };
-  HUD.fit(); addEventListener('resize', HUD.fit); setInterval(HUD.drawClock, 15000);
+  tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show" data-act="hpanel:bag"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
+    <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span></div></div>
+    <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div>`);
+  tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
+  $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
+  HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
+  HUD.fit(); addEventListener('resize', HUD.fit); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); setInterval(HUD.drawClock, 15000);
 };
 
 // ---- the windows ----------------------------------------------------------------------------------------------------------------------
@@ -108,9 +62,9 @@ function logPic(id, tier, big) {   // a find's picture: the slot picture in the 
   if (it.art) { const s = slotIcon(id, tier); if (s) return pic(s, 'si' + id + '#' + (tier | 0)); }
   return pic(itemIcon(id, tier), 'i' + id + '#' + (tier | 0));
 }
-HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.isOpen) UI.close(); f(); sfx('pop'); };
+HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
 HUD.p_log = function () {
-  const list = HP.tab === 'salv' ? SALVAGE : ALL_ART, got = list.filter(i => found(i.id) || (S.mats[i.id] | 0) > 0).length, it = list[HP.sel] || list[0];
+  if (!SALVAGE_ON) HP.tab = 'art'; const list = HP.tab === 'salv' ? SALVAGE : ALL_ART, got = list.filter(i => found(i.id) || (S.mats[i.id] | 0) > 0).length, it = list[HP.sel] || list[0];
   const tabs = [['art', 'Artifacts'], ['salv', 'Salvage']].map(([t, n]) => `<button class="tab${HP.tab === t ? ' on' : ''}" data-act="hlogtab:${t}">${n}</button>`).join('');
   const grid = list.map((i, k) => { const ok = found(i.id) || (S.mats[i.id] | 0) > 0; return `<button class="slot${k === HP.sel ? ' on' : ''}${ok || LOG_REVEAL ? '' : ' dim'}" data-act="hlogsel:${k}" title="${ok || LOG_REVEAL ? esc(i.name) : '???'}">${logPic(i.id, bestTier(i.id))}</button>`; }).join('');
   let card = '';
@@ -121,11 +75,11 @@ HUD.p_log = function () {
     const tiers = tiered ? `<div class="tiers">${[1, 2, 3].map(q => `<button class="slot sm${q === t ? ' on' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" data-act="hlogtier:${q}">${logPic(it.id, q)}<i>${['I', 'II', 'III'][q - 1]}</i></button>`).join('')}</div>` : '';
     card = `<div class="lcard"><div class="cpic${show ? '' : ' dim'}">${logPic(it.id, t || 1, true)}</div><div class="ctxt"><b style="color:${rar && show ? `color-mix(in srgb,${rar.c} 30%,#3a2a1e)` : '#4a3326'}">${show ? esc(tiered ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b><small>${show ? sub : 'Not found yet'}</small><p>${show ? esc(it.desc || '') : ''}</p><small class="st">${stat}</small>${tiers}</div></div>`;
   }
-  UI.open('hlog', `${head('Collection')}<div class="tabs">${tabs}<span class="cnt">${got}/${list.length}</span></div>${card}<div class="grid">${grid}</div>`);
+  UI.open('hlog', `${head('Collection')}<div class="tabs">${SALVAGE_ON ? tabs : ''}<span class="cnt">${got}/${list.length} found</span></div>${card}<div class="grid">${grid}</div>`);
 };
 HUD.p_bag = function () {
   const lv = levelOf(S.xp), cap = bagCap(), items = [];
-  SALVAGE.forEach(s => { if ((S.mats[s.id] | 0) > 0) items.push({ id: s.id, n: S.mats[s.id], name: s.name }); });
+  if (SALVAGE_ON) SALVAGE.forEach(s => { if ((S.mats[s.id] | 0) > 0) items.push({ id: s.id, n: S.mats[s.id], name: s.name }); });
   S.arts.slice().reverse().forEach(a => items.push({ id: a.id, pct: a.pct, tier: a.tier, name: (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name }));
   const slots = Array.from({ length: Math.max(cap, items.length, BAGS.length ? cap : 0) }, (_, k) => { const it = items[k]; return `<div class="slot${k >= cap ? ' lk' : ''}" title="${it ? esc(it.name) : ''}">${it ? logPic(it.id, it.tier) + `<i>${it.n ? it.n : it.pct + '%'}</i>` : ''}</div>`; }).join('');
   const rows = [['Level', lv.L + ` <small>(${lv.xp}/${lv.need} XP)</small>`], ['Coins', S.coins | 0], ['Gems', S.gems | 0], ['Digs', S.stats.digs | 0], ['Site digs', S.stats.sdigs | 0], ['Mattock', esc(mattock().n)], ['Brush', esc(brush().n)]];

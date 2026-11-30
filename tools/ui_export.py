@@ -2,7 +2,7 @@
 """The HUD drawn in tools/src/UI.aseprite, cut into pieces for the game (assets/ui/hud/*.png):
   boxes: box_rect (the level / tip / button box), box_pill, box_semi (the clock box): stretched from their corners in the game
   side buttons (box + icon): sq_log, sq_bag, sq_set, sq_chat, sq_com, sq_emoji; round action buttons: btn_dig, btn_brush, btn_use
-  joystick: joy_ring, joy_knob; icons: ic_sun, ic_moon, ic_tip, ic_gold, ic_gem; xp_frame (the XP bar's outline); cursor (the pointing hand, also written at 3x as cursor3)
+  joystick: joy_ring, joy_knob; icons: ic_sun, ic_moon, ic_tip, ic_gold, ic_gem; xp_frame (the XP bar's outline); cursor (the pointing hand, also written at 3x as cursor3; cursor_dig3: the small mattock at 3x)
 Run:  python3 tools/ui_export.py"""
 import sys; sys.path.insert(0, 'tools')
 from ase_tiles import read_all
@@ -20,4 +20,5 @@ P = {'box_rect': ['Layer 2 (7)'], 'box_pill': ['Pill shaped box'], 'box_semi': [
      'xp_frame': ['XP bar'], 'cursor': ['Layer 12']}
 for k, names in P.items(): piece(*names).save('assets/ui/hud/%s.png' % k)
 c = piece('Layer 12'); c.resize((c.width * 3, c.height * 3), Image.NEAREST).save('assets/ui/hud/cursor3.png')
+c = piece('Layer 1 (2)'); c.resize((c.width * 3, c.height * 3), Image.NEAREST).save('assets/ui/hud/cursor_dig3.png')   # the small mattock: the pointer over the world when a click digs
 print('wrote', len(P) + 1, 'pieces')

@@ -12,6 +12,7 @@ const found = id => !!(S.col[id] && S.col[id].n > 0);
 const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
 
 // ---- what a dig turns up ------------------------------------------------------------------------------------------------------------------
+const SALVAGE_ON = false;   // salvage (nails, boots, fabric, scrap) is left out for now: digs turn up artifacts or nothing, and the log and bag don't show it
 const DIG_FINDS = { artifact: 0.45, salvage: 0.40 }, WILD_FINDS = { artifact: 0.07, salvage: 0.33 };   // marked sites: nearly half the digs turn up an artifact. Open ground: rarely (the rest is dirt and pebbles)
 const ART_W = { 1: [60, 28, 12], 2: [42, 36, 22], 3: [28, 40, 32] }, ART_WILD = [86, 13, 1];   // common / uncommon / rare, by dig site tier (open ground is almost all commons)
 const SALV_IDS = ['nails', 'fabric', 'boot'], SALV_W = [45, 30, 25];
@@ -23,7 +24,7 @@ function rollDig(tier, depth, wild) {   // depth: how far down the dug spot is (
   depth = depth || 0;
   const st = S.stats, F = wild ? WILD_FINDS : DIG_FINDS; let kind;
   if (!wild && (!st.sdigs || st.dry >= 3)) kind = 'artifact';   // at a marked site the very first dig, and every fourth dry one, always turns up an artifact
-  else { const r = Math.random(); kind = r < F.artifact ? 'artifact' : r < F.artifact + F.salvage ? 'salvage' : 'dirt'; }
+  else { const r = Math.random(); kind = r < F.artifact ? 'artifact' : r < F.artifact + (SALVAGE_ON ? F.salvage : 0) ? 'salvage' : 'dirt'; }
   if (kind === 'artifact' && st.sdigs && Math.random() < (wild ? 0.03 : 0.14)) {   // now and then the find is a piece of one of the museum's permanent exhibits (no percent: you simply get it; pieces you do not have yet turn up more often)
     const ex = EXHIBITS.map(e => found(e.id) ? 1 : 3), e = EXHIBITS[pickW(ex)];
     return { kind: 'artifact', ex: true, id: e.id, pct: 100, potential: 100, wild };
