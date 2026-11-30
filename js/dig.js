@@ -104,7 +104,7 @@ function faceTo(t) { if (t.dir) ME.dir = t.dir; }
 function endAct(msg) { A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
 const NUDGE = { wait: [0.4, 1.6], window: 1.1 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
-const CATCH = { up: 2.2, down: 1.8, vmax: 1.1, bounce: 0.3, gain: 0.3, loss: 0.18, start: 0.3, zone: 0.28, fishK: 2.6, fishDamp: 3.6 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
+const CATCH = { up: 2.4, down: 2.0, vmax: 1.2, bounce: 0.3, gain: 0.36, loss: 0.16, start: 0.3, zone: 0.3, fishK: 2.6, fishDamp: 3.6 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
 const streakMult = () => Math.min(5, 1 + Math.floor((S.stats.streak | 0) / 2));   // finds brought up in a row: every two raise the multiplier (on the XP), up to x5
 // The dig animation sheet (assets/chars/dig_sheet.png): 12 rows (one per animation frame), 20 columns of 32x48 cells: body, hair, brush, the find, mattock, each with 4 directions (down, right, up, left).
 const DIGD = { ax: 16, ay: 48, dirs: { d: 0, r: 1, u: 2, l: 3 }, hands: [-0.5, -37] };   // hands: where the find is held up in the last frame, from his feet
