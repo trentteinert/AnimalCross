@@ -41,7 +41,10 @@ HUD.setTip = function (t) {   // the tip box under the level box: what you can d
 
 // ---- building the HUD -------------------------------------------------------------------------------------------------------------------
 const SIDE_BTNS = [['emoji', 'Emotes', 'sq_emoji'], ['com', 'Community', 'sq_com'], ['chat', 'Chat', 'sq_chat'], ['log', 'Collection log', 'sq_log'], ['bag', 'Bag', 'sq_bag'], ['set', 'Settings', 'sq_set']];
-HUD.fit = function () { HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px'); };
+HUD.fit = function () {
+  HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3; document.documentElement.style.setProperty('--ui', HUD.u + 'px');
+  HUD.wu = clamp(Math.floor(Math.min((innerWidth - 16) / 128, (innerHeight - 24) / 172)), 2, 4); document.documentElement.style.setProperty('--wu', HUD.wu + 'px');   // the windows: as big as fits (128 x 172 art pixels)
+};
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show" data-act="hpanel:bag"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
@@ -54,61 +57,90 @@ HUD.init = function () {
 };
 
 // ---- the windows ----------------------------------------------------------------------------------------------------------------------
-const HP = { tab: 'art', sel: 0, tier: 0 };
+// Every window has the same layout (like the market stall in the game that inspired this): the title and your coins along the top with the close button,
+// a row of tabs, then a page of rows (a framed picture, a name with a line under it, a button or a note on the right) and arrows for more pages.
+const WIN = { page: {} };
+WIN.per = (rh, chrome) => { const u = HUD.wu || 3, h = Math.min(172 * u, innerHeight - 24); return Math.max(3, Math.floor((h - chrome * u) / (rh * u))); };   // rows that fit on a page
+WIN.row = r => `<div class="wrow${r.cls ? ' ' + r.cls : ''}"${r.act ? ` data-act="${r.act}"` : ''}>${r.noslot ? '' : `<div class="wslot">${r.icon || ''}</div>`}<div class="wtx"><b>${r.name}</b>${r.sub ? `<small>${r.sub}</small>` : ''}</div>`
+  + (r.btn ? `<button${r.btn.id ? ` id="${r.btn.id}"` : ''} class="wbtn${r.btn.dis ? ' dis' : ''}${r.btn.cls ? ' ' + r.btn.cls : ''}"${r.btn.dis ? '' : ` data-act="${r.btn.act}"`}>${r.btn.label}</button>` : r.right != null ? `<span class="wr">${r.right}</span>` : '') + '</div>';
+WIN.html = function (o) {
+  const top = `<div class="wh"><b>${o.title}</b>${o.coins ? `<span class="wc"><img src="assets/ui/hud/ic_gold.png" alt="">${S.coins | 0}</span>` : ''}${o.note ? `<span class="wc">${o.note}</span>` : ''}<button class="wx" data-act="close" aria-label="Close">✕</button></div>`;
+  const tabs = o.tabs ? `<div class="wtabs">${o.tabs.map(([id, l]) => `<button class="wtab${id === o.tab ? ' on' : ''}" data-act="${o.tabAct}:${id}">${l}</button>`).join('')}</div>` : '';
+  let body = o.body || '';
+  if (o.rows) {
+    const per = WIN.per(o.rows.length && o.rows.every(r => r.noslot) ? 15 : 22, 22 + (o.tabs ? 12 : 0) + (o.foot ? 12 : 0) + 12), pk = o.key + '/' + (o.tab || ''), n = Math.max(1, Math.ceil(o.rows.length / per)), pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+    body = `<div class="wlist">${o.rows.length ? o.rows.slice(pg * per, pg * per + per).map(WIN.row).join('') : `<p class="wempty">${o.empty || 'Nothing here yet.'}</p>`}</div>`
+      + (n > 1 ? `<div class="wpg"><button class="wbtn sm${pg ? '' : ' dis'}"${pg ? ` data-act="wpg:${pk}:-1"` : ''}>&lsaquo;</button><span>${pg + 1}/${n}</span><button class="wbtn sm${pg < n - 1 ? '' : ' dis'}"${pg < n - 1 ? ` data-act="wpg:${pk}:1"` : ''}>&rsaquo;</button></div>` : '');
+  }
+  return top + tabs + `<div class="wbody">${body}</div>` + (o.foot ? `<div class="wfoot">${o.foot}</div>` : '');
+};
+WIN.open = function (type, o, redraw) { WIN.redraw = redraw; UI.open(type, WIN.html(o)); const sh = document.querySelector('#modal .sheet'); if (sh) sh.classList.add('win'); };
+
+const HP = { tab: 'weaponry', detail: null, tier: 0, btab: 'items' };
 const pic = (c, key, cls) => `<img class="${cls || 'pic'}" src="${dataURL(c, key)}" alt="">`;
-function logPic(id, tier, big) {   // a find's picture: the slot picture in the grid, the full art on the card
-  const it = ITEM[id];
+function logPic(id, tier, big) {   // a find's picture: the slot picture in a row, the full art on the card
+  const it = ITEM[id] || {};
   if (big) { const src = (hasTiers(id) && tierPic(id, tier)) || (it.art && artPic(it.art)); if (src) return pic(src, 'big' + id + '#' + tier, 'pic big'); }
   if (it.art) { const s = slotIcon(id, tier); if (s) return pic(s, 'si' + id + '#' + (tier | 0)); }
   return pic(itemIcon(id, tier), 'i' + id + '#' + (tier | 0));
 }
-HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
+const nameOf = a => (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name;
+const LOG_TABS = ART_CATS.map(c => [c[0], c[1].replace(' & Arts', '')]).concat([['exhibit', 'Exhibits']]);
+const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat === tab);
+HUD.panel = function (k) { const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); if (k === 'log') HP.detail = null; f(); sfx('pop'); };   // (its button again closes it)
 HUD.p_log = function () {
-  if (!SALVAGE_ON) HP.tab = 'art'; const list = HP.tab === 'salv' ? SALVAGE : ALL_ART, got = list.filter(i => found(i.id) || (S.mats[i.id] | 0) > 0).length, it = list[HP.sel] || list[0];
-  const tabs = [['art', 'Artifacts'], ['salv', 'Salvage']].map(([t, n]) => `<button class="tab${HP.tab === t ? ' on' : ''}" data-act="hlogtab:${t}">${n}</button>`).join('');
-  const grid = list.map((i, k) => { const ok = found(i.id) || (S.mats[i.id] | 0) > 0; return `<button class="slot${k === HP.sel ? ' on' : ''}${ok || LOG_REVEAL ? '' : ' dim'}" data-act="hlogsel:${k}" title="${ok || LOG_REVEAL ? esc(i.name) : '???'}">${logPic(i.id, bestTier(i.id))}</button>`; }).join('');
-  let card = '';
-  if (it) {
-    const ok = found(it.id), show = ok || LOG_REVEAL, rar = it.r != null ? RAR[it.r] : null, c = S.col[it.id], tiered = hasTiers(it.id), t = tiered ? (HP.tier || bestTier(it.id)) : 0;
-    const sub = it.ex ? 'Exhibit piece: ' + it.set : rar ? rar.n + (it.cat ? ' · ' + CAT_NAME[it.cat] : '') : 'Salvage';
-    const rec = tiered ? tierRec(it.id, t) : c, stat = SALVAGE.includes(it) ? `Have <b>${S.mats[it.id] | 0}</b>` : rec ? `Found <b>${rec.n}</b>${it.ex ? '' : ` · Best <b>${rec.best}%</b>`}` : 'Not found yet';
-    const tiers = tiered ? `<div class="tiers">${[1, 2, 3].map(q => `<button class="slot sm${q === t ? ' on' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" data-act="hlogtier:${q}">${logPic(it.id, q)}<i>${['I', 'II', 'III'][q - 1]}</i></button>`).join('')}</div>` : '';
-    card = `<div class="lcard"><div class="cpic${show ? '' : ' dim'}">${logPic(it.id, t || 1, true)}</div><div class="ctxt"><b style="color:${rar && show ? `color-mix(in srgb,${rar.c} 30%,#3a2a1e)` : '#4a3326'}">${show ? esc(tiered ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b><small>${show ? sub : 'Not found yet'}</small><p>${show ? esc(it.desc || '') : ''}</p><small class="st">${stat}</small>${tiers}</div></div>`;
+  const all = ALL_ART, got = all.filter(i => found(i.id)).length;
+  if (HP.detail) {   // one find: its picture, what it is, its tiers and your record
+    const it = ITEM[HP.detail], ok = found(it.id), show = ok || LOG_REVEAL, rar = it.r != null ? RAR[it.r] : null, tiered = hasTiers(it.id), t = tiered ? (HP.tier || bestTier(it.id)) : 0;
+    const rec = tiered ? tierRec(it.id, t) : S.col[it.id], don = S.donP && S.donP[it.id] != null;
+    const stat = rec ? `Found ${rec.n}${it.ex ? '' : ` · Best ${rec.best}%`}` : 'Not found yet';
+    const tiers = tiered ? `<div class="tiers">${[1, 2, 3].map(q => `<button class="wslot${q === t ? ' on' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" data-act="hlogtier:${q}">${logPic(it.id, q)}</button>`).join('')}</div>` : '';
+    const body = `<div class="lcard"><div class="cpic${show ? '' : ' dim'}">${logPic(it.id, t || 1, true)}</div><div class="ctxt"><b>${show ? esc(tiered ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>
+      <small>${show ? (it.ex ? 'Exhibit piece · ' + it.set : (rar ? rar.n : '') + (it.cat ? ' · ' + CAT_NAME[it.cat] : '')) : 'Not found yet'}</small><p>${show ? esc(it.desc || '') : ''}</p><small>${stat}${don ? ` · On show (${S.donP[it.id]}%)` : ''}</small>${tiers}</div></div>`;
+    WIN.open('hlog', { title: 'Collection', note: got + '/' + all.length, body, foot: '<button class="wbtn" data-act="hlogback">&lsaquo; Back</button>' }, HUD.p_log); return;
   }
-  UI.open('hlog', `${head('Collection')}<div class="tabs">${SALVAGE_ON ? tabs : ''}<span class="cnt">${got}/${list.length} found</span></div>${card}<div class="grid">${grid}</div>`);
+  const rows = logList(HP.tab).map(i => { const ok = found(i.id), show = ok || LOG_REVEAL, c = S.col[i.id], rar = i.r != null ? RAR[i.r].n : '', don = S.donP && S.donP[i.id] != null;
+    return { icon: `<span class="${show ? '' : 'dim'}">${logPic(i.id, bestTier(i.id))}</span>`, name: show ? esc(i.name) : '???', sub: ok ? `${rar}${i.ex ? '' : ` · best ${c.best}%`} · found ${c.n}` : rar + ' · not found yet', right: don ? 'On show' : ok ? '' : '?', act: 'hlogsel:' + i.id }; });
+  WIN.open('hlog', { key: 'log', title: 'Collection', note: got + '/' + all.length, tabs: LOG_TABS, tab: HP.tab, tabAct: 'hlogtab', rows }, HUD.p_log);
 };
 HUD.p_bag = function () {
-  const lv = levelOf(S.xp), cap = bagCap(), items = [];
-  if (SALVAGE_ON) SALVAGE.forEach(s => { if ((S.mats[s.id] | 0) > 0) items.push({ id: s.id, n: S.mats[s.id], name: s.name }); });
-  S.arts.slice().reverse().forEach(a => items.push({ id: a.id, pct: a.pct, tier: a.tier, name: (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name }));
-  const slots = Array.from({ length: Math.max(cap, items.length, BAGS.length ? cap : 0) }, (_, k) => { const it = items[k]; return `<div class="slot${k >= cap ? ' lk' : ''}" title="${it ? esc(it.name) : ''}">${it ? logPic(it.id, it.tier) + `<i>${it.n ? it.n : it.pct + '%'}</i>` : ''}</div>`; }).join('');
-  const rows = [['Level', lv.L + ` <small>(${lv.xp}/${lv.need} XP)</small>`], ['Coins', S.coins | 0], ['Gems', S.gems | 0], ['Kudos', S.kudos | 0], ['Digs', S.stats.digs | 0], ['Site digs', S.stats.sdigs | 0], ['Mattock', esc(mattock().n)], ['Brush', esc(brush().n)]];
-  UI.open('hbag', `${head('Bag')}<div class="bagtop"><canvas id="hme" width="48" height="72" data-act="hedit" title="Edit your character"></canvas><div class="grow"><b class="nm">${esc(S.name)}</b><button class="btn small" data-act="hedit">Edit look</button></div></div>
-    <h3 class="sub">Carrying ${bagUsed()}/${cap}</h3><div class="grid bag">${slots}</div>
-    <h3 class="sub">Stats</h3><div class="list">${rows.map(r => `<div class="row"><span class="grow">${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>`);
-  const draw = () => { const c = document.getElementById('hme'); if (!c) { clearInterval(UI.crTimer); return; } const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 48, 72); g.drawImage(heroSprite(0, Math.floor(Date.now() / 160) % 4 + 1), 0, 0, 48, 72); };
-  clearInterval(UI.crTimer); UI.crTimer = setInterval(draw, 160); draw();
+  if (HP.btab === 'stats') {
+    const lv = levelOf(S.xp), rows = [['Level', lv.L + ` (${lv.xp}/${lv.need} XP)`], ['Coins', S.coins | 0], ['Gems', S.gems | 0], ['Kudos', S.kudos | 0], ['Digs', S.stats.digs | 0], ['Site digs', S.stats.sdigs | 0], ['Mattock', esc(mattock().n)], ['Brush', esc(brush().n)]]
+      .map(r => ({ noslot: true, name: r[0], right: r[1] }));
+    const top = { icon: '<canvas id="hme" width="32" height="48"></canvas>', name: esc(S.name), sub: 'Tap Edit to change your look', btn: { label: 'Edit', act: 'hedit' } };
+    WIN.open('hbag', { key: 'bag', title: 'Bag', coins: true, tabs: [['items', 'Items'], ['stats', 'You']], tab: 'stats', tabAct: 'hbagtab', rows: [top].concat(rows) }, HUD.p_bag);
+    const draw = () => { const c = document.getElementById('hme'); if (!c) { clearInterval(UI.crTimer); return; } const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 32, 48); g.drawImage(heroSprite(0, Math.floor(Date.now() / 160) % 4 + 1), 0, 0); };
+    clearInterval(UI.crTimer); UI.crTimer = setInterval(draw, 160); draw(); return;
+  }
+  const rows = S.arts.slice().reverse().map(a => { const st = donState(a); return { icon: logPic(a.id, a.tier), name: esc(nameOf(a)), sub: `${a.pct}% intact · sells for ${sellArt(a)}`, right: st === 'fresh' ? 'New!' : st === 'swap' ? 'Better!' : '' }; });
+  if (SALVAGE_ON) SALVAGE.forEach(m => { if ((S.mats[m.id] | 0) > 0) rows.push({ icon: logPic(m.id), name: esc(m.name), sub: '×' + S.mats[m.id] }); });
+  WIN.open('hbag', { key: 'bag', title: 'Bag', note: bagUsed() + '/' + bagCap(), tabs: [['items', 'Items'], ['stats', 'You']], tab: 'items', tabAct: 'hbagtab', rows, empty: 'Your bag is empty. Go dig!' }, HUD.p_bag);
 };
 HUD.p_com = function () {
+  const nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0];
   const sets = EXHIBIT_SETS.map(([set, label]) => { const pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, p = exhibitPic(set);
     return `<div class="exh">${p ? pic(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''), 'pic ex') : ''}<b>${esc(label)}</b><small>${have}/${pieces.length}</small></div>`; }).join('');
-  UI.open('hcom', `${head('Community')}<p class="note"><b>${S.kudos | 0} kudos</b> from donating. Kudos open new dig sites${SITES.filter(z => z.kudos > (S.kudos | 0)).length ? ' (next: ' + SITES.filter(z => z.kudos > (S.kudos | 0))[0].n + ' at ' + SITES.filter(z => z.kudos > (S.kudos | 0))[0].kudos + ')' : ''} and, soon, special items.</p><h3 class="sub">Permanent exhibits</h3><div class="exhs">${sets}</div><h3 class="sub">Season exhibit</h3><p class="note">Coming soon.</p>`);
+  WIN.open('hcom', { title: 'Community', note: (S.kudos | 0) + ' kudos', body: `<p class="wnote">Kudos come from donating to the museum and open new dig sites${nx ? ` (next: ${nx.n} at ${nx.kudos})` : ''}.</p><div class="exhs">${sets}</div>` });
 };
 HUD.p_set = function () {
-  const tg = (label, on, act) => `<div class="row"><span class="grow">${label}</span><button class="btn small${on ? ' on' : ''}" data-act="${act}">${on ? 'On' : 'Off'}</button></div>`;
-  UI.open('hset', `${head('Settings')}<div class="list">${tg('Sound', S.sound, 'hset:sound')}${tg('Left hand', !!S.lefty, 'hset:lefty')}<div class="row"><span class="grow">Character</span><button class="btn small" data-act="hedit">Edit</button></div></div>
-    <h3 class="sub">Testing</h3><div class="list">${tg('Lighting', S.light !== false, 'hset:light')}${tg('Object shadows', S.objShadow === true, 'hset:shadow')}${tg('Edge light', S.rim !== false, 'hset:rim')}
-    <div class="row"><span class="grow">Progress</span><button class="btn small" id="tr1" data-act="testreset">Reset</button></div><div class="row"><span class="grow">All data</span><button class="btn small lock" id="tr2" data-act="testwipe">Erase</button></div></div>`);
+  const tg = (label, on, act) => ({ noslot: true, name: label, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
+  const rows = [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { noslot: true, name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
+    tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'),
+    { noslot: true, name: 'Reset progress', sub: 'testing', btn: { label: 'Reset', act: 'testreset', id: 'tr1' } }, { noslot: true, name: 'Erase all data', sub: 'testing', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2' } }];
+  WIN.open('hset', { key: 'set', title: 'Settings', rows }, HUD.p_set);
 };
-HUD.p_chat = function () { UI.open('hchat', `${head('Chat')}<p class="note">Chat is coming soon, once there are other diggers on the island.</p>`); };
+HUD.p_chat = function () { WIN.open('hchat', { title: 'Chat', body: '<p class="wnote">Chat is coming soon, once there are other diggers on the island.</p>' }); };
 const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '😡', '👍', '❤️', '✨', '🎉', '🦴'];
-HUD.p_emoji = function () { UI.open('hemoji', `${head('Emotes')}<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>`); };
-HUD.click = function (a, p1) {   // returns true when the click was the HUD's
+HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
+HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
     case 'hpanel': HUD.panel(p1); return true;
-    case 'hlogtab': HP.tab = p1; HP.sel = 0; HP.tier = 0; HUD.p_log(); return true;
-    case 'hlogsel': HP.sel = +p1; HP.tier = 0; HUD.p_log(); return true;
+    case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
+    case 'hlogtab': HP.tab = p1; HP.detail = null; HUD.p_log(); return true;
+    case 'hlogsel': HP.detail = p1; HP.tier = 0; HUD.p_log(); return true;
+    case 'hlogback': HP.detail = null; HUD.p_log(); return true;
     case 'hlogtier': HP.tier = +p1; HUD.p_log(); return true;
+    case 'hbagtab': HP.btab = p1; HUD.p_bag(); return true;
     case 'hedit': UI.close(); UI.openMe(false); return true;
     case 'hemo': UI.close(); doEmote(p1); return true;
     case 'hset': {
@@ -123,9 +155,8 @@ HUD.click = function (a, p1) {   // returns true when the click was the HUD's
   return false;
 };
 HUD.openLogAt = function (id) {   // (the museum's cases open the log at their find)
-  const k = ALL_ART.findIndex(a => a.id === id); if (k < 0) return; HP.tab = 'art'; HP.sel = k; HP.tier = 0; UI.plaque(null); HUD.panel('log');
+  if (!ITEM[id]) return; HP.tab = ITEM[id].cat || HP.tab; HP.detail = id; HP.tier = 0; UI.plaque(null); if (UI.isOpen) UI.close(); HUD.p_log(); sfx('pop');
 };
-
 // ---- the catch bar (the dig minigame, js/dig.js): the column with the green zone and the find, the progress bar beside it, the streak multiplier under it ----
 UI.catchBar = function (c) {
   const el = document.getElementById('cgame'); if (!el) return;

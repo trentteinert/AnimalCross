@@ -20,22 +20,27 @@ const TUT = {
 const donState = a => { const d = donK(a.id); return d == null ? 'fresh' : kudosOf(a) > d ? 'swap' : 'have'; };   // a find you hold: new to the museum, better than the one there, or not
 UI.openDonate = function () {
   const first = {}; S.arts.forEach((a, i) => { if (first[a.id] == null) first[a.id] = i; });
-  const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) === 'fresh' && (S.tut | 0) === 4 && first[a.id] !== i ? 'wait' : donState(a) })).sort((p, q) => ['fresh', 'swap', 'wait', 'have'].indexOf(p.st) - ['fresh', 'swap', 'wait', 'have'].indexOf(q.st)).map(({ a, i, st }) => {
-    const nm = esc((a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name), was = S.donP && S.donP[a.id];
-    if (st === 'wait') return `<div class="row dim"><img src="${itemURL(a.id, a.tier)}" alt=""><div class="grow"><b>${nm}</b><small>${a.pct}% intact · another copy</small></div><span class="lockt">Donate your first one</span></div>`;   // (while learning: the first copy goes on show, then the better one swaps in)
-    const right = st === 'fresh' ? `<button class="btn small on" data-act="donate:${i}">Donate</button>` : st === 'swap' ? `<button class="btn small on" data-act="donate:${i}">Swap in</button>` : '<span class="lockt">Already on show</span>';
-    const k = kudosOf(a), d = donK(a.id) || 0, shown = (S.don && S.don[a.id] > 1 ? tierName(a.id, S.don[a.id]).toLowerCase() + ' ' : '') + was + '%';
-    const sub = st === 'fresh' ? `${a.pct}% intact · new to the museum · +${k} kudos` : st === 'swap' ? `${a.pct}% intact · replaces the ${shown} one · +${k - d} kudos` : `${a.pct}% intact · the ${shown} one on show is better`;
-    return `<div class="row"><img src="${itemURL(a.id, a.tier)}" alt=""><div class="grow"><b>${nm}</b><small>${sub}</small></div>${right}</div>`;
-  }).join('');
-  UI.open('donate', `${head('Curator')}<p class="note"><b>${S.kudos | 0} kudos</b> · ${rows ? 'New pieces go on show, and a better copy can replace the one on show. Spare copies are best sold to the merchant.' : 'Nothing to donate right now. Bring me what you dig up!'}</p><div class="list">${rows}</div>`);
+  const order = ['fresh', 'swap', 'wait', 'have'];
+  const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) === 'fresh' && (S.tut | 0) === 4 && first[a.id] !== i ? 'wait' : donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
+    const k = kudosOf(a), d = donK(a.id) || 0, was = S.donP && S.donP[a.id], shown = (S.don && S.don[a.id] > 1 ? tierName(a.id, S.don[a.id]).toLowerCase() + ' ' : '') + was + '%';
+    const sub = st === 'fresh' ? `${a.pct}% intact · new · +${k} kudos` : st === 'swap' ? `${a.pct}% intact · replaces the ${shown} · +${k - d} kudos` : st === 'wait' ? `${a.pct}% intact · donate your first one` : `${a.pct}% intact · the ${shown} on show is better`;
+    return { icon: logPic(a.id, a.tier), name: esc(nameOf(a)), sub, btn: st === 'fresh' ? { label: 'Donate', act: 'donate:' + i, cls: 'on' } : st === 'swap' ? { label: 'Swap in', act: 'donate:' + i, cls: 'on' } : { label: 'On show', dis: true } };
+  });
+  const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
+  const foot = (S.tut | 0) === 4 ? '' : `<button class="wbtn${best.length ? ' on' : ' dis'}"${best.length ? ' data-act="donateall"' : ''}>Donate all${best.length ? ` (${best.length}) +${tot} kudos` : ''}</button>`;
+  WIN.open('donate', { key: 'don', title: 'Curator', note: (S.kudos | 0) + ' kudos', rows, foot, empty: 'Nothing to donate right now. Bring me what you dig up!' }, UI.openDonate);
 };
+function bestDonations() {   // for "Donate all": the most valuable copy of each find the museum wants (one per find)
+  const by = {}; S.arts.forEach((a, i) => { if (donState(a) === 'have') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
+}
+function donateAll() { const b = bestDonations().sort((p, q) => q.i - p.i); if (!b.length) { sfx('no'); return; } const k0 = S.kudos | 0, c0 = S.coins | 0; UI.donQuiet = true; b.forEach(q => donate(q.i)); UI.donQuiet = false; UI.toast(b.length + ' donated!  +' + (S.coins - c0) + ' coins, +' + (S.kudos - k0) + ' kudos', 'gold'); UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close(); }
 function donate(i) {
   const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have') { sfx('no'); return; }
   const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.max(0, val - (donK(a.id) || 0));
   S.don = S.don || {}; S.donP = S.donP || {}; S.donK = S.donK || {}; S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);   // (the copy on show is the one just given)
   S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => UI.note('New dig site open', z.n), 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
+  if (UI.donQuiet) return;
   UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show!') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');
   UI.refresh(); if (S.arts.some(q => donState(q) !== 'have')) UI.openDonate(); else UI.close();
 }

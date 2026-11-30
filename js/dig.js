@@ -458,22 +458,21 @@ UI.openGear = function () {
     <div class="row"><img src="${itemURL('brush' + S.gear.brush)}" alt=""><div class="grow"><b>${esc(b.n)}</b><small>Finds are ${b.pres}% more intact${b.wide > 1 ? ' · wider sweet spot' : ''}</small></div></div></div>
     <h3 class="sub">Dig sites</h3><p class="note">You can dig almost anywhere, but only these marked sites have good odds of real artifacts.</p><div class="list">${sites}</div><p class="note">Craft better tools at the camp tent.</p><div class="foot"><button class="btn small" data-act="snd">Sound: ${S.sound ? 'On' : 'Off'}</button><button class="btn small" data-act="testmenu">Test tools</button></div>`);
 };
-UI.openCamp = function (tab, station) { UI.cstation = station || null; UI.open('camp', '<div id="campbox"></div>'); UI.cur = 'camp'; UI.renderCamp(tab || 'process'); sfx('pop'); };   // station: 'furnace', 'anvil' or 'bench' show just their own job; none shows the whole camp
-UI.renderCamp = function (tab) {
-  const st = UI.cstation; UI.ctab = tab = st === 'furnace' ? 'process' : st ? 'craft' : (tab || UI.ctab || 'process'); const host = $('#campbox'); if (!host) return; let body = '';
+UI.openCamp = function (tab, station) { UI.cstation = station || null; UI.ctab = tab; UI.renderCamp(tab || 'process'); sfx('pop'); };   // station: 'furnace', 'anvil' or 'bench' show just their own job
+UI.renderCamp = function (tab) {   // the furnace (smelt spare commons) and the anvil and workbench (better tools), in the shared window layout
+  const st = UI.cstation; UI.ctab = tab = st === 'furnace' ? 'process' : st ? 'craft' : (tab || UI.ctab || 'process'); let rows, note = '';
   if (tab === 'process') {
-    const rows = ARTIFACTS.filter(a => a.r === 0).map(a => {
-      const ex = extrasOf(a.id), scrap = ex.reduce((s, x) => s + scrapFor(x), 0);
-      return `<div class="row"><img src="${itemURL(a.id, (S.col[a.id] && S.col[a.id].tiers ? Math.max(...Object.keys(S.col[a.id].tiers).map(Number)) : 1))}" alt=""><div class="grow"><b>${esc(a.name)}</b><small>${ex.length ? ex.length + ' spare → ' + scrap + ' scrap' : found(a.id) ? 'No spares (your best copy is kept)' : 'Not found yet'}</small></div>`
-        + `<button class="btn small ${ex.length && !S.furnace ? '' : 'dis'}" data-act="process:${a.id}">Smelt</button></div>`;
-    }).join('');
-    const fi = furnaceInfo(); body = `<p class="note">${S.furnace ? (fi.st === 'ready' ? 'A bar is waiting on the belt. Walk up and take it.' : 'The furnace is busy smelting.') : 'Spare commons melt down into a bar of scrap, which comes out on the belt beside the furnace. Your best copy of each artifact is always kept, and uncommon and rare finds are never melted.'}</p><div class="list">${rows}</div>`;
+    rows = ARTIFACTS.filter(a => a.r === 0).map(a => { const ex = extrasOf(a.id), scrap = ex.reduce((t, x) => t + scrapFor(x), 0);
+      return { icon: logPic(a.id, bestTier(a.id)), name: esc(a.name), sub: ex.length ? ex.length + ' spare → ' + scrap + ' scrap' : 'No spares', btn: { label: 'Smelt', act: 'process:' + a.id, dis: !ex.length || !!S.furnace } }; });
+    const fi = furnaceInfo(); note = S.furnace ? (fi.st === 'ready' ? 'A bar is waiting on the belt' : 'Smelting...') : '';
   } else {
-    const rows = RECIPES.filter(r => !st || (st === 'anvil' ? r.kind === 'mattock' : r.kind === 'brush')).map(recipeRow).join('');
-    body = `<p class="note">${st === 'anvil' ? 'Forge better mattocks here.' : st === 'bench' ? 'Make better brushes here.' : ''} Using: ${esc(mattock().n)} · ${esc(brush().n)}. Recipes unlock when you first find the artifact named on them.</p><div class="list">${rows}</div>`;
+    rows = RECIPES.filter(r => !st || (st === 'anvil' ? r.kind === 'mattock' : r.kind === 'brush')).map(r => { const rs = recipeState(r), ic = logPic((r.kind === 'mattock' ? 'mattock' : 'brush') + r.to);
+      const price = SALVAGE_ON ? 'Craft' : r.coins + 'g';
+      return { icon: ic, name: esc(r.name), sub: rs === 'locked' ? 'Find a ' + esc(ITEM[r.unlock].name) + ' to unlock' : esc(r.d), cls: rs === 'locked' || rs === 'later' ? 'dim' : '',
+        btn: rs === 'done' ? { label: 'Owned', dis: true } : rs === 'later' ? { label: 'Later', dis: true } : rs === 'locked' ? { label: 'Locked', dis: true } : { label: price, act: 'craft:' + r.id, dis: rs !== 'ready', cls: rs === 'ready' ? 'on' : '' } }; });
   }
-  const tabs = st ? '' : `<div class="tabs">${[['process', 'Process'], ['craft', 'Craft']].map(t => `<button class="tab ${t[0] === tab ? 'on' : ''}" data-act="ctab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  host.innerHTML = `${head(st ? STATION[st].title : 'Camp')}${tabs}<div class="list2">${body}</div>`;
+  const title = st ? STATION[st].title : 'Camp', tabs = st ? null : [['process', 'Process'], ['craft', 'Craft']];
+  WIN.open('camp', { key: 'camp' + (st || ''), title, coins: !SALVAGE_ON && tab === 'craft', note, tabs, tab, tabAct: 'ctab', rows }, () => UI.renderCamp());
 };
 function recipeState(r) {   // 'done' | 'locked' | 'later' | 'ready' | 'short'
   const cur = r.kind === 'mattock' ? S.gear.mattock : S.gear.brush;
@@ -540,6 +539,7 @@ UI.onClick2 = function (a, p1) {
     case 'stab': UI.renderShop(p1); break;
     case 'shopbuy': shopBuy(p1); break;
     case 'shopsell': shopSell(p1); break;
+    case 'shopsellall': shopSellAll(); break;
   }
 };
 

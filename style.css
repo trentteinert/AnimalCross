@@ -421,3 +421,54 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 @keyframes tuttap{0%{transform:translateY(0)}50%{transform:translateY(calc(var(--ui)*2))}}
 @keyframes tuthold{0%,100%{transform:rotate(-90deg) translateY(0)}50%{transform:rotate(-90deg) translateY(calc(var(--ui)*2))}}
 @keyframes tutbob{0%,100%{transform:rotate(180deg) translateY(0)}50%{transform:rotate(180deg) translateY(calc(var(--ui)*3))}}
+/* the shared window layout (js/hud.js WIN): title and coins, tabs, a page of rows, arrows */
+#modal:has(.sheet.win){align-items:center}
+.sheet.win{width:min(calc(var(--wu)*128),calc(100vw - 16px));height:min(calc(var(--wu)*172),calc(100vh - 24px));max-height:none;display:flex;flex-direction:column;padding:calc(var(--wu)*1) calc(var(--wu)*2);overflow:hidden;box-sizing:border-box;color:#22283b;font-size:calc(var(--wu)*5)}
+.win .wh{display:flex;align-items:center;gap:calc(var(--wu)*2);margin-bottom:calc(var(--wu)*2)}
+.win .wh>b{flex:1;font-size:calc(var(--wu)*6);font-weight:600;color:#4a3326}
+.win .wc{display:inline-flex;align-items:center;gap:var(--wu);font-weight:600}
+.win .wc img{width:calc(var(--wu)*5);height:calc(var(--wu)*5);image-rendering:pixelated}
+.win .wx,.win .wbtn,.win .wtab{font:inherit;color:#22283b;background:#e1d9bd;border:var(--wu) solid #977158;box-shadow:inset 0 calc(var(--wu)*-1) 0 #cbbf9c,inset 0 var(--wu) 0 #f4eedb;padding:0 calc(var(--wu)*2);line-height:1;min-height:calc(var(--wu)*10);cursor:pointer}
+.win .wx{width:calc(var(--wu)*10);padding:0;font-size:calc(var(--wu)*4)}
+.win .wbtn:active,.win .wtab:active,.win .wx:active{box-shadow:inset 0 var(--wu) 0 #cbbf9c}
+.win .wbtn.dis{color:#b09a7c;background:#e6dfc8;box-shadow:none;cursor:default}
+.win .wbtn.on{background:#cfe3b0;box-shadow:inset 0 calc(var(--wu)*-1) 0 #a9c785,inset 0 var(--wu) 0 #e9f4d8}
+.win .wbtn.warn{color:#8a5216}
+.win .wbtn.bad{color:#b0402f}
+.win .wtabs{display:flex;gap:var(--wu);margin-bottom:calc(var(--wu)*2)}
+.win .wtab{flex:1;min-width:0;padding:0 var(--wu);font-size:calc(var(--wu)*4.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#d6ccad;color:#4a3326}
+.win .wtab.on{background:#f1ead2;border-bottom-color:#f1ead2;box-shadow:none;font-weight:600}
+.win .wbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.win .wlist{display:flex;flex-direction:column;gap:var(--wu)}
+.win .wrow{display:flex;align-items:center;gap:calc(var(--wu)*2);min-height:calc(var(--wu)*21)}
+.win .wrow:not(:has(.wslot)){min-height:calc(var(--wu)*14)}
+.win .wrow[data-act]{cursor:pointer}
+.win .wrow.dim .wtx{opacity:.55}
+.win .wslot{flex:none;width:calc(var(--wu)*20);height:calc(var(--wu)*20);box-sizing:border-box;border:var(--wu) solid #977158;background:#ece4c9;box-shadow:inset 0 0 0 var(--wu) #f6f0dc;display:grid;place-items:center;padding:0}
+.win .wslot.on{border-color:#a85a16;background:#f6efd8}
+.win .wslot .pic,.win .wslot canvas{width:calc(var(--wu)*16);height:calc(var(--wu)*16);image-rendering:pixelated;object-fit:contain}
+.win .wslot canvas{width:calc(var(--wu)*12);height:calc(var(--wu)*18)}
+.win .dim .pic,.win .cpic.dim .pic{filter:brightness(0);opacity:.35}
+.win .wtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--wu)*.5)}
+.win .wtx b{font-weight:600;font-size:calc(var(--wu)*5.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .wtx small{font-size:calc(var(--wu)*4.4);color:#5d4a3c;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.win .wrow>.wbtn{flex:none;min-width:calc(var(--wu)*26)}
+.win .wr{flex:none;font-weight:600;color:#a85a16;font-size:calc(var(--wu)*4.6)}
+.win .wpg{display:flex;align-items:center;justify-content:center;gap:calc(var(--wu)*6);margin-top:auto;padding-top:calc(var(--wu)*2)}
+.win .wbtn.sm{min-width:calc(var(--wu)*10);padding:0}
+.win .wfoot{display:flex;justify-content:center;padding-top:calc(var(--wu)*2)}
+.win .wfoot .wbtn{min-width:60%}
+.win .wempty,.win .wnote{margin:calc(var(--wu)*2) 0;color:#5d4a3c;font-size:calc(var(--wu)*4.6);line-height:1.3}
+.win .lcard{display:flex;gap:calc(var(--wu)*3);align-items:flex-start}
+.win .lcard .cpic{flex:none;width:calc(var(--wu)*36);height:calc(var(--wu)*36);display:grid;place-items:center;border:var(--wu) solid #977158;background:#ece4c9}
+.win .lcard .pic.big{max-width:calc(var(--wu)*32);max-height:calc(var(--wu)*32);image-rendering:pixelated}
+.win .lcard .ctxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--wu)}
+.win .lcard .ctxt b{font-size:calc(var(--wu)*6);font-weight:600}
+.win .lcard .ctxt small{font-size:calc(var(--wu)*4.4);color:#5d4a3c}
+.win .lcard p{margin:0;font-size:calc(var(--wu)*4.8);line-height:1.25}
+.win .tiers{display:flex;gap:var(--wu);margin-top:var(--wu)}
+.win .exhs{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--wu)*2)}
+.win .exh{border:var(--wu) solid #977158;background:#ece4c9;padding:calc(var(--wu)*2);display:flex;flex-direction:column;align-items:center;gap:var(--wu)}
+.win .exh .pic.ex{height:calc(var(--wu)*24);image-rendering:pixelated}
+.win .emos{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--wu)*2)}
+.win .emo{font-size:calc(var(--wu)*9);padding:var(--wu) 0;background:#ece4c9;border:var(--wu) solid #977158}

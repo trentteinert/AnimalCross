@@ -78,6 +78,7 @@ UI.renderTalk = function () {
 const _onClick2 = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
   if (a === 'donate') { donate(+p1); return; }
+  if (a === 'donateall') { donateAll(); return; }
   if (a === 'talknext') { const t = UI.talk; if (t && t.i < t.lines.length - 1) { t.i++; UI.renderTalk(); } else { UI.talk = null; UI.close(); } return; }
   if (_onClick2) _onClick2(a, p1, p2, p3);
 };
