@@ -6,9 +6,9 @@
 // ---- level, XP and gems ------------------------------------------------------------------------------------------------------------------
 const XP_NEED = L => 40 + 30 * (L - 1);   // XP from level L to the next
 function levelOf(xp) { let L = 1; xp = xp | 0; while (xp >= XP_NEED(L)) { xp -= XP_NEED(L); L++; } return { L, xp, need: XP_NEED(L) }; }
-function gainXP(n) {   // a level up gives a gem (gems are for later: nothing to spend them on yet)
+function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
-  if (b > a) { S.gems = (S.gems | 0) + (b - a); setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!  +' + (b - a) + ' gem', 'gold'); }, 900); }
+  if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
   HUD.drawStats();
 }
 function findXP(res) {   // what a dig is worth: a little for digging, more for what comes up (rarer is more), a bonus for something new
@@ -248,6 +248,7 @@ HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div cl
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
     case 'hpanel': HUD.panel(p1); return true;
+    case 'dailyclaim': DAILY.claim(); return true;
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;

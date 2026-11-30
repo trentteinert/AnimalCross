@@ -474,7 +474,7 @@ function goArea(to, sx, sy, dir) { // fade out, load the other map, drop the pla
   }, 200);
 }
 function loadMapData(cb) {
-  AREA = qs.get('area') || 'island';
+  AREA = qs.get('area') || (S.pos && S.pos.area === 'museum' ? 'museum' : 'island');   // (back where you left off)
   const ok = m => validMap(m) ? m : null;
   let draft = null; try { if (qs.get('map') === 'draft' || EDIT) draft = ok(JSON.parse(localStorage.getItem(areaDraftKey(AREA)))); } catch (e) { }
   if (draft) return cb(draft, 'draft');
@@ -482,6 +482,7 @@ function loadMapData(cb) {
 }
 const LOAD_MIN = 1600;   // the loading screen stays up at least this long (ms), so the title can be seen; add ?loadhold to the address to keep it up for design work
 function loadProgress(p) { const b = document.getElementById('lbar'); if (b) b.style.width = Math.round(p * 100) + '%'; }
+function savePos() { if (!ME || fading || EDIT) return; S.pos = { area: AREA, x: Math.round(ME.x), y: Math.round(ME.y), dir: ME.dir }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }   // where you are, so a reload brings you back
 function boot() {
   const t0 = performance.now(); loadState(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150)); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   loadAssets(failed => {
@@ -491,6 +492,9 @@ function boot() {
     initWorld(map, EDIT);
     if (EDIT) { startEditor(src); return; }
     ME = { k: 'me', x: W.spawn.x, y: W.spawn.y, dir: 'd', t: 0, moving: false, bubble: null, bt: 0 };
+    if (S.pos && S.pos.area === AREA && !qs.has('area') && S.pos.x > 0 && S.pos.y > 0 && S.pos.x < PW && S.pos.y < PH && !blockedAt(S.pos.x, S.pos.y, 3, 3, true)) { ME.x = S.pos.x; ME.y = S.pos.y; ME.dir = S.pos.dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; }   // back where you were
+    setInterval(savePos, 3000); addEventListener('pagehide', savePos); document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
+    if (typeof DAILY !== 'undefined') setTimeout(DAILY.check, LOAD_MIN + 300);   // the daily reward (its tap also turns the sound on)
     loadProgress(1); if (!qs.has('loadhold')) setTimeout(() => $('#loading').classList.add('hidden'), Math.max(250, LOAD_MIN - (performance.now() - t0))); requestAnimationFrame(loop);
     if (!S.created && (S.tut | 0) >= 99) setTimeout(() => UI.openMe(true), 600);   // (a new player is asked for a name and look once the walkthrough is done: js/tutorial.js)
     if (src === 'draft') UI.toast('Playing your draft map', 'info');

@@ -90,6 +90,11 @@ function itemIcon(id, tier) {   // icons of finds and salvage (painted 8x8) and 
     return iconCache[ck] = c;
   }
   if (ITEM_CELLS[id] && ASSET.img.items) { const c = mk(8, 8); c.g.drawImage(ASSET.img.items, ITEM_CELLS[id][0] * 8, ITEM_CELLS[id][1] * 8, 8, 8, 0, 0, 8, 8); return iconCache['i' + id] = c; }
+  if (/^brush\d$/.test(id) && ASSET.img.icon_brush) {   // your painted brush (tools/src/Mattock_and_brush.aseprite); the specialty one with its bristles recoloured
+    const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_brush, 0, 0); const t = +id.slice(5);
+    if (t > 0) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(BRUSHES[t].col); for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 170 && P[i + 1] > 120 && P[i] > P[i + 2] + 30) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / 200; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
+    return iconCache['i' + id] = k;
+  }
   if (/^mattock\d$/.test(id) && ASSET.img.icon_mattock) {   // the painted mattock, with its head recoloured for iron and steel
     const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_mattock, 0, 0); const t = +id.slice(7);
     if (t > 0) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(MATTOCKS[t].col), ml = 200; for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 190 && P[i + 1] > 140 && P[i + 2] < 150) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / ml; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
