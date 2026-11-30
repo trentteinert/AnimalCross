@@ -28,7 +28,7 @@ UI.openDonate = function () {
   });
   const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
   const foot = (S.tut | 0) === 4 ? null : best.length ? { label: `Donate all (${best.length}) +${tot} kudos`, act: 'donateall', cls: 'go' } : { label: 'Donate all', dis: true };
-  UI.listWin('donate', { title: 'Curator', count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'don/', empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }); WIN.redraw = UI.openDonate;
+  UI.listWin('donate', { fit: 4, footSpace: true, title: 'Curator', count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'don/', empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }); WIN.redraw = UI.openDonate;
 };
 function bestDonations() {   // for "Donate all": the most valuable copy of each find the museum wants (one per find)
   const by = {}; S.arts.forEach((a, i) => { if (donState(a) === 'have') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
