@@ -132,7 +132,6 @@ UI.catchBar = function (c) {
   if (!c) { el.classList.add('hidden'); return; }
   if (el.classList.contains('hidden')) { el.classList.remove('hidden'); const r = A && A.res, f = document.getElementById('cfish'); if (r) f.src = dataURL(r.kind === 'artifact' || r.ex ? (slotIcon(r.id, r.tier) || itemIcon(r.id, r.tier)) : itemIcon(r.id), 'cf' + r.id + '#' + (r.tier | 0)); document.getElementById('cmult').textContent = '×' + c.mult; }
   const z = document.getElementById('czone'), f = document.getElementById('cfish'), p = document.getElementById('cprog');
-  z.style.bottom = (c.z * 100).toFixed(2) + '%'; z.style.height = (c.zs * 100).toFixed(2) + '%'; z.classList.toggle('on', !!c.in);
+  z.style.bottom = (c.z * 100).toFixed(2) + '%'; z.style.height = (c.zs * 100).toFixed(2) + '%';
   f.style.bottom = (c.f * 100).toFixed(2) + '%'; p.style.height = (c.pr * 100).toFixed(1) + '%';
-  p.style.background = c.pr < 0.34 ? '#d8553f' : c.pr < 0.67 ? '#e7a43a' : '#5cc24a';   // red, then orange, then green as it fills
 };

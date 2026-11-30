@@ -104,7 +104,7 @@ function faceTo(t) { if (t.dir) ME.dir = t.dir; }
 function endAct(msg) { A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
 const NUDGE = { wait: [0.4, 1.6], window: 1.1 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
-const CATCH = { up: 3.0, down: 2.4, vmax: 1.5, bounce: 0.35, gain: 0.3, loss: 0.18, start: 0.3, zone: 0.28, fishK: 5.5, fishDamp: 3.2 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
+const CATCH = { up: 2.2, down: 1.8, vmax: 1.1, bounce: 0.3, gain: 0.3, loss: 0.18, start: 0.3, zone: 0.28, fishK: 2.6, fishDamp: 3.6 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
 const streakMult = () => Math.min(5, 1 + Math.floor((S.stats.streak | 0) / 2));   // finds brought up in a row: every two raise the multiplier (on the XP), up to x5
 // The dig animation sheet (assets/chars/dig_sheet.png): 12 rows (one per animation frame), 20 columns of 32x48 cells: body, hair, brush, the find, mattock, each with 4 directions (down, right, up, left).
 const DIGD = { ax: 16, ay: 48, dirs: { d: 0, r: 1, u: 2, l: 3 }, hands: [-0.5, -37] };   // hands: where the find is held up in the last frame, from his feet
@@ -150,7 +150,6 @@ function digObjAt(dir, fr) {   // where the find sits in the hole on this frame 
 const DIGE = { fps: 8, begin: [0, 1, 2, 3, 4, 5], clips: [[3, 4, 5], [4, 5]], brush: [6, 7], reward: [8, 9, 10, 11] };   // frames 1-6 dig, 7-8 brushing, 9-12 reward; hands: where the find is held, from the feet   // the east dig strip: frames 1-6 play when digging starts, then 'dig 2' (frames 4-6) and 'prospect' (frames 5-6) at random
 function digFrameE(a) {
   if (a.ph === 'catch') return DIGE.brush[Math.floor(a.bt * DIGE.fps * 0.75) % 2];
-  if (a.ph === 'nudge') return DIGE.brush[0];
   if (a.ph === 'reward') return DIGE.reward[Math.min(3, Math.floor(a.rt * DIGE.fps))];
   if (a.rise != null) return [2, 1, 0][Math.min(2, Math.floor(a.rise * DIGE.fps))];   // which frame of the east dig strip is showing; the random clips are chosen once and remembered so they don't flicker
   if (!a.seq) a.seq = DIGE.begin.slice(); const i = Math.floor(a.t * DIGE.fps);
@@ -179,7 +178,8 @@ function updateAct(dt) {
   if (A.k === 'dig') {
     if (A.rise != null) { A.rise += dt; if (A.rise >= 3 / DIGE.fps) endAct(); return; }   // standing back up: frames 3-2-1 played in reverse
     if (A.ph === 'nudge') {   // waiting for the find to show itself, then a short window to tap for it
-      A.nt += dt;
+      A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
+      if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
       if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
       if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; return; }
       if (A.bit && A.nt - A.bt0 > NUDGE.window) failCatch('Too slow, it crumbled away');
@@ -189,7 +189,7 @@ function updateAct(dt) {
       const c = A.cg, hold = held && !UI.isOpen; A.bt += dt;
       c.zv = clamp(c.zv + (hold ? CATCH.up : -CATCH.down) * dt, -CATCH.vmax, CATCH.vmax); c.z += c.zv * dt;
       if (c.z < 0) { c.z = 0; c.zv = -c.zv * CATCH.bounce; } else if (c.z > 1 - c.zs) { c.z = 1 - c.zs; c.zv = -c.zv * CATCH.bounce; }
-      c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.5, 1.5) / Math.sqrt(c.dif); const jump = rnd(0.15, 0.35 + 0.2 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
+      c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.9, 2.2) / Math.sqrt(c.dif); const jump = rnd(0.12, 0.28 + 0.15 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
       c.fv += (c.ft - c.f) * CATCH.fishK * c.dif * dt; c.fv *= Math.exp(-CATCH.fishDamp * dt); c.f = clamp(c.f + c.fv * dt, 0.02, 0.98);
       c.in = c.f >= c.z && c.f <= c.z + c.zs; if (c.in) c.inT += dt;
       c.pr = clamp(c.pr + (c.in ? CATCH.gain : -CATCH.loss * Math.sqrt(c.dif)) * dt, 0, 1); A.rv = c.pr;
