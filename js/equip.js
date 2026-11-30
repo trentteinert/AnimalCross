@@ -38,6 +38,8 @@ function boost(k) {
   const u = S.util; if (u) { const now = Date.now(); if (u.meals) for (const t of u.meals) if (t > now) v += UTIL.meal.b[k] || 0; if (u.coffee > now) v += UTIL.coffee.b[k] || 0; }
   return v;
 }
+const INF_COINS = 99999;   // testing (Settings, Data): coins never run out
+setInterval(() => { if (S.infCoins && S.coins < INF_COINS) { S.coins = INF_COINS; HUD.drawStats(); if (UI.isOpen && WIN.redraw) WIN.redraw(); } }, 300);
 setInterval(() => {   // tell the player when a meal or a coffee runs out
   const u = S.util; if (!u) return; const now = Date.now(), n0 = (u.meals || []).length, c0 = u.coffee;
   u.meals = (u.meals || []).filter(t => t > now); if (u.meals.length < n0) UI.toast('Your lunch pack is finished', 'info');

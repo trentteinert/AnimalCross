@@ -243,7 +243,7 @@ HUD.p_set = function () {
   const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } }]
     : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps')]
-    : [{ name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
+    : [tg('Unlimited coins', !!S.infCoins, 'hset:coins'), { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 4 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
 HUD.p_chat = function () {
@@ -282,6 +282,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
+      if (p1 === 'coins') { S.infCoins = !S.infCoins; if (S.infCoins) { S.coinsReal = S.coins | 0; S.coins = INF_COINS; } else { S.coins = S.coinsReal | 0; delete S.coinsReal; } HUD.drawStats(); }   // (testing: your own coins come back when it is turned off)
       if (p1 === 'lefty') { S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); }
       if (p1 === 'light') { S.light = !(S.light !== false); FEATURES.light = S.light; }
       if (p1 === 'shadow') { S.objShadow = !S.objShadow; FEATURES.shadows = S.objShadow; }
