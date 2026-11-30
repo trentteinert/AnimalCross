@@ -78,7 +78,7 @@ HUD.drawClock = function () {   // the sun by day, the moon by night, and the ti
 HUD.drawBag = function () {   // the bag button shows how full the bag is
   if (!HUD.el.bagc || !hudImg('sq_bag')) return; const g = HUD.canvas('bagc', 18, 18); g.drawImage(hudImg('sq_bag'), 0, 0);
   const t = bagUsed() + '/' + bagCap(), w = textW(t, FONT_S), full = bagUsed() >= bagCap();
-  g.fillStyle = '#e1e1cc'; g.fillRect(16 - w - 1, 10, w + 2, 7); drawText(g, t, 16 - w, 11, FONT_S, full ? '#b0402f' : HUD_INK);
+  drawText(g, t, 16 - w, 11, FONT_S, full ? '#b0402f' : HUD_INK);
 };
 HUD.setTip = function (t) {   // the tip box under the level box: what you can do right here (hidden when there is nothing)
   const el = HUD.el.tip; if (!el) return; el.querySelector('span').textContent = t || ''; el.classList.toggle('show', !!t);
