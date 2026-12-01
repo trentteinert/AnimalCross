@@ -20,7 +20,18 @@ UI.refresh = function () {
   saveState();
 };
 
-UI.setHint = function (t) { t = (TUT.active() && TUT.tip()) || t; if (t === UI.hintTxt) return; UI.hintTxt = t; HUD.setTip(t); };   // (shown in the tip box under the level box)
+// The tip box under the level box is for getting going: always on in the walkthrough; then, while you are new (your first TIP_LEARN digs), each kind of tip shows
+// for a few seconds the first TIP_TIMES times it comes up; after that it stays away, except for milestones (HUD.tipFlash: a new dig site open...).
+const TIP_LEARN = 20, TIP_TIMES = 3, TIP_SECS = 5;
+UI.setHint = function (t) {
+  const tut = TUT.active(); t = (tut && TUT.tip()) || t; if (t === UI.hintTxt) return; UI.hintTxt = t;
+  if (HUD.tipFlashing) return;   // (a milestone tip is up: it goes away by itself)
+  if (tut) { HUD.setTip(t); return; }
+  clearTimeout(UI.tipT); if (!t) { HUD.setTip(''); return; }
+  const key = t.replace(/\d+/g, '#'), seen = S.tipSeen || (S.tipSeen = {});
+  if ((S.stats.digs | 0) >= TIP_LEARN || (seen[key] | 0) >= TIP_TIMES) { HUD.setTip(''); return; }
+  seen[key] = (seen[key] | 0) + 1; HUD.setTip(t); UI.tipT = setTimeout(() => { if (!HUD.tipFlashing) HUD.setTip(''); }, TIP_SECS * 1000);
+};
 // The pop-ups (finds, coins, level ups, unlocks): small pills stacked under the tip box in the top left, newest at the bottom; they fade on their own.
 UI.pop = function (html, cls, ms) {
   const box = document.getElementById('pops'); if (!box) return; const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.innerHTML = html; box.appendChild(d);

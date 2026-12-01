@@ -43,7 +43,7 @@ function donate(i) {
   if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)
   S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
   S.season = S.season || {}; S.season.dons = (S.season.dons | 0) + 1; S.season.kudos = (S.season.kudos | 0) + gain;   // (this season's part in the community window)
-  SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => UI.note('New dig site open', z.n), 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
+  SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => { UI.note('New dig site open', z.n); HUD.tipFlash(`${z.n} is open: look for its marked ground`); }, 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   (UI.newShow = UI.newShow || []).push(a.id);   // (its case sparkles once the window is closed: js/museum.js)
   if (UI.donQuiet) return;
   UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show! The old one is back in your bag.') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');

@@ -503,7 +503,7 @@ function craft(id) {
   if (SALVAGE_ON) for (const k in r.cost) S.mats[k] -= r.cost[k]; else S.coins -= r.coins;
   if (r.kind === 'mattock') S.gear.mattock = r.to; else S.gear.brush = r.to;
   sfx('level'); UI.toast(r.name + ' crafted!', 'gold');
-  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0 && siteOpen(z)) setTimeout(() => UI.note('New area unlocked', SITES[z].n), 600); }
+  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0 && siteOpen(z)) setTimeout(() => { UI.note('New area unlocked', SITES[z].n); HUD.tipFlash(`${SITES[z].n} is open: look for its marked ground`); }, 600); }
   UI.refresh(); if (UI.cur === 'camp') UI.renderCamp();
 }
 const FURN = { burn: 4, wait: 1.2, slide: 1.1 };   // seconds: the furnace burns, goes quiet for a moment, then the bar slides out along the belt
@@ -538,7 +538,7 @@ UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.cont = {}; S.util = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.cont = {}; S.util = null; S.tipSeen = {}; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
       if (AREA !== 'island') goArea('island', 0, 0, 'd'); else { ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; }   // (back to the start)
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;

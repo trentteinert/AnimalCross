@@ -36,6 +36,9 @@ HUD.drawLogBadge = function () { const b = document.querySelector('#menu [data-a
 HUD.drawBag = function () {   // the bag button shows how full the bag is
   const e = HUD.el.bagn; if (!e) return; setTxt(e, bagUsed() + '/' + bagCap()); e.classList.toggle('full', bagUsed() >= bagCap());
 };
+HUD.tipFlash = function (t, secs) {   // a milestone tip: shows for a while whoever you are (a new dig site open...)
+  HUD.tipFlashing = true; HUD.setTip(t); clearTimeout(HUD.tipFT); HUD.tipFT = setTimeout(() => { HUD.tipFlashing = false; HUD.setTip(''); UI.hintTxt = null; }, (secs || 7) * 1000);
+};
 HUD.setTip = function (t) {   // the tip box under the level box: what you can do right here (hidden when there is nothing)
   const el = HUD.el.tip; if (!el) return; el.querySelector('span').textContent = t || ''; el.classList.toggle('show', !!t);
 };
