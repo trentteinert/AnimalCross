@@ -90,23 +90,28 @@ function renderMuseum() {   // the interior: every tile drawn from the museum ti
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const id = MGRID[ty * MW + tx]; c.g.drawImage(A, (id & 15) * 16, (id >> 4) * 16, 16, 16, tx * 16, ty * 16, 16, 16); }
   return c;
 }
-function renderTerrain() {
+function renderTerrain(R) {   // R (the editor, while you paint): redraw just those tiles (x0, y0, x1, y1) into the ground already drawn, without the finishing passes
   if (W.theme === 'museum' && MGRID) return renderMuseum();
-  const A = atlasFor(W.theme), c = mk(PW, PH), WON = waterOn(); let cliffM = null;   // cliffM: where cliff grass was drawn (its shadow falls on the water below it)
-  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) c.g.drawImage(A, Math.floor(hash2(tx, ty, 21) * 3) * 16, 0, 16, 16, tx * 16, ty * 16, 16, 16);
-  for (let L = 1; L <= 6; L++) for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW; i++) {
+  if (R && !W.terrain) R = null; if (R) R = { x0: Math.max(0, R.x0 - 1), y0: Math.max(0, R.y0 - 1), x1: Math.min(MW - 1, R.x1 + 1), y1: Math.min(MH - 1, R.y1 + 1), pit: R.pit };   // (a tile's grass details look at its neighbours)
+  const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;
+  const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
+  const bx0 = R ? Math.max(0, R.x0 - 1) : 0, by0 = R ? Math.max(0, R.y0 - 1) : 0, bx1 = R ? Math.min(MW - 1, R.x1 + 1) : MW - 1, by1 = R ? Math.min(MH - 1, R.y1 + 1) : MH - 1;
+  if (R) { c.g.save(); c.g.beginPath(); c.g.rect(R.x0 * 16 - 8, R.y0 * 16 - 8, (R.x1 - R.x0 + 1) * 16 + 16, (R.y1 - R.y0 + 1) * 16 + 16); c.g.clip(); }   // cliffM: where cliff grass was drawn (its shadow falls on the water below it)
+  for (let ty = by0; ty <= by1; ty++) for (let tx = bx0; tx <= bx1; tx++) c.g.drawImage(A, Math.floor(hash2(tx, ty, 21) * 3) * 16, 0, 16, 16, tx * 16, ty * 16, 16, 16);
+  for (let L = 1; L <= 6; L++) for (let j = R ? R.y0 : 0; j <= (R ? R.y1 + 1 : MH); j++) for (let i = R ? R.x0 : 0; i <= (R ? R.x1 + 1 : MW); i++) {
     const t = [tileAt(i - 1, j - 1), tileAt(i, j - 1), tileAt(i - 1, j), tileAt(i, j)]; let m = 0;
     if (L === 3 && !t.includes(4)) continue;   // dirt is only laid where a dirt tile is near: under plain grass edges it would peek out past the grass
     const wet = t.some(q => q === 0 || q === 1);   // grass meeting open water here: a little cliff, and no beach under it
     for (let k = 0; k < 4; k++) if (L === 6 ? t[k] === 6 : (LVL[t[k]] >= L || (L === 2 && WON && isOpenWater(t[k]))) && !(L === 2 && wet && t[k] === 3)) m |= 1 << k;   // (with the animated water, sand lies under it: the moving edges show the beach)
     if (!m) continue;
-    if (L === 4 && wet && m !== 15 && ASSET.img.grass_cliff) { c.g.drawImage(ASSET.img.grass_cliff, m * 16, 0, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16); (cliffM || (cliffM = mk(PW, PH))).g.drawImage(ASSET.img.grass_cliff, m * 16, 0, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16); continue; }   // (tools/src/Cliff_grass_tiles.aseprite)
+    if (L === 4 && wet && m !== 15 && ASSET.img.grass_cliff) { c.g.drawImage(ASSET.img.grass_cliff, m * 16, 0, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16); if (!R) (cliffM || (cliffM = mk(PW, PH))).g.drawImage(ASSET.img.grass_cliff, m * 16, 0, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16); continue; }   // (tools/src/Cliff_grass_tiles.aseprite)
     const hv = hash2(i, j, 30 + L), col = m === 15 ? (VARIETY[L] && ASSET.img[VARIETY[L]] ? variantCol(L, hash2(i, j, 77), i, j) : 32 + (hv > 0.9 ? 3 : Math.floor(hv / 0.9 * 3))) : m + 16 * (hv > 0.5 ? 1 : 0);
     if (m === 15 && VARIETY[L] && ASSET.img[VARIETY[L]] && hash2(i, j, 91) < 0.5) { c.g.save(); c.g.translate(i * 16 + 8, j * 16 - 8); c.g.scale(-1, 1); c.g.drawImage(A, col * 16, L * 16, 16, 16, 0, 0, 16, 16); c.g.restore(); }   // half of the interior tiles of sand, grass and dirt are mirrored (edges never are)
     else c.g.drawImage(A, col * 16, L * 16, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16);
   }
+  if (R) { groundDetails(c); drawSites(c); if (R.pit) drawPits(c); if (!WON) drawDeck(c); c.g.restore(); return c; }   // (the water's depth, shading and the rest wait until you let go)
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
-  groundPatches(c); cliffGroundShadows(c); groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); pitPatches(c); if (!WON) drawDeck(c);
+  if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (!WON) drawDeck(c);
   waterBuild(cliffM, c); return c;
 }
 // Light and shadow patches on the ground: big soft-edged blobs of one lighter and one darker shade laid over the plain colour of grass and of dirt wherever it shows
@@ -410,8 +415,8 @@ function passageWalls() {   // a doorway cut through a wall (two rooms side by s
   if (MAPDATA && MAPDATA.archwalls) for (const q of MAPDATA.archwalls) W.objs.push({ k: 'archwall', x: q.cx, y: q.by, sy: q.y, nosel: true, strip: { x: q.x, y: q.y, w: q.w, h: q.h, bot: q.bot, pw: q.pw, bandb: q.bandb } });
 }
 const stairsAt = (x, y) => { if (W.stairs) for (const s of W.stairs) if (x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) return s; return null; };
-function rebuildAll() {
-  buildDist(); rebuildObjects(); W.terrain = renderTerrain(); computeStairs(); passageWalls(); wallOccluders(); buildSiteRegions();
+function rebuildAll(keepGround) {   // keepGround: only things placed changed (the editor), the ground needn't be drawn again
+  buildDist(); rebuildObjects(); if (!keepGround || !W.terrain) W.terrain = renderTerrain(); computeStairs(); passageWalls(); wallOccluders(); buildSiteRegions();
   let sx = 0, sy = 0, n = 0; for (let i = 0; i < GRID.length; i++) if (GRID[i] === 5) { sx += (i % MW) * TS + 8; sy += ((i / MW) | 0) * TS + 8; n++; }
   W.hub = n ? { x: sx / n, y: sy / n } : { x: W.spawn.x, y: W.spawn.y };
 }

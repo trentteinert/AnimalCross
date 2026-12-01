@@ -4,7 +4,7 @@
 const ED = {
   on: false, zoom: 3, cam: { x: 0, y: 0 }, tool: 'paint', mt: 'floor', mtile: 0, tile: 3, brush: 1, place: null, sel: null, snap: 8, grid: true,
   undo: [], redo: [], cur: '', keys: {}, mouse: { sx: 0, sy: 0, wx: 0, wy: 0, in: false }, dirty: false, stroke: null, strokeChanged: false,
-  pan: null, mv: null, msg: '', msgT: 0, last: 0, lastWheel: 0, unsaved: false
+  pan: null, mv: null, shade: false, drect: null, msg: '', msgT: 0, last: 0, lastWheel: 0, unsaved: false
 };
 const TILE_NAMES = ['Deep water', 'Shallow water', 'Sand', 'Grass', 'Dirt path', 'Cobble', 'Pond'];
 const TILE_COL = ['#2e6294', '#5fa8c0', '#f1d8a6', '#abb488', '#c89676', '#c9b790', '#54a0b8'];
@@ -112,7 +112,7 @@ function redo() { if (!ED.redo.length) return; ED.undo.push(ED.cur); applySnap(E
 
 // ---- editing actions ----------------------------------------------------------------------
 const findRuntime = src => W.objs.find(o => o.src === src) || null;
-function rebuildAndSelect(src) { rebuildAll(); computeShore(); ED.sel = src ? findRuntime(src) : null; refreshInspector(); }
+function rebuildAndSelect(src) { rebuildAll(!(src && src.k === 'cliffpair')); computeShore(); ED.sel = src ? findRuntime(src) : null; refreshInspector(); }
 const isMus = () => W.theme === 'museum' && MAPDATA && MAPDATA.room && ASSET.mTiles && ASSET.mTiles.tmpl;
 function paintBlock(tx, ty) {   // museum: add or remove one 32px marble block of floor, or put the exit corridor there. The walls, corners, frame and floor edges around it are placed for you
   const room = MAPDATA.room, bx = Math.floor((tx - 3) / 2), by = Math.floor((ty - 5) / 2);
@@ -138,6 +138,7 @@ function paintAt(tx, ty) {
   const b = ED.brush, o = Math.floor((b - 1) / 2);
   for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) {
     const x = tx - o + dx, y = ty - o + dy; if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+    { const r = ED.drect || (ED.drect = { x0: x, y0: y, x1: x, y1: y }); r.x0 = Math.min(r.x0, x); r.y0 = Math.min(r.y0, y); r.x1 = Math.max(r.x1, x); r.y1 = Math.max(r.y1, y); if (ED.tile >= 400 && ED.tile < 600) r.pit = true; if (ED.tile < 100 && (wetT(ED.tile) || wetT(GRID[y * MW + x]) || ED.tile === 6 || GRID[y * MW + x] === 6)) ED.strokeWet = true; }   // (what to redraw while you paint)
     if (ED.tile >= 600) { const id = ED.tile - 600; if (CLIFF[y * MW + x] !== id) { CLIFF[y * MW + x] = id; ED.dirty = true; ED.cliffDirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 400) { const id = ED.tile - 400; if (PIT[y * MW + x] !== id) { PIT[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 200) { const id = ED.tile - 200; if (SITE[y * MW + x] !== id) { SITE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
@@ -163,7 +164,7 @@ function hitTest(wx, wy) {
 }
 function deleteSel() {
   if (!ED.sel) return; const list = MAPDATA.objects, i = list.indexOf(ED.sel.src); if (i >= 0) list.splice(i, 1);
-  ED.sel = null; rebuildAll(); computeShore(); refreshInspector(); commit();
+  ED.sel = null; rebuildAll(true); computeShore(); refreshInspector(); commit();
 }
 function setSpawn(wx, wy) {
   const x = Math.round(wx), y = Math.round(wy);
@@ -186,7 +187,7 @@ function edDown(e) {
   if (e.button !== 0) return;
   const { wx, wy } = ED.mouse, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS);
   switch (ED.tool) {
-    case 'paint': ED.stroke = { tx, ty }; ED.strokeChanged = false; paintAt(tx, ty); break;
+    case 'paint': ED.stroke = { tx, ty }; ED.strokeChanged = false; ED.strokeWet = false; paintAt(tx, ty); break;
     case 'place': placeAt(wx, wy); break;
     case 'select': { const h = hitTest(wx, wy); ED.sel = h; ED.mv = h ? { dx: h.x - wx, dy: h.y - wy, moved: false } : null; refreshInspector(); break; }
     case 'spawn': setSpawn(wx, wy); break;
@@ -206,10 +207,10 @@ function edUp() {
   if (ED.pan) { ED.pan = null; return; }
   if (ED.stroke) {
     ED.stroke = null;
-    if (ED.strokeChanged) { const keep = ED.sel && ED.sel.src; rebuildAll(); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
+    if (ED.strokeChanged) { const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
-    if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(); ED.sel = findRuntime(k); } commit(); }
+    if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } commit(); }
   }
 }
 function edWheel(e) {
@@ -242,6 +243,7 @@ function edClick(e) {
     case 'pal': ED.place = EPAL[+p]; ED.tool = 'place'; break;
     case 'undo': undo(); break; case 'redo': redo(); break;
     case 'grid': ED.grid = !ED.grid; break;
+    case 'shade': ED.shade = !ED.shade; W.terrain = renderTerrain(); $('#edShade').classList.toggle('on', ED.shade); break;
     case 'zoomin': ED.zoom = clamp(ED.zoom + 1, 1, 6); break; case 'zoomout': ED.zoom = clamp(ED.zoom - 1, 1, 6); break;
     case 'mroom': resizeMuseum(+$('#edRW').value, +$('#edRH').value); break;
     case 'resize': resizeMap(+$('#edMW').value, +$('#edMH').value, $('#edGrow').value === 'c'); break;
@@ -296,7 +298,7 @@ function edLoop(ts) {
 function edUpdate(dt) {
   const k = ED.keys, sp = 460 / ED.zoom * dt;
   if (k.KeyA || k.ArrowLeft) ED.cam.x -= sp; if (k.KeyD || k.ArrowRight) ED.cam.x += sp; if (k.KeyW || k.ArrowUp) ED.cam.y -= sp; if (k.KeyS || k.ArrowDown) ED.cam.y += sp;
-  if (ED.dirty) { buildDist(); W.terrain = renderTerrain(); if (ED.cliffDirty) { rebuildObjects(); ED.sel = null; ED.cliffDirty = false; } ED.dirty = false; }
+  if (ED.dirty) { buildDist(); if (ED.stroke && ED.drect) renderTerrain(ED.drect); else W.terrain = renderTerrain(); ED.drect = null; if (ED.cliffDirty) { rebuildObjects(); ED.sel = null; ED.cliffDirty = false; } ED.dirty = false; }
   ED.cam.x = clamp(ED.cam.x, -200 / ED.zoom, PW - innerWidth / ED.zoom + 60 / ED.zoom); ED.cam.y = clamp(ED.cam.y, -80 / ED.zoom, PH - innerHeight / ED.zoom + 80 / ED.zoom);
   $('#inp').style.cursor = ED.pan ? 'grabbing' : ED.keys.Space ? 'grab' : ED.tool === 'paint' ? 'crosshair' : ED.tool === 'place' ? 'copy' : ED.tool === 'select' ? 'default' : 'crosshair';
 }
@@ -351,7 +353,7 @@ function buildEditorUI() {
   el.innerHTML = `
   <div class="edbar">
     <label>Area<select id="edArea">${areaOptions()}</select></label><i></i><button data-ed="undo" id="edUndo">Undo</button><button data-ed="redo" id="edRedo">Redo</button><i></i>
-    <button data-ed="grid" id="edGrid">Grid</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
+    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
     <button data-ed="zoomout">-</button><span id="edZoom">3x</span><button data-ed="zoomin">+</button><i></i>
     <button data-ed="save" id="edSave" class="pri">Save to project</button><button data-ed="export">Export</button><button data-ed="import">Import</button><button data-ed="play" class="go">Play this map</button>
     <input type="file" id="edFile" accept=".json,application/json" hidden>
