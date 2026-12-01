@@ -328,6 +328,7 @@ function instantiate(s) {
     case 'tree': { const TV = SPR.trees && SPR.trees.length ? SPR.trees[s.t != null ? clamp(s.t | 0, 0, SPR.trees.length - 1) : treePick(hash2(s.x | 0, s.y | 0, 43))] : SPR.tree; if (!TV) return;   // which variety: the map's choice (t), or mixed by place
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
     case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
+    case 'cliff': { const sp = cliffSprite(clamp(s.w | 0 || 6, 2, 40), clamp(s.h | 0 || 4, 2, 40)); if (!sp) return; o = { k: 'cliff', spr: sp, box: sp.box }; break; }
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
     case 'hammer': if (!SPR.hammer) return; o = { k: 'hammer', spr: SPR.hammer }; break;
     case 'furnace': if (!SPR.furnace) return; o = { k: 'furnace', spr: SPR.furnace }; break;

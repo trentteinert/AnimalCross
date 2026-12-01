@@ -216,3 +216,15 @@ function buildSprites() {
   SPR.leaves = []; const lm = ASSET.img.leaves;   // falling leaf: 4 frames x 3 variants, 5x5 cells
   if (lm) for (let f = 0; f < 4; f++) { SPR.leaves[f] = []; for (let k = 0; k < 3; k++) { const c = cut(lm, { x: f * 15 + k * 5, y: 0, w: 5, h: 5 }); c.ax = 2; c.ay = 2; SPR.leaves[f][k] = c; } }
 }
+
+// ---- cliffs (tools/cliff_export.py): a raised block of grass with a stone face below it, any size, built from the 16 px tileset ------------------------------
+// w, h: the grass top in tiles. The face is 32 px tall and the grass's bottom edge hangs 12 px over it, so the picture is w*16 by h*16 + 20; anchored at its bottom left.
+const CLIFF_FACE = 20;
+function cliffSprite(w, h) {
+  const T = ASSET.img.cliff_tiles; if (!T) return null; const key = w + 'x' + h; SPR.cliff = SPR.cliff || {}; if (SPR.cliff[key]) return SPR.cliff[key];
+  const c = mk(w * 16, h * 16 + CLIFF_FACE), t = (k, x, y) => c.g.drawImage(T, k * 16, 0, 16, 16, x, y, 16, 16), fy = h * 16 - 12;
+  for (let i = 0; i < w; i++) { const col = i === 0 ? 0 : i === w - 1 ? 3 : 1 + (i % 2); t(9 + col, i * 16, fy); t(13 + col, i * 16, fy + 16); }   // the face: ends, and two middles taking turns
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = j === 0 ? 0 : j === h - 1 ? 2 : 1, q = i === 0 ? 0 : i === w - 1 ? 2 : 1; t(r * 3 + q, i * 16, j * 16); }   // the grass top over it (a 9-slice)
+  c.ax = 0; c.ay = c.height; c.box = [1, -(c.height - 5), c.width - 2, c.height - 5];   // solid all over except a few pixels at the back, so you can stand right behind it
+  return SPR.cliff[key] = c;
+}
