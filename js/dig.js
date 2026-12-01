@@ -293,9 +293,9 @@ function drawSiteBoards(cx, cy) {   // a sign on every dig site: its name and wh
   }
 }
 function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig: drawn on the ground, under you and everything standing on it
-  if (!target || target.kind !== 'dig') return;
-  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U), ok = siteOpen(target.zone) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.55 + 0.35 * Math.sin(now * 6)})` : 'rgba(255,120,110,0.7)';
-  const L = 4;   // only the four corners are marked: short L-shapes, not a full box
+  if (!target || target.kind !== 'dig' || S.digMark === false) return;   // (Settings, Graphics: Dig marker)
+  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U), ok = siteOpen(target.zone) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.26 + 0.08 * Math.sin(now * 3)})` : 'rgba(255,120,110,0.35)';   // (faint: a hint, not a box)
+  const L = 3;   // only the four corners are marked: short L-shapes, not a full box
   g.fillRect(x, y, L, 1); g.fillRect(x, y, 1, L); g.fillRect(x + TS - L, y, L, 1); g.fillRect(x + TS - 1, y, 1, L);
   g.fillRect(x, y + TS - 1, L, 1); g.fillRect(x, y + TS - L, 1, L); g.fillRect(x + TS - L, y + TS - 1, L, 1); g.fillRect(x + TS - 1, y + TS - L, 1, L);
 }

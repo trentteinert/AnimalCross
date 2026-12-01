@@ -250,9 +250,9 @@ HUD.p_set = function () {
   const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
       { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }]
-    : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps')]
+    : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Dig marker', S.digMark !== false, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : [tg('Unlimited coins', !!S.infCoins, 'hset:coins'), { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
-  HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 4 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
+  HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
 HUD.p_chat = function () {
   HUD.sheet('hchat', { title: 'Chat', ph: 46, body: (W, py, ph) => `<p class="cempty" style="${cp(12, py + 5, W - 24, 20)}">Chat is coming soon, once there are other diggers on the island.</p>`
@@ -290,6 +290,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
+      if (p1 === 'digmark') S.digMark = S.digMark === false;
       if (p1 === 'coins') { S.infCoins = !S.infCoins; if (S.infCoins) { S.coinsReal = S.coins | 0; S.coins = INF_COINS; } else { S.coins = S.coinsReal | 0; delete S.coinsReal; } HUD.drawStats(); }   // (testing: your own coins come back when it is turned off)
       if (p1 === 'lefty') { S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); }
       if (p1 === 'light') { S.light = !(S.light !== false); FEATURES.light = S.light; }
