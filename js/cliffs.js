@@ -1,21 +1,21 @@
 'use strict';
-// Modular cliffs: raised ground painted in the editor, cell by cell where its top is drawn (CLIFF in world.js: 0 = the ground, 1 to CLIFF_MAX = that many
-// levels up). The pictures are put together from the pieces of the L-shaped plateau (tools/cliff_auto_export.py, assets/tiles/cliff_auto.png): a quarter of
+// Modular cliffs: raised ground painted in the editor, cell by cell where its top is drawn (CLIFF in world.js: 0 = the ground, 1 = the half level,
+// 2 to 6 = levels 1 to 5; CLIFF_HT is how high each stands). The pictures are put together from the pieces of the L-shaped plateau (tools/cliff_auto_export.py, assets/tiles/cliff_auto.png): a quarter of
 // grass per corner of each cell, picked by its neighbours, and the stone face under every front edge, one face per level it drops. Each row of a plateau is
 // drawn as its own thing, so you pass behind it or in front of it, and up on a level you are drawn over everything of your level and lower.
-const CLIFF_E = 24, CLIFF_MAX = 4;   // pixels one level rises (the face under the grass's front edge), and the highest level
+const CLIFF_HT = [0, 9, 24, 48, 72, 96, 120], CLIFF_MAX = 6, CLIFF_E = 24;   // pixels above the ground of each painted value (the half level is the low top of the two-step cliff), and one full level's face
 let CLIFF_GH = null, CLIFF_GHH = 0;   // the level of the ground at every ground position: per 16 px column, per pixel row
 const cliffLv = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 0 : CLIFF[ty * MW + tx];
 
-// A cell n levels up stands n * CLIFF_E pixels lower on the ground than it is drawn; where cells overlap that way the higher one wins (it is a plateau in front),
+// A cell stands CLIFF_HT of its value pixels lower on the ground than it is drawn; where cells overlap that way the higher one wins (it is a plateau in front),
 // and the strip hidden behind a plateau keeps the level of the ground just north of it.
 function cliffGround() {
   let any = false; for (let i = 0; i < CLIFF.length; i++) if (CLIFF[i]) { any = true; break; }
   if (!any) { CLIFF_GH = null; return; }
-  const H = PH + CLIFF_E * CLIFF_MAX + 16, gh = new Int8Array(MW * H).fill(-1); CLIFF_GHH = H;
+  const H = PH + CLIFF_HT[CLIFF_MAX] + 16, gh = new Int8Array(MW * H).fill(-1); CLIFF_GHH = H;
   for (let tx = 0; tx < MW; tx++) {
     for (let ty = 0; ty < MH; ty++) {
-      const k = CLIFF[ty * MW + tx], y0 = ty * 16 + k * CLIFF_E;
+      const k = CLIFF[ty * MW + tx], y0 = ty * 16 + CLIFF_HT[k];
       for (let y = y0; y < y0 + 16 && y < H; y++) { const i = y * MW + tx; if (gh[i] < k) gh[i] = k; }
     }
     let prev = 0;
@@ -54,12 +54,14 @@ function cliffPatchesAt(c, ox, oy) {   // the tops' light and shadow patches (CL
 const CLIFF_CAST = 0.13;   // the shadow a plateau throws on lower ground along its east side (the light comes from the west), two pixels wide
 // one row of cells of one level (at most four, so a piece never sits far off screen): its faces, its grass, its patches and the shadow along its east end
 function cliffRun(k, ty, t0, t1, P) {
-  let drop = 0; for (let tx = t0; tx <= t1; tx++) drop = Math.max(drop, k - cliffLv(tx, ty + 1));
-  const X0 = t0 * 16 - 8, Y0 = ty * 16 - 8, w = (t1 - t0 + 1) * 16 + 20, h = 8 + 16 + 8 + drop * CLIFF_E + 16, c = mk(w, h);
-  for (let tx = t0; tx <= t1; tx++) {   // the faces: one per level it drops, the lowest first
-    const j = cliffLv(tx, ty + 1); if (j >= k) continue; const x = tx * 16 - X0;
+  let drop = 0; for (let tx = t0; tx <= t1; tx++) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[Math.min(k, cliffLv(tx, ty + 1))]);
+  const X0 = t0 * 16 - 8, Y0 = ty * 16 - 8, w = (t1 - t0 + 1) * 16 + 20, h = 8 + 16 + 8 + drop + 16, c = mk(w, h);
+  for (let tx = t0; tx <= t1; tx++) {   // the faces: down to the ground in front, a full face at a time from the bottom up (the grass hides what is left over at the top)
+    const j = cliffLv(tx, ty + 1); if (j >= k) continue; const x = tx * 16 - X0, cb = ty * 16 + 16 - Y0, foot = cb + CLIFF_HT[k] - CLIFF_HT[j];
     const endL = !(cliffLv(tx - 1, ty) === k && cliffLv(tx - 1, ty + 1) < k), endR = !(cliffLv(tx + 1, ty) === k && cliffLv(tx + 1, ty + 1) < k);
-    for (let s = k - j - 1; s >= 0; s--) { const y = ty * 16 + 16 - 8 + s * CLIFF_E - Y0; c.g.drawImage(P.f[endL ? 0 : 1], x - 8, y); c.g.drawImage(P.f[endR ? 3 : 2], x, y); }
+    c.g.save(); c.g.beginPath(); c.g.rect(x, cb - 8, 16, h); c.g.rect(x - 8, cb + 1, 32, h); c.g.clip();   // (beside the cell, only below its edge)
+    for (let y = foot - 32; y + 32 > cb; y -= CLIFF_E) { c.g.drawImage(P.f[endL ? 0 : 1], x - 8, y); c.g.drawImage(P.f[endR ? 3 : 2], x, y); }
+    c.g.restore();
   }
   for (let tx = t0; tx <= t1; tx++) {   // the grass, a quarter at a time: outer corner, edge, side, inner corner or plain, by the three neighbours on that corner
     const f = (dx, dy) => cliffLv(tx + dx, ty + dy) >= k, x = tx * 16 - X0, y = ty * 16 - Y0;
@@ -78,7 +80,7 @@ function cliffRun(k, ty, t0, t1, P) {
     }
     c.g.putImageData(id, 0, 0);
   }
-  const gy = ty * 16 + 16 + k * CLIFF_E; c.ax = 0; c.ay = gy - Y0;   // (stands on the ground at its front edge: you are behind it north of that line)
+  const gy = ty * 16 + 16 + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (stands on the ground at its front edge: you are behind it north of that line)
   W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy, lv: k, nosel: true });
 }
 function cliffBuild() {
@@ -92,34 +94,52 @@ function cliffBuild() {
   for (const o of W.objs.filter(o => o.k === 'cstair')) cliffStairSetup(o);
 }
 
-// A stair down a plateau's front face (placed in the editor at the foot of the face): it reaches from the top's front edge down over the face and a step out
-// onto the lower ground, and you walk it north and south. (Placeholder art until the stair is drawn.)
+// The stairs (tools/cliff_auto_export.py, drawn on the two-step cliff) go down a plateau's east side, or its west side mirrored: one from a full level down to
+// the half level (15 px), one from the half level to the ground (9 px); a full level's drop (24 px) uses both, one after the other. Each is put in the
+// editor with its top left at the edge (o.x on the line between the cells, o.y where its top step is drawn). Where it sits against the edge and the band you
+// walk on (in ground pixels, from where the edge is) are measured from the drawing: dx the picture, x0..x1 the walk, band its depth.
+const CSTAIR = { 15: { n: 'cliff_stair_15', dx: 2, x0: -2, x1: 21, band: 11 }, 9: { n: 'cliff_stair_9', dx: 3, x0: -3, x1: 19, band: 14 } };
 function cliffStairSetup(o) {
-  const tx = Math.floor(o.x / 16); let r = -1, k = 0, j = 0;
-  for (let ty = Math.floor((o.y - 4) / 16); ty >= Math.max(0, Math.floor(o.y / 16) - 12); ty--) {   // the nearest front edge above where it was put
-    const a = cliffLv(tx, ty), b = cliffLv(tx, ty + 1); if (a > b) { r = ty; k = a; j = b; break; }
+  const ex = Math.round(o.x / 16), row = Math.floor((o.y + 4) / 16), a = cliffLv(ex - 1, row), b = cliffLv(ex, row);
+  if (a === b) return;   // (not at an edge: it stays as its palette picture, so you can see it and move it)
+  const west = a < b, k = Math.max(a, b), j = Math.min(a, b), D = CLIFF_HT[k] - CLIFF_HT[j];
+  const parts = D === 15 ? [15] : D === 9 ? [9] : D === 24 && k === 2 && j === 0 ? [15, 9] : D % 24 === 0 ? Array(D / 24).fill(0).flatMap(() => [15, 9]) : null;
+  if (!parts) return; const dir = west ? -1 : 1, bx = ex * 16;
+  let x = bx, y = Math.round(o.y), e = CLIFF_HT[k]; const pieces = [], zs = [];
+  for (const d of parts) {
+    const S = CSTAIR[d], im = ASSET.img[S.n]; if (!im) return; const p = mk(im.width, im.height);
+    if (west) { p.g.translate(im.width, 0); p.g.scale(-1, 1); } p.g.drawImage(im, 0, 0);
+    const px = west ? x - S.dx - im.width : x + S.dx;
+    pieces.push({ p, px, py: y }); zs.push({ x0: west ? x - S.x1 : x + S.x0, x1: west ? x - S.x0 : x + S.x1, y0: y + e, y1: y + e + S.band });
+    const nx = west ? px : px + im.width, N = CSTAIR[9]; x = west ? nx + N.dx : nx - N.dx; y += d; e -= d;   // (the next one starts right where this one's picture ends, a step lower)
   }
-  if (r < 0) { o.spr = null; return; }
-  const top = (r + 1) * 16 - 4, foot = (r + 1) * 16 + (k - j) * CLIFF_E, bot = foot + 14, gy = (r + 1) * 16 + k * CLIFF_E;
-  o.spr = cliffStairArt(bot - top); o.spr.ax = 1; o.spr.ay = gy - top; o.x = tx * 16; o.y = gy; o.sy = gy + 0.02;
-  W.zones.push({ grid: true, ay: true, x0: tx * 16 + 2, x1: tx * 16 + 14, y0: gy - 4, y1: gy + 14, e0: k * CLIFF_E, e1: j * CLIFF_E, top: gy, site: -1, holes: [], stair: o });
+  { const gx0 = Math.min(...zs.map(z => z.x0)), gx1 = Math.max(...zs.map(z => z.x1));   // one slope from the top to the bottom, so you walk them as one stair
+    W.zones.push({ grid: true, x0: gx0, x1: gx1, y0: Math.min(...zs.map(z => z.y0)), y1: Math.max(...zs.map(z => z.y1)), e0: west ? CLIFF_HT[j] : CLIFF_HT[k], e1: west ? CLIFF_HT[k] : CLIFF_HT[j], top: zs[0].y0, site: -1, holes: [], stair: o }); }
+  const X0 = Math.min(...pieces.map(q => q.px)), Y0 = Math.min(...pieces.map(q => q.py)), X1 = Math.max(...pieces.map(q => q.px + q.p.width)), Y1 = Math.max(...pieces.map(q => q.py + q.p.height));
+  const c = mk(X1 - X0, Y1 - Y0); for (const q of pieces) c.g.drawImage(q.p, q.px - X0, q.py - Y0);
+  // drawn over the plateau it comes down from and anything lower that it lies on, under the grass of its top (that hangs over its top step)
+  let sy = -1e9; const hi = [];
+  for (const r of W.objs) if (r.k === 'cliffrun') { const s = r.spr, rx0 = r.x, ry0 = r.y - s.ay; if (rx0 > X1 || rx0 + s.width < X0 || ry0 > Y1 || ry0 + s.height < Y0) continue; if (r.lv >= k) hi.push(r); else sy = Math.max(sy, r.y); }
+  for (const r of hi) sy = Math.max(sy, r.y);
+  o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = sy + 0.01;
+  for (const r of hi) {   // the top's grass over the stair: those pixels of the plateau, drawn again just after it
+    const s = r.spr, ov = mk(c.width, c.height); ov.g.drawImage(s, r.x - X0, r.y - s.ay - Y0); ov.g.globalCompositeOperation = 'destination-in'; ov.g.drawImage(c, 0, 0);
+    ov.ax = c.ax; ov.ay = c.ay; W.objs.push({ k: 'cstairtop', spr: ov, x: o.x, y: o.y, sy: o.sy + 0.005, nosel: true });
+  }
 }
-function cliffStairArt(h) {
-  const key = 'cstair' + h; if (SPR[key]) return SPR[key]; const c = mk(18, h), G = c.g;
-  G.fillStyle = '#6f7a6c'; G.fillRect(0, 0, 18, h); G.fillStyle = '#8f9a88'; G.fillRect(1, 0, 16, h - 1);
-  for (let y = 2; y < h - 3; y += 5) { G.fillStyle = '#d5d8c6'; G.fillRect(1, y, 16, 2); G.fillStyle = '#b3baa7'; G.fillRect(1, y + 2, 16, 2); G.fillStyle = '#7d887a'; G.fillRect(1, y + 4, 16, 1); }
-  return SPR[key] = c;
+function cliffStairArt() {   // its picture in the editor's palette
+  const im = ASSET.img.cliff_stair_15; if (!im) return mk(8, 8); if (SPR.cstairIcon) return SPR.cstairIcon; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = 0; return SPR.cstairIcon = c;
 }
 const cliffStairAt = (x, y) => { for (const z of W.zones) if (z.grid && x >= z.x0 - 3 && x <= z.x1 + 3 && y >= z.y0 - 3 && y <= z.y1 + 3) return z; return null; };
 
 // Up on a level (or on the ground) your shadow stays on cells of your own level, below any face that hangs over them: it never spills over a drop or up a wall
 function cliffShadowRects(x, y, ez) {
-  const L = Math.round(ez / CLIFF_E); if (Math.abs(ez - L * CLIFF_E) > 1) return null;
-  const dy = y - L * CLIFF_E, tx0 = Math.floor(x / 16), ty0 = Math.floor(dy / 16), out = []; let all = true;
+  const L = CLIFF_HT.findIndex(h => Math.abs(h - ez) <= 1); if (L < 0) return null;
+  const dy = y - CLIFF_HT[L], tx0 = Math.floor(x / 16), ty0 = Math.floor(dy / 16), out = []; let all = true;
   for (let ty = ty0 - 1; ty <= ty0 + 1; ty++) for (let tx = tx0 - 1; tx <= tx0 + 1; tx++) {
     if (cliffLv(tx, ty) !== L) { all = false; continue; }
     let top = ty * 16;
-    for (let u = 1; u <= 6; u++) { const k = cliffLv(tx, ty - u), b = cliffLv(tx, ty - u + 1); if (k > L && k > b) { top = Math.max(top, (ty - u + 1) * 16 + (k - b) * CLIFF_E); break; } }
+    for (let u = 1; u <= 6; u++) { const k = cliffLv(tx, ty - u), b = cliffLv(tx, ty - u + 1); if (k > L && k > b) { top = Math.max(top, (ty - u + 1) * 16 + CLIFF_HT[k] - CLIFF_HT[b]); break; } }
     if (top > ty * 16) all = false; if (top < ty * 16 + 16) out.push([tx * 16, top, tx * 16 + 16, ty * 16 + 16]);   // (as drawn)
   }
   return all ? null : out;

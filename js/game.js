@@ -423,7 +423,7 @@ function render(now) {
     for (const o of W.objs) if (o.k === 'cliffstair') o.sy = zt ? o.top + 0.5 + (o.back - o.top) / 1000 : o.where === 'top' ? o.top + 0.48 : o.foot; }   // (the side stair: behind it north of its back line, over it otherwise)   // the stairs: up on the cliff, ordered against you by their foot; on the ground, the one between the tops stays over the cliff, the side one is in front of you or behind you by its foot   // (up on a cliff you are drawn over it; on a stair, over the stair too)   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
   if (ME && CLIFF_GH) {   // painted cliffs: on a stair, just over it; up on a level, over everything of that level and lower near you (your row of it and those behind)
     const st = cliffStairAt(ME.x, ME.y), lv = st ? 0 : cliffLevelAt(ME.x, ME.y);
-    if (st && onRamp(ME.x, ME.y)) ME.sy = st.stair.sy + 0.01; else if (lv > 0 && Math.abs((ME.elevZ || 0) - lv * CLIFF_E) < 1) ME.sy = ME.y + 16.01;
+    if (st && onRamp(ME.x, ME.y)) ME.sy = st.stair.sy + 0.01; else if (lv > 0 && Math.abs((ME.elevZ || 0) - CLIFF_HT[lv]) < 1) ME.sy = ME.y + 16.01;
   }
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
   drawMarker(cx, cy, now);
