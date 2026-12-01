@@ -139,10 +139,10 @@ function cliffStairSetup(o) {
   let sy = -1e9; const hi = [];
   for (const r of W.objs) if (r.k === 'cliffrun') { const s = r.spr, rx0 = r.x, ry0 = r.y - s.ay; if (rx0 > X1 || rx0 + s.width < X0 || ry0 > Y1 || ry0 + s.height < Y0) continue; if (r.lv >= k) hi.push(r); else sy = Math.max(sy, r.y); }
   for (const r of hi) sy = Math.max(sy, r.y);
-  o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = sy + 0.01;
+  o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = o.sy0 = sy + 0.01; o.lo = CLIFF_HT[j]; o.hi = CLIFF_HT[k];
   for (const r of hi) {   // the top's grass over the stair: those pixels of the plateau, drawn again just after it
     const s = r.spr, ov = mk(c.width, c.height); ov.g.drawImage(s, r.x - X0, r.y - s.ay - Y0); ov.g.globalCompositeOperation = 'destination-in'; ov.g.drawImage(c, 0, 0);
-    ov.ax = c.ax; ov.ay = c.ay; W.objs.push({ k: 'cstairtop', spr: ov, x: o.x, y: o.y, sy: o.sy + 0.005, nosel: true });
+    ov.ax = c.ax; ov.ay = c.ay; W.objs.push({ k: 'cstairtop', spr: ov, x: o.x, y: o.y, sy: o.sy + 0.005, sy0: o.sy + 0.005, stair: o, nosel: true });
   }
 }
 function cliffStairArt() {   // its picture in the editor's palette
