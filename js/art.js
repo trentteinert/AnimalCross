@@ -233,9 +233,12 @@ function cliffSprite(w, h) {
 // (the picture's top left is 70, 191; the ground line is y 280), measured from the art: where you can stand, how high, and the stairs between.
 //   zones: [x0, y0, x1, y1, height at x0, height at x1] in ground positions (you are drawn that many pixels higher); solid: what you bump into on the ground.
 const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
-  zones: [[75, 219, 117, 277, 24, 24], [122, 219, 181, 277, 9, 9], [112, 236, 134, 254, 24, 9], [178, 244, 200, 262, 9, 0]],   // the high top, the low top, the stair between them, the stair down to the ground (east)
-  solid: [[71, 203, 121, 279], [121, 219, 184, 279], [184, 246, 192, 262]] };   // (the backs start a little in, so you can walk up close behind it)
+  zones: [[75, 219, 117, 277, 24, 24], [122, 219, 181, 277, 9, 9], [112, 228, 134, 256, 24, 9], [178, 234, 200, 264, 9, 0]],   // the high top, the low top, the stair between them, the stair down to the ground (east)
+  solid: [[71, 214, 121, 279], [121, 215, 184, 279], [184, 252, 192, 262]],   // (behind it you can walk in to where its back meets the ground: its top's back edge plus its height)
+  stairs: [['cliff_stair1', 256], ['cliff_stair2', 264]] };   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
 function cliffPairSprite() {
   const im = ASSET.img.cliff_pair; if (!im) return null; if (SPR.cliffPair) return SPR.cliffPair;
-  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height; return SPR.cliffPair = c;
+  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height;
+  c.stairs = CLIFF_PAIR.stairs.map(([n, fy]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); s.ax = 0; s.ay = s.height; s.fy = fy; return s; }).filter(Boolean);
+  return SPR.cliffPair = c;
 }

@@ -403,7 +403,7 @@ function render(now) {
   for (const p of PT) if (p.behind) { g.globalAlpha = clamp(p.life / (p.max * 0.5), 0, 1); g.fillStyle = p.col; g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.sz, p.sz); } g.globalAlpha = 1;   // the dust of your footsteps lies on the ground: under you and everything else
   lightGround(cx, cy, now);   // night tint and the glow on the ground (light.js), then the things standing on it are drawn on their own layer
   entBegin();
-  if (ME) { const zt = ME.elevZ > 0.5 && W.zones.find(z => ME.x >= z.x0 - 4 && ME.x <= z.x1 + 4 && ME.y >= z.y0 - 4 && ME.y <= z.y1 + 4); ME.sy = zt ? zt.top + 0.5 : undefined; }   // (up on a cliff you are drawn over it)
+  if (ME) { const zt = ME.elevZ > 0.5 && W.zones.find(z => ME.x >= z.x0 - 4 && ME.x <= z.x1 + 4 && ME.y >= z.y0 - 4 && ME.y <= z.y1 + 4); ME.sy = zt ? zt.top + 0.5 + (ME.y - zt.top) / 1000 : undefined; }   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
   drawMarker(cx, cy, now);
   entEnd(cx, cy, now);   // tint that layer, add the light on props and people, lay it over the ground

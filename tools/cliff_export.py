@@ -25,4 +25,10 @@ comp = Image.new('RGBA', (W, H))
 for i, l in enumerate(L):
     if i in I and l['vis'] and l['parent'] is not None and (L[l['parent']]['name'] == 'Cliff' or (L[l['parent']]['parent'] is not None and L[L[l['parent']]['parent']]['name'] == 'Cliff')): comp.alpha_composite(I[i])
 cb = comp.getbbox(); comp.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)
+# the two stairs again on their own, the same size and place as the whole picture: the game draws each over you or under you by where its foot is
+for g, n in (('Group 2 (4)', 'cliff_stair1'), ('Group 2 (3)', 'cliff_stair2')):
+    gi = [i for i, l in enumerate(L) if l['name'] == g and l['parent'] is not None and L[l['parent']]['name'] == 'Cliff'][0]; st = Image.new('RGBA', (W, H))
+    for i, l in enumerate(L):
+        if l['parent'] == gi and l['vis'] and i in I: st.alpha_composite(I[i])
+    st.crop(cb).save('assets/tiles/%s.png' % n)
 print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))
