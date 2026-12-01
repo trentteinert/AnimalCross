@@ -78,6 +78,12 @@ function cliffRow(k, j, i0, i1, P, faces) {
     if ((((m & 1) && !(m & 2)) || ((m & 4) && !(m & 8))) && cliffLv(i, j - ((m & 4) ? 0 : 1)) < k) east.push(x + 8);
   }
   cliffPatchesAt(c, X0, Y0);
+  const im = ASSET.img.grass_detail;   // the little grass sprites on plain top, as on the ground (one decision per tile)
+  if (im && typeof GRASS_DETAIL !== 'undefined') for (let i = i0; i <= i1; i++) {
+    if (cliffMask(k, i, j) !== 15 || hash2(i, j, 851 + k) > 0.16) continue;
+    const r = GRASS_DETAIL[Math.floor(hash2(i, j, 852) * GRASS_DETAIL.length)], x = i * 16 - 8 - X0 + Math.floor(hash2(i, j, 853) * (16 - r[2])), y = Math.floor(hash2(i, j, 854) * (16 - r[3]));
+    if (hash2(i, j, 855) < 0.5) { c.g.save(); c.g.translate(x + r[2], y); c.g.scale(-1, 1); c.g.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); c.g.restore(); } else c.g.drawImage(im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]);
+  }
   if (east.length) {   // the cast shadow just east of an east edge (the light comes from the west), two pixels wide, on the ground below
     const id = c.g.getImageData(0, 0, w, 64), d = id.data, a0 = d.filter((_, q) => q % 4 === 3), A = (x, y) => x >= 0 && x < w && a0[y * w + x] > 0;
     for (const xr of east) for (let y = 0; y < 16; y++) for (let x = xr - 2; x < Math.min(w, xr + 8); x++) {   // (its own tile's rows only: the rows overlap)
@@ -108,8 +114,26 @@ function cliffBuild() {
     }
     if (cut) s.g.globalCompositeOperation = 'source-over';
   }
-  W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && cliffLevelAt(o.x, o.y) > 0));   // nothing small stands in the rock under a plateau
+  cliffLift();
+  W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && !o.lv && cliffLevelAt(o.x, o.y) > 0));   // nothing small stands in the rock under a plateau
   for (const o of W.objs.filter(o => o.k === 'cstair')) cliffStairSetup(o);
+}
+
+// Things put on a top in the editor (flowers, bushes, rocks, trees...) stand on it: drawn where they were put, ordered with the top's rows (just after the row
+// they stand in), and solid up there instead of on the ground below
+const cliffTopAt = (x, y) => { for (let k = CLIFF_MAX; k >= 1; k--) if (cliffLv(Math.floor(x / 16), Math.floor((y - 1 - CLIFF_DY[k]) / 16)) === k) return k; return 0; };
+function cliffLift() {
+  W.lsolids = [];
+  for (const o of W.objs) {
+    if (!['decor', 'tree', 'rock', 'patch'].includes(o.k)) continue; const k = cliffTopAt(o.x, o.y); if (!k) continue;
+    const r = Math.floor((o.y - 1 - CLIFF_DY[k]) / 16); o.lv = k; o.sy = (r + 1) * 16 + CLIFF_DY[k] + CLIFF_HT[k] + 0.005;
+    const si = W.solids.indexOf(o); if (si >= 0) { W.solids.splice(si, 1); W.lsolids.push({ x: o.x, y: o.y + CLIFF_HT[k], box: o.box, lv: k }); }
+  }
+}
+function liftBlocked(x, y, lv) {   // a trunk or rock up on a top, where you stand at ground position x, y on level lv
+  if (!W.lsolids) return false;
+  for (const o of W.lsolids) { if (o.lv !== lv) continue; const bx = o.x + o.box[0], by = o.y + o.box[1]; if (x + 3 > bx && x - 3 < bx + o.box[2] && y > by && y - 3 < by + o.box[3]) return true; }
+  return false;
 }
 
 // The stairs (tools/cliff_auto_export.py, drawn on the two-step cliff) go down a plateau's east side, or its west side mirrored: the big one down two floors

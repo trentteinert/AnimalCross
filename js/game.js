@@ -330,6 +330,8 @@ function drawEnt(o, cx, cy, now) {
   switch (o.k) {
     case 'leaf': drawLeaf(o.l, cx, cy); return;
     case 'archwall': return;   // (data only: see wallClip, which hides you behind the wall)
+    case 'hole': drawHoleAt(o.h, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
+    case 'holeA': drawHoleOpening(cx, cy); return;
     case 'me': case 'npc': {
       const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - (o === ME ? Math.round(ME.elev || 0) : 0); g.save();
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
@@ -344,7 +346,7 @@ function drawEnt(o, cx, cy, now) {
       if (o.k === 'furnace') { drawFurnace(o, cx, cy, now); return; }
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }
-      if (o.k === 'tree') { G0.globalAlpha = 0.3; G0.drawImage(o.shadow, Math.round(o.x - o.shadow.ax - cx + (o.sx || 0)), Math.round(o.y - o.shadow.ay - cy)); G0.globalAlpha = 1; }   // the crown's shadow on the ground
+      if (o.k === 'tree') { const sg = o.lv ? g : G0; sg.globalAlpha = 0.3; sg.drawImage(o.shadow, Math.round(o.x - o.shadow.ax - cx + (o.sx || 0)), Math.round(o.y - o.shadow.ay - cy)); sg.globalAlpha = 1; }   // (up on a top: on the top, drawn in order with it)   // the crown's shadow on the ground
       const fa = o.k === 'tree' ? 1 : behindAlpha(o); if (fa < 1) g.globalAlpha = fa;
       const zo = o.pz > 0.02 ? Math.round(o.pz * PIT_U) : 0; if (zo) { g.save(); const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } g.translate(0, zo); pitDim(o.pz); }   // a stone that has dropped into a pit is drawn lower, and the higher ground in front hides its bottom
       if (o.ang) { const q = Math.round(o.ang / 1.5708) & 3, w = spr.width, h = spr.height; g.save(); g.translate(Math.round(o.x - cx), Math.round(o.y - cy) - h / 2); g.rotate(q * Math.PI / 2); g.drawImage(spr, -w / 2, -h / 2); g.restore(); } else if (Math.abs(o.lean) > 0.04) { const px = Math.round(o.x - spr.ax - cx), py = Math.round(o.y - spr.ay - cy), H = spr.height; for (let r = 0; r < H; r += 2) g.drawImage(spr, 0, r, spr.width, Math.min(2, H - r), px + Math.round(o.lean * Math.pow(1 - (r + 1) / H, 1.5) * 3), py + r, spr.width, Math.min(2, H - r)); } else if (o.sq > 0.02) { const sw = Math.round(spr.width * (1 + 0.14 * o.sq)), sh = Math.round(spr.height * (1 - 0.32 * o.sq)); g.drawImage(spr, Math.round(o.x - cx - spr.ax * sw / spr.width), Math.round(o.y - cy - spr.ay * sh / spr.height), sw, sh); } else g.drawImage(spr, Math.round(o.x - spr.ax - cx), Math.round(o.y - spr.ay - cy)); g.globalAlpha = 1;
@@ -429,6 +431,8 @@ function render(now) {
       if (o.k === 'cliffrun') o.sy = o.lv <= up ? pull(o.y) : undefined;
       else if ((o.k === 'cstair' || o.k === 'cstairtop') && o.sy0 != null) { const s = o.k === 'cstair' ? o : o.stair; o.sy = ez > s.lo + 0.5 ? pull(o.sy0) : o.sy0; }   // (above its foot, on it or beside its top: a stair is under you)
     }
+    for (const h of HOLES) if (h.e > 0) { const lvh = CLIFF_HT.findIndex(q => Math.abs(q - h.e) < 0.5), y0 = (h.ty + 1) * 16 + 0.002; L.push({ k: 'hole', h, x: h.tx * 16 + 8, y: y0, sy: lvh >= 0 && lvh <= up ? pull(y0) : y0 }); }
+    if (A && A.k === 'dig' && (A.e || 0) > 0) L.push({ k: 'holeA', x: ME.x, y: ME.y, sy: ME.y - 0.002 });
     if (st) ME.sy = Math.max(ME.y, st.stair.sy0 + 0.02);   // (anywhere on a stair, its ends too: over it and the grass over its top, so you never flicker behind it)
   }
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);

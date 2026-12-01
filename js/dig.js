@@ -99,6 +99,12 @@ function findTarget() {
     for (const dn of ['u', 'd', 'l', 'r']) { const v = DV[dn];
       for (let dd = 4; dd <= 22; dd += 2) { const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, z = W.zones.find(q => q.site >= 0 && Math.abs(q.e0 - ME.elevZ) < 1 && sx >= q.x0 - 2 && sx <= q.x1 + 2 && sy >= q.y0 - 2 && sy <= q.y1 + 2);
         if (z) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z: z.site, e: z.e0, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; } } }
+    const lv = CLIFF_GH && !sb ? CLIFF_HT.findIndex(h => Math.abs(h - (ME.elevZ || 0)) < 1) : -1;
+    if (lv > 0) for (const dn of ['u', 'd', 'l', 'r']) { const v = DV[dn];   // a painted cliff's top: dig its grass (or a dig site painted on it) like the ground's
+      for (let dd = 4; dd <= 22; dd += 2) { const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, tx = Math.floor(sx / TS), ty = Math.floor(sy / TS), cxp = (tx + 0.5) * TS, cyp = (ty + 0.5) * TS;
+        if (cliffH(cxp, cyp + 4, 6, 6) !== lv || cliffStairAt(cxp, cyp) || liftBlocked(cxp, cyp + 4, lv)) continue;
+        const z = siteAt(sx, sy - CLIFF_HT[lv]), t = typeAt(sx, sy - CLIFF_HT[lv]); if (!z && (t < 2 || t > 5)) continue;
+        const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, e: CLIFF_HT[lv], tx, ty }; break; } }
     if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, e: sb.e, tx: sb.tx, ty: sb.ty };
     return best;
   }
@@ -281,14 +287,20 @@ function tickHoles(dt) { for (let i = HOLES.length - 1; i >= 0; i--) { HOLES[i].
 
 // ---- drawing: dug spots, site signs, the find above your head, the mattock -----------------------------------------------------------------------
 function drawHoles(cx, cy) {
-  for (const h of HOLES) {
-    const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) continue;
+  for (const h of HOLES) if (!(h.e > 0 && CLIFF_GH)) drawHoleAt(h, cx, cy);   // (holes up on a painted cliff are drawn with it: js/game.js)
+  if (!(A && (A.e || 0) > 0 && CLIFF_GH)) drawHoleOpening(cx, cy);
+}
+function drawHoleAt(h, cx, cy) {
+  {
+    const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
     g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1);
     g.fillStyle = '#2e1c10'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1);
     g.fillStyle = '#4a3220'; g.fillRect(x + 4, y + 6, 8, 4);
     g.fillStyle = '#9a7248'; g.fillRect(x + 1, y + 12, 4, 2); g.fillRect(x + 11, y + 11, 4, 2); g.fillRect(x + 6, y + 13, 5, 1);   // the spoil heaps
     g.globalAlpha = 1;
   }
+}
+function drawHoleOpening(cx, cy) {
   if (A && A.k === 'dig' && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
     const x = Math.round(A.x - cx), y = Math.round(A.y - cy + A.depth * PIT_U), u = clamp((A.d || 0) / A.dur, 0, 1), w = 2 + Math.round(u * 8);
     g.fillStyle = '#2e1c10'; g.fillRect(x - w / 2, y - 2, w, 4 + Math.round(u * 3));

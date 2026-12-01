@@ -648,7 +648,7 @@ function moveEnt(e, dx, dy) {
       else if (!W.zones.some(z => !z.grid)) { const gl = cliffH(e.x, e.y, 3, 3); if (gl != null && Math.abs(cur - CLIFF_HT[gl]) > 3.5) ME.elevZ = CLIFF_HT[gl]; }
     }
     const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), gl = CLIFF_GH ? cliffH(nx, ny, 3, 3) : 0;
-      let g = gl == null ? null : gl > 0 ? CLIFF_HT[gl] : cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;   // (the ground, or a painted plateau's top: one level all under your feet)
+      let g = gl == null ? null : gl > 0 ? (liftBlocked(nx, ny, gl) ? null : CLIFF_HT[gl]) : cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;   // (the ground, or a painted plateau's top: one level all under your feet)
       if (g != null && CLIFF_GH) for (const q of W.zones) if (q.grid && nx >= q.x0 - 3 && nx <= q.x1 + 3 && ny >= q.y0 + 2 && ny <= q.y1 && Math.abs(g - (q.e0 + (q.e1 - q.e0) * clamp((nx - q.x0) / (q.x1 - q.x0), 0, 1))) > 3.5) g = null;   // (a stair is in the way)
       if (CLIFF_GH) {   // a painted cliff's stair: you get on it only at its ends (not through its side), and on it its slope wins over the ground under it
         const tz = W.zones.find(q => q.grid && nx >= q.x0 && nx <= q.x1 && ny >= q.y0 && ny <= q.y1), cz = W.zones.find(q => q.grid && e.x >= q.x0 - 1 && e.x <= q.x1 + 1 && e.y >= q.y0 - 1 && e.y <= q.y1 + 1);
