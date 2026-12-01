@@ -82,7 +82,7 @@ function tutUiTarget() {   // while a window is open during the walkthrough: the
   return null;
 }
 TUT.tick = function () {
-  const el = document.getElementById('tuthand'); if (!el) return; if (!TUT.active() || EDIT) { el.className = 'hidden'; tutGlow(null); return; }
+  const el = document.getElementById('tuthand'); if (!el) return; if (!TUT.active() || EDIT) { el.className = 'hidden'; tutGlow(null); TUT.pointing = false; return; }
   TUT.step();
   const scr = (wx, wy) => [(wx - Math.round(cam.x)) * Z, (wy - Math.round(cam.y)) * Z];
   let mode = null, x = 0, y = 0, label = '', glow = null;
@@ -99,7 +99,7 @@ TUT.tick = function () {
       else { const cx = W2 / 2, cy = (H2 + mt - m) / 2, dx = x - cx, dy = y - cy, k = Math.min((W2 / 2 - m) / Math.abs(dx || 1), (dy < 0 ? cy - mt : H2 - m - cy) / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(dy, dx) * 180 / Math.PI - 90).toFixed(0) + 'deg'); }
     }
   }
-  tutGlow(glow);
+  tutGlow(glow); TUT.pointing = !!mode;   // (while it points, the hand over things you can use stays away: one pointer at a time)
   if (!mode) { el.className = 'hidden'; return; }
   el.className = mode; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; const lb = el.querySelector('b'); if (lb.textContent !== label) lb.textContent = label;
 };
