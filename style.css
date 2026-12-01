@@ -417,10 +417,12 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 #tuthand b{display:block;text-align:center;font-size:calc(var(--ui)*5);color:#f5e9cf;text-shadow:0 1px 0 #22283b,1px 0 0 #22283b,-1px 0 0 #22283b,0 -1px 0 #22283b;white-space:nowrap;margin-top:2px}
 #tuthand.tap img{animation:tuttap .9s steps(2) infinite}
 #tuthand.hold{transform:translate(0,-50%)}#tuthand.hold img{transform:rotate(-90deg);animation:tuthold 1.4s ease-in-out infinite}
-#tuthand.point,#tuthand.edge{transform:translate(-50%,-100%)}
-#tuthand.point img,#tuthand.edge img,#tuthand.point b,#tuthand.edge b{display:none}
-#tuthand.point i{display:block;animation:tutbob .7s ease-in-out infinite}
-#tuthand.edge{transform:translate(-50%,-50%) rotate(var(--rot))}#tuthand.edge i{display:block}
+#tuthand.point,#tuthand.edge{transform:translate(-50%,-100%)}   /* pointing at something: the same hand, turned to point down at it, and smaller */
+#tuthand.point b,#tuthand.edge b,#tuthand.point i,#tuthand.edge i{display:none}
+#tuthand.point img,#tuthand.edge img{width:calc(var(--th)*12);height:calc(var(--th)*12);transform:rotate(180deg);position:relative;left:calc(var(--th)*-2)}   /* (the fingertip, not the middle of the picture, lines up with the spot) */
+#tuthand.point img{animation:tutbobh .7s ease-in-out infinite}
+@keyframes tutbobh{0%,100%{transform:rotate(180deg) translateY(0)}50%{transform:rotate(180deg) translateY(calc(var(--th)*2))}}
+#tuthand.edge{transform:translate(-50%,-50%) rotate(var(--rot))}
 @keyframes tuttap{0%{transform:translateY(0)}50%{transform:translateY(calc(var(--ui)*2))}}
 @keyframes tuthold{0%,100%{transform:rotate(-90deg) translateY(0)}50%{transform:rotate(-90deg) translateY(calc(var(--ui)*2))}}
 @keyframes tutbob{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--ui)*-2))}}

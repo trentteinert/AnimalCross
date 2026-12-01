@@ -17,7 +17,7 @@ P = {'box_rect': ['Layer 2 (7)'], 'box_pill': ['Pill shaped box'], 'box_semi': [
      'sq_chat': ['Layer 2 (15)', 'Layer 8'], 'sq_com': ['Layer 2 (16)', 'Layer 9'], 'sq_emoji': ['Layer 2 (18)', 'Layer 11'],
      'btn_dig': ['Layer 2 (12)', 'Layer 1 (2)'], 'btn_brush': ['Layer 2 (10)', 'Layer 3 (3)'], 'btn_use': ['Layer 2 (17)', 'Layer 10'],
      'joy_ring': ['Layer 4'], 'joy_knob': ['Layer 2 (3)'], 'ic_sun': ['Day'], 'ic_moon': ['Night'], 'ic_tip': ['Layer 13'], 'ic_gold': ['Gold'], 'ic_kudos': ['Gold (2)'], 'ic_gem': ['Gems'],
-     'xp_frame': ['XP bar'], 'cursor': ['Layer 12']}
+     'xp_frame': ['XP bar'], 'cursor': ['Layer 12'], 'hand_soft': ['Layer 12 (2)']}   # hand_soft: the quieter hand over things you can use
 for k, names in P.items(): piece(*names).save('assets/ui/hud/%s.png' % k)
 c = piece('Layer 12'); c.resize((c.width * 3, c.height * 3), Image.NEAREST).save('assets/ui/hud/cursor3.png')
 c = piece('Layer 1 (2)'); c.resize((c.width * 3, c.height * 3), Image.NEAREST).save('assets/ui/hud/cursor_dig3.png')   # the small mattock: the pointer over the world when a click digs

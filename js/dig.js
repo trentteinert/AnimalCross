@@ -309,9 +309,11 @@ function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig
   g.fillRect(x, y, L, 1); g.fillRect(x, y, 1, L); g.fillRect(x + TS - L, y, L, 1); g.fillRect(x + TS - 1, y, 1, L);
   g.fillRect(x, y + TS - 1, L, 1); g.fillRect(x, y + TS - L, 1, L); g.fillRect(x + TS - L, y + TS - 1, L, 1); g.fillRect(x + TS - 1, y + TS - L, 1, L);
 }
+const visTop = c => { if (c.vt != null) return c.vt; let t = 0; try { const w = c.width, h = c.height, d = (c.g || c.getContext('2d')).getImageData(0, 0, w, h).data; t = h; for (let y = 0; y < h && t === h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { t = y; break; } } catch (e) { } return c.vt = t; };   // the first row of a picture with something drawn in it
 function drawMarker(cx, cy, now) {   // the bobbing arrow over a camp or other thing you can use
   if (!target || target.kind === 'dig') return;
-  const o = target.ref, bob = Math.round(Math.sin(now * 6) * 1.5), px = Math.round(o.x - cx), py = Math.round(o.y - 44 - cy + bob);
+  const o = target.ref, bob = Math.round(Math.sin(now * 6) * 1.5), px = Math.round(o.x - cx), py = Math.round(o.y - 44 - cy + bob), hs = ASSET.img.hand_soft, sp = o.k === 'mprop' && typeof museumSpr === 'function' ? (museumSpr(o) || o.spr) : o.spr, top = sp && sp.ay && o.k !== 'museum' ? Math.round(o.y - sp.ay + visTop(sp) - 2 - cy + bob) : py;   // (the hand just above the top of what is drawn)
+  if (hs) { g.save(); g.globalAlpha = 0.9; g.translate(px + 4, top); g.rotate(Math.PI); g.drawImage(hs, 0, 0); g.restore(); return; }   // the soft hand, its finger pointing down at it (tools/src/UI.aseprite); turned over, its fingertip (4 pixels in from its left) lands on the spot
   g.fillStyle = '#2a1c1c'; g.fillRect(px - 3, py - 1, 7, 2); g.fillRect(px - 2, py + 1, 5, 2); g.fillRect(px - 1, py + 3, 3, 1);
   g.fillStyle = '#f2b84b'; g.fillRect(px - 2, py, 5, 1); g.fillRect(px - 1, py + 1, 3, 1); g.fillRect(px, py + 2, 1, 1);
 }
