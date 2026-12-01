@@ -238,10 +238,24 @@ const CLIFF_PAIR = { ox: 56, oy: 148, gy: 237,
   holes: [[1, 104, 182, 122, 208]],   // places on a top you can't walk (zone index, x0, y0, x1, y1): the top stair's spot on the low top, so you get onto it only from its foot
   solid: [[57, 172, 107, 236], [107, 172, 170, 236], [169, 190, 180, 214]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)
   stairs: [['cliff_stair1', 213, 'top', 182], ['cliff_stair2', 190, 'side', 195]] };   // [picture, its foot (or, on its side, its back), where, its back as seen from up on the cliff]: up there you are behind a stair only north of its back
+// The cliff tops' grass gets light and shadow patches too, but not the ground's pattern: smaller, mottled ones, with lighter patches as well as darker
+// (raised ground in the sun), from their own noise. Only the plain grass colour is touched (never edges, fringe or stone); the same art pixel always gets the same shade.
+const CLIFF_SHADE = { base: [145, 166, 106], lo: [139, 160, 99], hi: [151, 172, 111], seed: 907, sizes: [30, 12, 4], weights: [0.6, 0.3, 0.1], loAt: 0.37, hiAt: 0.63 };
+function cliffPatches(c) {
+  const P = CLIFF_SHADE, w = c.width, h = c.height, id = c.g.getImageData(0, 0, w, h), d = id.data, sm = t => t * t * (3 - 2 * t);
+  const oct = P.sizes.map((s, k) => { const gw = Math.ceil(w / s) + 2, gh = Math.ceil(h / s) + 2, v = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) v[y * gw + x] = hash2(x, y, P.seed + k); return { s, w: P.weights[k], gw, v }; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (d[i + 3] === 0 || d[i] !== P.base[0] || d[i + 1] !== P.base[1] || d[i + 2] !== P.base[2]) continue; let n = 0;
+    for (const o of oct) { const fx = x / o.s, fy = y / o.s, ix = fx | 0, iy = fy | 0, u = sm(fx - ix), t = sm(fy - iy), v = o.v, gw = o.gw, k = iy * gw + ix; n += o.w * ((v[k] * (1 - u) + v[k + 1] * u) * (1 - t) + (v[k + gw] * (1 - u) + v[k + gw + 1] * u) * t); }
+    n += (hash2(x, y, P.seed + 9) - 0.5) * 0.03;
+    const col = n > P.hiAt ? P.hi : n < P.loAt ? P.lo : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
+  }
+  c.g.putImageData(id, 0, 0);
+}
 function cliffPairSprite() {
   const im = ASSET.img.cliff_pair; if (!im) return null; if (SPR.cliffPair) return SPR.cliffPair;
-  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height;
-  c.stairs = CLIFF_PAIR.stairs.map(([n, fy, where, tb]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); s.ax = 0; s.ay = s.height; s.fy = fy; s.where = where; s.tb = tb; return s; }).filter(Boolean);
+  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); cliffPatches(c); c.ax = 0; c.ay = c.height;
+  c.stairs = CLIFF_PAIR.stairs.map(([n, fy, where, tb]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); cliffPatches(s); s.ax = 0; s.ay = s.height; s.fy = fy; s.where = where; s.tb = tb; return s; }).filter(Boolean);
   return SPR.cliffPair = c;
 }
 
