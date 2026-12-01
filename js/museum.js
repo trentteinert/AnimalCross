@@ -93,7 +93,7 @@ UI.onClick2 = function (a, p1, p2, p3) {
 };
 
 // ---- the permanent exhibits as pictures (the journal's community page): each built from its pieces where they stand in the museum, the pieces you
-// do not have yet as faint silhouettes
+// do not have yet in grey under them
 const EXHIBIT_SETS = [['Statue', 'STATUE'], ['Monument', 'MONUMENT'], ['Ritual site', 'RITUAL SITE'], ['Vases', 'VASES']];
 let MUSEUM_OBJS = null, MUSEUM_OBJS_LOADING = false; const EXPIC = {};
 function museumObjs() {
@@ -101,19 +101,10 @@ function museumObjs() {
   if (!MUSEUM_OBJS && !MUSEUM_OBJS_LOADING) { MUSEUM_OBJS_LOADING = true; fetch('maps/museum.json', { cache: 'no-store' }).then(r => r.json()).then(m => { MUSEUM_OBJS = m.objects; if (UI.cur === 'journal' && typeof JR !== 'undefined') JR.render(); if (UI.cur === 'hcom' && typeof HUD !== 'undefined') HUD.p_com(); }).catch(() => {}); }
   return MUSEUM_OBJS;
 }
-const EXHIBIT_REVEAL = true;   // testing: the journal's exhibit pictures show every piece as if found (the counts stay true). Set to false for the real game
+const EXHIBIT_REVEAL = false;   // testing: true shows every exhibit piece as if found
 const exFound = id => EXHIBIT_REVEAL || found(id);
 function exhibitPic(set) {   // a canvas of the whole exhibit (null until the museum's map is loaded)
   const objs = museumObjs(); if (!objs || !SPR.mprop) return null;
-  if (set === 'Monument') {   // its pieces are stages of one carving (base, then middle, then the finished top): the finished monument's silhouette, with the furthest stage you have over it
-    const st = ['ex_monument_base', 'ex_monument_middle', 'ex_monument_top'], nm = ['monument_base', 'monument_middle', 'monument_top'];
-    if (!nm.every(n => SPR.mprop[n])) return null; let k = -1; st.forEach((id, i) => { if (exFound(id)) k = i; });
-    const key = 'Monument' + k; if (EXPIC[key]) return EXPIC[key];
-    const top = SPR.mprop.monument_top, c = mk(top.width, top.height);
-    if (k < 2) { c.g.drawImage(top, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = '#9a7464'; c.g.fillRect(0, 0, c.width, c.height); c.g.globalCompositeOperation = 'source-over'; }
-    if (k >= 0) { const s = SPR.mprop[nm[k]]; c.g.drawImage(s, Math.round((c.width - s.width) / 2), c.height - s.height); }
-    return EXPIC[key] = c;
-  }
   const seenV = new Set(), ps = objs.filter(o => o.show && ITEM[o.show] && ITEM[o.show].set === set && SPR.mprop[o.n] && (set !== 'Vases' || (!seenV.has(o.show) && seenV.add(o.show)))).sort((a, b) => (a.sy != null ? a.sy : a.y) - (b.sy != null ? b.sy : b.y));
   if (!ps.length) return null;
   const key = set + ps.map(o => exFound(o.show) ? 1 : 0).join(''); if (EXPIC[key]) return EXPIC[key];
@@ -123,7 +114,7 @@ function exhibitPic(set) {   // a canvas of the whole exhibit (null until the mu
   for (const o of ps.filter(q => !exFound(q.show)).concat(ps.filter(q => exFound(q.show)))) {   // the silhouettes first: a piece you have is never hidden under one
     const s = SPR.mprop[o.n], dx = o.x - s.ax - x0, dy = o.y - s.ay - y0;
     if (exFound(o.show)) { c.g.drawImage(s, dx, dy); continue; }
-    t.g.clearRect(0, 0, t.width, t.height); t.g.globalCompositeOperation = 'source-over'; t.g.drawImage(s, dx, dy); t.g.globalCompositeOperation = 'source-in'; t.g.fillStyle = '#9a7464'; t.g.fillRect(0, 0, t.width, t.height); t.g.globalCompositeOperation = 'source-over';
+    t.g.clearRect(0, 0, t.width, t.height); t.g.globalCompositeOperation = 'source-over'; t.g.drawImage(s, dx, dy); t.g.globalCompositeOperation = 'source-in'; t.g.fillStyle = '#b4b0a4'; t.g.fillRect(0, 0, t.width, t.height); t.g.globalCompositeOperation = 'source-over';   // (grey: not found yet)
     c.g.drawImage(t, 0, 0);
   }
   return EXPIC[key] = set === 'Vases' ? squeezeCols(c, 3) : c;   // (each vase stands twice in the museum: one of each here, pushed together)   // (the two vases stand far apart: pushed together so they are not tiny)

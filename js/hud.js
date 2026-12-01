@@ -215,7 +215,7 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
 }
 HUD.comSize = function () { const u = HUD.px, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 2 / 3 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 2 / 3 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
-  const { W, H } = HUD.comSize(), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = H - 65, ph = PB - 30, bw = W - 13;
+  const sz = HUD.comSize(), vw = HUD.vw(), W = Math.max(sz.W, Math.min(220, Math.floor((vw - 24) / HUD.px))), H = clamp(Math.round(W * 1.18), 190, sz.H), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = H - 65, ph = PB - 30, bw = W - 13;
   const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
   const pct = tab === 'season' ? SEASON.pct : piecesHave / Math.max(1, piecesAll);
   const tw = Math.min(48, Math.floor((W - 18 - 1) / 2));
