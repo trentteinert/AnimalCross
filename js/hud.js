@@ -36,6 +36,11 @@ HUD.drawLogBadge = function () { const b = document.querySelector('#menu [data-a
 HUD.drawBag = function () {   // the bag button shows how full the bag is
   const e = HUD.el.bagn; if (!e) return; setTxt(e, bagUsed() + '/' + bagCap()); e.classList.toggle('full', bagUsed() >= bagCap());
 };
+HUD.chat = function (who, html) {   // a chat line in the bottom left: small, over the world, gone in a few seconds (the find's name in its rarity's colour)
+  let box = document.getElementById('chatfeed'); if (!box) { box = document.createElement('div'); box.id = 'chatfeed'; document.getElementById('hud').appendChild(box); }
+  const d = document.createElement('div'); d.className = 'cl'; d.innerHTML = `<b>${esc(who)}</b> ${html}`; box.appendChild(d);
+  setTimeout(() => d.classList.add('out'), 4000); setTimeout(() => d.remove(), 4600); while (box.children.length > 4) box.firstChild.remove();
+};
 HUD.tipFlash = function (t, secs) {   // a milestone tip: shows for a while whoever you are (a new dig site open...)
   HUD.tipFlashing = true; HUD.setTip(t); clearTimeout(HUD.tipFT); HUD.tipFT = setTimeout(() => { HUD.tipFlashing = false; HUD.setTip(''); UI.hintTxt = null; }, (secs || 7) * 1000);
 };

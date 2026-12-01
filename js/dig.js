@@ -252,8 +252,9 @@ function showOff(id, tier) {
   const it = ITEM[id]; if (!it || !found(id)) return; const rec = hasTiers(id) ? tierRec(id, tier) : S.col[id], pct = it.ex ? 100 : (rec && rec.best) || 0;
   if (A) return; autoWalk = null; ME.dir = 'd'; ME.faceDir = 'd'; ME.face = FACE_OF_DIR.d;
   ME.hold = { res: { kind: 'artifact', id, tier: tier || 1, pct, ex: !!it.ex }, t: 0, dur: 4, pose: { dir: 'd', hands: DIGD.hands } };
-  const name = (tier > 1 && tierName(id, tier) ? tierName(id, tier) + ' ' : '') + it.name;
+  const name = (tier > 1 && tierName(id, tier) ? tierName(id, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
   CHAT_LOG.push({ who: S.name, text: it.ex ? `is showing off a piece of the ${it.set}: ${name}` : `is showing off a ${name} (${pct}% intact)` }); if (CHAT_LOG.length > 20) CHAT_LOG.shift();
+  HUD.chat(S.name, it.ex ? `is showing off a piece of the ${esc(it.set)}: <i style="color:${col}">${esc(name)}</i>` : `is showing off a <i style="color:${col}">${esc(name)}</i> (${pct}%)`);
   sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1);
 }
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
