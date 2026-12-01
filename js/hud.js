@@ -55,9 +55,12 @@ HUD.preload = function () {
 };
 const UI_SCALES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5];   // Settings, Game: UI size (the slider snaps to these)
 const uiStep = () => clamp(S.uiStep == null ? 3 : S.uiStep | 0, 0, UI_SCALES.length - 1);
+HUD.vw = () => Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, window.visualViewport ? visualViewport.width : innerWidth);   // the width you can actually see (Safari's side bar can take some)
+HUD.vh = () => Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight);
 HUD.fit = function () {
-  HUD.u = Math.min((Math.min(innerWidth, innerHeight) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (innerWidth - 8) / 130);   // (never so big that a window can't fit across the screen)
-  const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr;   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
+  const vw = HUD.vw(), vh = HUD.vh();
+  HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
+  const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
   for (const v of ['--ui', '--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.px + 'px'); HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
 };
 HUD.init = function () {
@@ -70,7 +73,7 @@ HUD.init = function () {
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
   HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)
-  HUD.fit(); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
+  HUD.fit(); if (window.visualViewport) visualViewport.addEventListener('resize', () => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
 
 // ---- the windows ----------------------------------------------------------------------------------------------------------------------
@@ -126,8 +129,8 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
 HUD.clogSize = function () {   // the collection log fills up to about two thirds of the screen at the HUD's pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
-  const u = HUD.u, aw = Math.floor(Math.max(innerWidth * 2 / 3, 128 * u) / u), ah = Math.floor(Math.max(innerHeight * 2 / 3, 155 * u) / u);
-  const cols = clamp(Math.floor((Math.min(aw, Math.floor((innerWidth - 8) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((innerHeight - 8) / u)) - 95 - 8 + 2) / 18), 3, 14);
+  const u = HUD.px, aw = Math.floor(Math.max(HUD.vw() * 2 / 3, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 2 / 3, 155 * u) / u);
+  const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.vw() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18), 3, 14);
   const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 };
 };
 HUD.p_log = function () {
@@ -206,7 +209,7 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
   if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= 15; y++) { const [o, t] = BAR_EDGE[y - 1], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
   return iconCache[ck] = c;
 }
-HUD.comSize = function () { const u = HUD.u; return { W: clamp(Math.floor(innerWidth * 2 / 3 / u), 128, Math.min(200, Math.floor((innerWidth - 8) / u))), H: clamp(Math.floor(innerHeight * 2 / 3 / u), 172, Math.min(260, Math.floor((innerHeight - 8) / u))) }; };
+HUD.comSize = function () { const u = HUD.px, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 2 / 3 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 2 / 3 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
   const { W, H } = HUD.comSize(), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = H - 65, ph = PB - 30, bw = W - 13;
   const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
@@ -321,7 +324,7 @@ UI.catchBar = function (c) {
 UI.openMe = function (first) {
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
   const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
-  const W = clamp(Math.floor((innerWidth - 16) / HUD.px), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
+  const W = clamp(Math.floor((HUD.vw() - 24) / HUD.px), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
   const ncol = Math.max(...roles.map(([r]) => PALETTE[r].length)), sx = 38, pitch = clamp(Math.floor((W - 11 - sx) / ncol), 10, 13), sw = pitch - 3, rp = sw + 5, y0 = 84;
   const pEnd = y0 + roles.length * rp + 1, H = pEnd + 21;
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${first ? 'Make it yours' : 'Your look'}</b>${first ? '' : `<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`}`
