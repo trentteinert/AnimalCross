@@ -329,7 +329,7 @@ function instantiate(s) {
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
     case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
     case 'cliffpair': { const sp = cliffPairSprite(); if (!sp) return; const P = CLIFF_PAIR, X = s.x - P.ox, Y = s.y - P.gy;   // (art position + X / + Y = map position)
-      o = { k: 'cliffpair', spr: sp, cx0: X + 57, cx1: X + 170 };   // (cx0..cx1: its plateaus' width: beside it on the ground you are drawn over it)
+      o = { k: 'cliffpair', spr: sp, cx0: X + 57, cx1: X + 170, hiEdge: X + 107, hiY0: Y + 148, hiY1: Y + 237 };   // (hiEdge: the high top's east edge: below it, your shadow stops there)   // (cx0..cx1: its plateaus' width: beside it on the ground you are drawn over it)
       const zs = P.zones.map(z => ({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y, site: z[6] ? Math.max(0, SITES.findIndex(q => q.id === z[6])) : -1, holes: [] }));
       for (const h of P.holes || []) zs[h[0]].holes.push([X + h[1], Y + h[2], X + h[3], Y + h[4]]); W.zones.push(...zs);
       for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] });
