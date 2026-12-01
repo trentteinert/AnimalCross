@@ -558,6 +558,7 @@ UI.testConfirm = function (id, label, fn) {   // first tap arms the button, a se
 UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
+    case 'unstuck': UI.close(); A = null; ME.hold = null; ME.elevZ = 0; ME.elev = 0; ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; UI.toast('Back at the start'); break;   // (Settings: if you ever get caught somewhere, back to the area's start)
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
       S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.cont = {}; S.util = null; S.tipSeen = {}; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
       if (AREA !== 'island') goArea('island', 0, 0, 'd'); else { ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; }   // (back to the start)

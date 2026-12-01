@@ -642,13 +642,19 @@ function moveEnt(e, dx, dy) {
   let moved = false;
   if (e === ME && ((W.zones && W.zones.length) || CLIFF_GH)) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
     const sl = 0;
+    if (CLIFF_GH) {   // your height always matches where you stand (on a stair: its slope; elsewhere on painted ground: its level), so you can't get caught between the two
+      const q = W.zones.find(z => z.grid && e.x >= z.x0 && e.x <= z.x1 && e.y >= z.y0 && e.y <= z.y1), cur = ME.elevZ || 0;
+      if (q) { const re = q.e0 + (q.e1 - q.e0) * clamp((e.x - q.x0) / (q.x1 - q.x0), 0, 1); if (Math.abs(cur - re) > 3.5) ME.elevZ = re; }
+      else if (!W.zones.some(z => !z.grid)) { const gl = cliffH(e.x, e.y, 3, 3); if (gl != null && Math.abs(cur - CLIFF_HT[gl]) > 3.5) ME.elevZ = CLIFF_HT[gl]; }
+    }
     const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), gl = CLIFF_GH ? cliffH(nx, ny, 3, 3) : 0;
       let g = gl == null ? null : gl > 0 ? CLIFF_HT[gl] : cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;   // (the ground, or a painted plateau's top: one level all under your feet)
       if (g != null && CLIFF_GH) for (const q of W.zones) if (q.grid && nx >= q.x0 - 3 && nx <= q.x1 + 3 && ny >= q.y0 + 2 && ny <= q.y1 && Math.abs(g - (q.e0 + (q.e1 - q.e0) * clamp((nx - q.x0) / (q.x1 - q.x0), 0, 1))) > 3.5) g = null;   // (a stair is in the way)
       if (CLIFF_GH) {   // a painted cliff's stair: you get on it only at its ends (not through its side), and on it its slope wins over the ground under it
         const tz = W.zones.find(q => q.grid && nx >= q.x0 && nx <= q.x1 && ny >= q.y0 && ny <= q.y1), cz = W.zones.find(q => q.grid && e.x >= q.x0 - 1 && e.x <= q.x1 + 1 && e.y >= q.y0 - 1 && e.y <= q.y1 + 1);
         if (tz && tz !== cz && nx > tz.x0 + 4 && nx < tz.x1 - 4) return null;
-        for (const q of W.zones) if (q.grid && q.ax0 != null && q !== cz && Math.abs(cur - q.lo) < 0.5 && nx >= q.ax0 - 1 && nx <= q.ax1 + 1 && ny >= q.atop - 2 && ny <= q.y1 && !(q.west ? nx <= q.x0 + 4 : nx >= q.x1 - 4)) return null;   // (the stair's picture is solid from below, but for its foot)
+        const inPic = (x, y) => W.zones.some(q => q.grid && q.ax0 != null && Math.abs(cur - q.lo) < 0.5 && !(x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1) && x >= q.ax0 - 1 && x <= q.ax1 + 1 && y >= q.atop - 2 && y <= q.y1 && !(q.west ? x <= q.x0 + 4 : x >= q.x1 - 4));
+        if (inPic(nx, ny) && !inPic(e.x, e.y)) return null;   // (a stair's picture is solid from below, but for its foot and its band; already inside it somehow, you can walk out)
         if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;
       }   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
