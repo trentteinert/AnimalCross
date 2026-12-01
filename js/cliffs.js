@@ -87,7 +87,7 @@ function cliffRow(k, j, i0, i1, P, faces) {
     }
     c.g.putImageData(id, 0, 0);
   }
-  const gy = j * 16 + 8 + CLIFF_DY[k] + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (it stands on the ground where its tiles' bottom is: you are behind it north of that)
+  const gy = j * 16 + CLIFF_DY[k] + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (it stands on the ground at its cells' line, where a face meets the ground: north of that you are behind it, south of it in front)
   W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy - k * 0.001, lv: k, nosel: true });   // (level with a higher one's row: drawn after it, it is in front)
 }
 function cliffBuild() {
@@ -138,8 +138,13 @@ function cliffStairSetup(o) {
   // drawn over the plateau it comes down from and anything lower that it lies on, under the grass of its top (that hangs over its top step)
   // its place in the drawing order: its foot line (the bottom of the band you walk on), like the two-step cliff's stairs: from the ground you are behind it north of
   // that and in front of it south of it; and after the lower tops it lies on
-  let sy = Math.max(...W.zones.filter(z => z.stair === o).map(z => z.y1)); const hi = [];
-  for (const r of W.objs) if (r.k === 'cliffrun') { const s = r.spr, rx0 = r.x, ry0 = r.y - s.ay; if (rx0 > X1 || rx0 + s.width < X0 || ry0 > Y1 || ry0 + s.height < Y0) continue; if (r.lv >= k) hi.push(r); else sy = Math.max(sy, r.y); }
+  const zn = W.zones.filter(z => z.stair === o), sy = Math.max(...zn.map(z => z.y1)); const hi = [];
+  for (const r of W.objs) if (r.k === 'cliffrun') {
+    const s = r.spr, rx0 = r.x, ry0 = r.y - s.ay; if (rx0 > X1 || rx0 + s.width < X0 || ry0 > Y1 || ry0 + s.height < Y0) continue;
+    if (r.lv >= k) { hi.push(r); continue; }
+    s.g.globalCompositeOperation = 'destination-out'; s.g.drawImage(c, X0 - rx0, Y0 - ry0); s.g.globalCompositeOperation = 'source-over';   // (the lower top it lies on: cut out under it, so the order between them doesn't matter)
+  }
+  for (const z of zn) { z.ax0 = X0; z.ax1 = X1; z.atop = Y0 + CLIFF_HT[j]; z.west = west; z.lo = CLIFF_HT[j]; }   // (its picture, for the walls around it: from below you can't walk into it, only onto its foot)
   o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = o.sy0 = sy + 0.01; o.lo = CLIFF_HT[j]; o.hi = CLIFF_HT[k];
   for (const r of hi) {   // the top's grass over the stair: those pixels of the plateau, drawn again just after it
     const s = r.spr, ov = mk(c.width, c.height); ov.g.drawImage(s, r.x - X0, r.y - s.ay - Y0); ov.g.globalCompositeOperation = 'destination-in'; ov.g.drawImage(c, 0, 0);

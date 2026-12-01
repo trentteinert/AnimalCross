@@ -648,6 +648,7 @@ function moveEnt(e, dx, dy) {
       if (CLIFF_GH) {   // a painted cliff's stair: you get on it only at its ends (not through its side), and on it its slope wins over the ground under it
         const tz = W.zones.find(q => q.grid && nx >= q.x0 && nx <= q.x1 && ny >= q.y0 && ny <= q.y1), cz = W.zones.find(q => q.grid && e.x >= q.x0 - 1 && e.x <= q.x1 + 1 && e.y >= q.y0 - 1 && e.y <= q.y1 + 1);
         if (tz && tz !== cz && nx > tz.x0 + 4 && nx < tz.x1 - 4) return null;
+        for (const q of W.zones) if (q.grid && q.ax0 != null && q !== cz && Math.abs(cur - q.lo) < 0.5 && nx >= q.ax0 - 1 && nx <= q.ax1 + 1 && ny >= q.atop - 2 && ny <= q.y1 && !(q.west ? nx <= q.x0 + 4 : nx >= q.x1 - 4)) return null;   // (the stair's picture is solid from below, but for its foot)
         if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;
       }   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };

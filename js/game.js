@@ -423,7 +423,7 @@ function render(now) {
     for (const o of W.objs) if (o.k === 'cliffstair') o.sy = zt ? o.top + 0.5 + (o.back - o.top) / 1000 : o.where === 'top' ? o.top + 0.48 : o.foot; }   // (the side stair: behind it north of its back line, over it otherwise)   // the stairs: up on the cliff, ordered against you by their foot; on the ground, the one between the tops stays over the cliff, the side one is in front of you or behind you by its foot   // (up on a cliff you are drawn over it; on a stair, over the stair too)   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
   if (ME && CLIFF_GH) {   // painted cliffs: on a stair, just over it; up on a level, over everything of that level and lower near you (your row of it and those behind)
     const ez = ME.elevZ || 0, st = cliffStairAt(ME.x, ME.y), lv = cliffLevelAt(ME.x, ME.y);
-    const up = st ? CLIFF_HT.reduce((a, h, i) => h <= ez + 0.5 ? i : a, 0) : lv > 0 && Math.abs(ez - CLIFF_HT[lv]) < 1 ? lv : 0;   // (up on a level, or on a stair: the rows of that level and lower are drawn before you)
+    const up = st ? CLIFF_HT.findIndex(h => Math.abs(h - st.stair.hi) < 0.5) : lv > 0 && Math.abs(ez - CLIFF_HT[lv]) < 1 ? lv : 0;   // (up on a level: the rows of that level and lower are drawn before you; on a stair, those of the top it comes down from too)
     const pull = y => y < ME.y - 0.03 ? y : ME.y - 0.03 + Math.min(0.02, Math.max(0, y - ME.y + 0.03) * 1e-5);   // (drawn before you, keeping their own order among themselves)
     for (const o of W.objs) {
       if (o.k === 'cliffrun') o.sy = o.lv <= up ? pull(o.y) : undefined;
