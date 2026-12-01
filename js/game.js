@@ -281,7 +281,10 @@ function drawChar(e, cx, cy, now) {
         else if (ME.x > o.cx1 && ME.x - o.cx1 < 12) hc = [[o.cx1, -1e5, 1e5, 1e5]];
       }
     }
-    if (hc) { G0.save(); G0.beginPath(); for (const r of hc) G0.rect(r[0] - cx, r[1] - cy, r[2] - r[0], r[3] - r[1]); G0.clip(); }
+    if (hc) {
+      const dy = same && e === ME ? Math.round(ME.elev || 0) : 0;   // (drawn straight onto the ground, the picture is already raised by your height: the rects go down by as much)
+      G0.save(); G0.beginPath(); for (const r of hc) G0.rect(r[0] - cx, r[1] - cy + dy, r[2] - r[0], r[3] - r[1]); G0.clip();
+    }
     G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (hc) G0.restore(); if (ry != null) G0.restore();
   }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
   const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
