@@ -232,15 +232,22 @@ function cliffSprite(w, h) {
 // The two-step cliff exactly as drawn (assets/tiles/cliff_pair.png, tools/cliff_export.py), anchored at its bottom left. Its layout in the drawing's own pixels
 // (the picture's top left is 70, 191; the ground line is y 280), measured from the art: where you can stand, how high, and the stairs between.
 //   zones: [x0, y0, x1, y1, height at x0, height at x1] in ground positions (you are drawn that many pixels higher); solid: what you bump into on the ground.
-const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
-  zones: [[75, 219, 117, 277, 24, 24, 'hillside'], [122, 219, 181, 277, 9, 9, 'meadow'],   // (the tops are dig zones of these sites: dig anywhere on them)
-          [112, 240, 134, 247, 24, 9], [178, 241, 200, 255, 9, 0]],   // (a stair's band: drawn, its top lines up with the stair's top step at its high end and its bottom with the bottom step at its low end, so your feet stay on the steps all the way; the game gives it 3 px more room)   // the high top, the low top, the stair between them, the stair down to the ground (east)
-  holes: [[1, 118, 226, 131, 250]],   // places on a top you can't walk (zone index, x0, y0, x1, y1): the top stair's spot on the low top, so you get onto it only from its foot
-  solid: [[71, 215, 121, 279], [121, 215, 184, 279], [183, 233, 193, 257]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)   // (behind it you can walk in to where its back meets the ground: its top's back edge plus its height)
-  stairs: [['cliff_stair1', 256, 'top', 225], ['cliff_stair2', 233, 'side', 238]] };   // [picture, its foot (or, on its side, its back), where, its back as seen from up on the cliff]: up there you are behind a stair only north of its back   // (the side stair's number: its back, the line you are behind it north of)   // top: between the tops (drawn over the cliff); side: on its side, down to the ground (in front of you or behind you on the ground by its foot)   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
+const CLIFF_PAIR = { ox: 56, oy: 148, gy: 237,
+  zones: [[61, 176, 103, 234, 24, 24, 'hillside'], [108, 176, 167, 234, 9, 9, 'meadow'],   // (the tops are dig zones of these sites: dig anywhere on them)
+         [102, 197, 125, 208, 24, 9], [164, 198, 186, 212, 9, 0]],   // (a stair's band: drawn, its top lines up with the stair's top step at its high end and its bottom with the bottom step at its low end, so your feet stay on the steps all the way; the game gives it 3 px more room)
+  holes: [[1, 104, 182, 122, 208]],   // places on a top you can't walk (zone index, x0, y0, x1, y1): the top stair's spot on the low top, so you get onto it only from its foot
+  solid: [[57, 172, 107, 236], [107, 172, 170, 236], [169, 190, 180, 214]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)
+  stairs: [['cliff_stair1', 213, 'top', 182], ['cliff_stair2', 190, 'side', 195]] };   // [picture, its foot (or, on its side, its back), where, its back as seen from up on the cliff]: up there you are behind a stair only north of its back
 function cliffPairSprite() {
   const im = ASSET.img.cliff_pair; if (!im) return null; if (SPR.cliffPair) return SPR.cliffPair;
   const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height;
   c.stairs = CLIFF_PAIR.stairs.map(([n, fy, where, tb]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); s.ax = 0; s.ay = s.height; s.fy = fy; s.where = where; s.tb = tb; return s; }).filter(Boolean);
   return SPR.cliffPair = c;
+}
+
+// rope barriers (tools/cliff_export.py): pieces to mark off a dig site, placed on the 16 px grid, anchored at their cell's bottom left
+const ROPE_KINDS = ['tl', 't', 'tr', 'l', 'r', 'bl', 'b', 'br', 'short'];
+function ropeSprite(v) {
+  const im = ASSET.img['rope_' + v]; if (!im) return null; SPR.rope = SPR.rope || {}; if (SPR.rope[v]) return SPR.rope[v];
+  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height; return SPR.rope[v] = c;
 }

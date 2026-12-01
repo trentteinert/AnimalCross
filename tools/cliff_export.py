@@ -36,3 +36,14 @@ for g, n in (('Group 2 (4)', 'cliff_stair1'), ('Group 2 (3)', 'cliff_stair2')):
     m = st.getchannel('A').point(lambda v: 255 if v else 0); piece = Image.new('RGBA', (W, H)); piece.paste(full, (0, 0), m)   # (the finished picture where the stair is: it looks exactly as drawn, grass over it and all)
     piece.crop(cb).save('assets/tiles/%s.png' % n)
 print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))
+
+# the rope barriers ('Rope barriers' group, hidden in the file): eight pieces that go around a dig site (corners, top, bottom, left, right) and a short 16 px one.
+# Each is cut on its 16 px grid cell (assets/tiles/rope_<name>.png) and anchored at the cell's bottom left, so they line up when placed on the grid.
+ROPES = {'Layer 13 (7)': ('tl', (32, 160, 64, 192)), 'Layer 13 (5)': ('t', (80, 160, 112, 176)), 'Layer 13 (10)': ('tr', (128, 160, 160, 192)),
+         'Layer 13 (9)': ('l', (16, 192, 32, 224)), 'Layer 13 (8)': ('r', (160, 192, 176, 224)),
+         'Layer 13 (11)': ('bl', (32, 224, 64, 256)), 'Layer 13 (2)': ('b', (80, 240, 112, 256)), 'Layer 13 (12)': ('br', (128, 224, 160, 256)), 'Layer 13': ('short', (192, 224, 208, 240))}
+rg = [i for i, l in enumerate(L) if l['name'] == 'Rope barriers'][0]
+for i, l in enumerate(L):
+    if l['parent'] == rg and l['name'] in ROPES and i in I:
+        n, box = ROPES[l['name']]; I[i].crop(box).save('assets/tiles/rope_%s.png' % n)
+print('ropes', len(ROPES))
