@@ -328,6 +328,9 @@ function instantiate(s) {
     case 'tree': { const TV = SPR.trees && SPR.trees.length ? SPR.trees[s.t != null ? clamp(s.t | 0, 0, SPR.trees.length - 1) : treePick(hash2(s.x | 0, s.y | 0, 43))] : SPR.tree; if (!TV) return;   // which variety: the map's choice (t), or mixed by place
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
     case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
+    case 'cliffpair': { const sp = cliffPairSprite(); if (!sp) return; const P = CLIFF_PAIR, X = s.x - P.ox, Y = s.y - P.gy;   // (art position + X / + Y = map position)
+      o = { k: 'cliffpair', spr: sp }; for (const z of P.zones) W.zones.push({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y });
+      for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] }); break; }
     case 'cliff': { const sp = cliffSprite(clamp(s.w | 0 || 6, 2, 40), clamp(s.h | 0 || 4, 2, 40)); if (!sp) return; o = { k: 'cliff', spr: sp, box: sp.box }; break; }
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
     case 'hammer': if (!SPR.hammer) return; o = { k: 'hammer', spr: SPR.hammer }; break;
@@ -354,7 +357,7 @@ function instantiate(s) {
 const TREE_WEIGHT = { 'Warm tree (5)': 0.08 };   // how common each tree variety is (1 = normal): the autumn birch (far right in tools/src/Forest_tree.aseprite) is rare
 function treePick(h) { const w = SPR.trees.map(t => TREE_WEIGHT[t.name] != null ? TREE_WEIGHT[t.name] : 1), tot = w.reduce((a, b) => a + b, 0); let x = h * tot; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
 function rebuildObjects() {
-  W.objs = []; W.solids = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
+  W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
   MAPDATA.objects.forEach(instantiate);
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
@@ -600,8 +603,19 @@ function cliffStep(e, nx, ny) {   // grass that meets open water is a little cli
   for (const [ox, oy] of [[-3, 0], [3, 0], [-3, -3], [3, -3]]) { const b = typeAt(nx + ox, ny + oy); if ((a === 3 && wetT(b)) || (wetT(a) && b === 3)) return true; }
   return false;
 }
+function zoneAt(x, y, cur) {   // raised ground (cliff tops and their stairs): the height you would stand at here, coming from height `cur`; null = you can't step there
+  let best = null, ramp = null;   // (on a stair, it wins over the flat top it overlaps, so you climb as you walk across it)
+  for (const z of W.zones) if (x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1);
+    if (z.e0 !== z.e1) { if (Math.abs(e - cur) <= 3.5 && (ramp == null || Math.abs(e - cur) < Math.abs(ramp - cur))) ramp = e; } else if (best == null || Math.abs(e - cur) < Math.abs(best - cur)) best = e; }
+  return ramp != null ? ramp : best;
+}
 function moveEnt(e, dx, dy) {
   let moved = false;
+  if (e === ME && W.zones && W.zones.length) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
+    const step = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur), g = cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;
+      const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
+    if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;
+  }
   const wd = e === ME;
   if (dx && !blockedAt(e.x + dx, e.y, 3, 3, wd) && !cliffStep(e, e.x + dx, e.y)) { e.x += dx; moved = true; }
   if (dy && !blockedAt(e.x, e.y + dy, 3, 3, wd) && !cliffStep(e, e.x, e.y + dy)) { e.y += dy; moved = true; }

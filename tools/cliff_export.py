@@ -19,4 +19,10 @@ fcols = [fx0, fx0 + 32, fx0 + 64, fx1 - 16]
 for r in (0, 16): tiles += [face.crop((x, fy0 + r, x + 16, fy0 + r + 16)) for x in fcols]
 o = Image.new('RGBA', (16 * len(tiles), 16))
 for k, t in enumerate(tiles): o.alpha_composite(t, (k * 16, 0))
-o.save('assets/tiles/cliff.png'); print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))
+o.save('assets/tiles/cliff.png'); # the whole cliff as drawn (both plateaus, their faces and the two side stairs): assets/tiles/cliff_pair.png, placed whole by the game ('cliffpair'), which walks it
+# with the heights measured from the drawing: the left top 24 px up, the right top 9 px up, a stair down from the left top to the right top, and one from the right top to the ground
+comp = Image.new('RGBA', (W, H))
+for i, l in enumerate(L):
+    if i in I and l['vis'] and l['parent'] is not None and (L[l['parent']]['name'] == 'Cliff' or (L[l['parent']]['parent'] is not None and L[L[l['parent']]['parent']]['name'] == 'Cliff')): comp.alpha_composite(I[i])
+cb = comp.getbbox(); comp.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)
+print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))

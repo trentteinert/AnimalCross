@@ -228,3 +228,14 @@ function cliffSprite(w, h) {
   c.ax = 0; c.ay = c.height; c.box = [1, -(c.height - 5), c.width - 2, c.height - 5];   // solid all over except a few pixels at the back, so you can stand right behind it
   return SPR.cliff[key] = c;
 }
+
+// The two-step cliff exactly as drawn (assets/tiles/cliff_pair.png, tools/cliff_export.py), anchored at its bottom left. Its layout in the drawing's own pixels
+// (the picture's top left is 70, 191; the ground line is y 280), measured from the art: where you can stand, how high, and the stairs between.
+//   zones: [x0, y0, x1, y1, height at x0, height at x1] in ground positions (you are drawn that many pixels higher); solid: what you bump into on the ground.
+const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
+  zones: [[75, 219, 117, 277, 24, 24], [122, 219, 181, 277, 9, 9], [112, 236, 134, 254, 24, 9], [178, 244, 200, 262, 9, 0]],   // the high top, the low top, the stair between them, the stair down to the ground (east)
+  solid: [[71, 203, 121, 279], [121, 219, 184, 279], [184, 246, 192, 262]] };   // (the backs start a little in, so you can walk up close behind it)
+function cliffPairSprite() {
+  const im = ASSET.img.cliff_pair; if (!im) return null; if (SPR.cliffPair) return SPR.cliffPair;
+  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height; return SPR.cliffPair = c;
+}
