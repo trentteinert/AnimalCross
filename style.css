@@ -508,9 +508,8 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .cslot.done{background-color:transparent}
 .clog .ctier.got::before{content:"";position:absolute;inset:var(--cu);background:rgba(231,192,100,.35);z-index:-1}
 .clog .ctier.done::before{background:rgba(127,196,122,.6)}
-.clog .cslot.new{overflow:visible;outline:var(--cu) solid #e8a92c;outline-offset:calc(var(--cu)*-1);animation:clnew 1s ease-in-out infinite}   /* a new find: a gold ring that pulses, and a "!" on its corner */
-.clog .cslot.new::after{content:"!";position:absolute;right:calc(var(--cu)*-2);top:calc(var(--cu)*-2);width:calc(var(--cu)*5);height:calc(var(--cu)*5);border-radius:50%;background:#f2c14e;box-shadow:0 0 0 calc(var(--cu)*.5) #6b4a1e;color:#4a3326;font-weight:700;font-size:calc(var(--cu)*4);line-height:calc(var(--cu)*5);text-align:center;pointer-events:none;z-index:2}
-@keyframes clnew{0%,100%{outline-color:#e8a92c;filter:drop-shadow(0 0 calc(var(--cu)*1) rgba(242,193,78,.6))}50%{outline-color:#fff0b8;filter:drop-shadow(0 0 calc(var(--cu)*3) #f2c14e) brightness(1.12)}}
+.clog .cslot.new{outline:var(--cu) solid #cfa75e;outline-offset:calc(var(--cu)*-1);animation:clnew .9s ease-in-out 1}   /* a new find: a soft gold ring, which brightens once as the page comes up */
+@keyframes clnew{0%,100%{outline-color:#cfa75e;filter:none}45%{outline-color:#efdcae;filter:drop-shadow(0 0 calc(var(--cu)*2) rgba(214,178,104,.75)) brightness(1.06)}}
 .sq.badge::after{content:"!";position:absolute;right:calc(var(--ui)*-1);top:calc(var(--ui)*-2);width:calc(var(--ui)*6);height:calc(var(--ui)*6);border-radius:50%;background:#f2c14e;color:#3a2a1e;font-weight:700;font-size:calc(var(--ui)*4.6);line-height:calc(var(--ui)*6);text-align:center;box-shadow:0 0 0 var(--ui) #3a2a1e}
 .clog .cpanel{border:solid transparent;border-width:0;border-image:url(assets/ui/clog/panel.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated}
 .clog .cbigf{background:url(assets/ui/clog/big.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}

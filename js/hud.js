@@ -170,7 +170,9 @@ HUD.p_log = function () {
     `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
   h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51, H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
-  UI.open('hlog', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
+  const fresh = UI.cur !== 'hlog', lk = pk + ':' + pg;
+  UI.open('hlog', h); if (!fresh && HP.logKey !== lk) document.querySelectorAll('#modal .cslot.new').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });   // (the new finds' ring brightens once more when you turn to another page or tab, not when you just pick a find)
+  HP.logKey = lk; const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
 };
 // The backpack: a small panel at the top right, drawn in tools/src/Backpack.aseprite (tools/bag_export.py). Five slots to a row, the panel sized to the slots
 // (so the margin round them is the same on every side), more rows as the bag grows. Tap a find and the dropdown under the panel's corner shows it big, with a few words.
