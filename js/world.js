@@ -329,7 +329,8 @@ function instantiate(s) {
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
     case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
     case 'cliffpair': { const sp = cliffPairSprite(); if (!sp) return; const P = CLIFF_PAIR, X = s.x - P.ox, Y = s.y - P.gy;   // (art position + X / + Y = map position)
-      o = { k: 'cliffpair', spr: sp }; for (const z of P.zones) W.zones.push({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y, site: z[6] ? Math.max(0, SITES.findIndex(q => q.id === z[6])) : -1 });
+      o = { k: 'cliffpair', spr: sp, cx0: X + 71, cx1: X + 184 };   // (cx0..cx1: its plateaus' width: beside it on the ground you are drawn over it)
+      for (const z of P.zones) W.zones.push({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y, site: z[6] ? Math.max(0, SITES.findIndex(q => q.id === z[6])) : -1 });
       for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] });
       for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, top: s.y, foot: Y + st.fy, where: st.where, sy: s.y + 0.48, nosel: true });   // (its drawing order is set each frame by where you are: js/game.js)
       break; }
@@ -605,9 +606,10 @@ function cliffStep(e, nx, ny) {   // grass that meets open water is a little cli
   for (const [ox, oy] of [[-3, 0], [3, 0], [-3, -3], [3, -3]]) { const b = typeAt(nx + ox, ny + oy); if ((a === 3 && wetT(b)) || (wetT(a) && b === 3)) return true; }
   return false;
 }
+const onRamp = (x, y) => W.zones.some(z => z.e0 !== z.e1 && x >= z.x0 && x <= z.x1 && (y - (z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1))) >= z.y0 && (y - (z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1))) <= z.y1);   // standing on a stair
 function zoneAt(x, y, cur) {   // raised ground (cliff tops and their stairs): the height you would stand at here, coming from height `cur`; null = you can't step there
   let best = null, ramp = null;   // (on a stair, it wins over the flat top it overlaps, so you climb as you walk across it)
-  for (const z of W.zones) if (x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1);
+  for (const z of W.zones) if (x >= z.x0 && x <= z.x1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1), yy = z.e0 === z.e1 ? y : y - e; if (yy < z.y0 || yy > z.y1) continue;   // (a stair: its band is where you are drawn)
     if (z.e0 !== z.e1) { if (Math.abs(e - cur) <= 3.5 && (ramp == null || Math.abs(e - cur) < Math.abs(ramp - cur))) ramp = e; } else if (best == null || Math.abs(e - cur) < Math.abs(best - cur)) best = e; }
   return ramp != null ? ramp : best;
 }
