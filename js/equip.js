@@ -20,64 +20,70 @@ const WEARS = {}; WEAR.forEach(w => WEARS[w.id] = w);
 const BOOST_TXT = { pres: v => `Finds +${v}% intact`, speed: v => `Walk +${v}% faster`, dig: v => `Dig +${v}% faster` };
 const boostTxt = b => Object.keys(b).map(k => BOOST_TXT[k](b[k])).join(', ');
 
-// ---- the merchant's containers and refills ---------------------------------------------------------------------------------------------------
-const UTIL = {
-  lunch: { n: 'Lunchbox', cost: 40, icon: 'lunchbox', slots: [1, 2, 3], up: [120, 300] },   // starts with one slot; each upgrade adds one (a meal in each, all working at once)
-  thermos: { n: 'Thermos', cost: 30, icon: 'thermos' },
-  meal: { n: 'Lunch Pack', cost: 12, mins: 10, b: { pres: 5 } },   // goes in the lunchbox
-  coffee: { n: 'Coffee', cost: 8, mins: 10, b: { speed: 2 } } };     // goes in the thermos
-const MIN = 60000;
-function utilState() { const u = S.util || (S.util = {}); u.lunch = u.lunch | 0; u.thermos = !!u.thermos; u.meals = (u.meals || []).filter(t => t > Date.now()); if (!(u.coffee > Date.now())) u.coffee = 0; return u; }
-const lunchSlots = () => { const u = utilState(); return u.lunch ? UTIL.lunch.slots[u.lunch - 1] : 0; };
+// ---- the merchant's containers: the lunchbox (lunch packs) and the thermos (coffee) -------------------------------------------------------------
+// Each holds 1 slot, then 2 and 3 with upgrades. A full container's packs all work together, for one shared timer: three lunch packs is three times the boost.
+// Refill tops every slot up and restarts the timer at the full ten minutes; you pay for what was used up (an empty box costs a pack a slot, a half-eaten one about half).
+// The first buy comes with its slot filled.
+const CONT = {
+  lunch: { n: 'Lunchbox', item: 'lunch pack', cost: 40, icon: 'lunchbox', fill: 'lunchpack', slots: [1, 2, 3], up: [120, 300], per: 12, mins: 10, b: { pres: 5 } },
+  thermos: { n: 'Thermos', item: 'coffee', cost: 30, icon: 'thermos', fill: 'coffee', slots: [1, 2, 3], up: [90, 220], per: 8, mins: 10, b: { speed: 2 } } };
+const MIN = 60000, mulB = (b, n) => { const o = {}; for (const k in b) o[k] = b[k] * n; return o; }, plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function contState(k) {
+  S.cont = S.cont || {};
+  if (!S.cont.lunch && S.util) {   // (older saves: the lunchbox and thermos as they were)
+    const u = S.util, now = Date.now(), ms = (u.meals || []).filter(t => t > now);
+    S.cont.lunch = { lv: u.lunch | 0, n: ms.length, until: ms.length ? Math.max(...ms) : 0 }; S.cont.thermos = { lv: u.thermos ? 1 : 0, n: u.coffee > now ? 1 : 0, until: u.coffee > now ? u.coffee : 0 };
+  }
+  const c = S.cont[k] || (S.cont[k] = { lv: 0, n: 0, until: 0 }); if (c.until <= Date.now()) { c.n = 0; c.until = 0; } return c;
+}
+const contSlots = k => { const c = contState(k); return c.lv ? CONT[k].slots[c.lv - 1] : 0; };
 const minsLeft = t => Math.max(1, Math.ceil((t - Date.now()) / MIN));
+function refillCost(k) {   // what topping it up costs now: a pack for each empty slot, and the eaten part of the ones running
+  const C = CONT[k], c = contState(k), slots = contSlots(k), r = c.n ? Math.max(0, (c.until - Date.now()) / (C.mins * MIN)) : 0, need = slots - c.n * r;
+  return need < 0.08 ? 0 : Math.max(1, Math.ceil(need * C.per));
+}
 
 // ---- boosts: what you wear, plus what is in your lunchbox and thermos right now ---------------------------------------------------------------
 function boost(k) {
   let v = 0; const e = S.wear || {};
   for (const s in e) { const w = WEARS[e[s]]; if (w && w.b[k]) v += w.b[k]; }
-  const u = S.util; if (u) { const now = Date.now(); if (u.meals) for (const t of u.meals) if (t > now) v += UTIL.meal.b[k] || 0; if (u.coffee > now) v += UTIL.coffee.b[k] || 0; }
+  for (const id in CONT) { const c = S.cont && S.cont[id]; if (c && c.n && c.until > Date.now()) v += (CONT[id].b[k] || 0) * c.n; }
   return v;
 }
 const INF_COINS = 99999;   // testing (Settings, Data): coins never run out
 setInterval(() => { if (S.infCoins && S.coins < INF_COINS) { S.coins = INF_COINS; HUD.drawStats(); if (UI.isOpen && WIN.redraw) WIN.redraw(); } }, 300);
-setInterval(() => {   // tell the player when a meal or a coffee runs out
-  const u = S.util; if (!u) return; const now = Date.now(), n0 = (u.meals || []).length, c0 = u.coffee;
-  u.meals = (u.meals || []).filter(t => t > now); if (u.meals.length < n0) UI.toast('Your lunch pack is finished', 'info');
-  if (c0 && c0 <= now) { u.coffee = 0; UI.toast('Your coffee wore off', 'info'); }
-  if (u.meals.length !== n0 || c0 !== u.coffee) { saveState(); if (UI.cur === 'shop' && UI.stab === 'util') UI.renderShop(); }
+setInterval(() => {   // tell the player when a container runs out; keep the buff timers along the top up to date
+  if (!S.cont) { HUD.buffs && HUD.buffs(); return; } let ch = false;
+  for (const k in CONT) { const c = S.cont[k]; if (c && c.n && c.until <= Date.now()) { c.n = 0; c.until = 0; ch = true; UI.toast(`Your ${CONT[k].n.toLowerCase()} is empty`, 'info'); } }
+  if (ch) { saveState(); if (UI.cur === 'shop' && UI.stab === 'util') UI.renderShop(); }
+  if (HUD.buffs) HUD.buffs();
 }, 1000);
+const buffTxt = k => { const c = contState(k); return `${CONT[k].n}: ${boostTxt(mulB(CONT[k].b, c.n)).toLowerCase()} · ${minsLeft(c.until)} min left`; };
 
 // ---- the merchant's Utility tab ---------------------------------------------------------------------------------------------------------------
 const uPic = n => `<img class="pic" src="assets/ui/shop/${n}.png" alt="" style="width:calc(var(--cu)*12);height:calc(var(--cu)*12)">`;
-// The lunchbox and thermos come with one lunch pack / coffee in them. After that one row refills each: it buys as many as there are empty slots (the lunchbox's
-// size grows with its upgrades; the thermos holds one), shows the total on its button, and every pack works at once, each for its own ten minutes.
-const lunchEmpty = () => Math.max(0, lunchSlots() - utilState().meals.length), coffeeEmpty = () => utilState().thermos && !utilState().coffee ? 1 : 0;
 function utilRows() {
-  const u = utilState(), L = UTIL.lunch, T = UTIL.thermos, M = UTIL.meal, C = UTIL.coffee, slots = lunchSlots(), rows = [];
-  const mb = boostTxt(M.b), cb = boostTxt(C.b), le = lunchEmpty(), ce = coffeeEmpty();
-  if (!u.lunch) rows.push({ pic: uPic('lunchbox'), name: L.n, sub: `${mb} · 1 free pack`, btn: { label: coin(L.cost), act: 'ubuy:lunch', dis: S.coins < L.cost } });
-  else {
-    rows.push({ pic: uPic('lunchpack'), name: `Refill Lunchbox (${slots} slot${slots > 1 ? 's' : ''})`, warn: le < slots,
-      sub: le ? `${le} pack${le > 1 ? 's' : ''}, ${M.mins} min: ${mb.toLowerCase()}` : `Full · ${minsLeft(Math.min(...u.meals))} min left`,
-      btn: le ? { label: coin(le * M.cost), act: 'ubuy:refill_lunch', dis: S.coins < le * M.cost } : { label: 'Full', dis: true } });
-    if (u.lunch < L.slots.length) rows.push({ pic: uPic('lunchbox'), name: 'Upgrade Lunchbox', sub: `${slots} slot${slots > 1 ? 's' : ''} now, ${L.slots[u.lunch]} after`, btn: { label: coin(L.up[u.lunch - 1]), act: 'ubuy:lunchup', dis: S.coins < L.up[u.lunch - 1] } });
+  const rows = [];
+  for (const k in CONT) {
+    const C = CONT[k], c = contState(k), slots = contSlots(k), bt = boostTxt(C.b);
+    if (!c.lv) { rows.push({ pic: uPic(C.icon), name: C.n, sub: `${bt} · 1 free ${C.item}`, btn: { label: coin(C.cost), act: 'ubuy:' + k, dis: S.coins < C.cost } }); continue; }
+    const cost = refillCost(k);
+    rows.push({ pic: uPic(C.fill), name: `Refill ${C.n} (${plural(slots, 'slot')})`, warn: !cost,
+      sub: cost ? `${plural(slots, C.item)}, ${C.mins} min: ${boostTxt(mulB(C.b, slots)).toLowerCase()}` : `Full · ${minsLeft(c.until)} min left`,
+      btn: cost ? { label: coin(cost), act: 'ubuy:refill:' + k, dis: S.coins < cost } : { label: 'Full', dis: true } });
+    if (c.lv < C.slots.length) rows.push({ pic: uPic(C.icon), name: `Upgrade ${C.n}`, sub: `${plural(slots, 'slot')} now, ${C.slots[c.lv]} after`, btn: { label: coin(C.up[c.lv - 1]), act: 'ubuy:up:' + k, dis: S.coins < C.up[c.lv - 1] } });
   }
-  if (!u.thermos) rows.push({ pic: uPic('thermos'), name: T.n, sub: `${cb} · 1 free coffee`, btn: { label: coin(T.cost), act: 'ubuy:thermos', dis: S.coins < T.cost } });
-  else rows.push({ pic: uPic('coffee'), name: 'Refill Thermos', warn: !ce, sub: ce ? `1 coffee, ${C.mins} min: ${cb.toLowerCase()}` : `Full · ${minsLeft(u.coffee)} min left`,
-    btn: ce ? { label: coin(C.cost), act: 'ubuy:refill_coffee', dis: S.coins < C.cost } : { label: 'Full', dis: true } });
   return rows;
 }
-function utilBuy(what) {
-  const u = utilState(), now = Date.now(), L = UTIL.lunch, M = UTIL.meal, C = UTIL.coffee;
-  const price = what === 'lunchup' ? L.up[u.lunch - 1] : what === 'refill_lunch' ? lunchEmpty() * M.cost : what === 'refill_coffee' ? coffeeEmpty() * C.cost : (UTIL[what] || {}).cost;
+function utilBuy(what, k) {
+  if (what !== 'refill' && what !== 'up') { k = what; what = 'buy'; }
+  const C = CONT[k]; if (!C) return; const c = contState(k), now = Date.now();
+  const price = what === 'buy' ? (c.lv ? 0 : C.cost) : what === 'up' ? (c.lv && c.lv < C.slots.length ? C.up[c.lv - 1] : 0) : refillCost(k);
   if (!price || S.coins < price) { sfx('no'); return; }
-  if (what === 'lunch') { if (u.lunch) return; u.lunch = 1; u.meals.push(now + M.mins * MIN); UI.toast(`Lunchbox bought, with a free lunch pack: ${boostTxt(M.b).toLowerCase()} for ${M.mins} min`, 'gold'); }
-  else if (what === 'lunchup') { if (!u.lunch || u.lunch >= L.slots.length) return; u.lunch++; UI.toast(`Lunchbox upgraded: ${lunchSlots()} slots`, 'gold'); }
-  else if (what === 'thermos') { if (u.thermos) return; u.thermos = true; u.coffee = now + C.mins * MIN; UI.toast(`Thermos bought, with a free coffee: ${boostTxt(C.b).toLowerCase()} for ${C.mins} min`, 'gold'); }
-  else if (what === 'refill_lunch') { const n = lunchEmpty(); for (let k = 0; k < n; k++) u.meals.push(now + M.mins * MIN); UI.toast(`Lunchbox refilled: ${n} lunch pack${n > 1 ? 's' : ''} for ${price} coins`, 'gold'); }
-  else if (what === 'refill_coffee') { u.coffee = now + C.mins * MIN; UI.toast(`Thermos refilled: 1 coffee for ${price} coins`, 'gold'); }
-  else return;
-  S.coins -= price; sfx('coin'); saveState(); UI.refresh();
+  if (what === 'buy') { c.lv = 1; c.n = 1; c.until = now + C.mins * MIN; UI.toast(`${C.n} bought, with a free ${C.item}: ${boostTxt(C.b).toLowerCase()} for ${C.mins} min`, 'gold'); }
+  else if (what === 'up') { c.lv++; UI.toast(`${C.n} upgraded: ${contSlots(k)} slots. Refill it to fill the new one`, 'gold'); }
+  else { c.n = contSlots(k); c.until = now + C.mins * MIN; UI.toast(`${C.n} refilled: ${plural(c.n, C.item)} for ${price} coins, ${C.mins} min`, 'gold'); }
+  S.coins -= price; sfx('coin'); saveState(); UI.refresh(); if (HUD.buffs) HUD.buffs();
 }
 
 // ---- the equipment stall -------------------------------------------------------------------------------------------------------------------
@@ -117,7 +123,8 @@ UI.renderWardrobe = function () {
 
 const _onClick2e = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
-  if (a === 'ubuy') { utilBuy(p1); return; }
+  if (a === 'ubuy') { utilBuy(p1, p2); return; }
+  if (a === 'buff') { UI.toast(buffTxt(p1), 'gold'); sfx('pop'); return; }
   if (a === 'etab') { UI.etab = p1; UI.renderEquip(); sfx('pop'); return; }
   if (a === 'wtab') { UI.wtab = p1; UI.renderWardrobe(); sfx('pop'); return; }
   if (a === 'wbuy') { wearBuy(p1); return; }

@@ -151,7 +151,7 @@ function defaultState() {
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0,                                              // how many backpack upgrades you own (index into BAGS)
-    wear: {}, owned: [], util: {}                        // equipment worn (slot -> id) and owned, the lunchbox and thermos and what is in them (js/equip.js)
+    wear: {}, owned: [], cont: {}                        // equipment worn (slot -> id) and owned, the lunchbox and thermos and what is in them (js/equip.js)
   };
 }
 let S = defaultState();

@@ -22,7 +22,7 @@ UI.renderShop = function (tab) {
       btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
   }
-  UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 4),   // (Utility shows at most four rows: lunchbox refill and upgrade, thermos, backpack)
+  UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 5),   // (Utility shows at most five rows: refill and upgrade for the lunchbox and the thermos, the backpack)
     pk: 'shop/' + tab, empty: tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet' }); WIN.redraw = () => UI.renderShop();
 };
 // A list window in the shop's pieces: title (with a count beside it), tabs, rows of slot + name + pill button, a wide button along the bottom and page arrows.

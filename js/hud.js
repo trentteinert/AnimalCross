@@ -53,8 +53,10 @@ HUD.preload = function () {
   const warm = () => { const list = ALL_ART.slice(); let k = 0; const step = dl => { while (k < list.length && (!dl || dl.timeRemaining() > 2)) { const it = list[k++]; try { clogPic(it.id, bestTier(it.id), 12); } catch (e) { } } if (k < list.length) idle(step); }; idle(step); };   // the log's item pictures, a few at a time when the game is idle
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50)); setTimeout(warm, 2500);
 };
+const UI_SCALES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5];   // Settings, Game: UI size (the slider snaps to these)
+const uiStep = () => clamp(S.uiStep == null ? 3 : S.uiStep | 0, 0, UI_SCALES.length - 1);
 HUD.fit = function () {
-  HUD.u = Math.min(innerWidth, innerHeight) < 520 ? 2 : 3;
+  HUD.u = Math.min((Math.min(innerWidth, innerHeight) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (innerWidth - 8) / 130);   // (never so big that a window can't fit across the screen)
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr;   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
   for (const v of ['--ui', '--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.px + 'px'); HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
 };
@@ -63,7 +65,7 @@ HUD.init = function () {
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
     <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
     <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div><div id="pops"></div>`);
-  tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div>');
+  tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div><div id="buffs"></div>');
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
@@ -231,9 +233,9 @@ HUD.sheet = function (type, o) {
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${esc(o.title)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), ty, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, py, W - 14, ph)}"></i>`;
-  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.btn.w || 23;
-    h += `<div class="stx" style="${cp(12, y + 1, W - 26 - bw, 11)}"><b>${r.name}</b>${r.sub ? `<small>${r.sub}</small>` : ''}</div>`
-      + `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`
+  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.range ? Math.min(70, W - 70) : r.btn.w || 23;
+    h += `<div class="stx" style="${cp(12, y + 1, W - 26 - bw, 11)}"><b>${r.name}</b>${r.sub ? `<small${r.range ? ` id="${r.range.id}v"` : ''}>${r.sub}</small>` : ''}</div>`
+      + (r.range ? `<input type="range" class="crange" id="${r.range.id}" min="0" max="${r.range.n - 1}" step="1" value="${r.range.v}" style="${cp(W - 12 - bw, y + 1, bw, 11)}">` : `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`)
       + (k < rows.length - 1 ? `<i class="sline" style="${cp(12, y + 14, W - 24, 1)}"></i>` : ''); });
   if (o.body) h += o.body(W, py, ph);
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'set2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
@@ -241,7 +243,8 @@ HUD.sheet = function (type, o) {
 const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['data', 'Data']];
 HUD.p_set = function () {
   const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
-  const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } }]
+  const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
+      { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }]
     : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : [tg('Unlimited coins', !!S.infCoins, 'hset:coins'), { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 4 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
@@ -292,6 +295,15 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
   }
   return false;
 };
+HUD.buffs = function () {   // the boosts running now, under the clock: the lunch pack and the coffee with their minutes left; tap one for what it does
+  const el = document.getElementById('buffs'); if (!el || typeof CONT === 'undefined') return;
+  const h = Object.keys(CONT).filter(k => { const c = S.cont && S.cont[k]; return c && c.n && c.until > Date.now(); })
+    .map(k => `<button class="buff" data-act="buff:${k}" aria-label="${CONT[k].n}"><img src="assets/ui/shop/${CONT[k].fill}.png" alt=""><b>${minsLeft(S.cont[k].until)}m</b>${S.cont[k].n > 1 ? `<i>×${S.cont[k].n}</i>` : ''}</button>`).join('');
+  if (h !== HUD.buffsH) { HUD.buffsH = h; el.innerHTML = h; }
+};
+// the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)
+document.addEventListener('input', e => { if (e.target.id !== 'uisz') return; const v = document.getElementById('uiszv'); if (v) v.textContent = Math.round(UI_SCALES[+e.target.value] * 100) + '%'; });
+document.addEventListener('change', e => { if (e.target.id !== 'uisz') return; S.uiStep = +e.target.value; saveState(); HUD.fit(); HUD.drawStats(); if (UI.cur === 'hset') HUD.p_set(); sfx('pop'); });
 HUD.openLogAt = function (id) {   // (the museum's cases open the log at their find)
   if (!ITEM[id]) return; HP.tab = ITEM[id].cat || HP.tab; HP.detail = id; HP.tier = 0; UI.plaque(null); if (UI.isOpen) UI.close(); HUD.p_log(); sfx('pop');
 };

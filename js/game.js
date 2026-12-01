@@ -119,7 +119,7 @@ function tapBar(e) {   // tapping the finished bar on the belt picks it up (if y
 }
 function nearHud(x, y) {   // a tap just beside the side buttons, the action button or the boxes at the top is a missed button, not a dig
   const pad = 14 + 6 * (typeof HUD !== 'undefined' ? HUD.px : 2);
-  for (const sel of ['#menu', '#act.show', '#hstats', '#htip.show', '#hclock']) { const el = document.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) return true; }
+  for (const sel of ['#menu', '#act.show', '#hstats', '#htip.show', '#hclock', '#buffs']) { const el = document.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) return true; }
   return false;
 }
 function joyEnd(e) {
@@ -135,7 +135,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('dblclick', e => { if (!isField(e.target)) e.preventDefault(); }, { passive: false });
   document.addEventListener('selectstart', e => { if (!isField(e.target)) e.preventDefault(); });
-  const hudBtn = t => t && t.closest && t.closest('#act, #menu, #emopop');   // the action button and the HUD's buttons: the browser never sees their touches (no magnifier, no selection); the game handles them itself
+  const hudBtn = t => t && t.closest && t.closest('#act, #menu, #emopop, #buffs');   // the action button and the HUD's buttons: the browser never sees their touches (no magnifier, no selection); the game handles them itself
   document.addEventListener('touchstart', e => { if (hudBtn(e.target)) e.preventDefault(); }, { passive: false, capture: true });
   document.addEventListener('touchend', e => { const h = hudBtn(e.target); if (!h) return; e.preventDefault(); if (h.id !== 'act' && typeof UI !== 'undefined') { audioInit(); UI.onClick({ target: e.target }); } }, { passive: false, capture: true });   // (the action button already works from its own presses; the others get their tap here, since the browser's click no longer comes)
   for (const el of [inp, joyEl]) { el.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); el.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); }   // the play area: quick taps and holds there never start the iPhone's magnifier (the game reads them as pointer events, which still arrive)
