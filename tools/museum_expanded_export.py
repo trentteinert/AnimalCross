@@ -341,23 +341,23 @@ def layer_by(name, nth=0, group=None): return [i for i in range(len(L)) if L[i][
 STATUE = {62: 'ex_statue_head', 61: 'ex_statue_torso', 63: 'ex_statue_left_arm', 64: 'ex_statue_right_arm', 65: 'ex_statue_left_leg', 66: 'ex_statue_right_leg'}
 pedestal = 56; shadow = 58
 b = S[pedestal].getbbox(); base_y = b[3]
-place([pedestal], 'statue_pedestal', 'Statue pedestal', 0.5, sy=base_y - oy); place([shadow], 'statue_shadow', None, 0, sy=base_y - oy + 0.1)
+place([pedestal], 'statue_pedestal', 'Statue pedestal', 0.75, sy=base_y - oy); place([shadow], 'statue_shadow', None, 0, sy=base_y - oy + 0.1)
 for k, (i, exid) in enumerate(STATUE.items() and [(i, e) for i, e in STATUE.items()]):
     place([i], 'statue_' + exid[10:], 'Statue ' + exid[10:].replace('_', ' '), 0, show=exid, sy=base_y - oy + 0.2 + k * 0.01)
 # monument exhibit: tray, plants, glass, and the three stages
 mon = {'tray': 72, 'leaves': 73, 'glass1': 74, 'wreath': 79, 'glass2': 80}; mb = S[mon['tray']].getbbox(); my = mb[3] - oy
-place([72], 'monument_tray', 'Monument case', 0.5, sy=my)
+place([72], 'monument_tray', 'Monument case', 0.82, sy=my)
 place([73], 'monument_leaves', None, 0, sy=my + 0.1); place([79], 'monument_wreath', None, 0, sy=my + 0.1)
 for i, exid, z in ((78, 'ex_monument_base', 0.2), (77, 'ex_monument_middle', 0.21), (76, 'ex_monument_top', 0.22)): place([i], 'monument_' + exid[12:], 'Monument ' + exid[12:], 0, show=exid, sy=my + z)
 place([74], 'monument_glass_a', None, 0, sy=my + 0.15)   # (the railing behind the carving: under it); place([80], 'monument_glass_b', None, 0, sy=my + 0.5)
 # ritual site: tray, ornament, stones, glass
 rb = S[93].getbbox(); ry = rb[3] - oy
-place([93], 'ritual_tray', 'Ritual site case', 0.5, sy=ry); place([94], 'ritual_ornament', None, 0, sy=ry + 0.1)
+place([93], 'ritual_tray', 'Ritual site case', 0.82, sy=ry); place([94], 'ritual_ornament', None, 0, sy=ry + 0.1)
 RIT = {105: 'ex_ritual_center'}; RIT.update({96 + q: 'ex_ritual_stone%d' % (9 - q) for q in range(9)})
 for k, (i, exid) in enumerate(RIT.items()): place([i], 'ritual_' + exid[10:], 'Ritual ' + exid[10:].replace('_', ' '), 0, show=exid, sy=ry + 0.2 + k * 0.01)
 place([106], 'ritual_dots', None, 0, sy=ry + 0.5); place([107], 'ritual_glass', None, 0, sy=ry + 0.5)
 # the ceremonial vases stand on four pedestals: every separate vase in the two layers is one object
-for i in (110, 111, 109): place([i], 'vase_pedestal', 'Vase pedestal', 0.4)
+for i in (110, 111, 109): place([i], 'vase_pedestal', 'Vase pedestal', 0.75)
 b108 = S[108].getbbox(); pimg108 = S[108].crop(b108)
 # the two vase layers both hold copies (the painted one is in both): the vases as drawn (both layers over each other) are split into the separate vases, and each is
 # the plain or the painted vase by its look (the painted one has the red pattern)
@@ -373,7 +373,7 @@ for x0, x1 in runs:
     put(n, (x0 + x1) // 2, y1, show=exid, sy=S[110].getbbox()[3] - oy + 0.3)   # (drawn over the pedestals)
 print('vases', [(x0, x1) for x0, x1 in runs])
 # the other pedestal sprite (two pedestals in one layer)
-place([108], 'vase_pedestal_pair', 'Vase pedestals', 0.4)
+place([108], 'vase_pedestal_pair', 'Vase pedestals', 0.75)
 
 # ------------------------------------------------------------------------------------------------ sheet and map
 names = list(DECOR); xs = ys = shh = 0; pos = []
