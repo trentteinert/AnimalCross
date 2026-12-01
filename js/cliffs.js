@@ -136,9 +136,10 @@ function cliffStairSetup(o) {
   const X0 = Math.min(...pieces.map(q => q.px)), Y0 = Math.min(...pieces.map(q => q.py)), X1 = Math.max(...pieces.map(q => q.px + q.p.width)), Y1 = Math.max(...pieces.map(q => q.py + q.p.height));
   const c = mk(X1 - X0, Y1 - Y0); for (const q of pieces) c.g.drawImage(q.p, q.px - X0, q.py - Y0);
   // drawn over the plateau it comes down from and anything lower that it lies on, under the grass of its top (that hangs over its top step)
-  let sy = -1e9; const hi = [];
+  // its place in the drawing order: its foot line (the bottom of the band you walk on), like the two-step cliff's stairs: from the ground you are behind it north of
+  // that and in front of it south of it; and after the lower tops it lies on
+  let sy = Math.max(...W.zones.filter(z => z.stair === o).map(z => z.y1)); const hi = [];
   for (const r of W.objs) if (r.k === 'cliffrun') { const s = r.spr, rx0 = r.x, ry0 = r.y - s.ay; if (rx0 > X1 || rx0 + s.width < X0 || ry0 > Y1 || ry0 + s.height < Y0) continue; if (r.lv >= k) hi.push(r); else sy = Math.max(sy, r.y); }
-  for (const r of hi) sy = Math.max(sy, r.y);
   o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = o.sy0 = sy + 0.01; o.lo = CLIFF_HT[j]; o.hi = CLIFF_HT[k];
   for (const r of hi) {   // the top's grass over the stair: those pixels of the plateau, drawn again just after it
     const s = r.spr, ov = mk(c.width, c.height); ov.g.drawImage(s, r.x - X0, r.y - s.ay - Y0); ov.g.globalCompositeOperation = 'destination-in'; ov.g.drawImage(c, 0, 0);

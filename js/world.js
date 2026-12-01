@@ -645,7 +645,11 @@ function moveEnt(e, dx, dy) {
     const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), gl = CLIFF_GH ? cliffH(nx, ny, 3, 3) : 0;
       let g = gl == null ? null : gl > 0 ? CLIFF_HT[gl] : cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;   // (the ground, or a painted plateau's top: one level all under your feet)
       if (g != null && CLIFF_GH) for (const q of W.zones) if (q.grid && nx >= q.x0 - 3 && nx <= q.x1 + 3 && ny >= q.y0 + 2 && ny <= q.y1 && Math.abs(g - (q.e0 + (q.e1 - q.e0) * clamp((nx - q.x0) / (q.x1 - q.x0), 0, 1))) > 3.5) g = null;   // (a stair is in the way)
-      if (z != null && CLIFF_GH && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;   // (on a painted cliff's stair, its slope wins over the ground it stands on)
+      if (CLIFF_GH) {   // a painted cliff's stair: you get on it only at its ends (not through its side), and on it its slope wins over the ground under it
+        const tz = W.zones.find(q => q.grid && nx >= q.x0 && nx <= q.x1 && ny >= q.y0 && ny <= q.y1), cz = W.zones.find(q => q.grid && e.x >= q.x0 - 1 && e.x <= q.x1 + 1 && e.y >= q.y0 - 1 && e.y <= q.y1 + 1);
+        if (tz && tz !== cz && nx > tz.x0 + 4 && nx < tz.x1 - 4) return null;
+        if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;
+      }   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
     const step = (nx, ny) => { const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
     if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;

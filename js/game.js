@@ -424,9 +424,10 @@ function render(now) {
   if (ME && CLIFF_GH) {   // painted cliffs: on a stair, just over it; up on a level, over everything of that level and lower near you (your row of it and those behind)
     const ez = ME.elevZ || 0, st = cliffStairAt(ME.x, ME.y), lv = cliffLevelAt(ME.x, ME.y);
     const up = st ? CLIFF_HT.reduce((a, h, i) => h <= ez + 0.5 ? i : a, 0) : lv > 0 && Math.abs(ez - CLIFF_HT[lv]) < 1 ? lv : 0;   // (up on a level, or on a stair: the rows of that level and lower are drawn before you)
+    const pull = y => y < ME.y - 0.03 ? y : ME.y - 0.03 + Math.min(0.02, Math.max(0, y - ME.y + 0.03) * 1e-5);   // (drawn before you, keeping their own order among themselves)
     for (const o of W.objs) {
-      if (o.k === 'cliffrun') o.sy = o.lv <= up ? Math.min(o.y, ME.y - 0.01) : undefined;
-      else if ((o.k === 'cstair' || o.k === 'cstairtop') && o.sy0 != null) { const s = o.k === 'cstair' ? o : o.stair; o.sy = ez > s.lo + 0.5 ? Math.min(o.sy0, ME.y - (o.k === 'cstair' ? 0.01 : 0.005)) : o.sy0; }   // (above its foot, on it or beside its top: a stair is under you)
+      if (o.k === 'cliffrun') o.sy = o.lv <= up ? pull(o.y) : undefined;
+      else if ((o.k === 'cstair' || o.k === 'cstairtop') && o.sy0 != null) { const s = o.k === 'cstair' ? o : o.stair; o.sy = ez > s.lo + 0.5 ? pull(o.sy0) : o.sy0; }   // (above its foot, on it or beside its top: a stair is under you)
     }
     if (st) ME.sy = Math.max(ME.y, st.stair.sy0 + 0.02);   // (anywhere on a stair, its ends too: over it and the grass over its top, so you never flicker behind it)
   }
