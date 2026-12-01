@@ -328,7 +328,15 @@ HUD.openLogAt = function (id) {   // (the museum's cases open the log at their f
 // ---- the catch bar (the dig minigame, js/dig.js): the column with the green zone and the find, the progress bar beside it, the streak multiplier under it ----
 UI.catchPrep = function (r) {   // the find's picture goes into the catch bar as soon as the find is known (while you wait for the nudge), so it is ready when the bar shows
   const f = document.getElementById('cfish'), key = 'cf' + r.id + '#' + (r.tier | 0); if (!f || f.dataset.key === key) return; f.dataset.key = key;
-  f.src = dataURL(r.kind === 'artifact' || r.ex ? (slotIcon(r.id, r.tier) || itemIcon(r.id, r.tier)) : itemIcon(r.id), key); if (f.decode) f.decode().catch(() => {});
+  // the find trimmed to its own pixels and blown up in whole steps to nearly fill the column (11 of its 12 pixels), so small finds are not lost in it
+  const it = ITEM[r.id] || {}, tk = hasTiers(r.id) ? clamp(r.tier | 0 || 1, 1, 3) : 0, src0 = (r.kind === 'artifact' || r.ex) ? ((tk && tierPic(r.id, tk)) || (it.art && artPic(it.art)) || slotIcon(r.id, r.tier) || itemIcon(r.id, r.tier)) : itemIcon(r.id);
+  const s0 = mk(src0.width, src0.height); s0.g.drawImage(src0, 0, 0); const d = s0.g.getImageData(0, 0, s0.width, s0.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < s0.height; y++) for (let x = 0; x < s0.width; x++) if (d[(y * s0.width + x) * 4 + 3] > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const w = x1 < 0 ? s0.width : x1 - x0 + 1, h = x1 < 0 ? s0.height : y1 - y0 + 1, t = mk(w, h); t.g.drawImage(s0, x1 < 0 ? 0 : -x0, x1 < 0 ? 0 : -y0);
+  const k0 = 11 / Math.max(w, h), k = k0 >= 1 ? Math.floor(k0) : k0, fw = w * k, fh = h * k;
+  f.style.width = `calc(var(--ui)*${fw.toFixed(2)})`; f.style.height = `calc(var(--ui)*${fh.toFixed(2)})`; f.style.margin = `0 0 calc(var(--ui)*${(-fh / 2).toFixed(2)}) calc(var(--ui)*${(-fw / 2).toFixed(2)})`;
+  let out = t; if (k < 1) { out = mk(Math.max(1, Math.round(fw * 2)), Math.max(1, Math.round(fh * 2))); out.g.imageSmoothingEnabled = true; out.g.imageSmoothingQuality = 'high'; out.g.drawImage(t, 0, 0, out.width, out.height); }   // (big art shrunk smoothly, as the log does)
+  f.src = dataURL(out, key + 'fit'); if (f.decode) f.decode().catch(() => {});
 };
 UI.catchBar = function (c) {
   const el = document.getElementById('cgame'); if (!el) return;
