@@ -114,7 +114,7 @@ function wearToggle(id) { const w = WEARS[id]; if (!w || !(S.owned || []).includ
 
 // ---- the wardrobe (coming soon) -------------------------------------------------------------------------------------------------------------
 const WARD_TABS = [['hat', 'Hats'], ['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes']];
-const WARD_SOON = { hat: ['Bucket Hat', 'Beret', 'Flower Crown'], top: ['Striped Tee', 'Wool Jumper', 'Rain Jacket'], bottom: ['Shorts', 'Cargo Trousers', 'Overalls'], shoes: ['Sandals', 'Wellies', 'Sneakers'] };
+const WARD_SOON = { hat: ['Bucket Hat', 'Beret', 'Flower Crown'], top: ['Striped Tee', 'Wool Sweater', 'Rain Jacket'], bottom: ['Shorts', 'Cargo Pants', 'Overalls'], shoes: ['Sandals', 'Slippers', 'Sneakers'] };
 UI.openWardrobe = function (tab) { UI.wtab = WARD_TABS.some(t => t[0] === tab) ? tab : (UI.wtab || 'hat'); UI.renderWardrobe(); sfx('pop'); };
 UI.renderWardrobe = function () {
   const tab = UI.wtab, rows = WARD_SOON[tab].map(n => ({ pic: '', name: n, sub: 'Coming soon', dim: true, btn: { label: 'Soon', dis: true } }));
