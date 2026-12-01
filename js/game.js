@@ -112,8 +112,8 @@ inp.addEventListener('pointermove', e => {
   if (d > 12 && !joy.moved) { joy.moved = true; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; joyEl.classList.add('on'); }
   if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = d < 8 ? 0 : Math.min(1, (d - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
 });
-function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)
-  if (typeof furnaceInfo !== 'function' || furnaceInfo().st !== 'ready') return false; const o = W.objs.find(q => q.k === 'furnace'); if (!o) return;
+function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)   (the furnace is only scenery now)
+  return false; if (typeof furnaceInfo !== 'function' || furnaceInfo().st !== 'ready') return false; const o = W.objs.find(q => q.k === 'furnace'); if (!o) return;
   const b = barSpot(o), wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
   if (Math.abs(wx - b.x) < 14 && Math.abs(wy - b.y) < 14) { if (Math.hypot(ME.x - b.x, ME.y - b.y) < 80) collectBar(); else { UI.toast('Walk closer to the furnace', 'info'); sfx('no'); } return true; }
 }

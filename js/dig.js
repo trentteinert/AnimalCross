@@ -58,7 +58,7 @@ function recordFind(res) {
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
-const SHOPK = ['camp', 'shop', 'gear', 'ward', 'furnace', 'museum'];   // the things you press the action button at (the anvil and workbench are only scenery now: tools are bought at the equipment stall)
+const SHOPK = ['camp', 'shop', 'gear', 'ward', 'museum'];   // the things you press the action button at (the furnace, anvil and workbench are only scenery now)
 const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'anvil' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {

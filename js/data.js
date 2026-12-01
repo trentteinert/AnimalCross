@@ -172,6 +172,7 @@ function loadState() {
     S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
     if (/^digger#/.test(S.name)) S.name = punName();   // old auto-generated names
+    S.furnace = null;   // (the furnace is only scenery now: an old smelting job is dropped)
   } catch (e) { }
 }
 let saveTimer = 0;

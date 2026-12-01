@@ -64,6 +64,9 @@ UI.open = function (type, html) {
   if (cur) { const t = document.createElement('div'); t.innerHTML = html; morph(cur, t); if (typeof HUD !== 'undefined') requestAnimationFrame(() => HUD.snap(cur)); return; }   // the same window again: update it in place
   if (typeof joyReset === 'function') joyReset(); UI.cur = type; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="sheet px" data-type="${type}">${html}</div>`; m.classList.remove('hidden');
   if (typeof HUD !== 'undefined') requestAnimationFrame(() => HUD.snap(document.querySelector('#modal .sheet')));   // (after its size is set)
+  const sh = m.querySelector('.sheet'), wait = [...sh.querySelectorAll('img')].filter(i => !i.complete || !i.naturalWidth);   // a picture not ready yet: the window waits for it (a moment at most) and then shows whole, not piece by piece
+  sh.style.visibility = 'hidden'; const two = new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // (and always a couple of frames, so its frame and buttons are drawn before it shows)
+  Promise.race([Promise.all([two, ...wait.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))]), new Promise(r => setTimeout(r, 300))]).then(() => { if (sh.isConnected) sh.style.visibility = ''; });
 };
 UI.close = function () {
   if (!UI.isOpen) return; if (UI.journalClosed) UI.journalClosed(); if (UI.wantMe && UI.cur !== 'creator') { UI.wantMe = false; setTimeout(() => UI.openMe(true), 400); } clearInterval(UI.crTimer); UI.curTip = null; UI.isOpen = false; UI.cur = null; $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; saveState();

@@ -605,3 +605,4 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 .crange::-moz-range-track{height:calc(var(--cu)*3);background:#cfc7b0;border:var(--cu) solid #764a44}
 .crange::-moz-range-thumb{width:calc(var(--cu)*5);height:calc(var(--cu)*9);background:#e8e4d4;border:var(--cu) solid #764a44;border-radius:0}
 .sheet.clog{flex:none;max-width:none}
+#uiwarm{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}#uiwarm img{width:1px;height:1px;display:block}
