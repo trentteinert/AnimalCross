@@ -21,8 +21,8 @@ function museumTargets(px, py, consider) {   // called from findTarget: a case y
     if (Math.abs(o.x - px) > 50 || Math.abs(o.y - py) > 50) continue;
     if (isCuratorObj(o)) { const d = Math.hypot(o.x - px, o.y - py); consider('curator', o, o.x, o.y - 6, d, 30, -10); continue; }
     if (isCaseObj(o)) {   // in front of it (south), or beside it, close to its base
-      const hw = (o.spr ? o.spr.width / 2 : 12) + 4, dx = Math.abs(o.x - px), dy = py - o.y;
-      if (dx < hw && dy > -10 && dy < 16) consider('case', o, o.x, o.y - 6, Math.max(0, dy) + dx * 0.3, 40, -6);
+      const big = !!o.show, hw = (o.spr ? Math.max(o.spr.width / 2, big ? 14 : 0) : 12) + (big ? 8 : 4), dx = Math.abs(o.x - px), dy = py - o.y;   // (exhibit pieces stand on pedestals: you reach them from further off)
+      if (dx < hw && dy > -10 && dy < (big ? 28 : 16)) consider('case', o, o.x, o.y - 6, Math.max(0, dy) + dx * 0.3, 40, -6);
     }
   }
 }
@@ -50,7 +50,8 @@ UI.openCase = function (o) {
 };
 function tapCase(e) {   // in the museum, tapping a case on screen opens it
   if (W.theme !== 'museum' || UI.isOpen) return false; const wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
-  const o = W.objs.filter(q => isCaseObj(q) && q.spr && wx > q.x - q.spr.ax && wx < q.x - q.spr.ax + q.spr.width && wy > q.y - q.spr.ay && wy < q.y - q.spr.ay + q.spr.height).sort((p, q) => q.y - p.y)[0];
+  const box = q => { const s = q.spr, b = [q.x - s.ax, q.y - s.ay, q.x - s.ax + s.width, q.y - s.ay + s.height]; if (q.show) { const w = Math.max(s.width, 32); b[0] = q.x - w / 2; b[2] = q.x + w / 2; b[1] -= 6; b[3] += 12; } return b; };   // (an exhibit piece: its pedestal and the space around it count too)
+  const o = W.objs.filter(q => isCaseObj(q) && q.spr).map(q => [q, box(q)]).filter(([q, b]) => wx > b[0] && wx < b[2] && wy > b[1] && wy < b[3]).sort((p, q) => Math.abs(p[0].x - wx) - Math.abs(q[0].x - wx) || q[0].y - p[0].y).map(q => q[0])[0];
   if (!o) return false; UI.openCase(o); return true;
 }
 function openPlaqueInJournal(o) {   // pressing at a case opens its first find in the journal's collection log

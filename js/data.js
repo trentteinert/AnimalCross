@@ -140,9 +140,11 @@ const PALETTE = {
 
 // ---- save state -----------------------------------------------------------
 const SAVE_KEY = 'littledig.loop.v1';
+const NAME_PUNS = ['Archie', 'Diggory', 'Dusty', 'Trowella', 'Indy', 'Bonesy', 'Fossilda', 'ArtyFact', 'Relicca', 'Shovelle', 'Sandy', 'Pickaxel', 'Ruinald', 'Digby', 'Clayton', 'Brushley'];   // a new player's name until they pick one
+const punName = () => NAME_PUNS[Math.floor(Math.random() * NAME_PUNS.length)] + '#' + (1000 + Math.floor(Math.random() * 9000));
 function defaultState() {
   return {
-    name: 'trent', created: false, look: {}, sound: true, lefty: false, fx: true, light: true, objShadow: false, rim: true,
+    name: punName(), created: false, look: {}, sound: true, lefty: false, fx: true, light: true, objShadow: false, rim: true,
     mats: { nails: 0, boot: 0, fabric: 0, scrap: 0 },   // salvage and scrap
     arts: [],                                            // artifacts you hold: { id, pct }
     col: {},                                             // collection record: id -> { n: found, best: best % intact }
@@ -167,7 +169,7 @@ function loadState() {
     S.look = Object.assign(d.look, o.look || {});
     S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
-    if (/^digger#/.test(S.name)) S.name = 'trent';   // old auto-generated names
+    if (/^digger#/.test(S.name)) S.name = punName();   // old auto-generated names
   } catch (e) { }
 }
 let saveTimer = 0;
