@@ -125,7 +125,7 @@ function nearHud(x, y) {   // a tap just beside the side buttons, the action but
 function joyEnd(e) {
   if (EDIT || e.pointerId !== joy.id) return;
   if (joy.act) actUp();
-  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
+  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && !(typeof tapCase === 'function' && tapCase(e)) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);
@@ -212,7 +212,6 @@ function tick(dt) {
   else if (st) { UI.setAct(st.icon, st.prog, st.alert); UI.setHint(st.hint); }
   else if (target) { const ti = targetInfo(target); UI.setAct(ti.icon, 0, false); UI.setHint(ti.hint); }
   else { UI.setAct(null, 0, false); UI.setHint(''); }
-  if (UI.plaque) UI.plaque(!UI.isOpen && !A && target && target.kind === 'case' ? target.ref : null);   // a case's plaque shows while you stand at it
   if (SHK.t > 0) SHK.t -= dt;
   if (ME.moving && !A) { ME.dt = (ME.dt || 0) - dt; if (ME.dt <= 0) { ME.dt = 0.17; const ty = typeAt(ME.x, ME.y); if (ty >= 2 && ty <= 5) burst(ME.x + rnd(-2, 2), ME.y - 1, ty === 2 ? '#ead9ae' : ty === 4 ? '#b58a64' : '#c9cfa4', 1, 12, 0.32, -14, 1, true); } }   // little dust puffs at your feet while you run on land
   tickHoles(dt); tickTrees(dt);

@@ -595,3 +595,4 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 .set2 .stx{gap:0}.set2 .stx small{font-size:calc(var(--cu)*3.4)}.set2 .spill.on{background:#cfe3b0;background-clip:padding-box}.set2 .spill.bad{color:#b0402f}.set2 .spill.chin{justify-content:flex-start;padding-left:calc(var(--cu)*2)}
 .set2 .cempty{font-size:calc(var(--cu)*4);color:#5d4a3c;text-align:left;white-space:normal;line-height:1.35}
 .shop2 .spill.go:not(.dis){background:#cfe3b0;background-clip:padding-box}
+.shop2 .cnote{margin:0;font-size:calc(var(--cu)*3.8);line-height:1.35;color:#5d4a3c;font-style:italic;overflow:hidden}.shop2 .cq{font-weight:700;font-size:calc(var(--cu)*7);color:#a07a66}.shop2 .spill.note{justify-content:center;color:#5d4a3c}

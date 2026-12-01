@@ -32,24 +32,27 @@ function whereFound(id) {
   return ['Common: the Meadow Dig and open ground', 'Uncommon: most often at the Hillside Dig', 'Rare: mostly at the Deep Dig, digging deep'][it.r] || '';
 }
 
-// the plaque: shows by itself while you stand at a case
-let PLAQUE_FOR = null, PLAQUE_KEY = '';
-UI.plaque = function (o) {
-  const el = document.getElementById('plaque'); if (!el) return;
-  if (!o) { if (PLAQUE_FOR) { el.classList.add('hidden'); PLAQUE_FOR = null; PLAQUE_KEY = ''; } return; }
-  const ids = caseFinds(o), key = ids.map(id => id + (found(id) ? 'y' + bestTier(id) : 'n')).join(',');
-  if (o === PLAQUE_FOR && key === PLAQUE_KEY) return; PLAQUE_FOR = o; PLAQUE_KEY = key;
-  const ex = ITEM[ids[0]] && ITEM[ids[0]].ex, title = ex ? (ITEM[ids[0]].set || 'Exhibit') : ids.length > 1 ? 'Display case' : (found(ids[0]) ? ITEM[ids[0]].name : '???');
-  const have = ids.filter(found).length;
-  const row = id => {
-    const it = ITEM[id], ok = found(id), c = S.col[id], r = RAR[it.r] || RAR[0], rc = ['#6f747b', '#3f8a4a', '#2f6fae'][it.r] || '#6f747b', t = ok && hasTiers(id) ? bestTier(id) : 0;
-    const pic = ok ? `<img src="${itemURL(id, t || 1)}" alt="">` : '<i class="pq">?</i>';
-    const stat = ok ? (it.ex ? 'In your collection' : `Found ${c.n} &middot; best ${c.best}% intact${t ? ' &middot; ' + esc(tierName(id, t)) : ''}`) : 'Not found yet';
-    return `<div class="prow">${pic}<div><b>${ok ? esc(it.name) : '???'}</b> <em style="color:${rc}">${r.n}</em>${it.cat && !it.ex ? ` <em class="pcat">${esc(CAT_NAME[it.cat])}</em>` : ''}<small>${stat}</small>${ok && ids.length === 1 && it.desc ? `<p>${esc(it.desc)}</p>` : ''}</div></div>`;
-  };
-  el.innerHTML = `<div class="ptitle">${esc(title)}</div>${ids.length > 1 ? `<div class="pcount">${have} of ${ids.length} found</div>` : ''}${ids.map(row).join('')}${(() => { const w = [...new Set(ids.filter(id => !found(id)).map(whereFound))]; return w.length ? `<div class="pwhere"><b>Where to look</b>${w.map(x => `<small>${esc(x)}</small>`).join('')}</div>` : ''; })()}`;
-  el.classList.remove('hidden');
+// A case's window: tap the case (or press at it) to open it. Built like the shop windows: each find it holds in a slot (a "?" until you have found it),
+// its name, rarity and your best copy, a button to look it up in the collection log; a single find's description under it; where to look along the bottom.
+UI.plaque = function () { };   // (the old plaque that showed by itself is gone)
+const WHERE_SHORT = ['Look at the Meadow Dig', 'Look at the Hillside Dig', 'Look at the Deep Dig'];
+UI.openCase = function (o) {
+  const ids = caseFinds(o); if (!ids.length) return; UI.caseObj = o;
+  const ex = ITEM[ids[0]] && ITEM[ids[0]].ex, title = ex ? (ITEM[ids[0]].set || 'Exhibit') : ids.length > 1 ? 'Display Case' : (found(ids[0]) ? ITEM[ids[0]].name : 'Display Case'), have = ids.filter(found).length;
+  const rows = ids.map(id => { const it = ITEM[id], ok = found(id), c = S.col[id] || {}, t = ok && hasTiers(id) ? bestTier(id) : 0;
+    return { pic: ok ? clogPic(id, t || 1, 12) : '<span class="cq">?</span>', name: ok ? esc(it.name) : '???', warn: !ok,
+      sub: ok ? (it.ex ? 'In your collection' : `${RAR[it.r].n} · best ${c.best | 0}%${t > 1 ? ' · ' + esc(tierName(id, t)) : ''}`) : `${it.ex ? 'Exhibit piece' : RAR[it.r].n} · not found yet`,
+      btn: { label: 'Log', act: 'caselog:' + id, w: 19 } }; });
+  const miss = ids.filter(id => !found(id)), where = [...new Set(miss.map(id => ITEM[id].ex ? 'Turns up at any dig site' : WHERE_SHORT[ITEM[id].r]))];
+  const one = ids.length === 1 && found(ids[0]) && ITEM[ids[0]].desc ? esc(ITEM[ids[0]].desc) : '';
+  UI.listWin('case', { title, count: ids.length > 1 ? `${have}/${ids.length}` : null, rows, fit: Math.max(3, ids.length), note: one,
+    foot: { label: miss.length ? where.join(' · ') : ids.length > 1 ? 'All found!' : 'Found!', dis: true, cls: 'note' }, pk: 'case/' }); WIN.redraw = () => UI.openCase(UI.caseObj); sfx('pop');
 };
+function tapCase(e) {   // in the museum, tapping a case on screen opens it
+  if (W.theme !== 'museum' || UI.isOpen) return false; const wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
+  const o = W.objs.filter(q => isCaseObj(q) && q.spr && wx > q.x - q.spr.ax && wx < q.x - q.spr.ax + q.spr.width && wy > q.y - q.spr.ay && wy < q.y - q.spr.ay + q.spr.height).sort((p, q) => q.y - p.y)[0];
+  if (!o) return false; UI.openCase(o); return true;
+}
 function openPlaqueInJournal(o) {   // pressing at a case opens its first find in the journal's collection log
   const id = caseFinds(o)[0]; if (!id) return; if (typeof HUD !== 'undefined') { HUD.openLogAt(id); return; }
   const idx = ALL_ART.findIndex(a => a.id === id); if (idx < 0) return;
@@ -77,6 +80,7 @@ UI.renderTalk = function () {
 };
 const _onClick2 = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
+  if (a === 'caselog') { if (typeof HUD !== 'undefined') HUD.openLogAt(p1); return; }
   if (a === 'donate') { donate(+p1); return; }
   if (a === 'donateall') { donateAll(); return; }
   if (a === 'talknext') { const t = UI.talk; if (t && t.i < t.lines.length - 1) { t.i++; UI.renderTalk(); } else { UI.talk = null; UI.close(); } return; }

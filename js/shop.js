@@ -37,6 +37,7 @@ UI.listWin = function (type, o) {
   rows.slice(pg * per, pg * per + per).forEach((r, k) => { const y = top + 4 + k * 22, bw = r.btn.w || 23;
     h += `<span class="sslot" style="${cp(11, y, 16, 16)}">${r.pic}</span><div class="stx${r.dim ? ' dim' : ''}" style="${cp(30, y, W - 45 - bw, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}">${r.sub || ''}</small></div>`
       + `<button class="spill${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 13 - bw, y + 2, bw, 11)}">${r.btn.label}</button><i class="sline" style="${cp(30, y + 18, W - 41, 1)}"></i>`; });
+  if (o.note) h += `<p class="cnote" style="${cp(12, top + 4 + Math.min(per, rows.length) * 22 + 1, pw - 10, ph - 8 - Math.min(per, rows.length) * 22 - (foot ? 15 : 0))}">${o.note}</p>`;
   if (!rows.length) h += `<p class="cempty" style="${cp(12, top + 6, pw - 10, 30)}">${o.empty || 'Nothing here yet'}</p>`;
   const fy = top + ph - 15;
   if (foot) h += `<button class="spill wide${foot.dis ? ' dis' : ''}${foot.cls ? ' ' + foot.cls : ''}" ${foot.dis ? '' : `data-act="${foot.act}"`} style="${cp(11, fy, n > 1 ? W - 63 : W - 22, 11)}">${foot.label}</button>`;

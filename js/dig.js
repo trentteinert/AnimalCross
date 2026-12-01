@@ -68,7 +68,7 @@ function targetInfo(t) {
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
   if (STATION[t.kind]) return { icon: STATION[t.kind].icon, hint: STATION[t.kind].hint };
   if (t.kind === 'museum') return { icon: 'camp', hint: 'Press to enter the museum' };
-  if (t.kind === 'case') return { icon: 'book', hint: 'Press to look it up in your journal' };
+  if (t.kind === 'case') return { icon: 'book', hint: 'Press to look in the case' };
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
@@ -167,7 +167,7 @@ function startAction() {
   if (t.kind === 'gear') { held = false; UI.openEquip(); return; }
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
-  if (t.kind === 'case') { held = false; openPlaqueInJournal(t.ref); return; }
+  if (t.kind === 'case') { held = false; UI.openCase(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
