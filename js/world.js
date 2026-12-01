@@ -333,7 +333,7 @@ function instantiate(s) {
       const zs = P.zones.map(z => ({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y, site: z[6] ? Math.max(0, SITES.findIndex(q => q.id === z[6])) : -1, holes: [] }));
       for (const h of P.holes || []) zs[h[0]].holes.push([X + h[1], Y + h[2], X + h[3], Y + h[4]]); W.zones.push(...zs);
       for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] });
-      for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, top: s.y, foot: Y + st.fy, where: st.where, sy: s.y + 0.48, nosel: true });   // (its drawing order is set each frame by where you are: js/game.js)
+      for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, top: s.y, foot: Y + st.fy, back: Y + st.tb, where: st.where, sy: s.y + 0.48, nosel: true });   // (its drawing order is set each frame by where you are: js/game.js)
       break; }
     case 'cliff': { const sp = cliffSprite(clamp(s.w | 0 || 6, 2, 40), clamp(s.h | 0 || 4, 2, 40)); if (!sp) return; o = { k: 'cliff', spr: sp, box: sp.box }; break; }
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
@@ -611,26 +611,21 @@ function cliffStep(e, nx, ny) {   // grass that meets open water is a little cli
   for (const [ox, oy] of [[-3, 0], [3, 0], [-3, -3], [3, -3]]) { const b = typeAt(nx + ox, ny + oy); if ((a === 3 && wetT(b)) || (wetT(a) && b === 3)) return true; }
   return false;
 }
-const onRamp = (x, y) => W.zones.some(z => z.e0 !== z.e1 && x >= z.x0 && x <= z.x1 && (y - (z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1))) >= z.y0 && (y - (z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1))) <= z.y1);   // standing on a stair
+const onRamp = (x, y) => W.zones.some(z => z.e0 !== z.e1 && x >= z.x0 && x <= z.x1 && y >= z.y0 - 3 && y <= z.y1 + 3);   // standing on a stair
 function zoneAt(x, y, cur, slack) {   // raised ground (cliff tops and their stairs): the height you would stand at here, coming from height `cur`; null = you can't step there. slack: a stair's band is this much wider (once you are on it)
   let best = null, ramp = null; slack = slack || 0;   // (on a stair, it wins over the flat top it overlaps, so you climb as you walk across it)
-  for (const z of W.zones) if (x >= z.x0 && x <= z.x1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1), yy = z.e0 === z.e1 ? y : y - e, sl = z.e0 === z.e1 ? 0 : slack; if (yy < z.y0 - sl || yy > z.y1 + sl) continue; if (z.holes.some(h => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3])) continue;   // (a stair: its band is where you are drawn)
+  for (const z of W.zones) if (x >= z.x0 && x <= z.x1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1), yy = y, sl = z.e0 === z.e1 ? 0 : 3;   /* (a stair's band has a little room to spare, to get on and off) */ if (yy < z.y0 - sl || yy > z.y1 + sl) continue; if (z.holes.some(h => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3])) continue;   // (a stair: its band is where you are drawn)
     if (z.e0 !== z.e1) { if (Math.abs(e - cur) <= 3.5 && (ramp == null || Math.abs(e - cur) < Math.abs(ramp - cur))) ramp = e; } else if (best == null || Math.abs(e - cur) < Math.abs(best - cur)) best = e; }
   return ramp != null ? ramp : best;
 }
 function moveEnt(e, dx, dy) {
   let moved = false;
   if (e === ME && W.zones && W.zones.length) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
-    const sl = onRamp(e.x, e.y) ? 3 : 0;   // (on a stair its edges are a little forgiving)
+    const sl = 0;
     const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), g = cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
     const step = (nx, ny) => { const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
-    const slide = (nx, ny, ax) => {   // blocked by an edge: try a nudge across (you slide along it instead of sticking); and if a stair's way on is just to the side, drift toward it
-      if (step(nx, ny)) return true; for (const k of [0.5, -0.5, 1, -1]) if (ax ? step(nx + k, ny) : step(nx, ny + k)) return true;
-      if (ax || !W.zones.some(z => z.e0 !== z.e1 && nx >= z.x0 - 6 && nx <= z.x1 + 6)) return false;   // (only while walking along a stair, east or west: walking into its side doesn't pull you onto it)
-      for (const k of [1.5, 2, 3, 4]) for (const sg of [1, -1]) if (ax ? can(nx + sg * k, ny) != null : can(nx, ny + sg * k) != null) return ax ? step(e.x + sg * 0.5, e.y) : step(e.x, e.y + sg * 0.5);
-      return false; };
-    if (dx && slide(e.x + dx, e.y, false)) moved = true; if (dy && slide(e.x, e.y + dy, true)) moved = true; return moved;
+    if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;
   }
   const wd = e === ME;
   if (dx && !blockedAt(e.x + dx, e.y, 3, 3, wd) && !cliffStep(e, e.x + dx, e.y)) { e.x += dx; moved = true; }
