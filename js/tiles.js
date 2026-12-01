@@ -80,6 +80,16 @@ function trimBlades(im, seed, keep) {
   c.g.putImageData(id, 0, 0); return c;
 }
 const GRASS_BLADES = 0.4;   // the share of an edge's 4 px stretches that keep their blades
+let GRASS_TMP = null;
+function grassEdgeTile(m, i, j, seed) {   // one grass edge tile (corner mask m) for the corner at i, j, its blades cut by its own place on the map: every tile differs
+  const im = ASSET.img.grass_tiles; if (!im) return null; const t = GRASS_TMP || (GRASS_TMP = mk(16, 16));
+  t.g.clearRect(0, 0, 16, 16); t.g.drawImage(im, m * 16, 0, 16, 16, 0, 0, 16, 16);
+  for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
+    const corner = (by < 2 ? 0 : 2) + (bx < 2 ? 0 : 1); if (m & (1 << corner)) continue;   // (over a cell with grass: never cut)
+    if (hash2(i * 4 + bx, j * 4 + by, seed) >= GRASS_BLADES) t.g.clearRect(bx * 4, by * 4, 4, 4);
+  }
+  return t;
+}
 function grassTrimmed() { const im = ASSET.img.grass_tiles; if (!im) return null; if (SPR.grassTrim) return SPR.grassTrim; return SPR.grassTrim = [0, 1, 2, 3].map(v => trimBlades(im, 960 + v, GRASS_BLADES)); }
 function applyFills(c) {
   const f = ASSET && ASSET.img && ASSET.img.fills; if (!f) return c;
