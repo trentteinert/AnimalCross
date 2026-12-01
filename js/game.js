@@ -272,8 +272,14 @@ function drawChar(e, cx, cy, now) {
   if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) {
     const same = g === G0, pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
     if (ry != null) { G0.save(); G0.beginPath(); G0.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); G0.clip(); }
-    const hc = e === ME && ME.elevZ > 0.5 && ME.elevZ < 23.5 && W.objs.find(o => o.k === 'cliffpair' && Math.abs(ME.x - o.hiEdge) < 12 && ME.y > o.hiY0 && ME.y < o.hiY1 + 30);   // below a cliff's high top, right by its edge: your shadow doesn't spill onto its grass
-    if (hc) { G0.save(); G0.beginPath(); G0.rect(hc.hiEdge - cx, -1000, 4000, 4000); G0.clip(); }
+    let hc = null;   // standing (not on a stair) right beside a cliff's higher ground: your shadow doesn't spill onto its grass. [keep from x, keep to x]
+    if (e === ME && W.zones.length && !onRamp(ME.x, ME.y)) { const ez = ME.elevZ || 0;
+      for (const o of W.objs) if (o.k === 'cliffpair' && ME.y > o.hiY0 && ME.y < o.hiY1 + 30) {
+        if (ez > 0.5 && ez < 23.5 && Math.abs(ME.x - o.hiEdge) < 12) hc = [o.hiEdge, 1e9];   // on the low top, by the high top's edge
+        else if (ez < 0.5 && ME.x < o.cx0 && o.cx0 - ME.x < 12) hc = [-1e9, o.cx0];   // on the ground, by its west side
+        else if (ez < 0.5 && ME.x > o.cx1 && ME.x - o.cx1 < 12) hc = [o.cx1, 1e9]; }   // on the ground, by its east side
+    }
+    if (hc) { const l = hc[0] < -1e8 ? -1e5 : hc[0] - cx, r = hc[1] > 1e8 ? 1e5 : hc[1] - cx; G0.save(); G0.beginPath(); G0.rect(l, -1000, r - l, 4000); G0.clip(); }
     G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (hc) G0.restore(); if (ry != null) G0.restore();
   }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
   const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
