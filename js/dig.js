@@ -95,6 +95,13 @@ function findTarget() {
   }
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
+  if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
+    for (const dn of ['u', 'd', 'l', 'r']) { const v = DV[dn];
+      for (let dd = 4; dd <= 22; dd += 2) { const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, z = W.zones.find(q => q.site >= 0 && Math.abs(q.e0 - ME.elevZ) < 1 && sx >= q.x0 - 2 && sx <= q.x1 + 2 && sy >= q.y0 - 2 && sy <= q.y1 + 2);
+        if (z) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z: z.site, e: z.e0, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; } } }
+    if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, e: sb.e, tx: sb.tx, ty: sb.ty };
+    return best;
+  }
   for (const dn of ['u', 'd', 'l', 'r']) {
     const v = DV[dn];
     for (let dd = 4; dd <= 22; dd += 2) {
@@ -177,7 +184,7 @@ function startAction() {
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
-    A = { k: 'dig', t: 0, dur: DIG_TIME / (mattock().spd * (1 + boost('dig') / 100)), tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS, fx: 0, depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
+    A = { k: 'dig', t: 0, dur: DIG_TIME / (mattock().spd * (1 + boost('dig') / 100)), tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS - (t.e || 0), e: t.e || 0, fx: 0,   /* (y: where it is drawn: up on a cliff top that is higher) */ depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
   }
 }
 function updateAct(dt) {
@@ -215,7 +222,8 @@ function updateAct(dt) {
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
-      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone); res.zone = A.zone | 0;   // (the first four digs are scripted: js/tutorial.js) HOLES.push({ tx: A.tx, ty: A.ty, t: 0 }); const hx = A.x, hy = A.y;
+      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone); res.zone = A.zone | 0;   // (the first four digs are scripted: js/tutorial.js)
+      HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();
       showFind(res, hx, hy);
@@ -274,7 +282,7 @@ function tickHoles(dt) { for (let i = HOLES.length - 1; i >= 0; i--) { HOLES[i].
 // ---- drawing: dug spots, site signs, the find above your head, the mattock -----------------------------------------------------------------------
 function drawHoles(cx, cy) {
   for (const h of HOLES) {
-    const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U); if (x < -20 || x > VW || y < -20 || y > VH) continue;
+    const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) continue;
     g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1);
     g.fillStyle = '#2e1c10'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1);
     g.fillStyle = '#4a3220'; g.fillRect(x + 4, y + 6, 8, 4);
@@ -305,7 +313,7 @@ function drawSiteBoards(cx, cy) {   // a sign on every dig site: its name and wh
 }
 function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig: drawn on the ground, under you and everything standing on it
   if (!target || target.kind !== 'dig' || !S.digMark) return;   // (Settings, Graphics: Dig marker; off unless turned on)
-  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U), ok = siteOpen(target.zone) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.26 + 0.08 * Math.sin(now * 3)})` : 'rgba(255,120,110,0.35)';   // (faint: a hint, not a box)
+  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U) - (target.e || 0), ok = siteOpen(target.zone) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.26 + 0.08 * Math.sin(now * 3)})` : 'rgba(255,120,110,0.35)';   // (faint: a hint, not a box)
   const L = 3;   // only the four corners are marked: short L-shapes, not a full box
   g.fillRect(x, y, L, 1); g.fillRect(x, y, 1, L); g.fillRect(x + TS - L, y, L, 1); g.fillRect(x + TS - 1, y, 1, L);
   g.fillRect(x, y + TS - 1, L, 1); g.fillRect(x, y + TS - L, 1, L); g.fillRect(x + TS - L, y + TS - 1, L, 1); g.fillRect(x + TS - 1, y + TS - L, 1, L);

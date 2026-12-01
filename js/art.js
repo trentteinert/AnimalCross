@@ -233,7 +233,8 @@ function cliffSprite(w, h) {
 // (the picture's top left is 70, 191; the ground line is y 280), measured from the art: where you can stand, how high, and the stairs between.
 //   zones: [x0, y0, x1, y1, height at x0, height at x1] in ground positions (you are drawn that many pixels higher); solid: what you bump into on the ground.
 const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
-  zones: [[75, 219, 117, 277, 24, 24], [122, 219, 181, 277, 9, 9], [112, 233, 134, 255, 24, 9], [178, 237, 200, 260, 9, 0]],   // (the stairs' bands fit their drawings: where your feet are on the steps as you climb)   // the high top, the low top, the stair between them, the stair down to the ground (east)
+  zones: [[75, 219, 117, 277, 24, 24, 'hillside'], [122, 219, 181, 277, 9, 9, 'meadow'],   // (the tops are dig zones of these sites: dig anywhere on them)
+          [112, 233, 134, 255, 24, 9], [178, 237, 200, 260, 9, 0]],   // (the stairs' bands fit their drawings: where your feet are on the steps as you climb)   // the high top, the low top, the stair between them, the stair down to the ground (east)
   solid: [[71, 215, 121, 279], [121, 215, 184, 279], [183, 233, 193, 257]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)   // (behind it you can walk in to where its back meets the ground: its top's back edge plus its height)
   stairs: [['cliff_stair1', 256], ['cliff_stair2', 264]] };   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
 function cliffPairSprite() {

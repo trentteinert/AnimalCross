@@ -329,7 +329,7 @@ function instantiate(s) {
       o = { k: 'tree', spr: TV.trunk, crown: TV.crown, shadow: TV.shadow, bare: (s.v | 0) === 1, ph: hash2(s.x | 0, s.y | 0, 41) * 6.28, shake: 0, lt: 1 + hash2(s.x | 0, s.y | 0, 42) * 5 }; break; }
     case 'shop': case 'gear': case 'ward': if (!SPR[s.k]) return; o = { k: s.k, spr: SPR[s.k] }; break;
     case 'cliffpair': { const sp = cliffPairSprite(); if (!sp) return; const P = CLIFF_PAIR, X = s.x - P.ox, Y = s.y - P.gy;   // (art position + X / + Y = map position)
-      o = { k: 'cliffpair', spr: sp }; for (const z of P.zones) W.zones.push({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y });
+      o = { k: 'cliffpair', spr: sp }; for (const z of P.zones) W.zones.push({ x0: X + z[0], y0: Y + z[1], x1: X + z[2], y1: Y + z[3], e0: z[4], e1: z[5], top: s.y, site: z[6] ? Math.max(0, SITES.findIndex(q => q.id === z[6])) : -1 });
       for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] });
       for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, sy: s.y + 0.5 + (Y + st.fy - s.y) / 1000, nosel: true });   // (drawn after the cliff, ordered against you by the foot of the stair)
       break; }
