@@ -17,14 +17,14 @@ const TUT = {
   failed() { },   // (the scripted digs can't be failed: see the catch settings in js/dig.js)
 };
 // ---- donations (the curator) ------------------------------------------------------------------------------------------------------------------
-const statueNext = () => STATUE_ORDER.find(id => !(S.don && S.don[id]));   // the statue piece the curator wants next
-const donState = a => { const d = donK(a.id); if (d == null && STATUE_ORDER.includes(a.id) && statueNext() !== a.id) return 'order'; return d == null ? 'fresh' : kudosOf(a) > d ? 'swap' : 'have'; };   // 'order': a statue piece whose turn has not come   // a find you hold: new to the museum, better than the one there, or not
+const chainNext = id => { const c = chainOf(id); return c && c.find(q => !(S.don && S.don[q])); };   // the piece of an ordered exhibit the curator wants next
+const donState = a => { const d = donK(a.id); if (d == null && chainOf(a.id) && chainNext(a.id) !== a.id) return 'order'; return d == null ? 'fresh' : kudosOf(a) > d ? 'swap' : 'have'; };   // 'order': a statue piece whose turn has not come   // a find you hold: new to the museum, better than the one there, or not
 UI.openDonate = function () {
   const first = {}; S.arts.forEach((a, i) => { if (first[a.id] == null) first[a.id] = i; });
   const order = ['fresh', 'swap', 'wait', 'order', 'have'];
   const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) === 'fresh' && (S.tut | 0) === 4 && first[a.id] !== i ? 'wait' : donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
     const k = kudosOf(a), d = donK(a.id) || 0, was = S.donP && S.donP[a.id], shown = (S.don && S.don[a.id] > 1 ? tierName(a.id, S.don[a.id]).toLowerCase() + ' ' : '') + was + '%';
-    const sub = st === 'fresh' ? `${a.pct}% intact · new · +${k} kudos` : st === 'swap' ? `${a.pct}% intact · replaces the ${shown} · +${k - d} kudos` : st === 'wait' ? `${a.pct}% intact · donate your first one` : st === 'order' ? `Goes on after the ${ITEM[statueNext()].name.replace('Statue ', '').toLowerCase()}` : `${a.pct}% intact · the ${shown} on show is better`;
+    const sub = st === 'fresh' ? `${a.pct}% intact · new · +${k} kudos` : st === 'swap' ? `${a.pct}% intact · replaces the ${shown} · +${k - d} kudos` : st === 'wait' ? `${a.pct}% intact · donate your first one` : st === 'order' ? `Goes on after the ${ITEM[chainNext(a.id)].name.replace(/^(Statue|Monument) /, '').toLowerCase()}` : `${a.pct}% intact · the ${shown} on show is better`;
     return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub, warn: st === 'fresh' || st === 'swap', btn: st === 'fresh' ? { label: 'Donate', act: 'donate:' + i, cls: 'go', w: 27 } : st === 'swap' ? { label: 'Swap in', act: 'donate:' + i, cls: 'go', w: 27 } : st === 'order' ? { label: 'Later', dis: true, w: 27 } : { label: 'On show', dis: true, w: 27 } };
   });
   const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
