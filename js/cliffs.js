@@ -3,7 +3,8 @@
 // 1 to 5 = floors 1 to 5, each 8 px higher; CLIFF_HT is how high each stands). The tops are tiled like the ground (cliffRow): the grass tile set, and
 // where a top has a south edge the drawn floor for that drop (tools/src/Cliff_levels.aseprite). Each row of a top is its own thing to draw, so you pass
 // behind it or in front of it, and up on a level you are drawn over everything of your level and lower.
-const CLIFF_HT = [0, 8, 16, 24, 32, 40], CLIFF_MAX = 5;   // pixels above the ground of each floor (tools/src/Cliff_levels.aseprite: each floor's face is 8 px taller)
+const CLIFF_HT = [0, 8, 16, 24, 32, 40], CLIFF_DY = [0, 8, 0, 8, 0, 8], CLIFF_MAX = 5;   // pixels above the ground of each floor (tools/src/Cliff_levels.aseprite: each floor's face is 8 px taller);
+// an odd floor is drawn 8 px below its cells, so every face ends on a cell line and faces side by side line up
 let CLIFF_GH = null, CLIFF_GHH = 0;   // the level of the ground at every ground position: per 16 px column, per pixel row
 const cliffLv = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 0 : CLIFF[ty * MW + tx];
 
@@ -12,10 +13,10 @@ const cliffLv = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 0 : CLIFF
 function cliffGround() {
   let any = false; for (let i = 0; i < CLIFF.length; i++) if (CLIFF[i]) { any = true; break; }
   if (!any) { CLIFF_GH = null; return; }
-  const H = PH + CLIFF_HT[CLIFF_MAX] + 16, gh = new Int8Array(MW * H).fill(-1); CLIFF_GHH = H;
+  const H = PH + CLIFF_HT[CLIFF_MAX] + 24, gh = new Int8Array(MW * H).fill(-1); CLIFF_GHH = H;
   for (let tx = 0; tx < MW; tx++) {
     for (let ty = 0; ty < MH; ty++) {
-      const k = CLIFF[ty * MW + tx], y0 = ty * 16 + CLIFF_HT[k];
+      const k = CLIFF[ty * MW + tx], y0 = ty * 16 + CLIFF_DY[k] + CLIFF_HT[k];
       for (let y = y0; y < y0 + 16 && y < H; y++) { const i = y * MW + tx; if (gh[i] < k) gh[i] = k; }
     }
     let prev = 0;
@@ -51,41 +52,48 @@ function cliffPatchesAt(c, ox, oy) {   // the tops' light and shadow patches (CL
   }
   c.g.putImageData(id, 0, 0);
 }
-const CLIFF_CAST = 0.13;   // the shadow a plateau throws on lower ground along its east side (the light comes from the west), two pixels wide
+const CLIFF_CAST = 0.07;   // the shadow a plateau throws on lower ground along its east side (the light comes from the west), two pixels wide
 // The tops are laid out like the ground: a 16 px tile where four cells meet (drawn 8 px up and left of the cell corner), chosen by which of the four are at
 // this level or higher. A tile with a south edge comes from the floor for the drop in front of it, face and all; any other from the grass tile set.
 // One row of corners of one level (at most four tiles, so a piece never sits far off screen) is one thing to draw.
-function cliffMask(k, i, j) { const f = (x, y) => cliffLv(x, y) >= k; return (f(i - 1, j - 1) ? 1 : 0) | (f(i, j - 1) ? 2 : 0) | (f(i - 1, j) ? 4 : 0) | (f(i, j) ? 8 : 0); }
+function cliffMask(k, i, j) {   // (a cell above a drop that is higher than this level is left to that level, which draws that edge and its face)
+  const f = (x, y) => cliffLv(x, y) >= k, top = (x, y) => f(x, y) && !(cliffLv(x, y) > k && cliffLv(x, y + 1) < k);
+  return (top(i - 1, j - 1) ? 1 : 0) | (top(i, j - 1) ? 2 : 0) | (f(i - 1, j) ? 4 : 0) | (f(i, j) ? 8 : 0);
+}
 function cliffFaceTile(k, i, j, m) {   // a tile with a south edge: which floor's (by the bigger drop under its halves) and which of its tiles
   let drop = 0; if ((m & 1) && !(m & 4)) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[cliffLv(i - 1, j)]); if ((m & 2) && !(m & 8)) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[cliffLv(i, j)]);
   const L = CLIFF_DUAL[m]; if (!L || !drop) return null;
   return { sx: L[Math.floor(hash2(i, j, 515) * L.length)] * 16, sy: (Math.min(5, Math.max(1, Math.round(drop / 8))) - 1) * 64 };
 }
 function cliffRow(k, j, i0, i1, P, faces) {
-  const X0 = i0 * 16 - 8, Y0 = j * 16 - 8, w = (i1 - i0 + 1) * 16 + 4, c = mk(w, 64); let east = [];
+  const X0 = i0 * 16 - 8, Y0 = j * 16 - 8 + CLIFF_DY[k], w = (i1 - i0 + 1) * 16 + 4, c = mk(w, 64); let east = [];
   for (let i = i0; i <= i1; i++) {
     const m = cliffMask(k, i, j), x = i * 16 - 8 - X0; if (!m) continue;
     const ft = cliffFaceTile(k, i, j, m);
-    if (ft) { c.g.drawImage(P.D, ft.sx, ft.sy, 16, 64, x, 0, 16, 64); faces.push({ k, x: i * 16 - 8, y: j * 16 - 8, sx: ft.sx, sy: ft.sy }); }
+    if (ft) { c.g.drawImage(P.D, ft.sx, ft.sy, 16, 64, x, 0, 16, 64); faces.push({ k, x: i * 16 - 8, y: Y0, sx: ft.sx, sy: ft.sy }); }
+    else if (m === 15) { c.g.fillStyle = 'rgb(145,166,106)'; c.g.fillRect(x, 0, 16, 16); }   // (plain top: one flat colour, like the ground's plain grass; the patches go over it)
     else c.g.drawImage(P.G, m * 16, 0, 16, 16, x, 0, 16, 16);
-    if (((m & 1) && !(m & 2)) || ((m & 4) && !(m & 8))) east.push(x + 8);
+    { const hi = [[i - 1, j - 1, 0, 0], [i, j - 1, 8, 0], [i - 1, j, 0, 8], [i, j, 8, 8]].filter(q => cliffLv(q[0], q[1]) > k);   // (the quarters over higher cells: theirs to draw)
+      if (hi.length) { for (const q of hi) c.g.clearRect(x + q[2], q[3], 8, 8); } }
+    if ((((m & 1) && !(m & 2)) || ((m & 4) && !(m & 8))) && cliffLv(i, j - ((m & 4) ? 0 : 1)) < k) east.push(x + 8);
   }
   cliffPatchesAt(c, X0, Y0);
   if (east.length) {   // the cast shadow just east of an east edge (the light comes from the west), two pixels wide, on the ground below
     const id = c.g.getImageData(0, 0, w, 64), d = id.data, a0 = d.filter((_, q) => q % 4 === 3), A = (x, y) => x >= 0 && x < w && a0[y * w + x] > 0;
-    for (const xr of east) for (let y = 0; y < 64; y++) for (let x = xr - 2; x < Math.min(w, xr + 8); x++) {
+    for (const xr of east) for (let y = 0; y < 16; y++) for (let x = xr - 2; x < Math.min(w, xr + 8); x++) {   // (its own tile's rows only: the rows overlap)
+
       const q = (y * w + x) * 4; if (d[q + 3] || !(A(x - 1, y) || A(x - 2, y))) continue; if (A(x - 1, y) && !A(x - 3, y) && !A(x - 4, y)) continue;   // (not in the gaps of the ragged fringe)
       d[q] = 0; d[q + 1] = 0; d[q + 2] = 0; d[q + 3] = Math.round(CLIFF_CAST * 255);
     }
     c.g.putImageData(id, 0, 0);
   }
-  const gy = j * 16 + 8 + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (it stands on the ground where its tiles' bottom is: you are behind it north of that)
+  const gy = j * 16 + 8 + CLIFF_DY[k] + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (it stands on the ground where its tiles' bottom is: you are behind it north of that)
   W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy - k * 0.001, lv: k, nosel: true });   // (level with a higher one's row: drawn after it, it is in front)
 }
 function cliffBuild() {
   cliffGround(); if (!CLIFF_GH) return; const P = cliffPieces(); if (!P) return; const faces = [];
   for (let k = 1; k <= CLIFF_MAX; k++) for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW;) {
-    const live = q => { const m = cliffMask(k, q, j); if (!m) return false; const up = (x, y) => cliffLv(x, y) > k; return !(up(q - 1, j - 1) && up(q, j - 1) && up(q - 1, j) && up(q, j)); };   // (all under higher ground: drawn by that)
+    const live = q => { const m = cliffMask(k, q, j); if (!m) return false; const eq = (x, y) => cliffLv(x, y) === k; return eq(q - 1, j - 1) || eq(q, j - 1) || eq(q - 1, j) || eq(q, j); };   // (only where a cell of this level is: higher ground draws its own)
     if (!live(i)) { i++; continue; }
     let i1 = i; while (i1 + 1 <= MW && live(i1 + 1) && i1 + 1 - i < 4) i1++;
     cliffRow(k, j, i, i1, P, faces); i = i1 + 1;
@@ -145,12 +153,12 @@ const cliffStairAt = (x, y) => { for (const z of W.zones) if (z.grid && x >= z.x
 // Up on a level (or on the ground) your shadow stays on cells of your own level, below any face that hangs over them: it never spills over a drop or up a wall
 function cliffShadowRects(x, y, ez) {
   const L = CLIFF_HT.findIndex(h => Math.abs(h - ez) <= 0.5); if (L < 0) return null;
-  const dy = y - CLIFF_HT[L], tx0 = Math.floor(x / 16), ty0 = Math.floor(dy / 16), out = []; let all = true;
+  const dy = y - CLIFF_HT[L] - CLIFF_DY[L], tx0 = Math.floor(x / 16), ty0 = Math.floor(dy / 16), out = []; let all = true;   // (in cells; drawn CLIFF_DY lower)
   for (let ty = ty0 - 1; ty <= ty0 + 1; ty++) for (let tx = tx0 - 1; tx <= tx0 + 1; tx++) {
     if (cliffLv(tx, ty) !== L) { all = false; continue; }
-    let top = ty * 16;
-    for (let u = 1; u <= 6; u++) { const k = cliffLv(tx, ty - u), b = cliffLv(tx, ty - u + 1); if (k > L && k > b) { top = Math.max(top, (ty - u + 1) * 16 + CLIFF_HT[k] - CLIFF_HT[b]); break; } }
-    if (top > ty * 16) all = false; if (top < ty * 16 + 16) out.push([tx * 16, top, tx * 16 + 16, ty * 16 + 16]);   // (as drawn)
+    const t0 = ty * 16 + CLIFF_DY[L], t1 = t0 + 16; let top = t0;   // (as drawn)
+    for (let u = 1; u <= 6; u++) { const k = cliffLv(tx, ty - u), b = cliffLv(tx, ty - u + 1); if (k > L && k > b) { top = Math.max(top, (ty - u + 1) * 16 + CLIFF_DY[k] + CLIFF_HT[k] - CLIFF_HT[b]); break; } }
+    if (top > t0) all = false; if (top < t1) out.push([tx * 16, top, tx * 16 + 16, t1]);
   }
   return all ? null : out;
 }
