@@ -362,6 +362,10 @@ function treePick(h) { const w = SPR.trees.map(t => TREE_WEIGHT[t.name] != null 
 function rebuildObjects() {
   W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
   MAPDATA.objects.forEach(instantiate);
+  for (const c of W.objs.filter(o => o.k === 'cliffpair')) {   // nothing small stands under a cliff (its flowers and pebbles would show through it)
+    const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
+    W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
+  }
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
 function computeStairs() {   // a stairs arch with no rope across it can be walked up: you climb from the floor into the doorway and on into the corridor beyond

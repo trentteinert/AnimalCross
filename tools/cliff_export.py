@@ -27,11 +27,12 @@ for i, l in enumerate(L):
 full = Image.new('RGBA', (W, H))
 for i, l in enumerate(L):
     if i in I and l['vis'] and l['parent'] is not None and (L[l['parent']]['name'] == 'Cliff' or (L[l['parent']]['parent'] is not None and L[L[l['parent']]['parent']]['name'] == 'Cliff')): full.alpha_composite(I[i])
-cb = full.getbbox(); comp.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)   # (cropped to the whole thing, stairs included, so the pieces line up)
-# the two stairs again on their own, the same size and place as the whole picture: the game draws each over you or under you by where its foot is
+cb = full.getbbox(); full.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)   # (the whole thing, stairs in their place between the grass layers, as drawn)
+# the two stairs again on their own (the finished picture cut to each stair's shape), the same size and place as the whole picture: the game draws each over you or under you by where you stand
 for g, n in (('Group 2 (4)', 'cliff_stair1'), ('Group 2 (3)', 'cliff_stair2')):
     gi = [i for i, l in enumerate(L) if l['name'] == g and l['parent'] is not None and L[l['parent']]['name'] == 'Cliff'][0]; st = Image.new('RGBA', (W, H))
     for i, l in enumerate(L):
         if l['parent'] == gi and l['vis'] and i in I: st.alpha_composite(I[i])
-    st.crop(cb).save('assets/tiles/%s.png' % n)
+    m = st.getchannel('A').point(lambda v: 255 if v else 0); piece = Image.new('RGBA', (W, H)); piece.paste(full, (0, 0), m)   # (the finished picture where the stair is: it looks exactly as drawn, grass over it and all)
+    piece.crop(cb).save('assets/tiles/%s.png' % n)
 print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))
