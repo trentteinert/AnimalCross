@@ -216,7 +216,7 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
 }
 HUD.comSize = function () { const u = HUD.px, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 2 / 3 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 2 / 3 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
-  const sz = HUD.comSize(), vw = HUD.vw(), W = Math.max(sz.W, Math.min(220, Math.floor((vw - 24) / HUD.px))), H = clamp(Math.round(W * 1.18), 190, sz.H), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = H - 65, ph = PB - 30, bw = W - 13;
+  const sz = HUD.comSize(), vw = HUD.vw(), W = Math.max(sz.W, Math.min(220, Math.floor((vw - 24) / HUD.px))), H = clamp(Math.round(W * 1.18), 190, sz.H), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = tab === 'perm' ? H - 46 : H - 65, ph = tab === 'perm' ? PB - 30 + 18 : PB - 30, bw = W - 13;   // (Permanent has no bar: its panel reaches down to the lines under it)
   const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
   const pct = tab === 'season' ? SEASON.pct : piecesHave / Math.max(1, piecesAll);
   const tw = Math.min(48, Math.floor((W - 18 - 1) / 2));
@@ -224,22 +224,22 @@ HUD.p_com = function () {
     + [['season', 'Seasonal'], ['perm', 'Permanent']].map(([id, l], k) => `<button class="ctab${id === tab ? ' on' : ''}" data-act="hcomtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   if (tab === 'season') h += `<div class="cseas" style="${cp(11, 34, pw - 8, ph - 8)}"><b>${esc(SEASON.name)}</b><span>${esc(SEASON.ends)}</span><p>${esc(SEASON.desc)}</p></div>`;
-  else {   // one exhibit at a time: the four as thumbnails along the top (tap one), the chosen one large below with its pieces listed beside it
-    const n = EXHIBIT_SETS.length, gap = 3, ts = Math.min(26, Math.floor((pw - 8 - gap * (n - 1)) / n)), tx0 = 7 + Math.floor((pw - (ts * n + gap * (n - 1))) / 2), sel = HP.cex = clamp(HP.cex | 0, 0, n - 1);
-    const picOf = set => { const pieces = EXHIBITS.filter(e => e.set === set), p = exhibitPic(set); return p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt="">` : ''; };
-    EXHIBIT_SETS.forEach(([set, label], k) => { h += `<button class="cthumb${k === sel ? ' on' : ''}" data-act="hcomex:${k}" aria-label="${esc(label)}" style="${cp(tx0 + k * (ts + gap), 34, ts, ts)}">${picOf(set)}</button>`; });
-    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, y0 = 34 + ts + 4, bh = ph - (y0 - 30) - 4, bw2 = Math.floor((pw - 10) * 0.52);
-    const bp = exhibitPic(set), k = bp ? Math.min(bw2 / bp.width, bh / bp.height) : 1, ks = k >= 1 ? Math.floor(k) : k;   // (whole steps when it is blown up, so its pixels stay even)
-    h += `<div class="cexh big" style="${cp(11, y0, bw2, bh)}">${bp ? picOf(set).replace('alt=""', `alt="" style="width:calc(var(--cu)*${(bp.width * ks).toFixed(2)});height:calc(var(--cu)*${(bp.height * ks).toFixed(2)});max-width:none;max-height:none"`) : ''}</div>`;
-    const rest = s => s.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '').replace(/^./, c => c.toUpperCase());
-    h += `<div class="cexd" style="${cp(11 + bw2 + 3, y0, pw - 10 - bw2 - 3, bh)}"><b>${esc(label.charAt(0) + label.slice(1).toLowerCase())}</b><span class="cexn">${have} of ${pieces.length} pieces</span>`
-      + pieces.map(e => `<span class="${found(e.id) ? 'ok' : 'no'}">${found(e.id) ? '✓' : '·'} ${esc(rest(ITEM[e.id].name))}</span>`).join('') + `</div>`;
+  else {   // one exhibit at a time: the four as thumbnails down the right (the chosen one taller), the chosen exhibit large on the left with its pieces listed under it
+    const n = EXHIBIT_SETS.length, gap = 3, tw = 24, tx = 7 + pw - 4 - tw, avail = ph - 8, hn = Math.min(tw, Math.floor((avail - gap * (n - 1)) / (n + 1))), hs = avail - gap * (n - 1) - hn * (n - 1), sel = HP.cex = clamp(HP.cex | 0, 0, n - 1);
+    const picOf = (set, st) => { const pieces = EXHIBITS.filter(e => e.set === set), p = exhibitPic(set); return p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt=""${st ? ` style="${st}"` : ''}>` : ''; };
+    let ty = 34; EXHIBIT_SETS.forEach(([set, label], k) => { const th = k === sel ? hs : hn; h += `<button class="cthumb${k === sel ? ' on' : ''}" data-act="hcomex:${k}" aria-label="${esc(label)}" style="${cp(tx, ty, tw, th)}">${picOf(set)}</button>`; ty += th + gap; });
+    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, lw = tx - 4 - 11, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
+    const cols = pieces.length > 6 ? 2 : 1, rows = Math.ceil(pieces.length / cols), listH = 13 + rows * 5, bh = avail - listH - 2;
+    const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 4) / bp.width, (bh - 2) / bp.height) : 1, ks = k0 >= 1 ? Math.floor(k0) : k0;   // (whole steps when blown up, so its pixels stay even)
+    h += `<div class="cexh big" style="${cp(11, 34, lw, bh)}">${bp ? picOf(set, `width:calc(var(--cu)*${(bp.width * ks).toFixed(2)});height:calc(var(--cu)*${(bp.height * ks).toFixed(2)});max-width:none;max-height:none`) : ''}</div>`;
+    h += `<div class="cexd" style="${cp(11, 34 + bh + 2, lw, listH)}"><b>${esc(label.charAt(0) + label.slice(1).toLowerCase())} <span class="cexn">${have} of ${pieces.length}</span></b><div class="cexl" style="grid-template-columns:repeat(${cols},1fr)">`
+      + pieces.map(e => `<span class="${found(e.id) ? 'ok' : 'no'}">${found(e.id) ? '✓' : '·'} ${esc(rest(ITEM[e.id].name))}</span>`).join('') + `</div></div>`;
   }
-  h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
+  if (tab !== 'perm') h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
   const lines = tab === 'season'
     ? [`<b>Season progress ${Math.round(SEASON.pct * 100)}%</b>`, `<span>Events attended: ${st.events | 0}</span>`, `<span>Your donations: ${st.dons | 0}</span>`, `<span>Kudos earned: ${st.kudos | 0}</span>`]
     : [`<b>Exhibit pieces ${piecesHave}/${piecesAll}</b>`, `<span>Your kudos: ${S.kudos | 0}</span>`, `<span>${nx ? `Next dig site: ${esc(nx.n)} at ${nx.kudos}` : 'Every dig site is open'}</span>`, `<span>Pieces turn up at any dig site</span>`];
-  h += `<div class="cinfo cominfo" style="${cp(9, PB + 22, W - 18, H - PB - 26)}">${lines.join('')}</div>`;
+  const iy = tab === 'perm' ? 30 + ph + 3 : PB + 22; h += `<div class="cinfo cominfo" style="${cp(9, iy, W - 18, H - iy - 4)}">${lines.join('')}</div>`;
   UI.open('hcom', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_com;
 };
 // A plain window in the shop's pieces (frame, title, close box, tabs, the inner panel, rows with a pill button on the right), fitted to what it holds.
