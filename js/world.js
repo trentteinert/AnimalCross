@@ -105,7 +105,7 @@ function renderTerrain() {
     else c.g.drawImage(A, col * 16, L * 16, 16, 16, i * 16 - 8, j * 16 - 8, 16, 16);
   }
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
-  groundPatches(c); groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); pitPatches(c); if (!WON) drawDeck(c);
+  groundPatches(c); cliffGroundShadows(c); groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); pitPatches(c); if (!WON) drawDeck(c);
   waterBuild(cliffM, c); return c;
 }
 // Light and shadow patches on the ground: big soft-edged blobs of one lighter and one darker shade laid over the plain colour of grass and of dirt wherever it shows
@@ -136,6 +136,13 @@ function groundPatches(c) {
     const col = n > 0.6 && G.hi ? G.hi : n < 0.39 ? G.lo : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
   }
   c.g.putImageData(id, 0, 0);
+}
+// the shadow each two-step cliff throws on the ground beside it (assets/tiles/cliff_shadow.png, multiplied in, so any ground under it darkens the same way)
+function cliffGroundShadows(c) {
+  const sp = cliffPairSprite(); if (!sp || !sp.shadow) return;
+  c.g.save(); c.g.globalCompositeOperation = 'multiply';
+  for (const s of MAPDATA.objects) if (s.k === 'cliffpair') c.g.drawImage(sp.shadow, Math.round(s.x), Math.round(s.y) - sp.height);
+  c.g.restore();
 }
 const PIT_SHADE = { foot: 0.8, cast: 0.9, footW: 2, castW: 4, castPerLevel: 2, east: 0.92, lip: 1.14 };   // the dig sites' shadows: right at the foot of a wall (foot, 2px), the shadow the light from the top left throws off the north and west walls (cast, 4px plus 2px per level of drop), the east walls' foot, and the sunlit top row of every wall (lip)
 function pitShade(d, W2, H2, X0, Y0, cols, key) {   // the light down in the dig sites: shadows along the foot of the walls and a lit line along their top (pixel-art steps, only on the flat floor and wall colours: never the outlines, steps or finds)

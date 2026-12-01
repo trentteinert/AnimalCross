@@ -35,6 +35,13 @@ for g, n in (('Group 2 (4)', 'cliff_stair1'), ('Group 2 (3)', 'cliff_stair2')):
         if l['parent'] == gi and l['vis'] and i in I: st.alpha_composite(I[i])
     m = st.getchannel('A').point(lambda v: 255 if v else 0); piece = Image.new('RGBA', (W, H)); piece.paste(full, (0, 0), m)   # (the finished picture where the stair is: it looks exactly as drawn, grass over it and all)
     piece.crop(cb).save('assets/tiles/%s.png' % n)
+# the shadow the cliff throws on the ground around it (painted on the floor layer, the top-level 'Tilemap Layer 3', in the darker grass shade): only those pixels, the same size and place
+# as the whole picture (assets/tiles/cliff_shadow.png). The game lays it into the ground under the cliff, darkening whatever ground is there by the same amount.
+fl = [i for i, l in enumerate(L) if l['name'] == 'Tilemap Layer 3' and l['parent'] is None][0]; fp = I[fl].load(); sh = Image.new('RGBA', (W, H)); n = 0
+for y in range(cb[1], cb[3] + 4):
+    for x in range(cb[0] - 4, cb[2] + 4):
+        if 0 <= x < W and 0 <= y < H and fp[x, y][:3] == (124, 144, 86) and fp[x, y][3]: sh.putpixel((x, y), (124, 144, 86, 255)); n += 1
+sh.crop(cb).save('assets/tiles/cliff_shadow.png'); print('shadow', n)
 print('tiles', len(tiles), 'top', (tx0, ty0, tx1, ty1), 'face', (fx0, fy0, fx1, fy1))
 
 # the rope barriers ('Rope barriers' group, hidden in the file): eight pieces that go around a dig site (corners, top, bottom, left, right) and a short 16 px one.
