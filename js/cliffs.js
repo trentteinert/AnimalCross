@@ -57,13 +57,13 @@ const CLIFF_CAST = 0.13;   // the shadow a plateau throws on lower ground along 
 function cliffRun(k, ty, t0, t1, P) {
   let drop = 0; for (let tx = t0; tx <= t1; tx++) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[Math.min(k, cliffLv(tx, ty + 1))]);
   const X0 = t0 * 16 - 8, Y0 = ty * 16 - 8, w = (t1 - t0 + 1) * 16 + 20, h = 8 + 16 + 8 + drop + 24, c = mk(w, h);
-  for (let tx = t0; tx <= t1; tx++) {   // the faces (assets/tiles/cliff_faces.png): the drawn face for this drop, a half cell at a time: an end (with the sliver of side face
-    const j = cliffLv(tx, ty + 1); if (j >= k) continue;   // round the corner), a middle (one of three, by place), or tucked under grass that goes on south
+  for (let tx = t0; tx <= t1; tx++) {   // the faces (assets/tiles/cliff_faces.png): the drawn face for this drop, a half cell at a time: an end
+    const j = cliffLv(tx, ty + 1); if (j >= k) continue;   // a middle (one of three, by place), or tucked under grass that goes on south
     const x = tx * 16 - X0, cb = ty * 16 + 16 - Y0, m = Math.min(5, Math.max(1, Math.round((CLIFF_HT[k] - CLIFF_HT[j]) / 8))), row = (m - 1) * 64, top = cb - 16;
     const v = Math.floor(hash2(tx, ty, 515) * 3), mid = 24 + 16 * v, F = P.F, wl = cliffLv(tx - 1, ty), wr = cliffLv(tx + 1, ty);
     const face = q => cliffLv(tx + q, ty) === k && cliffLv(tx + q, ty + 1) < k;
-    if (wl < k) c.g.drawImage(F, 0, row, 16, 64, x - 8, top, 16, 64); else c.g.drawImage(F, mid, row, 8, 64, x, top, 8, 64);
-    if (wr < k) { c.g.drawImage(F, mid + 8, row, 8, 64, x + 8, top, 8, 64); c.g.drawImage(F, 88, row, 16, 64, x + 8, top, 16, 64); }
+    if (wl < k) c.g.drawImage(F, 8, row, 8, 64, x, top, 8, 64); else c.g.drawImage(F, mid, row, 8, 64, x, top, 8, 64);   // (the ends: the face's own, no side sliver)
+    if (wr < k) c.g.drawImage(F, 104, row, 8, 64, x + 8, top, 8, 64);
     else if (face(1)) c.g.drawImage(F, mid + 8, row, 8, 64, x + 8, top, 8, 64); else c.g.drawImage(F, 80, row, 8, 64, x + 8, top, 8, 64);
   }
   for (let tx = t0; tx <= t1; tx++) {   // the grass, a quarter at a time: outer corner, edge, side, inner corner or plain, by the three neighbours on that corner
