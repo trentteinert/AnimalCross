@@ -349,7 +349,7 @@ mon = {'tray': 72, 'leaves': 73, 'glass1': 74, 'wreath': 79, 'glass2': 80}; mb =
 place([72], 'monument_tray', 'Monument case', 0.5, sy=my)
 place([73], 'monument_leaves', None, 0, sy=my + 0.1); place([79], 'monument_wreath', None, 0, sy=my + 0.1)
 for i, exid, z in ((78, 'ex_monument_base', 0.2), (77, 'ex_monument_middle', 0.21), (76, 'ex_monument_top', 0.22)): place([i], 'monument_' + exid[12:], 'Monument ' + exid[12:], 0, show=exid, sy=my + z)
-place([74], 'monument_glass_a', None, 0, sy=my + 0.5); place([80], 'monument_glass_b', None, 0, sy=my + 0.5)
+place([74], 'monument_glass_a', None, 0, sy=my + 0.15)   # (the railing behind the carving: under it); place([80], 'monument_glass_b', None, 0, sy=my + 0.5)
 # ritual site: tray, ornament, stones, glass
 rb = S[93].getbbox(); ry = rb[3] - oy
 place([93], 'ritual_tray', 'Ritual site case', 0.5, sy=ry); place([94], 'ritual_ornament', None, 0, sy=ry + 0.1)
