@@ -67,3 +67,20 @@ for g, n in (('Group 2 (4)', 'cliff_stair_15'), ('Group 2 (3)', 'cliff_stair_9')
     for i, l in enumerate(L):
         if l['parent'] == gi and l['vis'] and i in I: st.alpha_composite(I[i])
     st.crop(st.getbbox()).save('assets/tiles/%s.png' % n); print(n, st.getbbox())
+
+# The faces for every height (tools/src/Cliff_levels.aseprite: one strip per floor, each floor's face 8 px taller): assets/tiles/cliff_faces.png, a row of
+# 64 px per drop of 8, 16, 24, 32 and 40 px. Each row, from 16 px above the bottom edge of the grass's cells (the grass hangs over it) down to the foot:
+#   x 0-24 the left end (with the sliver of side face west of the corner), x 24-72 three middles, x 72-88 the right end tucked under grass that goes on south,
+#   x 88-104 the sliver of side face east of a right-hand corner (the cell's last 8 px and 8 px beyond).
+W2, H2, L2, I2 = read_all('tools/src/Cliff_levels.aseprite')
+FLOORS = [('Floor I', 8, 103, 128), ('Floor 2', 8, 151, 128), ('Floor 3 (3)', 8, 215, 128), ('Floor 4', 168, 103, 288), ('Floor 5', 168, 183, 288)]   # (group, west edge x, cells' bottom y, east cap x)
+fo = Image.new('RGBA', (104, 64 * 5))
+for m, (gname, ox, cb, ex) in enumerate(FLOORS):
+    gi = [i for i, l in enumerate(L2) if l['name'] == gname][0]
+    fl = [i for i, l in enumerate(L2) if l['parent'] == gi and l['name'].startswith('Layer 9')][0]; F = I2[fl]
+    y0 = cb - 16; row = m * 64
+    fo.alpha_composite(F.crop((ox - 8, y0, ox + 16, y0 + 64)), (0, row))
+    for k in range(3): fo.alpha_composite(F.crop((ox + 16 * (k + 1), y0, ox + 16 * (k + 2), y0 + 64)), (24 + 16 * k, row))
+    fo.alpha_composite(F.crop((ox + 64, y0, ox + 80, y0 + 64)), (72, row))
+    fo.alpha_composite(F.crop((ex, y0, ex + 16, y0 + 64)), (88, row))
+fo.save('assets/tiles/cliff_faces.png'); print('cliff_faces', fo.size)
