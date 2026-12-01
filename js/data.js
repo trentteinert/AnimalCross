@@ -106,6 +106,7 @@ const MATTOCKS = [   // spd: dig speed. tier: the deepest dig site tier it can w
 const BRUSHES = [    // pres: percentage points added to how intact finds are
   { n: 'Brush', pres: 0, spd: 1, wide: 1, col: '#c9a46a' },
   { n: 'Specialty Brush', pres: 14, spd: 1.7, wide: 1.25, col: '#e8d9a2' }];
+const STATUE_ORDER = ['ex_statue_left_leg', 'ex_statue_right_leg', 'ex_statue_torso', 'ex_statue_left_arm', 'ex_statue_right_arm', 'ex_statue_head'];   // the statue is found, and donated, from the feet up
 const STALL_KINDS = ['shop', 'gear', 'ward'];   // the market stalls: the merchant, the equipment stall, the wardrobe (tools/stalls_export.py)
 const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before

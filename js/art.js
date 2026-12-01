@@ -52,6 +52,7 @@ function itemVisible(id) {   // is any of what a case holds yours?
 }
 function museumSpr(o) {   // the picture of a museum object: nothing if it is an exhibit piece you do not have, the empty display for a case with nothing of yours in it
   if (o.show && !showOK(o.show)) return null;
+  if (o.n === 'statue_shadow' && !MUSEUM_REVEAL && !STATUE_ORDER.every(onShow)) return null;   // (the statue's shadow comes once it is whole)
   if (/^case_/.test(o.n) && !/_empty$/.test(o.n)) { const vis = o.item ? itemVisible(o.item) : !o.bare; if (!vis && SPR.mprop[o.n + '_empty']) return SPR.mprop[o.n + '_empty']; }
   return o.spr;
 }

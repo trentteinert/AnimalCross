@@ -26,7 +26,8 @@ function rollDig(tier, depth, wild) {   // depth: how far down the dug spot is (
   if (!wild && (!st.sdigs || st.dry >= 3)) kind = 'artifact';   // at a marked site the very first dig, and every fourth dry one, always turns up an artifact
   else { const r = Math.random(); kind = r < F.artifact ? 'artifact' : r < F.artifact + (SALVAGE_ON ? F.salvage : 0) ? 'salvage' : 'dirt'; }
   if (kind === 'artifact' && st.sdigs && Math.random() < (wild ? 0.03 : 0.14)) {   // now and then the find is a piece of one of the museum's permanent exhibits (no percent: you simply get it; pieces you do not have yet turn up more often)
-    const ex = EXHIBITS.map(e => found(e.id) ? 1 : 3), e = EXHIBITS[pickW(ex)];
+    const ex = EXHIBITS.map(e => found(e.id) ? 1 : 3); let e = EXHIBITS[pickW(ex)];
+    if (STATUE_ORDER.includes(e.id)) { const nx = STATUE_ORDER.find(id => !found(id)); if (nx) e = ITEM[nx]; }   // (statue pieces turn up in order: legs, torso, arms, then the head)
     return { kind: 'artifact', ex: true, id: e.id, pct: 100, potential: 100, wild };
   }
   if (kind === 'artifact') {
