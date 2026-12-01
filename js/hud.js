@@ -216,7 +216,8 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
 }
 HUD.comSize = function () { const u = HUD.px, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 2 / 3 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 2 / 3 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
-  const sz = HUD.comSize(), vw = HUD.vw(), W = Math.max(sz.W, Math.min(220, Math.floor((vw - 24) / HUD.px))), H = clamp(Math.round(W * 1.18), 190, sz.H), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, PB = tab === 'perm' ? H - 46 : H - 65, ph = tab === 'perm' ? PB - 30 + 18 : PB - 30, bw = W - 13;   // (Permanent has no bar: its panel reaches down to the lines under it)
+  const { W, H } = HUD.comSize(), tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, bw = W - 13, sel0 = clamp(HP.cex | 0, 0, EXHIBIT_SETS.length - 1), np0 = EXHIBITS.filter(e => e.set === EXHIBIT_SETS[sel0][0]).length,
+    textH = tab === 'perm' ? 9 + Math.max(...EXHIBIT_SETS.map(([st]) => { const q = EXHIBITS.filter(e => e.set === st).length; return Math.ceil(q / (q > 3 ? 2 : 1)); })) * 4.6 : 0,   /* (room for the longest list, so the box keeps its size from exhibit to exhibit) */ PB = tab === 'perm' ? H - 31 - textH : H - 65, ph = tab === 'perm' ? PB - 30 : PB - 30;   // (Permanent: no bar; the exhibit's name and pieces go under its box, the four info lines under them)
   const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
   const pct = tab === 'season' ? SEASON.pct : piecesHave / Math.max(1, piecesAll);
   const tw = Math.min(48, Math.floor((W - 18 - 1) / 2));
@@ -224,22 +225,22 @@ HUD.p_com = function () {
     + [['season', 'Seasonal'], ['perm', 'Permanent']].map(([id, l], k) => `<button class="ctab${id === tab ? ' on' : ''}" data-act="hcomtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   if (tab === 'season') h += `<div class="cseas" style="${cp(11, 34, pw - 8, ph - 8)}"><b>${esc(SEASON.name)}</b><span>${esc(SEASON.ends)}</span><p>${esc(SEASON.desc)}</p></div>`;
-  else {   // one exhibit at a time: the four as thumbnails down the right (the chosen one taller), the chosen exhibit large on the left with its pieces listed under it
-    const n = EXHIBIT_SETS.length, gap = 3, tw = 24, tx = 7 + pw - 4 - tw, avail = ph - 8, hn = Math.min(tw, Math.floor((avail - gap * (n - 1)) / (n + 1))), hs = avail - gap * (n - 1) - hn * (n - 1), sel = HP.cex = clamp(HP.cex | 0, 0, n - 1);
+  else {   // one exhibit at a time: the four as thumbnails down the right of the box (the chosen one taller), the chosen exhibit large beside them; its name and pieces under the box
+    const n = EXHIBIT_SETS.length, gap = 3, tw = 22, tx = 7 + pw - 4 - tw, avail = ph - 8, hn = Math.min(tw, Math.floor((avail - gap * (n - 1)) / (n + 1))), hs = avail - gap * (n - 1) - hn * (n - 1), sel = HP.cex = sel0;
     const picOf = (set, st) => { const pieces = EXHIBITS.filter(e => e.set === set), p = exhibitPic(set); return p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt=""${st ? ` style="${st}"` : ''}>` : ''; };
     let ty = 34; EXHIBIT_SETS.forEach(([set, label], k) => { const th = k === sel ? hs : hn; h += `<button class="cthumb${k === sel ? ' on' : ''}" data-act="hcomex:${k}" aria-label="${esc(label)}" style="${cp(tx, ty, tw, th)}">${picOf(set)}</button>`; ty += th + gap; });
-    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, lw = tx - 4 - 11, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
-    const cols = pieces.length > 6 ? 2 : 1, rows = Math.ceil(pieces.length / cols), listH = 13 + rows * 5, bh = avail - listH - 2;
-    const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 4) / bp.width, (bh - 2) / bp.height) : 1, ks = k0 >= 1 ? Math.floor(k0) : k0;   // (whole steps when blown up, so its pixels stay even)
-    h += `<div class="cexh big" style="${cp(11, 34, lw, bh)}">${bp ? picOf(set, `width:calc(var(--cu)*${(bp.width * ks).toFixed(2)});height:calc(var(--cu)*${(bp.height * ks).toFixed(2)});max-width:none;max-height:none`) : ''}</div>`;
-    h += `<div class="cexd" style="${cp(11, 34 + bh + 2, lw, listH)}"><b>${esc(label.charAt(0) + label.slice(1).toLowerCase())} <span class="cexn">${have} of ${pieces.length}</span></b><div class="cexl" style="grid-template-columns:repeat(${cols},1fr)">`
+    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, lw = tx - 3 - 10, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
+    const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 4) / bp.width, (avail - 4) / bp.height) : 1, dp = HUD.px * (window.devicePixelRatio || 1), ks = k0 * dp >= 1 ? Math.floor(k0 * dp) / dp : k0;   // (as big as fits, in steps of whole screen pixels so its pixels stay even)
+    h += `<div class="cexh big" style="${cp(10, 34, lw, avail)}">${bp ? picOf(set, `width:calc(var(--cu)*${(bp.width * ks).toFixed(3)});height:calc(var(--cu)*${(bp.height * ks).toFixed(3)});max-width:none;max-height:none`) : ''}</div>`;
+    const cols = pieces.length > 3 ? 2 : 1;
+    h += `<div class="cexd" style="${cp(9, 30 + ph + 3, W - 18, textH)}"><b>${esc(label.charAt(0) + label.slice(1).toLowerCase())} <span class="cexn">${have} of ${pieces.length}</span></b><div class="cexl" style="grid-template-columns:repeat(${cols},1fr)">`
       + pieces.map(e => `<span class="${found(e.id) ? 'ok' : 'no'}">${found(e.id) ? '✓' : '·'} ${esc(rest(ITEM[e.id].name))}</span>`).join('') + `</div></div>`;
   }
   if (tab !== 'perm') h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
   const lines = tab === 'season'
     ? [`<b>Season progress ${Math.round(SEASON.pct * 100)}%</b>`, `<span>Events attended: ${st.events | 0}</span>`, `<span>Your donations: ${st.dons | 0}</span>`, `<span>Kudos earned: ${st.kudos | 0}</span>`]
     : [`<b>Exhibit pieces ${piecesHave}/${piecesAll}</b>`, `<span>Your kudos: ${S.kudos | 0}</span>`, `<span>${nx ? `Next dig site: ${esc(nx.n)} at ${nx.kudos}` : 'Every dig site is open'}</span>`, `<span>Pieces turn up at any dig site</span>`];
-  const iy = tab === 'perm' ? 30 + ph + 3 : PB + 22; h += `<div class="cinfo cominfo" style="${cp(9, iy, W - 18, H - iy - 4)}">${lines.join('')}</div>`;
+  const iy = tab === 'perm' ? 30 + ph + 3 + textH + 2 : PB + 22; h += `<div class="cinfo cominfo" style="${cp(9, iy, W - 18, H - iy - 4)}">${lines.join('')}</div>`;
   UI.open('hcom', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_com;
 };
 // A plain window in the shop's pieces (frame, title, close box, tabs, the inner panel, rows with a pill button on the right), fitted to what it holds.
