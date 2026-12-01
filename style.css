@@ -622,3 +622,4 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-end}
 #chatfeed .cl{font-size:calc(var(--ui)*4.2);line-height:1.25;color:var(--cream);text-shadow:0 calc(var(--ui)*.5) 0 #3a2a1e,calc(var(--ui)*.5) 0 0 #3a2a1e,calc(var(--ui)*-.5) 0 0 #3a2a1e,0 calc(var(--ui)*-.5) 0 #3a2a1e;animation:popin .2s ease-out both}
 #chatfeed .cl b{font-weight:600;color:#cfe3b0}#chatfeed .cl i{font-style:normal;font-weight:600}#chatfeed .cl.out{opacity:0;transition:opacity .5s}
+#emopop .eslot img{width:calc(var(--ui)*12);height:calc(var(--ui)*12);image-rendering:pixelated;display:block;margin:auto;pointer-events:none}.emos .emo img{width:calc(var(--wu)*12);height:calc(var(--wu)*12);image-rendering:pixelated}

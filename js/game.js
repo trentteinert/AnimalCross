@@ -177,8 +177,8 @@ function burst(x, y, col, n, sp, life, grav, sz, behind) {   // behind: drawn on
 function floater(x, y, txt, col) { FL.push({ x, y, txt, col: col || '#fff', t: 0 }); }
 function ripple(x, y, big) { RP.push({ x, y, t: 0, max: big ? 1.1 : 0.9, big }); }
 function doEmote(e) {
-  ME.bubble = e; ME.bt = 2.6; sfx('pop'); if (e === '👋' && !A) ME.wave = { t: 0 };
-  NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['👋', '❤️', '😄', '✨']); n.bt = 2.4; }, rnd(700, 1600)); });
+  ME.bubble = e; ME.bt = 2.6; sfx('pop'); if (e === 'wave' && !A) ME.wave = { t: 0 };
+  NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['wave', 'heart', 'smile', 'party']); n.bt = 2.4; }, rnd(700, 1600)); });
 }
 
 const walkSp = () => 58 * (1 - 0.28 * ((ME && ME.sub) || 0)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
@@ -438,7 +438,9 @@ function render(now) {
       const bx = x - 2, by = y - 17 - (Math.floor(now * 6) % 2); g.fillStyle = '#3a2a1e'; g.fillRect(bx - 1, by - 1, 4, 8); g.fillRect(bx - 1, by + 7, 4, 4);
       g.fillStyle = '#f2c14e'; g.fillRect(bx, by, 2, 6); g.fillRect(bx, by + 8, 2, 2); g.fillStyle = '#fff3c4'; g.fillRect(bx, by, 1, 3);
     }
-    if (o.bubble) { const bw = Math.max(14, g.measureText(o.bubble).width + 8), by = y - 14; g.fillStyle = '#f5e9cf'; g.fillRect(Math.round(x - bw / 2), by, Math.round(bw), 11); g.fillStyle = '#2a1c1c'; g.fillRect(Math.round(x - bw / 2), by + 11, Math.round(bw), 1); g.fillRect(x - 1, by + 12, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + 11, 2, 2); g.fillStyle = '#2a1c1c'; g.fillText(o.bubble, x, by + 8); }
+    if (o.bubble && ASSET.img['e_' + o.bubble]) { const im = ASSET.img['e_' + o.bubble], bw = im.width + 4, bh = im.height + 4, bx = Math.round(x - bw / 2), by = y - bh - 3;   // an emote: its picture in a little cream bubble with a tail
+      g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.drawImage(im, bx + 2, by + 2); }
+    else if (o.bubble) { const bw = Math.max(14, g.measureText(o.bubble).width + 8), by = y - 14; g.fillStyle = '#f5e9cf'; g.fillRect(Math.round(x - bw / 2), by, Math.round(bw), 11); g.fillStyle = '#2a1c1c'; g.fillRect(Math.round(x - bw / 2), by + 11, Math.round(bw), 1); g.fillRect(x - 1, by + 12, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + 11, 2, 2); g.fillStyle = '#2a1c1c'; g.fillText(o.bubble, x, by + 8); }
     if (o === ME) g.restore();
   }
 

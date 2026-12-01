@@ -55,7 +55,7 @@ HUD.snap = function (el) {   // nudge a centred window onto whole screen pixels,
   if (!el) return; el.style.translate = ''; const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform, m = t && t !== 'none' ? new DOMMatrix(t) : { m41: 0, m42: 0 }, x = r.left - m.m41, y = r.top - m.m42;   // (where it sits once its slide-in is over)
   el.style.translate = `${(HUD.snapPx(x) - x).toFixed(3)}px ${(HUD.snapPx(y) - y).toFixed(3)}px`;
 };
-const UI_FILES = ['shop/backpack.png','shop/coffee.png','shop/explorer_hat.png','shop/headlamp.png','shop/leather_boots.png','shop/leather_gloves.png','shop/lunchbox.png','shop/lunchpack.png','shop/thermos.png','shop/walking_boots.png','shop/work_gloves.png','bag/filter.png','bag/frame.png','bag/slot.png','bag/thin.png','bag/tip.png','clog/arrow_l.png','clog/arrow_r.png','clog/bg.png','clog/big.png','clog/close.png','clog/frame.png','clog/panel.png','clog/slot.png','clog/tab.png','clog/tab_on.png','clog/tiers.png','com/close.png','com/frame.png','com/panel.png','com/tab.png','com/tab_on.png','emoji/frame.png','emoji/slot.png','hud/box_pill.png','hud/box_rect.png','hud/box_semi.png','hud/btn_brush.png','hud/btn_dig.png','hud/btn_use.png','hud/cursor.png','hud/cursor3.png','hud/cursor_dig3.png','hud/ic_gem.png','hud/ic_gold.png','hud/ic_kudos.png','hud/ic_moon.png','hud/ic_sun.png','hud/ic_tip.png','hud/joy_knob.png','hud/joy_ring.png','hud/sq_bag.png','hud/sq_chat.png','hud/sq_com.png','hud/sq_emoji.png','hud/sq_log.png','hud/sq_set.png','hud/xp_frame.png','shop/close.png','shop/frame.png','shop/panel.png','shop/pill.png','shop/slot.png','shop/tab.png','shop/tab_on.png'];   // every window's art (assets/ui/...): loaded and decoded at the start, so a window shows complete the first time it opens
+const UI_FILES = ['emoji/e_wave.png','emoji/e_smile.png','emoji/e_laugh.png','emoji/e_party.png','emoji/e_grin.png','emoji/e_cry.png','emoji/e_thumbs.png','emoji/e_heart.png','shop/backpack.png','shop/coffee.png','shop/explorer_hat.png','shop/headlamp.png','shop/leather_boots.png','shop/leather_gloves.png','shop/lunchbox.png','shop/lunchpack.png','shop/thermos.png','shop/walking_boots.png','shop/work_gloves.png','bag/filter.png','bag/frame.png','bag/slot.png','bag/thin.png','bag/tip.png','clog/arrow_l.png','clog/arrow_r.png','clog/bg.png','clog/big.png','clog/close.png','clog/frame.png','clog/panel.png','clog/slot.png','clog/tab.png','clog/tab_on.png','clog/tiers.png','com/close.png','com/frame.png','com/panel.png','com/tab.png','com/tab_on.png','emoji/frame.png','emoji/slot.png','hud/box_pill.png','hud/box_rect.png','hud/box_semi.png','hud/btn_brush.png','hud/btn_dig.png','hud/btn_use.png','hud/cursor.png','hud/cursor3.png','hud/cursor_dig3.png','hud/ic_gem.png','hud/ic_gold.png','hud/ic_kudos.png','hud/ic_moon.png','hud/ic_sun.png','hud/ic_tip.png','hud/joy_knob.png','hud/joy_ring.png','hud/sq_bag.png','hud/sq_chat.png','hud/sq_com.png','hud/sq_emoji.png','hud/sq_log.png','hud/sq_set.png','hud/xp_frame.png','shop/close.png','shop/frame.png','shop/panel.png','shop/pill.png','shop/slot.png','shop/tab.png','shop/tab_on.png'];   // every window's art (assets/ui/...): loaded and decoded at the start, so a window shows complete the first time it opens
 HUD.preload = function () {
   HUD.imgs = UI_FILES.map(f => { const im = new Image(); im.src = 'assets/ui/' + f; if (im.decode) im.decode().catch(() => {}); return im; });   // (kept, so they stay decoded)
   // ...and kept on screen, a pixel each and all but invisible: phone browsers throw away pictures nothing is showing, and a window opened later would then put itself together piece by piece
@@ -285,19 +285,20 @@ HUD.p_chat = function () {
     + (log ? `<div class="cmsgs" style="${cp(12, py + 27, W - 24, ph - 44)}">${log}</div>` : '')
     + `<span class="spill dis chin" style="${cp(11, py + ph - 15, W - 46, 11)}">Say something…</span><span class="spill dis wide" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</span>` });
 };
-const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '👍', '❤️'];   // (four to a row: add more and the pop-out grows a row)
+const EMOTES = ['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart'];   // drawn in tools/src/Emoji_pop_out_art.aseprite (assets/ui/emoji/e_<name>.png)
+const emoImg = (e, cls) => `<img${cls ? ` class="${cls}"` : ''} src="assets/ui/emoji/e_${e}.png" alt="${e}">`;   // (four to a row: add more and the pop-out grows a row)
 HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out.aseprite): a thin-bordered box beside the emote button, touching it, one emote in each slot
   let el = document.getElementById('emopop'); if (show === undefined) show = !el;
   if (!show) { if (el) el.remove(); return; }
   const cols = 4, rows = Math.ceil(EMOTES.length / cols), W = cols * 18 + 4, H = rows * 18 + 4, b = document.querySelector('#menu [data-act="hpanel:emoji"]'); if (!b) return;
   if (!el) { el = document.createElement('div'); el.id = 'emopop'; document.getElementById('hud').appendChild(el); }
   el.style.width = `calc(var(--ui)*${W})`; el.style.height = `calc(var(--ui)*${H})`;
-  el.innerHTML = EMOTES.map((e, k) => `<button class="eslot" data-act="hemo:${e}" style="left:calc(var(--ui)*${3 + (k % cols) * 18});top:calc(var(--ui)*${3 + Math.floor(k / cols) * 18})">${e}</button>`).join('');
+  el.innerHTML = EMOTES.map((e, k) => `<button class="eslot" data-act="hemo:${e}" style="left:calc(var(--ui)*${3 + (k % cols) * 18});top:calc(var(--ui)*${3 + Math.floor(k / cols) * 18})" aria-label="${e}">${emoImg(e)}</button>`).join('');
   const r = b.getBoundingClientRect(), left = S.lefty, pw = W * HUD.px, ph = H * HUD.px;
   el.style.left = HUD.snapPx(left ? r.right + HUD.px : r.left - pw - HUD.px) + 'px';   // (an art pixel's gap from the button)
   el.style.top = HUD.snapPx(Math.max(4, Math.min(innerHeight - ph - 4, r.top + r.height / 2 - ph / 2))) + 'px';
 };
-HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${e}</button>`).join('')}</div>` }); };
+HUD.p_emoji = function () { WIN.open('hemoji', { title: 'Emotes', body: `<div class="emos">${EMOTES.map(e => `<button class="emo" data-act="hemo:${e}">${emoImg(e)}</button>`).join('')}</div>` }); };
 HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD's
   switch (a) {
     case 'hpanel': if (typeof A !== 'undefined' && A && A.k === 'dig') return true; HUD.panel(p1); return true;   // (not in the middle of a dig)
