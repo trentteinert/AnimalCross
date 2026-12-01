@@ -42,12 +42,13 @@ function shadowSpr(w, h) {
 const iconCache = {};
 const ITEM_CELLS = { jug: [0, 0], bowl: [1, 0], coin: [2, 0], nails: [3, 0], boot: [0, 1], fabric: [1, 1], scrap: [2, 1] };   // 8x8 painted icons in assets/props/items.png (column, row)
 const artPic = n => (SPR.mpiece && SPR.mpiece[n]) || (SPR.mitem && SPR.mitem[n]) || null;   // a find's picture: a single piece, or a whole display item
-const MUSEUM_REVEAL = true;   // testing: the museum shows everything (every case full, every exhibit piece) whether or not you have found it. false = only what you have found (until donating exists)
-const showOK = id => MUSEUM_REVEAL || found(id);
+const MUSEUM_REVEAL = false;   // testing: true shows everything (every case full, every exhibit piece). false = only what you have donated to the curator
+const onShow = id => !!(S.don && S.don[id]);   // donated: it stands in its case
+const showOK = id => MUSEUM_REVEAL || onShow(id);
 function itemVisible(id) {   // is any of what a case holds yours?
   if (MUSEUM_REVEAL) return true;
-  const d = ASSET.mItems && ASSET.mItems[id]; if (d && d.parts) { if (!GAME_OF_ART) { GAME_OF_ART = {}; for (const a of ARTIFACTS) GAME_OF_ART[a.art] = a.id; } return d.parts.some(q => found(GAME_OF_ART[q.k])); }
-  return found(id);
+  const d = ASSET.mItems && ASSET.mItems[id]; if (d && d.parts) { if (!GAME_OF_ART) { GAME_OF_ART = {}; for (const a of ARTIFACTS) GAME_OF_ART[a.art] = a.id; } return d.parts.some(q => onShow(GAME_OF_ART[q.k])); }
+  return onShow(id);
 }
 function museumSpr(o) {   // the picture of a museum object: nothing if it is an exhibit piece you do not have, the empty display for a case with nothing of yours in it
   if (o.show && !showOK(o.show)) return null;
@@ -68,7 +69,7 @@ function mitemPic(id, st) {   // what stands in a display case: the item as draw
   const d = ASSET.mItems && ASSET.mItems[id]; if (!d || !d.parts || !SPR.mtierF) return base;
   if (!GAME_OF_ART) { GAME_OF_ART = {}; for (const a of ARTIFACTS) GAME_OF_ART[a.art] = a.id; }
   const parts = d.parts.map(q => { const gid = GAME_OF_ART[q.k]; return gid && SPR.mtierF[gid] ? { gid, q } : null; }); if (parts.some(q => !q)) return base;
-  const tiers = parts.map(q => MUSEUM_REVEAL || found(q.gid) ? clamp(shownTier(q.gid), 1, 3) : 0), key = 'd' + id + '|' + tiers.join('');   // (a piece of a set you do not have is not drawn)
+  const tiers = parts.map(q => MUSEUM_REVEAL || onShow(q.gid) ? clamp(shownTier(q.gid), 1, 3) : 0), key = 'd' + id + '|' + tiers.join('');   // (a piece of a set you do not have is not drawn)
   if (!iconCache[key]) { const c = mk(base.width, base.height); parts.forEach((q, i) => { if (tiers[i]) c.g.drawImage(SPR.mtierF[q.gid][tiers[i] - 1], q.q.dx, q.q.dy); }); c.ix = base.ix; c.iy = base.iy; iconCache[key] = c; }
   return iconCache[key];
 }

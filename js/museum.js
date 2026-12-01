@@ -129,3 +129,11 @@ function squeezeCols(c, gap) {   // empty columns between things narrowed to `ga
   const keep = []; let run = 0; for (let x = 0; x < c.width; x++) { if (used[x]) { run = 0; keep.push(x); } else if (++run <= gap && keep.length) keep.push(x); }
   const o = mk(keep.length, c.height); keep.forEach((x, i) => o.g.drawImage(c, x, 0, 1, c.height, i, 0, 1, c.height)); return o;
 }
+
+// a piece just donated: once the curator's window is closed, its case sparkles (the piece is already standing in it: cases draw what you have donated)
+setInterval(() => {
+  if (!UI.newShow || !UI.newShow.length || UI.isOpen || W.theme !== 'museum') return; const ids = UI.newShow; UI.newShow = [];
+  const cs = W.objs.filter(o => isCaseObj(o) && caseFinds(o).some(id => ids.includes(id))); if (!cs.length) return;
+  cs.forEach((o, k) => setTimeout(() => { const top = o.y - (o.spr ? o.spr.ay * 0.6 : 20); for (let i = 0; i < 3; i++) setTimeout(() => burst(o.x + rnd(-8, 8), top + rnd(-6, 6), i % 2 ? '#fff4c8' : '#f2c14b', 8, 40, 0.8, -20, 1), i * 140); }, k * 250));
+  sfx('rare');
+}, 200);
