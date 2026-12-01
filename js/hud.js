@@ -62,6 +62,7 @@ HUD.fit = function () {
   HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
   for (const v of ['--ui', '--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.px + 'px');
+  document.documentElement.style.setProperty('--sb', Math.max(1, Math.round(HUD.px * 1.25 * dpr)) / dpr + 'px');   // the side buttons: a quarter bigger
   document.documentElement.style.setProperty('--ab', Math.max(1, Math.round(HUD.px * 1.5 * dpr)) / dpr + 'px');   // the action button: half as big again, still on whole screen pixels HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
 };
 HUD.init = function () {

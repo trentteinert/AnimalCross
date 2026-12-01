@@ -22,7 +22,11 @@ function museumTargets(px, py, consider) {   // called from findTarget: a case y
     if (isCuratorObj(o)) { const d = Math.hypot(o.x - px, o.y - py); consider('curator', o, o.x, o.y - 6, d, 30, -10); continue; }
     if (isCaseObj(o)) {   // in front of it (south), or beside it, close to its base
       const big = !!o.show, hw = (o.spr ? Math.max(o.spr.width / 2, big ? 14 : 0) : 12) + (big ? 8 : 4), dx = Math.abs(o.x - px), dy = py - (big && o.sy != null ? Math.floor(o.sy) : o.y);   // (an exhibit piece is reached from its stand's foot: the statue's head is far above it)   // (exhibit pieces stand on pedestals: you reach them from further off)
-      if (dx < hw && dy > -10 && dy < (big ? 28 : 16)) consider('case', o, o.x, o.y - 6, Math.max(0, dy) + dx * 0.3, 40, -6);
+      if (dx < hw && dy > -10 && dy < (big ? 28 : 16)) { consider('case', o, o.x, o.y - 6, Math.max(0, dy) + dx * 0.3, 40, -6); continue; }
+      if (!big && o.spr) {   // beside it or behind it (a case with another right in front of it is easiest to reach from the side): close to its footprint and facing it
+        const w2 = o.spr.width / 2, rx = clamp(px, o.x - w2, o.x + w2), ry = clamp(py, o.y - 14, o.y), ex = rx - px, ey = ry - py, d = Math.hypot(ex, ey), fv = DV[ME.dir] || [0, -1];
+        if (d < 9 && (d < 4 || (ex * fv[0] + ey * fv[1]) / (d || 1) > 0.5)) consider('case', o, rx, ry, d, 40, -6);
+      }
     }
   }
 }
