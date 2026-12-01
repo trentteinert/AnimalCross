@@ -161,6 +161,7 @@ HUD.p_log = function () {
   [1, 2, 3].forEach((q, k) => { if (tiered || q === 1) h += `<button class="ctier${q === t ? ' on' : ''}${tierRec(it.id, q) ? ' got' : ''}${logDone(it.id) ? ' done' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" ${tiered ? `data-act="hlogtier:${q}"` : ''} style="${cp(5 + k * 14, PB + 48, 12, 12)}">${clogPic(it.id, q, 8)}</button>`; });
   const at = c && c.at ? Object.keys(c.at).sort((a, b) => c.at[b] - c.at[a]).map(k => (SITES.find(z => z.id === k) || {}).n).filter(Boolean) : [];
   const worth = it.ex ? null : sellArt({ id: it.id, tier: t, pct: rec ? rec.best : 60 }), on = S.donP && S.donP[it.id] != null;
+  if (rec) h += `<button class="cshow" data-act="hshow:${it.id}:${t}" style="${cp(W - 38, H - 15, 32, 11)}">Show off</button>`;   // (hold it up over your head, and say so in chat)
   h += `<b class="cn" style="${cp(7, PB, W - 54, 9)};color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered && tierName(it.id, t) ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`;
   const lines = [
     `<span class="cst">${logDone(it.id) ? 'Complete!' : tiered ? [1, 2, 3].filter(q => tierRec(it.id, q)).length + ' of 3 tiers found' : ''}</span>`,
@@ -169,7 +170,7 @@ HUD.p_log = function () {
     worth != null ? `<span>Worth about <b>${worth}g</b></span>` : `<span>For the ${esc(it.set)} exhibit</span>`,
     `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
-  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51, H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
+  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
   const fresh = UI.cur !== 'hlog', lk = pk + ':' + pg;
   UI.open('hlog', h); if (!fresh && HP.logKey !== lk) document.querySelectorAll('#modal .cslot.new').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });   // (the new finds' ring brightens once more when you turn to another page or tab, not when you just pick a find)
   HP.logKey = lk; const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
@@ -273,7 +274,9 @@ HUD.p_set = function () {
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
 HUD.p_chat = function () {
-  HUD.sheet('hchat', { title: 'Chat', ph: 46, body: (W, py, ph) => `<p class="cempty" style="${cp(12, py + 5, W - 24, 20)}">Chat is coming soon, once there are other diggers on the island.</p>`
+  const log = CHAT_LOG.slice(-3).map(m => `<span class="cmsg"><b>${esc(m.who)}</b> ${esc(m.text)}</span>`).join('');
+  HUD.sheet('hchat', { title: 'Chat', ph: log ? 70 : 46, body: (W, py, ph) => `<p class="cempty" style="${cp(12, py + 5, W - 24, 20)}">Chat is coming soon, once there are other diggers on the island.</p>`
+    + (log ? `<div class="cmsgs" style="${cp(12, py + 27, W - 24, ph - 44)}">${log}</div>` : '')
     + `<span class="spill dis chin" style="${cp(11, py + ph - 15, W - 46, 11)}">Say something…</span><span class="spill dis wide" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</span>` });
 };
 const EMOTES = ['👋', '😄', '😂', '😍', '😮', '😢', '👍', '❤️'];   // (four to a row: add more and the pop-out grows a row)
@@ -297,6 +300,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hcomex': HP.cex = +p1; HUD.p_com(); sfx('pop'); return true;
     case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
+    case 'hshow': UI.close(); showOff(p1, +p2); return true;
     case 'hlogsel': HP.detail = p1; HP.tier = 0; if (S.logNew && S.logNew[p1]) { delete S.logNew[p1]; saveState(); HUD.drawLogBadge(); } HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;
     case 'hlogtier': HP.tier = +p1; HUD.p_log(); return true;

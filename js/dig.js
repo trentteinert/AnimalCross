@@ -246,6 +246,16 @@ function actState() {
     return { icon: A.ph ? 'brush' + S.gear.brush : 'beach', prog: A.ph === 'reward' ? 1 : (A.d || 0) / A.dur, alert: false, hint: A.ph ? 'Nice!' : 'Digging...' };
   }
 }
+// showing off a find from the collection log: you face the camera and hold it up over your head (the pose you find things in), and it goes in chat
+const CHAT_LOG = [];   // (chat is not on yet: what you would have said is kept here, and shown in the chat window)
+function showOff(id, tier) {
+  const it = ITEM[id]; if (!it || !found(id)) return; const rec = hasTiers(id) ? tierRec(id, tier) : S.col[id], pct = it.ex ? 100 : (rec && rec.best) || 0;
+  if (A) return; autoWalk = null; ME.dir = 'd'; ME.faceDir = 'd'; ME.face = FACE_OF_DIR.d;
+  ME.hold = { res: { kind: 'artifact', id, tier: tier || 1, pct, ex: !!it.ex }, t: 0, dur: 4, pose: { dir: 'd', hands: DIGD.hands } };
+  const name = (tier > 1 && tierName(id, tier) ? tierName(id, tier) + ' ' : '') + it.name;
+  CHAT_LOG.push({ who: S.name, text: it.ex ? `is showing off a piece of the ${it.set}: ${name}` : `is showing off a ${name} (${pct}% intact)` }); if (CHAT_LOG.length > 20) CHAT_LOG.shift();
+  sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1);
+}
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
   if (res.kind === 'dirt') { floater(hx, hy - 8, 'Just dirt and pebbles', '#d8c8a8'); sfx('no'); UI.refresh(); return; }
   ME.hold = { res, t: 0, dur: res.kind === 'artifact' ? 4 : 2.6 };
