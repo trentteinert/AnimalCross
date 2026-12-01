@@ -539,6 +539,7 @@ UI.onClick2 = function (a, p1) {
     case 'testmenu': UI.openTest(); break;
     case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
       S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.cont = {}; S.util = null; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
+      if (AREA !== 'island') goArea('island', 0, 0, 'd'); else { ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; }   // (back to the start)
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;
