@@ -235,6 +235,7 @@ function cliffSprite(w, h) {
 const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
   zones: [[75, 219, 117, 277, 24, 24, 'hillside'], [122, 219, 181, 277, 9, 9, 'meadow'],   // (the tops are dig zones of these sites: dig anywhere on them)
           [112, 221, 134, 239, 24, 9], [178, 237, 200, 255, 9, 0]],   // (a stair's y range is where your feet are DRAWN: on its steps, from its top step to its bottom one, whatever height you are at)   // the high top, the low top, the stair between them, the stair down to the ground (east)
+  holes: [[1, 118, 226, 131, 250]],   // places on a top you can't walk (zone index, x0, y0, x1, y1): the top stair's spot on the low top, so you get onto it only from its foot
   solid: [[71, 215, 121, 279], [121, 215, 184, 279], [183, 233, 193, 257]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)   // (behind it you can walk in to where its back meets the ground: its top's back edge plus its height)
   stairs: [['cliff_stair1', 256, 'top'], ['cliff_stair2', 233, 'side']] };   // (the side stair's number: its back, the line you are behind it north of)   // top: between the tops (drawn over the cliff); side: on its side, down to the ground (in front of you or behind you on the ground by its foot)   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
 function cliffPairSprite() {
