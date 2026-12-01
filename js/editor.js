@@ -9,7 +9,7 @@ const ED = {
 const TILE_NAMES = ['Deep water', 'Shallow water', 'Sand', 'Grass', 'Dirt path', 'Cobble', 'Pond'];
 const TILE_COL = ['#2e6294', '#5fa8c0', '#f1d8a6', '#abb488', '#c89676', '#c9b790', '#54a0b8'];
 const PAL = [
-  { k: 'camp', n: 'Camp (process and craft)' }, { k: 'shop', n: 'Merchant stall' }, { k: 'gear', n: 'Equipment stall' }, { k: 'ward', n: 'Wardrobe stall' }, { k: 'bench', n: 'Workbench' }, { k: 'campfire', n: 'Campfire' }, { k: 'cliff', n: 'Cliff (test, 6 x 4)' }, { k: 'cliffpair', n: 'Cliff, two steps with stairs' }, { k: 'rope', v: 'tl', n: 'Rope barrier: top left' }, { k: 'rope', v: 't', n: 'Rope barrier: top' }, { k: 'rope', v: 'tr', n: 'Rope barrier: top right' }, { k: 'rope', v: 'l', n: 'Rope barrier: left' }, { k: 'rope', v: 'r', n: 'Rope barrier: right' }, { k: 'rope', v: 'bl', n: 'Rope barrier: bottom left' }, { k: 'rope', v: 'b', n: 'Rope barrier: bottom' }, { k: 'rope', v: 'br', n: 'Rope barrier: bottom right' }, { k: 'rope', v: 'short', n: 'Rope barrier: short (16 px)' }, { k: 'anvil', n: 'Anvil' }, { k: 'hammer', n: 'Decorative hammer' }, { k: 'furnace', n: 'Furnace' }, { k: 'tree', v: 0, n: 'Tree' }, { k: 'tree', v: 1, n: 'Bare tree' },
+  { k: 'camp', n: 'Camp (process and craft)' }, { k: 'shop', n: 'Merchant stall' }, { k: 'gear', n: 'Equipment stall' }, { k: 'ward', n: 'Wardrobe stall' }, { k: 'bench', n: 'Workbench' }, { k: 'campfire', n: 'Campfire' }, { k: 'cliff', n: 'Cliff (test, 6 x 4)' }, { k: 'cliffpair', n: 'Cliff, two steps with stairs' }, { k: 'cstair', n: 'Cliff stair (put it at the foot of a painted cliff\'s face)' }, { k: 'rope', v: 'tl', n: 'Rope barrier: top left' }, { k: 'rope', v: 't', n: 'Rope barrier: top' }, { k: 'rope', v: 'tr', n: 'Rope barrier: top right' }, { k: 'rope', v: 'l', n: 'Rope barrier: left' }, { k: 'rope', v: 'r', n: 'Rope barrier: right' }, { k: 'rope', v: 'bl', n: 'Rope barrier: bottom left' }, { k: 'rope', v: 'b', n: 'Rope barrier: bottom' }, { k: 'rope', v: 'br', n: 'Rope barrier: bottom right' }, { k: 'rope', v: 'short', n: 'Rope barrier: short (16 px)' }, { k: 'anvil', n: 'Anvil' }, { k: 'hammer', n: 'Decorative hammer' }, { k: 'furnace', n: 'Furnace' }, { k: 'tree', v: 0, n: 'Tree' }, { k: 'tree', v: 1, n: 'Bare tree' },
   { k: 'decor', d: 'flower0', n: 'Flower: red' }, { k: 'decor', d: 'flower1', n: 'Flower: purple' }, { k: 'decor', d: 'flower2', n: 'Flower: gold' }, { k: 'decor', d: 'flower3', n: 'Flower: small red' }, { k: 'decor', d: 'flower4', n: 'Flower: small white' }, { k: 'decor', d: 'flower5', n: 'Flower: poppy' }, { k: 'decor', d: 'flower6', n: 'Flower: blue' }, { k: 'decor', d: 'flower7', n: 'Flower: pink' },
   { k: 'decor', d: 'bush0', n: 'Bush 1' }, { k: 'decor', d: 'bush1', n: 'Bush 2' }, { k: 'decor', d: 'bush2', n: 'Bush 3' }, { k: 'decor', d: 'bush3', n: 'Bush 4' }, { k: 'decor', d: 'bush4', n: 'Bush 1 (olive)' }, { k: 'decor', d: 'bush5', n: 'Bush 2 (olive)' }, { k: 'decor', d: 'bush6', n: 'Bush 3 (olive)' }, { k: 'decor', d: 'bush7', n: 'Bush 4 (olive)' },
   { k: 'decor', d: 'rock0', n: 'Rock' }, { k: 'decor', d: 'rock1', n: 'Big rock' }, { k: 'decor', d: 'pebble0', n: 'Pebble 1' }, { k: 'decor', d: 'pebble1', n: 'Pebble 2' }, { k: 'decor', d: 'pebble2', n: 'Pebble 3' }
@@ -45,6 +45,7 @@ function entrySpr(e) {
     case 'campfire': return SPR.campfire && SPR.campfire[0];
     case 'cliff': return cliffSprite(e.w || 6, e.h || 4);
     case 'cliffpair': return cliffPairSprite();
+    case 'cstair': return cliffStairArt(40);
     case 'rope': return ropeSprite(e.v || 't');
     case 'anvil': return SPR.anvil;
     case 'hammer': return SPR.hammer;
@@ -89,6 +90,7 @@ function resizeMap(nw, nh, centred) { // grow or shrink the map; new ground is w
   m.spawn = { x: clamp(m.spawn.x + ox * TS, 8, nw * TS - 8), y: clamp(m.spawn.y + oy * TS, 8, nh * TS - 8) };
   const od = m.deck || []; m.deck = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && od[sy] ? od[sy][sx] : '0'; } m.deck.push(r); }
   const op = m.pit || []; m.pit = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && op[sy] ? op[sy][sx] : '0'; } m.pit.push(r); }
+  const oc = m.cliff || []; m.cliff = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && oc[sy] ? oc[sy][sx] : '0'; } m.cliff.push(r); }
   const os = m.site || []; m.site = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && os[sy] ? os[sy][sx] : '0'; } m.site.push(r); }
   m.w = nw; m.h = nh; m.tiles = rows; delete m.room; loadMap(m); ED.sel = null; commit(); refreshInspector(); msg('Map is now ' + nw + ' x ' + nh + ' tiles. New ground is water; paint land onto it.');
 }
@@ -136,6 +138,7 @@ function paintAt(tx, ty) {
   const b = ED.brush, o = Math.floor((b - 1) / 2);
   for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) {
     const x = tx - o + dx, y = ty - o + dy; if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+    if (ED.tile >= 600) { const id = ED.tile - 600; if (CLIFF[y * MW + x] !== id) { CLIFF[y * MW + x] = id; ED.dirty = true; ED.cliffDirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 400) { const id = ED.tile - 400; if (PIT[y * MW + x] !== id) { PIT[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 200) { const id = ED.tile - 200; if (SITE[y * MW + x] !== id) { SITE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 100) { const id = ED.tile - 100; if (DECK[y * MW + x] !== id) { DECK[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
@@ -293,7 +296,7 @@ function edLoop(ts) {
 function edUpdate(dt) {
   const k = ED.keys, sp = 460 / ED.zoom * dt;
   if (k.KeyA || k.ArrowLeft) ED.cam.x -= sp; if (k.KeyD || k.ArrowRight) ED.cam.x += sp; if (k.KeyW || k.ArrowUp) ED.cam.y -= sp; if (k.KeyS || k.ArrowDown) ED.cam.y += sp;
-  if (ED.dirty) { buildDist(); W.terrain = renderTerrain(); ED.dirty = false; }
+  if (ED.dirty) { buildDist(); W.terrain = renderTerrain(); if (ED.cliffDirty) { rebuildObjects(); ED.sel = null; ED.cliffDirty = false; } ED.dirty = false; }
   ED.cam.x = clamp(ED.cam.x, -200 / ED.zoom, PW - innerWidth / ED.zoom + 60 / ED.zoom); ED.cam.y = clamp(ED.cam.y, -80 / ED.zoom, PH - innerHeight / ED.zoom + 80 / ED.zoom);
   $('#inp').style.cursor = ED.pan ? 'grabbing' : ED.keys.Space ? 'grab' : ED.tool === 'paint' ? 'crosshair' : ED.tool === 'place' ? 'copy' : ED.tool === 'select' ? 'default' : 'crosshair';
 }
@@ -340,7 +343,9 @@ function buildEditorUI() {
     + `<h4>Dig sites (a better mattock opens each tier)</h4>` + [1, 2, 3].map(z => `<button class="edt" data-ed="tile:${200 + z}" data-t="${200 + z}"><span style="background:${SITES[z].col}"></span>${SITES[z].n} (tier ${SITES[z].tier})</button>`).join('')
     + `<button class="edt" data-ed="tile:200" data-t="200"><span style="background:#4a6a3a"></span>Remove dig site</button>`
     + `<h4>Depth (pits and walkways going down)</h4>` + [[2, 'Pit floor, 1 down', '#6a4b2e'], [4, 'Pit floor, 2 down', '#4e3622'], [1, 'Ramp 0 to 1', '#8a6a40'], [3, 'Ramp 1 to 2', '#8a6a40'], [5, 'Ramp 2 to 3', '#8a6a40'], [6, 'Pit floor, 3 down', '#3e2c1c']].map(t => `<button class="edt" data-ed="tile:${400 + t[0]}" data-t="${400 + t[0]}"><span style="background:${t[2]}"></span>${t[1]}</button>`).join('')
-    + `<button class="edt" data-ed="tile:400" data-t="400"><span style="background:#4a6a3a"></span>Remove depth (ground level)</button>`;
+    + `<button class="edt" data-ed="tile:400" data-t="400"><span style="background:#4a6a3a"></span>Remove depth (ground level)</button>`
+    + `<h4>Cliffs (paint where the top is; paint a higher level on top to stack)</h4>` + [1, 2, 3, 4].map(k => `<button class="edt" data-ed="tile:${600 + k}" data-t="${600 + k}"><span style="background:${['', '#9fb07a', '#b9c48e', '#d0d8a6', '#e6ecc4'][k]}"></span>Cliff, level ${k}</button>`).join('')
+    + `<button class="edt" data-ed="tile:600" data-t="600"><span style="background:#4a6a3a"></span>Remove cliff (ground level)</button>`;
   const MUS = W.theme === 'museum' && ASSET.mTiles && ASSET.mTiles.tmpl; EPAL = MUS ? museumPal() : PAL;
   const pal = EPAL.map((e, i) => `<button class="edp" data-ed="pal:${i}" data-p="${i}" title="${esc2(e.n)}"><img src="${palIcon(i)}" alt="${esc2(e.n)}"></button>`).join('');
   el.innerHTML = `

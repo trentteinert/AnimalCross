@@ -1,12 +1,13 @@
 'use strict';
 const TS = 16, CX = 32 * TS, CY = 32 * TS, MAP_MIN = 16, MAP_MAX = 200;
 let MW = 64, MH = 64, PW = MW * TS, PH = MH * TS; // map size in tiles / pixels; maps can be any size from MAP_MIN to MAP_MAX
-function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); }
+function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); CLIFF = new Uint8Array(w * h); }
 // Generator constants: only used to author the DEFAULT island. A saved map (maps/island.json) replaces all of this.
 let SITE = new Uint8Array(MW * MH); // dig sites: 0 = none, 1-4 = zone (see SITES in data.js)
 // Z dimension: PIT holds the depth of the ground in half-units (0 = ground level, 2 = one unit down, 4 = two down, ...). An odd value is a RAMP: a walkway
 // that slopes between its two neighbours (v-1 on its high side, v+1 on its low side). A step of more than half a unit is a wall.
 let PIT = new Uint8Array(MW * MH);
+let CLIFF = new Uint8Array(MW * MH);   // raised ground (js/cliffs.js): how many levels up each 16 px cell is drawn, 0 = the ground
 const PIT_U = 12;   // pixels of screen height per unit of depth
 let DECK = new Uint8Array(MW * MH); // wooden / stone decking laid over the tiles (piers, bridges, boardwalks): 0 = none, 1-3 = plank styles, 4-6 = the same with rails
 let LASTD = 0, MAPDATA = null, MGRID = null, MDOOR = null;   // MGRID: the museum interior's tile ids; MDOOR: where the museum's door is on the island (you come out there)
@@ -302,6 +303,7 @@ function buildSiteRegions() { // one record per painted dig site (connected tile
     W.sites.push({ zone: z, tiles, x0: x0 * TS, y0: y0 * TS, x1: (x1 + 1) * TS, y1: (y1 + 1) * TS });
   }
 }
+function serializeCliff() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += CLIFF[ty * MW + tx]; rows.push(r); } return rows; }
 function serializeSite() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += SITE[ty * MW + tx]; rows.push(r); } return rows; }
 function serializeDeck() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += DECK[ty * MW + tx]; rows.push(r); } return rows; }
 
@@ -320,7 +322,7 @@ function blankMap(cave) { // a plain starter map: a grass island in the sea (or 
 }
 const generateDefaultMap = () => blankMap(false), generateDefaultCave = () => blankMap(true);
 function serializeTiles() { const rows = []; if (MGRID) { for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += String.fromCharCode(48 + MGRID[ty * MW + tx]); rows.push(s); } return rows; }   /* the museum keeps its own tile ids */ for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += GRID[ty * MW + tx]; rows.push(s); } return rows; }
-function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), pit: serializePit(), pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
+function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), pit: serializePit(), cliff: serializeCliff(), pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
 function validMap(m) {
   if (!(m && m.v === 1 && Array.isArray(m.tiles) && m.spawn && Array.isArray(m.objects))) return false;
   const w = m.w || 64, h = m.h || 64; if (!Number.isInteger(w) || !Number.isInteger(h) || w < MAP_MIN || h < MAP_MIN || w > MAP_MAX || h > MAP_MAX) return false;
@@ -342,6 +344,7 @@ function instantiate(s) {
       for (const b of P.solid) W.solids.push({ k: 'cliffpair', x: X, y: Y, box: [b[0], b[1], b[2] - b[0], b[3] - b[1]] });
       for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, top: s.y, foot: Y + st.fy, back: Y + st.tb, where: st.where, sy: s.y + 0.48, nosel: true });   // (its drawing order is set each frame by where you are: js/game.js)
       break; }
+    case 'cstair': o = { k: 'cstair', spr: cliffStairArt(40) }; break;   // a stair down a painted plateau's front face (js/cliffs.js fits it to the face above it)
     case 'rope': { const sp = ropeSprite(s.v || 't'); if (!sp) return; o = { k: 'rope', spr: sp }; break; }   // a rope barrier piece (s.v: tl t tr l r bl b br short): scenery, you walk past it
     case 'cliff': { const sp = cliffSprite(clamp(s.w | 0 || 6, 2, 40), clamp(s.h | 0 || 4, 2, 40)); if (!sp) return; o = { k: 'cliff', spr: sp, box: sp.box }; break; }
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
@@ -375,6 +378,7 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
+  cliffBuild();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
 function computeStairs() {   // a stairs arch with no rope across it can be walked up: you climb from the floor into the doorway and on into the corridor beyond
@@ -581,6 +585,7 @@ function loadMap(map) {
   map.structs = [];
   if (Array.isArray(map.site) && map.site.length === MH && map.site.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) SITE[y * MW + x] = FEATURES.sites || EDIT ? Math.min(4, Math.max(0, map.site[y].charCodeAt(x) - 48)) : 0;
   if (Array.isArray(map.pit) && map.pit.length === MH && map.pit.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) PIT[y * MW + x] = Math.min(8, Math.max(0, map.pit[y].charCodeAt(x) - 48));
+  if (Array.isArray(map.cliff) && map.cliff.length === MH && map.cliff.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) CLIFF[y * MW + x] = Math.min(CLIFF_MAX, Math.max(0, map.cliff[y].charCodeAt(x) - 48));
   W.spawn = { x: map.spawn.x, y: map.spawn.y };
   rebuildAll(); computeShore();
 }
@@ -602,6 +607,7 @@ const wallZone = (px, py) => { const L = MAPDATA && MAPDATA.walls; if (L) for (c
 const wallZoneBlocks = (z, px, py) => py < z.f0 ? !(px >= z.open[0] && px < z.open[1]) : !(px >= z.door[0] && px < z.door[1]);
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;
+  if (CLIFF_GH && wade !== 'stone' && cliffH(x, y, hw, hh) !== 0) return true;   // (under a raised plateau: its rock)
   let zmin = 99, zmax = -1;
   for (const o of [[-hw, 0], [hw, 0], [-hw, -hh], [hw, -hh]]) { const wz = wallZone(x + o[0], y + o[1]); if (wz) { if (wade !== 'stone' && wallZoneBlocks(wz, x + o[0], y + o[1])) return true; continue; } const t = stairsAt(x + o[0], y + o[1]) ? 5 : typeAt(x + o[0], y + o[1]); if (wade !== 'stone' && (t === 0 || ((t === 1 || t === 6) && !wade))) return true; const z = pitZ(x + o[0], y + o[1]); if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
   if (wade !== 'stone' && zmax - zmin > 0.55) return true;   // a step in the ground (the wall of a pit) can't be walked over; ramps rise gently enough
@@ -622,15 +628,18 @@ function cliffStep(e, nx, ny) {   // grass that meets open water is a little cli
 const onRamp = (x, y) => W.zones.some(z => z.e0 !== z.e1 && x >= z.x0 && x <= z.x1 && y >= z.y0 - 3 && y <= z.y1 + 3);   // standing on a stair
 function zoneAt(x, y, cur, slack) {   // raised ground (cliff tops and their stairs): the height you would stand at here, coming from height `cur`; null = you can't step there. slack: a stair's band is this much wider (once you are on it)
   let best = null, ramp = null; slack = slack || 0;   // (on a stair, it wins over the flat top it overlaps, so you climb as you walk across it)
-  for (const z of W.zones) if (x >= z.x0 && x <= z.x1) { const e = z.e0 === z.e1 ? z.e0 : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1), yy = y, sl = z.e0 === z.e1 ? 0 : 3;   /* (a stair's band has a little room to spare, to get on and off) */ if (yy < z.y0 - sl || yy > z.y1 + sl) continue; if (z.holes.some(h => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3])) continue;   // (a stair: its band is where you are drawn)
+  for (const z of W.zones) if (x >= z.x0 && x <= z.x1) { const e = z.e0 === z.e1 ? z.e0 : z.ay ? z.e0 + (z.e1 - z.e0) * clamp((y - z.y0) / (z.y1 - z.y0), 0, 1) : z.e0 + (z.e1 - z.e0) * clamp((x - z.x0) / (z.x1 - z.x0), 0, 1), yy = y, sl = z.e0 === z.e1 ? 0 : 3;   /* (a stair's band has a little room to spare, to get on and off) */ if (yy < z.y0 - sl || yy > z.y1 + sl) continue; if (z.holes.some(h => x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3])) continue;   // (a stair: its band is where you are drawn)
     if (z.e0 !== z.e1) { if (Math.abs(e - cur) <= 3.5 && (ramp == null || Math.abs(e - cur) < Math.abs(ramp - cur))) ramp = e; } else if (best == null || Math.abs(e - cur) < Math.abs(best - cur)) best = e; }
   return ramp != null ? ramp : best;
 }
 function moveEnt(e, dx, dy) {
   let moved = false;
-  if (e === ME && W.zones && W.zones.length) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
+  if (e === ME && ((W.zones && W.zones.length) || CLIFF_GH)) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
     const sl = 0;
-    const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), g = cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;
+    const can = (nx, ny) => { const cur = ME.elevZ || 0, z = zoneAt(nx, ny, cur, sl), gl = CLIFF_GH ? cliffH(nx, ny, 3, 3) : 0;
+      let g = gl == null ? null : gl > 0 ? gl * CLIFF_E : cur < 3.5 && !blockedAt(nx, ny, 3, 3, true) && !cliffStep(e, nx, ny) ? 0 : null;   // (the ground, or a painted plateau's top: one level all under your feet)
+      if (g != null && CLIFF_GH) for (const q of W.zones) if (q.grid && nx >= q.x0 - 3 && nx <= q.x1 + 3 && ny >= q.y0 + 2 && ny <= q.y1 && Math.abs(g - (q.e0 + (q.e1 - q.e0) * clamp((ny - q.y0) / (q.y1 - q.y0), 0, 1))) > 3.5) g = null;   // (a stair is in the way from the side)
+      if (z != null && CLIFF_GH && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
     const step = (nx, ny) => { const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
     if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;
