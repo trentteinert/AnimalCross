@@ -52,6 +52,7 @@ HUD.preload = function () {
   HUD.imgs = UI_FILES.map(f => { const im = new Image(); im.src = 'assets/ui/' + f; if (im.decode) im.decode().catch(() => {}); return im; });   // (kept, so they stay decoded)
   // ...and kept on screen, a pixel each and all but invisible: phone browsers throw away pictures nothing is showing, and a window opened later would then put itself together piece by piece
   const wd = document.createElement('div'); wd.id = 'uiwarm'; wd.setAttribute('aria-hidden', 'true'); HUD.imgs.forEach(im => { im.alt = ''; wd.appendChild(im); }); document.body.appendChild(wd);
+  const actWarm = () => { if (!ASSET.img || !ASSET.img.btn_dig) { setTimeout(actWarm, 300); return; } for (const n of ['rdig', 'rbrush', 'ruse']) { const im = new Image(); im.alt = ''; im.src = actURL(n); if (im.decode) im.decode().catch(() => {}); wd.appendChild(im); } }; actWarm();   // (the action button's three pictures too: dig, brush, use)
   const warm = () => { const list = ALL_ART.slice(); let k = 0; const step = dl => { while (k < list.length && (!dl || dl.timeRemaining() > 2)) { const it = list[k++]; try { clogPic(it.id, bestTier(it.id), 12); } catch (e) { } } if (k < list.length) idle(step); }; idle(step); };   // the log's item pictures, a few at a time when the game is idle
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50)); setTimeout(warm, 2500);
 };
@@ -316,10 +317,14 @@ HUD.openLogAt = function (id) {   // (the museum's cases open the log at their f
   if (!ITEM[id]) return; HP.tab = ITEM[id].cat || HP.tab; HP.detail = id; HP.tier = 0; UI.plaque(null); if (UI.isOpen) UI.close(); HUD.p_log(); sfx('pop');
 };
 // ---- the catch bar (the dig minigame, js/dig.js): the column with the green zone and the find, the progress bar beside it, the streak multiplier under it ----
+UI.catchPrep = function (r) {   // the find's picture goes into the catch bar as soon as the find is known (while you wait for the nudge), so it is ready when the bar shows
+  const f = document.getElementById('cfish'), key = 'cf' + r.id + '#' + (r.tier | 0); if (!f || f.dataset.key === key) return; f.dataset.key = key;
+  f.src = dataURL(r.kind === 'artifact' || r.ex ? (slotIcon(r.id, r.tier) || itemIcon(r.id, r.tier)) : itemIcon(r.id), key); if (f.decode) f.decode().catch(() => {});
+};
 UI.catchBar = function (c) {
   const el = document.getElementById('cgame'); if (!el) return;
   if (!c) { el.classList.add('hidden'); return; }
-  if (el.classList.contains('hidden')) { el.classList.remove('hidden'); const r = A && A.res, f = document.getElementById('cfish'); if (r) f.src = dataURL(r.kind === 'artifact' || r.ex ? (slotIcon(r.id, r.tier) || itemIcon(r.id, r.tier)) : itemIcon(r.id), 'cf' + r.id + '#' + (r.tier | 0)); document.getElementById('cmult').textContent = '×' + c.mult; }
+  if (el.classList.contains('hidden')) { el.classList.remove('hidden'); if (A && A.res) UI.catchPrep(A.res); document.getElementById('cmult').textContent = '×' + c.mult; }
   const z = document.getElementById('czone'), f = document.getElementById('cfish'), p = document.getElementById('cprog');
   z.style.bottom = (c.z * 100).toFixed(2) + '%'; z.style.height = (c.zs * 100).toFixed(2) + '%';
   f.style.bottom = (c.f * 100).toFixed(2) + '%'; p.style.height = (c.pr * 100).toFixed(1) + '%';
