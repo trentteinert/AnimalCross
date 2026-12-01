@@ -72,7 +72,7 @@ function cliffRow(k, j, i0, i1, P, faces) {
     const ft = cliffFaceTile(k, i, j, m);
     if (ft) { c.g.drawImage(P.D, ft.sx, ft.sy, 16, 64, x, 0, 16, 64); faces.push({ k, x: i * 16 - 8, y: Y0, sx: ft.sx, sy: ft.sy }); }
     else if (m === 15) { c.g.fillStyle = 'rgb(145,166,106)'; c.g.fillRect(x, 0, 16, 16); }   // (plain top: one flat colour, like the ground's plain grass; the patches go over it)
-    else c.g.drawImage(P.G, m * 16, 0, 16, 16, x, 0, 16, 16);
+    else { const T = grassTrimmed(); c.g.drawImage(T ? T[Math.floor(hash2(i, j, 961 + k) * 4)] : P.G, m * 16, 0, 16, 16, x, 0, 16, 16); }   // (blades trimmed at random, js/tiles.js)
     { const hi = [[i - 1, j - 1, 0, 0], [i, j - 1, 8, 0], [i - 1, j, 0, 8], [i, j, 8, 8]].filter(q => cliffLv(q[0], q[1]) > k);   // (the quarters over higher cells: theirs to draw)
       if (hi.length) { for (const q of hi) c.g.clearRect(x + q[2], q[3], 8, 8); } }
     if ((((m & 1) && !(m & 2)) || ((m & 4) && !(m & 8))) && cliffLv(i, j - ((m & 4) ? 0 : 1)) < k) east.push(x + 8);

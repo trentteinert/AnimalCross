@@ -67,6 +67,26 @@ function generateAtlas() {
   return c;
 }
 // Fill tiles painted in the new tileset (assets/tiles/fills.png: rows grass, dirt, sand, water; 4 variants each) replace the generated interiors.
+// The grass tile set's edges have blades of grass sticking out past the solid edge; a copy where each blade (a thin bit of fringe, found by opening the tile's
+// shape: what a 3 px cross can't reach) is kept or trimmed at random (keep: the share kept), so edges vary: sometimes the blades show, sometimes they're cut off.
+function trimBlades(im, seed, keep) {
+  const c = mk(256, 16); c.g.drawImage(im, 0, 0, 256, 16, 0, 0, 256, 16); const id = c.g.getImageData(0, 0, 256, 16), d = id.data;
+  for (let m = 1; m < 15; m++) {
+    const on = (x, y) => d[(Math.min(15, Math.max(0, y)) * 256 + m * 16 + Math.min(15, Math.max(0, x))) * 4 + 3] > 0;   // (past the tile's side: as at its side, so seams stay)
+    const core = new Uint8Array(256), open = new Uint8Array(256);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) core[y * 16 + x] = on(x, y) && on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1) ? 1 : 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (core[y * 16 + x]) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 16) open[Y * 16 + X] = 1; }
+    const blade = new Uint8Array(256); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (on(x, y) && !open[y * 16 + x]) blade[y * 16 + x] = 1;
+    let n = 0;
+    for (let q = 0; q < 256; q++) if (blade[q] === 1) {   // each blade (pixels touching, corners too) kept or not as one
+      const st = [q], comp = []; blade[q] = 2; while (st.length) { const r = st.pop(); comp.push(r); const x = r % 16, y = r >> 4; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 16 && blade[Y * 16 + X] === 1) { blade[Y * 16 + X] = 2; st.push(Y * 16 + X); } } }
+      if (hash2(m, n++, seed) >= keep) for (const r of comp) d[((r >> 4) * 256 + m * 16 + (r % 16)) * 4 + 3] = 0;
+    }
+  }
+  c.g.putImageData(id, 0, 0); return c;
+}
+const GRASS_BLADES = 0.45;   // the share of blades kept on an edge
+function grassTrimmed() { const im = ASSET.img.grass_tiles; if (!im) return null; if (SPR.grassTrim) return SPR.grassTrim; return SPR.grassTrim = [0, 1, 2, 3].map(v => trimBlades(im, 960 + v, GRASS_BLADES)); }
 function applyFills(c) {
   const f = ASSET && ASSET.img && ASSET.img.fills; if (!f) return c;
   const put = (srcRow, dstRow, dstCol0, tint) => { for (let k = 0; k < 4; k++) { c.g.drawImage(f, k * 16, srcRow * 16, 16, 16, (dstCol0 + k) * 16, dstRow * 16, 16, 16); if (tint) { c.g.save(); c.g.globalCompositeOperation = 'source-atop'; c.g.fillStyle = tint; c.g.fillRect((dstCol0 + k) * 16, dstRow * 16, 16, 16); c.g.restore(); } } };
@@ -77,7 +97,7 @@ function applyFills(c) {
   for (const [row, key, fillRow] of SETS) {
     const im = ASSET.img[key]; if (!im) { put(fillRow, row, 32); continue; }
     c.g.clearRect(0, row * 16, ATL_COLS * 16, 16);
-    for (let m = 1; m < 16; m++) for (let set = 0; set < 2; set++) c.g.drawImage(im, m * 16, 0, 16, 16, (m + 16 * set) * 16, row * 16, 16, 16);
+    for (let m = 1; m < 16; m++) for (let set = 0; set < 2; set++) c.g.drawImage(row === 4 && grassTrimmed() ? grassTrimmed()[set] : im, m * 16, 0, 16, 16, (m + 16 * set) * 16, row * 16, 16, 16);   // (grass: two sets with different blades trimmed)
     for (let k = 0; k < 4; k++) c.g.drawImage(im, 15 * 16, 0, 16, 16, (32 + k) * 16, row * 16, 16, 16);
     if (row === 4) {   // grass: the plain tile (col 32) is one flat colour, with no speckles; only the tuft tiles carry texture
       const d = c.g.getImageData(32 * 16, row * 16, 16, 16).data, n = {}; let best = '', bc = 0;
