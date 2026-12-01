@@ -23,8 +23,11 @@ o.save('assets/tiles/cliff.png'); # the whole cliff as drawn (both plateaus, the
 # with the heights measured from the drawing: the left top 24 px up, the right top 9 px up, a stair down from the left top to the right top, and one from the right top to the ground
 comp = Image.new('RGBA', (W, H))
 for i, l in enumerate(L):
-    if i in I and l['vis'] and l['parent'] is not None and (L[l['parent']]['name'] == 'Cliff' or (L[l['parent']]['parent'] is not None and L[L[l['parent']]['parent']]['name'] == 'Cliff')): comp.alpha_composite(I[i])
-cb = comp.getbbox(); comp.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)
+    if i in I and l['vis'] and l['parent'] is not None and L[l['parent']]['name'] == 'Cliff': comp.alpha_composite(I[i])   # (the plateaus and faces only: the stairs are drawn as their own pieces, below)
+full = Image.new('RGBA', (W, H))
+for i, l in enumerate(L):
+    if i in I and l['vis'] and l['parent'] is not None and (L[l['parent']]['name'] == 'Cliff' or (L[l['parent']]['parent'] is not None and L[L[l['parent']]['parent']]['name'] == 'Cliff')): full.alpha_composite(I[i])
+cb = full.getbbox(); comp.crop(cb).save('assets/tiles/cliff_pair.png'); print('pair', cb)   # (cropped to the whole thing, stairs included, so the pieces line up)
 # the two stairs again on their own, the same size and place as the whole picture: the game draws each over you or under you by where its foot is
 for g, n in (('Group 2 (4)', 'cliff_stair1'), ('Group 2 (3)', 'cliff_stair2')):
     gi = [i for i, l in enumerate(L) if l['name'] == g and l['parent'] is not None and L[l['parent']]['name'] == 'Cliff'][0]; st = Image.new('RGBA', (W, H))

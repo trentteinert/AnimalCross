@@ -236,10 +236,10 @@ const CLIFF_PAIR = { ox: 70, oy: 191, gy: 280,
   zones: [[75, 219, 117, 277, 24, 24, 'hillside'], [122, 219, 181, 277, 9, 9, 'meadow'],   // (the tops are dig zones of these sites: dig anywhere on them)
           [112, 233, 134, 255, 24, 9], [178, 237, 200, 260, 9, 0]],   // (the stairs' bands fit their drawings: where your feet are on the steps as you climb)   // the high top, the low top, the stair between them, the stair down to the ground (east)
   solid: [[71, 215, 121, 279], [121, 215, 184, 279], [183, 233, 193, 257]],   // (both backs at the same line, so you slide along them; the outer stair solid where it is drawn)   // (behind it you can walk in to where its back meets the ground: its top's back edge plus its height)
-  stairs: [['cliff_stair1', 256], ['cliff_stair2', 264]] };   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
+  stairs: [['cliff_stair1', 256, 'top'], ['cliff_stair2', 262, 'side']] };   // top: between the tops (drawn over the cliff); side: on its side, down to the ground (in front of you or behind you on the ground by its foot)   // the stairs drawn again on their own: over you when you are behind their foot (y), under you in front of it
 function cliffPairSprite() {
   const im = ASSET.img.cliff_pair; if (!im) return null; if (SPR.cliffPair) return SPR.cliffPair;
   const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = 0; c.ay = c.height;
-  c.stairs = CLIFF_PAIR.stairs.map(([n, fy]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); s.ax = 0; s.ay = s.height; s.fy = fy; return s; }).filter(Boolean);
+  c.stairs = CLIFF_PAIR.stairs.map(([n, fy, where]) => { const si = ASSET.img[n]; if (!si) return null; const s = mk(si.width, si.height); s.g.drawImage(si, 0, 0); s.ax = 0; s.ay = s.height; s.fy = fy; s.where = where; return s; }).filter(Boolean);
   return SPR.cliffPair = c;
 }

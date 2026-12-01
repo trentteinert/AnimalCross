@@ -404,7 +404,8 @@ function render(now) {
   lightGround(cx, cy, now);   // night tint and the glow on the ground (light.js), then the things standing on it are drawn on their own layer
   entBegin();
   if (ME) { const zt = ME.elevZ > 0.5 && W.zones.find(z => ME.x >= z.x0 - 4 && ME.x <= z.x1 + 4 && ME.y >= z.y0 - 4 && ME.y <= z.y1 + 4), onStair = zt && W.zones.some(z => z.e0 !== z.e1 && ME.x >= z.x0 && ME.x <= z.x1 && ME.y >= z.y0 && ME.y <= z.y1);
-    ME.sy = !zt ? undefined : onStair ? zt.top + 0.9 : zt.top + 0.5 + (ME.y - zt.top) / 1000; }   // (up on a cliff you are drawn over it; on a stair, over the stair too)   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
+    ME.sy = !zt ? undefined : onStair ? zt.top + 0.9 : zt.top + 0.5 + (ME.y - zt.top) / 1000;
+    for (const o of W.objs) if (o.k === 'cliffstair') o.sy = zt ? o.top + 0.5 + (o.foot - o.top) / 1000 : o.where === 'top' ? o.top + 0.48 : o.foot; }   // the stairs: up on the cliff, ordered against you by their foot; on the ground, the one between the tops stays over the cliff, the side one is in front of you or behind you by its foot   // (up on a cliff you are drawn over it; on a stair, over the stair too)   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
   drawMarker(cx, cy, now);
   entEnd(cx, cy, now);   // tint that layer, add the light on props and people, lay it over the ground
