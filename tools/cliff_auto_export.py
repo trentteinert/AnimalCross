@@ -85,3 +85,24 @@ for m, (gname, ox, cb, ex) in enumerate(FLOORS):
     fo.alpha_composite(F.crop((ex, y0, ex + 16, y0 + 64)), (88, row))
     fo.alpha_composite(F.crop((ox + 88, cb, ox + 96, cb + 64)), (104, row))
 fo.save('assets/tiles/cliff_faces.png'); print('cliff_faces', fo.size)
+
+# The floors are laid out like the 16-tile grass set (a tile at each corner where four cells meet, picked by which of the four are raised), but only the tiles with
+# a south edge, each with its face hanging below it. assets/tiles/cliff_dual.png: a row of 64 px per floor (8 to 40 px drop), 16 px per tile: the tile and,
+# under the halves that have a south edge, the face below it (face layer only, so nothing of the tiles beneath). Tiles: masks 1, 2, 3 (four of them), 6, 7, 9, 11
+# (TL 1 + TR 2 + BL 4 + BR 8). The rest of the tops use the grass tile set (assets/tiles/grass.png).
+DUAL = [(1, 6, 2), (2, 5, 2), (3, 1, 1), (3, 2, 1), (3, 3, 1), (3, 4, 1), (6, 8, 0), (7, 6, 0), (9, 0, 0), (11, 5, 1)]   # (mask, column, row) in each floor's strip
+ORIG = [('Floor I', 0, 80), ('Floor 2', 0, 128), ('Floor 3 (3)', 0, 192), ('Floor 4', 160, 80), ('Floor 5', 160, 160)]
+do = Image.new('RGBA', (16 * len(DUAL), 64 * 5))
+for m, (gname, sx, sy) in enumerate(ORIG):
+    gi = [i for i, l in enumerate(L2) if l['name'] == gname][0]
+    kid = {L2[i]['name'][:7]: i for i in range(len(L2)) if L2[i]['parent'] == gi}
+    gr, fa = I2[kid['Layer 1']], I2[kid['Layer 9']]
+    for n, (mask, c, r) in enumerate(DUAL):
+        x0, y0 = sx + c * 16, sy + r * 16; t = Image.new('RGBA', (16, 64))
+        for half, top in ((0, 1), (1, 2)):   # (the face in the tile itself only under its raised halves: an empty half may hold the face of the tile above)
+            if mask & top: t.alpha_composite(fa.crop((x0 + half * 8, y0, x0 + half * 8 + 8, y0 + 16)), (half * 8, 0))
+        t.alpha_composite(gr.crop((x0, y0, x0 + 16, y0 + 16)))
+        for half, top, bot in ((0, 1, 4), (1, 2, 8)):
+            if mask & top and not mask & bot: t.alpha_composite(fa.crop((x0 + half * 8, y0 + 16, x0 + half * 8 + 8, y0 + 64)), (half * 8, 16))
+        do.alpha_composite(t, (n * 16, m * 64))
+do.save('assets/tiles/cliff_dual.png'); print('cliff_dual', do.size)

@@ -1,8 +1,8 @@
 'use strict';
 // Modular cliffs: raised ground painted in the editor, cell by cell where its top is drawn (CLIFF in world.js: 0 = the ground, 1 = the half level,
-// 1 to 5 = floors 1 to 5, each 8 px higher; CLIFF_HT is how high each stands). The pictures are put together from the pieces of the L-shaped plateau (tools/cliff_auto_export.py, assets/tiles/cliff_auto.png): a quarter of
-// grass per corner of each cell, picked by its neighbours, and the stone face under every front edge, one face per level it drops. Each row of a plateau is
-// drawn as its own thing, so you pass behind it or in front of it, and up on a level you are drawn over everything of your level and lower.
+// 1 to 5 = floors 1 to 5, each 8 px higher; CLIFF_HT is how high each stands). The tops are tiled like the ground (cliffRow): the grass tile set, and
+// where a top has a south edge the drawn floor for that drop (tools/src/Cliff_levels.aseprite). Each row of a top is its own thing to draw, so you pass
+// behind it or in front of it, and up on a level you are drawn over everything of your level and lower.
 const CLIFF_HT = [0, 8, 16, 24, 32, 40], CLIFF_MAX = 5;   // pixels above the ground of each floor (tools/src/Cliff_levels.aseprite: each floor's face is 8 px taller)
 let CLIFF_GH = null, CLIFF_GHH = 0;   // the level of the ground at every ground position: per 16 px column, per pixel row
 const cliffLv = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 0 : CLIFF[ty * MW + tx];
@@ -32,12 +32,11 @@ function cliffH(x, y, hw, hh) {   // the level under a box of feet (hw either si
   return a;
 }
 
-// the pieces (tools/cliff_auto_export.py): 20 grass quarters (24 x 24 each, the quarter at 8, 8) and 4 face halves (24 x 40, the half at x 8)
+// the pieces: the floors' tiles with a south edge (assets/tiles/cliff_dual.png, tools/cliff_auto_export.py: per floor a 64 px row, 16 px per tile with its face
+// hanging below) and the grass tile set for every other tile (assets/tiles/grass.png, one tile per corner mask, the same as the ground's)
+const CLIFF_DUAL = { 1: [0], 2: [1], 3: [2, 3, 4, 5], 6: [6], 7: [7], 9: [8], 11: [9] };   // corner mask (TL 1, TR 2, BL 4, BR 8) -> its tiles in cliff_dual.png
 function cliffPieces() {
-  if (SPR.cliffAuto) return SPR.cliffAuto; const im = ASSET.img.cliff_auto; if (!im) return null;
-  const cut = (x, y, w, h) => { const c = mk(w, h); c.g.drawImage(im, x, y, w, h, 0, 0, w, h); return c; };
-  const F = ASSET.img.cliff_faces; if (!F) return null;
-  return SPR.cliffAuto = { g: [...Array(20)].map((_, k) => cut(k * 24, 0, 24, 24)), F };
+  const D = ASSET.img.cliff_dual, G = ASSET.img.grass_tiles; return D && G ? { D, G } : null;
 }
 function cliffPatchesAt(c, ox, oy) {   // the tops' light and shadow patches (CLIFF_SHADE, art.js), from noise in map pixels so they run on across rows and plateaus
   const P = CLIFF_SHADE, w = c.width, h = c.height, id = c.g.getImageData(0, 0, w, h), d = id.data, sm = t => t * t * (3 - 2 * t);
@@ -53,45 +52,53 @@ function cliffPatchesAt(c, ox, oy) {   // the tops' light and shadow patches (CL
   c.g.putImageData(id, 0, 0);
 }
 const CLIFF_CAST = 0.13;   // the shadow a plateau throws on lower ground along its east side (the light comes from the west), two pixels wide
-// one row of cells of one level (at most four, so a piece never sits far off screen): its faces, its grass, its patches and the shadow along its east end
-function cliffRun(k, ty, t0, t1, P) {
-  let drop = 0; for (let tx = t0; tx <= t1; tx++) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[Math.min(k, cliffLv(tx, ty + 1))]);
-  const X0 = t0 * 16 - 8, Y0 = ty * 16 - 8, w = (t1 - t0 + 1) * 16 + 20, h = 8 + 16 + 8 + drop + 24, c = mk(w, h);
-  for (let tx = t0; tx <= t1; tx++) {   // the faces (assets/tiles/cliff_faces.png): the drawn face for this drop, a half cell at a time: an end
-    const j = cliffLv(tx, ty + 1); if (j >= k) continue;   // a middle (one of three, by place), or tucked under grass that goes on south
-    const x = tx * 16 - X0, cb = ty * 16 + 16 - Y0, m = Math.min(5, Math.max(1, Math.round((CLIFF_HT[k] - CLIFF_HT[j]) / 8))), row = (m - 1) * 64, top = cb - 16;
-    const v = Math.floor(hash2(tx, ty, 515) * 3), mid = 24 + 16 * v, F = P.F, wl = cliffLv(tx - 1, ty), wr = cliffLv(tx + 1, ty);
-    const face = q => cliffLv(tx + q, ty) === k && cliffLv(tx + q, ty + 1) < k;
-    if (wl < k) c.g.drawImage(F, 8, row, 8, 64, x, top, 8, 64); else c.g.drawImage(F, mid, row, 8, 64, x, top, 8, 64);   // (the ends: the face's own, no side sliver)
-    if (wr < k) c.g.drawImage(F, 104, row, 8, 64, x + 8, top, 8, 64);
-    else if (face(1)) c.g.drawImage(F, mid + 8, row, 8, 64, x + 8, top, 8, 64); else c.g.drawImage(F, 80, row, 8, 64, x + 8, top, 8, 64);
-  }
-  for (let tx = t0; tx <= t1; tx++) {   // the grass, a quarter at a time: outer corner, edge, side, inner corner or plain, by the three neighbours on that corner
-    const f = (dx, dy) => cliffLv(tx + dx, ty + dy) >= k, x = tx * 16 - X0, y = ty * 16 - Y0;
-    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([qx, qy], qi) => {
-      const sx = qx ? 1 : -1, sy = qy ? 1 : -1, v = f(0, sy), hz = f(sx, 0), dg = f(sx, sy);
-      const kind = !v && !hz ? 0 : !v ? 1 : !hz ? 2 : !dg ? 3 : 4;
-      c.g.drawImage(P.g[qi * 5 + kind], x + qx * 8 - 8, y + qy * 8 - 8);
-    });
+// The tops are laid out like the ground: a 16 px tile where four cells meet (drawn 8 px up and left of the cell corner), chosen by which of the four are at
+// this level or higher. A tile with a south edge comes from the floor for the drop in front of it, face and all; any other from the grass tile set.
+// One row of corners of one level (at most four tiles, so a piece never sits far off screen) is one thing to draw.
+function cliffMask(k, i, j) { const f = (x, y) => cliffLv(x, y) >= k; return (f(i - 1, j - 1) ? 1 : 0) | (f(i, j - 1) ? 2 : 0) | (f(i - 1, j) ? 4 : 0) | (f(i, j) ? 8 : 0); }
+function cliffFaceTile(k, i, j, m) {   // a tile with a south edge: which floor's (by the bigger drop under its halves) and which of its tiles
+  let drop = 0; if ((m & 1) && !(m & 4)) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[cliffLv(i - 1, j)]); if ((m & 2) && !(m & 8)) drop = Math.max(drop, CLIFF_HT[k] - CLIFF_HT[cliffLv(i, j)]);
+  const L = CLIFF_DUAL[m]; if (!L || !drop) return null;
+  return { sx: L[Math.floor(hash2(i, j, 515) * L.length)] * 16, sy: (Math.min(5, Math.max(1, Math.round(drop / 8))) - 1) * 64 };
+}
+function cliffRow(k, j, i0, i1, P, faces) {
+  const X0 = i0 * 16 - 8, Y0 = j * 16 - 8, w = (i1 - i0 + 1) * 16 + 4, c = mk(w, 64); let east = [];
+  for (let i = i0; i <= i1; i++) {
+    const m = cliffMask(k, i, j), x = i * 16 - 8 - X0; if (!m) continue;
+    const ft = cliffFaceTile(k, i, j, m);
+    if (ft) { c.g.drawImage(P.D, ft.sx, ft.sy, 16, 64, x, 0, 16, 64); faces.push({ k, x: i * 16 - 8, y: j * 16 - 8, sx: ft.sx, sy: ft.sy }); }
+    else c.g.drawImage(P.G, m * 16, 0, 16, 16, x, 0, 16, 16);
+    if (((m & 1) && !(m & 2)) || ((m & 4) && !(m & 8))) east.push(x + 8);
   }
   cliffPatchesAt(c, X0, Y0);
-  if (cliffLv(t1 + 1, ty) < k) {   // the cast shadow, just east of the grass and the face along the run's east end
-    const id = c.g.getImageData(0, 0, w, h), d = id.data, xr = (t1 + 1) * 16 - X0, a0 = d.filter((_, i) => i % 4 === 3), A = (x, y) => x >= 0 && a0[y * w + x] > 0;
-    for (let y = 0; y < h; y++) for (let x = xr - 2; x < Math.min(w, xr + 12); x++) {
-      const i = (y * w + x) * 4; if (d[i + 3] || !(A(x - 1, y) || A(x - 2, y))) continue; if (A(x - 1, y) && !A(x - 3, y) && !A(x - 4, y)) continue;   // (not in the gaps of the ragged fringe)
-      d[i] = 0; d[i + 1] = 0; d[i + 2] = 0; d[i + 3] = Math.round(CLIFF_CAST * 255);
+  if (east.length) {   // the cast shadow just east of an east edge (the light comes from the west), two pixels wide, on the ground below
+    const id = c.g.getImageData(0, 0, w, 64), d = id.data, a0 = d.filter((_, q) => q % 4 === 3), A = (x, y) => x >= 0 && x < w && a0[y * w + x] > 0;
+    for (const xr of east) for (let y = 0; y < 64; y++) for (let x = xr - 2; x < Math.min(w, xr + 8); x++) {
+      const q = (y * w + x) * 4; if (d[q + 3] || !(A(x - 1, y) || A(x - 2, y))) continue; if (A(x - 1, y) && !A(x - 3, y) && !A(x - 4, y)) continue;   // (not in the gaps of the ragged fringe)
+      d[q] = 0; d[q + 1] = 0; d[q + 2] = 0; d[q + 3] = Math.round(CLIFF_CAST * 255);
     }
     c.g.putImageData(id, 0, 0);
   }
-  const gy = ty * 16 + 16 + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (stands on the ground at its front edge: you are behind it north of that line)
-  W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy, lv: k, nosel: true });
+  const gy = j * 16 + 8 + CLIFF_HT[k]; c.ax = 0; c.ay = gy - Y0;   // (it stands on the ground where its tiles' bottom is: you are behind it north of that)
+  W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy - k * 0.001, lv: k, nosel: true });   // (level with a higher one's row: drawn after it, it is in front)
 }
 function cliffBuild() {
-  cliffGround(); if (!CLIFF_GH) return; const P = cliffPieces(); if (!P) return;
-  for (let k = 1; k <= CLIFF_MAX; k++) for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW;) {
-    if (cliffLv(tx, ty) !== k) { tx++; continue; }
-    let t1 = tx; while (t1 + 1 < MW && cliffLv(t1 + 1, ty) === k && t1 + 1 - tx < 4) t1++;
-    cliffRun(k, ty, tx, t1, P); tx = t1 + 1;
+  cliffGround(); if (!CLIFF_GH) return; const P = cliffPieces(); if (!P) return; const faces = [];
+  for (let k = 1; k <= CLIFF_MAX; k++) for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW;) {
+    const live = q => { const m = cliffMask(k, q, j); if (!m) return false; const up = (x, y) => cliffLv(x, y) > k; return !(up(q - 1, j - 1) && up(q, j - 1) && up(q - 1, j) && up(q, j)); };   // (all under higher ground: drawn by that)
+    if (!live(i)) { i++; continue; }
+    let i1 = i; while (i1 + 1 <= MW && live(i1 + 1) && i1 + 1 - i < 4) i1++;
+    cliffRow(k, j, i, i1, P, faces); i = i1 + 1;
+  }
+  for (const r of W.objs) if (r.k === 'cliffrun') {   // a face hangs over lower tops in front of it: those are cut away under it (it is drawn before them when the drop is small)
+    const s = r.spr, x0 = r.x, y0 = r.y - s.ay; let cut = false;
+    for (const f of faces) {
+      const yb = f.y + 8 + CLIFF_HT[f.k] - CLIFF_HT[r.lv];   // (only what is behind the face: drawn above where its foot meets this level)
+      if (f.k <= r.lv || f.x >= x0 + s.width || f.x + 16 <= x0 || yb <= y0 || f.y + 16 > y0 + 8) continue;
+      if (!cut) { s.g.globalCompositeOperation = 'destination-out'; cut = true; }
+      s.g.save(); s.g.beginPath(); s.g.rect(f.x - x0, 0, 16, yb - y0); s.g.clip(); s.g.drawImage(P.D, f.sx, f.sy + 16, 16, 48, f.x - x0, f.y + 16 - y0, 16, 48); s.g.restore();
+    }
+    if (cut) s.g.globalCompositeOperation = 'source-over';
   }
   W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && cliffLevelAt(o.x, o.y) > 0));   // nothing small stands in the rock under a plateau
   for (const o of W.objs.filter(o => o.k === 'cstair')) cliffStairSetup(o);
