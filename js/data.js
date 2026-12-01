@@ -142,7 +142,7 @@ const PALETTE = {
 
 // ---- save state -----------------------------------------------------------
 const SAVE_KEY = 'littledig.loop.v1';
-const NAME_PUNS = ['Archie', 'Diggory', 'Dusty', 'Trowella', 'Indy', 'Bonesy', 'Fossilda', 'ArtyFact', 'Relicca', 'Shovelle', 'Sandy', 'Pickaxel', 'Ruinald', 'Digby', 'Clayton', 'Brushley'];   // a new player's name until they pick one
+const NAME_PUNS = ['Archie', 'Dusty', 'Indy', 'Bonesy', 'Fossilda', 'Relicca', 'Shovelle', 'Sandy', 'Ruinald', 'Digby', 'Klayton'];   // a new player's name until they pick one
 const punName = () => NAME_PUNS[Math.floor(Math.random() * NAME_PUNS.length)] + '#' + (1000 + Math.floor(Math.random() * 9000));
 function defaultState() {
   return {
