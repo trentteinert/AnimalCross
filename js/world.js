@@ -112,7 +112,7 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   }
   if (R) { groundDetails(c); drawSites(c); if (R.pit) drawPits(c); if (!WON) drawDeck(c); c.g.restore(); return c; }   // (the water's depth, shading and the rest wait until you let go)
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
-  if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (!WON) drawDeck(c);
+  if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (typeof cliffGroundShade === 'function') cliffGroundShade(c); if (!WON) drawDeck(c);
   waterBuild(cliffM, c); return c;
 }
 // Light and shadow patches on the ground: big soft-edged blobs of one lighter and one darker shade laid over the plain colour of grass and of dirt wherever it shows
