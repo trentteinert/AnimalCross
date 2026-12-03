@@ -487,6 +487,10 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       if (!r[1]) for (let k = 0; k < TS; k++) if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, U * 2, ox + k, oy + TS, 1, U * 2);   // (the steps' foot is hidden by the ground to the south, like the floor)   // (standing on the lower floor, kept inside the tile)
     }
   }
+  for (let ty = 1; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {   // the ground in front of a pit hides everything of it that reaches down onto it (a deep floor drawn low can reach past a shallower row in front, onto the ground two rows on)
+    if (PIT[ty * MW + tx]) continue; let near = false; for (let r = 1; r <= 4 && !near; r++) if (pitV(tx, ty - r)) near = true;
+    if (near) c.g.drawImage(snap, tx * TS, ty * TS, TS, TS, tx * TS, ty * TS, TS, TS);
+  }
   if (drawPits.flights) {   // the north/south flights, set into the wall right under the ground's edge
     for (const [fx, fy, lo, fs] of drawPits.flights) if (art) { use(fs); const st = piece('stairs_ns_short', lo, false, false); c.g.save(); c.g.beginPath(); c.g.rect(fx, fy, TS, st.height); c.g.clip(); c.g.drawImage(st, fx + Math.round((TS - st.width) / 2), fy); c.g.restore(); }
     drawPits.flights = null;
@@ -523,8 +527,9 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       const rim = (k === 0 ? 'rim0' : 'rim1'), dz = k === 0 ? 0 : k;
       for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW; i++) {
         const t = [pd(i - 1, j - 1), pd(i, j - 1), pd(i - 1, j), pd(i, j)].map(q => q * 2); let m = 0, deep = false;
-        let at = false; for (let q = 0; q < 4; q++) { if (t[q] / 2 <= k) { m |= 1 << q; if (t[q] / 2 > k - 1) at = true; } else deep = true; }
+        let at = false; for (let q = 0; q < 4; q++) { if (t[q] / 2 <= k) { if (t[q] / 2 > k - 1) { at = true; m |= 1 << q; } else if (k === 0) m |= 1 << q; } else deep = true; }   // (a corner of higher ground still, past this level: not this level's ground, it is the wall there)
         if (!m || !deep || m === 15 || !at) continue;   // (only where the ground at this level is itself the edge: not up on the surface past the pit's south side)
+        if (k > 0 && (t[2] / 2 <= k - 1 || t[3] / 2 <= k - 1)) continue;   // (higher ground in front, to the south: it hides this level's edge, so none of it is laid over that ground)
         use(sandT(i - 1, j - 1) + sandT(i, j - 1) + sandT(i - 1, j) + sandT(i, j) >= 2);
         const X = i * 16 - 8, Y = j * 16 - 8 + Math.round(k * U), T = drawPits.tmp || (drawPits.tmp = mk(16, 16)), tg = T.g;   // the higher ground in the tile's soft shape (the ground as it was at the top, the floor of that level further down), then its outline
         tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, 16, 16);
