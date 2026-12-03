@@ -184,7 +184,7 @@ function doEmote(e) {
   NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['wave', 'heart', 'smile', 'party']); n.bt = 2.4; }, rnd(700, 1600)); });
 }
 
-const walkSp = () => 58 * (1 - 0.6 * ((ME && ME.sub) || 0)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
+const walkSp = () => 58 * (1 - 0.6 * Math.pow((ME && ME.sub) || 0, 2.2)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
 
 // ---- player ---------------------------------------------------------------
 function updateMe(dt) {
@@ -466,6 +466,10 @@ function render(now) {
     for (const o of W.objs) {
       if (o.k === 'cliffrun') o.sy = o.lv <= up ? pull(o.y) : undefined;
       else if ((o.k === 'cstair' || o.k === 'cstairtop') && o.sy0 != null) { const s = o.k === 'cstair' ? o : o.stair; o.sy = ez > s.lo + 0.5 ? pull(o.sy0) : o.sy0; }   // (above its foot, on it or beside its top: a stair is under you)
+    }
+    if (up > 0) {   // a higher level's row south of you that a row of yours (pulled in front of it above) should cover: pulled too, so their order stays as it was (unless it stands over you)
+      const near = W.objs.filter(o => o.k === 'cliffrun' && Math.abs(o.y - ME.y) < 220);
+      for (const h of near) if (h.lv > up && h.y > ME.y - 0.03 && (ME.x < h.x - 8 || ME.x > h.x + h.spr.width + 8) && near.some(l => l.lv <= up && l.y > h.y && l.x < h.x + h.spr.width && l.x + l.spr.width > h.x)) h.sy = pull(h.y);
     }
     for (const h of HOLES) if (h.e > 0) { const lvh = CLIFF_HT.findIndex(q => Math.abs(q - h.e) < 0.5), y0 = (h.ty + 1) * 16 + 0.002; L.push({ k: 'hole', h, x: h.tx * 16 + 8, y: y0, sy: lvh >= 0 && lvh <= up ? pull(y0) : y0 }); }
     if (A && A.k === 'dig' && (A.e || 0) > 0) L.push({ k: 'holeA', x: ME.x, y: ME.y, sy: ME.y - 0.002 });
