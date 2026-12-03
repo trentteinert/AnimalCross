@@ -34,7 +34,7 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   const dist = new Int16Array(MW * MH).fill(-1), q = [];   // how far each water tile is from the nearest land (tiles)
   for (let i = 0; i < MW * MH; i++) if (!isOpenWater(GRID[i])) { dist[i] = 0; q.push(i); }
   for (let h = 0; h < q.length; h++) { const i = q[h], x = i % MW, y = (i / MW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const j = yy * MW + xx; if (dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); } } }
-  for (let i = 0; i < MW * MH; i++) val[i] = isOpenWater(GRID[i]) ? Math.min(1, dist[i] / 6) * (GRID[i] === 0 ? 1 : 0.7) : 0;   // deeper the further from the shore (the shallows never get very deep)
+  for (let i = 0; i < MW * MH; i++) val[i] = isOpenWater(GRID[i]) ? Math.min(1, dist[i] / 6) : 0;   // deeper the further from the shore (by distance alone: whether you can wade there, shallow or deep tiles, doesn't change its look)
   for (let pass = 0; pass < 3; pass++) {   // softened, so the deep and the shallows fade into each other over a few tiles (no tile-shaped blocks)
     const nv = new Float32Array(MW * MH);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {

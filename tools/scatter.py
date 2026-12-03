@@ -88,8 +88,8 @@ for tx, ty in cells:   # the small things: flowers in little patches of one kind
         if not s or not clear_of(*s, 40): continue
         f = noise(tx, ty, 6, 3); kind = FLOWERS[int(noise(tx, ty, 5, 4) * 8) % 8] if f > 0.5 else rnd.choice(BUSH) if rnd.random() < 0.55 else rnd.choice(STONE)
         o = {'k': 'decor', 'd': kind, 'x': s[0], 'y': s[1]}; placed.append(o)
-        if kind.startswith('flower'):   # a flower comes with one or two more of its kind beside it
-            for _ in range(rnd.randint(1, 2)):
+        if kind.startswith("flower"):   # (flowers used to come in little patches of one kind; now one at a time)
+            for _ in range(0):   # (no second one any more: side by side they read as duplicates)
                 q = {'k': 'decor', 'd': kind, 'x': s[0] + rnd.randint(-10, 10), 'y': s[1] + rnd.randint(-6, 6)}
                 qx, qy = int(q['x'] // 16), int((q['y'] - 1 - DY[k]) // 16)
                 if t(qx, qy) == 3 and c(qx, qy) == k and not pit(qx, qy) and not (k == 0 and hidden(qx, qy)) and not (k and c(qx, qy + 1) != k) and clear_of(q['x'], q['y'], 8): placed.append(q); objs.append(q); added['decor'] += 1

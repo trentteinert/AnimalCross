@@ -33,13 +33,18 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
 }
 let DEPTHG = null;
 function buildDepth() {   // how many tiles into the shallows each water tile is (1 = right at the shore), so wading can slope down gradually
-  DEPTHG = new Uint8Array(MW * MH).fill(0); const q = [];
-  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t >= 2 && t <= 5) q.push(i); else if (t === 0) DEPTHG[i] = 4; else DEPTHG[i] = 255; }
+  DEPTHG = new Uint8Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
+  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if (t === 0) DEPTHG[i] = 4; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }
   for (let h = 0; h < q.length; h++) {
     const i = q[h], x = i % MW, y = (i / MW) | 0, d = DEPTHG[i];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (DEPTHG[j] === 255) { DEPTHG[j] = d + 1; q.push(j); } }
   }
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 4;
+  for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 254) {   // a grass tile: as deep as the water beside it (so the water's depth runs on flat right up to the bank)
+    const x = i % MW, y = (i / MW) | 0; let d = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (t === 0 || t === 1) d = Math.max(d, DEPTHG[ny * MW + nx]); }
+    DEPTHG[i] = d;
+  }
 }
 function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows to about knee depth (9 pixels) two tiles from the shore
   if (!DEPTHG) return 0; const fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
@@ -662,7 +667,7 @@ function moveEnt(e, dx, dy) {
       if (g != null && CLIFF_GH) for (const q of W.zones) if (q.grid && nx >= q.x0 - 3 && nx <= q.x1 + 3 && ny >= q.y0 + 2 && ny <= q.y1 && Math.abs(g - (q.e0 + (q.e1 - q.e0) * clamp((nx - q.x0) / (q.x1 - q.x0), 0, 1))) > 3.5) g = null;   // (a stair is in the way)
       if (CLIFF_GH) {   // a painted cliff's stair: you get on it only at its ends (not through its side), and on it its slope wins over the ground under it
         const tz = W.zones.find(q => q.grid && nx >= q.x0 && nx <= q.x1 && ny >= q.y0 && ny <= q.y1), cz = W.zones.find(q => q.grid && e.x >= q.x0 - 1 && e.x <= q.x1 + 1 && e.y >= q.y0 - 1 && e.y <= q.y1 + 1);
-        if (tz && tz !== cz && nx > tz.x0 + 4 && nx < tz.x1 - 4) return null;
+        if (tz && (!cz || tz.grp !== cz.grp) && nx > tz.x0 + 4 && nx < tz.x1 - 4) return null;
         const inPic = (x, y) => W.zones.some(q => q.grid && q.ax0 != null && Math.abs(cur - q.lo) < 0.5 && !(x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1) && x >= q.ax0 - 1 && x <= q.ax1 + 1 && y >= q.atop - 2 && y <= q.y1 && !(q.west ? x <= q.x0 + 4 : x >= q.x1 - 4));
         if (inPic(nx, ny) && !inPic(e.x, e.y)) return null;   // (a stair's picture is solid from below, but for its foot and its band; already inside it somehow, you can walk out)
         if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;

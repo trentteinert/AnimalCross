@@ -118,6 +118,10 @@ function cliffBuild() {
   cliffLift();
   W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && !o.lv && cliffLevelAt(o.x, o.y) > 0));   // nothing small stands in the rock under a plateau
   for (const o of W.objs.filter(o => o.k === 'cstair')) cliffStairSetup(o);
+  { const G = W.zones.filter(z => z.grid).sort((a, b) => a.y0 - b.y0);   // stairs side by side (one above the other): one wide stair, no gap between them, walked from one onto the other
+    for (const z of G) z.grp = z;
+    for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const a = G[i], b = G[j];
+      if (a.x0 === b.x0 && a.x1 === b.x1 && a.e0 === b.e0 && a.e1 === b.e1 && b.y0 - a.y1 >= 0 && b.y0 - a.y1 <= 4) { a.y1 = b.y0; b.grp = a.grp; } } }
 }
 
 // Things put on a top in the editor (flowers, bushes, rocks, trees...) stand on it: drawn where they were put, ordered with the top's rows (just after the row
