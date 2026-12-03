@@ -111,6 +111,7 @@ function charLight(e, now) {   // a person standing in a light is warmed by it (
 }
 function entEnd(cx, cy, now) {
   if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
+  ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();   // (lost from the line above into its comment once: without it, with a light on screen nothing standing was drawn)
   if (tc) {   // tint only what is on this layer
     MG.setTransform(1, 0, 0, 1, 0, 0); MG.clearRect(0, 0, w, h); MG.drawImage(EC, 0, 0);
     EG.setTransform(1, 0, 0, 1, 0, 0); EG.globalCompositeOperation = 'multiply'; EG.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; EG.fillRect(0, 0, w, h); EG.globalCompositeOperation = 'destination-in'; EG.drawImage(MC, 0, 0); EG.globalCompositeOperation = 'source-over'; EG.setTransform(T);

@@ -89,7 +89,7 @@ function cliffRow(k, j, i0, i1, P, faces) {
     for (const xr of east) for (let y = 0; y < 16; y++) for (let x = xr - 2; x < Math.min(w, xr + 8); x++) {   // (its own tile's rows only: the rows overlap)
 
       const q = (y * w + x) * 4; if (d[q + 3] || !(A(x - 1, y) || A(x - 2, y))) continue; if (A(x - 1, y) && !A(x - 3, y) && !A(x - 4, y)) continue;   // (not in the gaps of the ragged fringe)
-      d[q] = 0; d[q + 1] = 0; d[q + 2] = 0; d[q + 3] = Math.round(CLIFF_CAST * 255);
+      d[q] = 0; d[q + 1] = 0; d[q + 2] = 0; d[q + 3] = Math.round(CLIFF_CAST * 255); (c.cast || (c.cast = [])).push(x, y);
     }
     c.g.putImageData(id, 0, 0);
   }
@@ -103,6 +103,18 @@ function cliffBuild() {
     if (!live(i)) { i++; continue; }
     let i1 = i; while (i1 + 1 <= MW && live(i1 + 1) && i1 + 1 - i < 4) i1++;
     cliffRow(k, j, i, i1, P, faces); i = i1 + 1;
+  }
+  { // the shadow along a top's east edge, where it falls on a lower top: painted into that top instead (so it can't flicker as the drawing order changes while you climb)
+    const rows = W.objs.filter(o => o.k === 'cliffrun'), img = new Map(), data = r => { if (!img.has(r)) img.set(r, r.spr.g.getImageData(0, 0, r.spr.width, r.spr.height)); return img.get(r); };
+    for (const r of rows) if (r.spr.cast) {
+      const s = r.spr, rx = r.x, ry = r.y - s.ay, own = data(r).data, lows = rows.filter(q => q.lv < r.lv && q.x < rx + s.width && q.x + q.spr.width > rx && q.y - q.spr.ay < ry + s.height && q.y - q.spr.ay + q.spr.height > ry);
+      for (let n = 0; n < s.cast.length; n += 2) {
+        const wx = rx + s.cast[n], wy = ry + s.cast[n + 1]; let moved = false;
+        for (const q of lows) { const qs = q.spr, qx = wx - q.x, qy = wy - (q.y - qs.ay); if (qx < 0 || qy < 0 || qx >= qs.width || qy >= qs.height) continue; const qd = data(q).data, i = (qy * qs.width + qx) * 4; if (qd[i + 3] < 200) continue; const f = 1 - CLIFF_CAST; qd[i] *= f; qd[i + 1] *= f; qd[i + 2] *= f; moved = true; break; }
+        if (moved) own[(s.cast[n + 1] * s.width + s.cast[n]) * 4 + 3] = 0;
+      }
+    }
+    for (const [r, d] of img) r.spr.g.putImageData(d, 0, 0);
   }
   for (const r of W.objs) if (r.k === 'cliffrun') {   // a face hangs over lower tops in front of it: those are cut away under it (it is drawn before them when the drop is small)
     const s = r.spr, x0 = r.x, y0 = r.y - s.ay; let cut = false;

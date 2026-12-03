@@ -270,8 +270,8 @@ function drawChar(e, cx, cy, now) {
   const spr0 = heroSprite(faceIdx(e), digging || holding ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
   const wy = e === ME && ME.sub > 0.03 ? Math.round(e.y - cy - 9 * ME.sub) : null;   // the water line on your legs
   if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) {
-    const same = g === G0, pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
-    if (ry != null) { G0.save(); G0.beginPath(); G0.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); G0.clip(); }
+    const up = e === ME && (ME.elev || 0) > 0.5, SG = up ? g : G0, same = g === G0 || up,   /* (up on a cliff or a stair: your shadow is drawn in order with you, on your own layer; on the ground layer it would lie under the cliff's tiles whenever a light is on screen) */ pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
+    if (ry != null) { SG.save(); SG.beginPath(); SG.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); SG.clip(); }
     let hc = null;   // where your shadow may fall, as rects in map pixels as drawn: up on a cliff top, only on that top's grass (and a stair that leads off it), so it never hangs over a drop; on the ground beside a cliff, not onto its grass
     if (e === ME && W.zones.length && !onRamp(ME.x, ME.y)) { const ez = ME.elevZ || 0;
       for (const o of W.objs) if (o.k === 'cliffpair' && ME.y > o.hiY0 && ME.y < o.hiY1 + 30 && ME.x > o.cx0 - 20 && ME.x < o.cx1 + 20) {
@@ -284,9 +284,9 @@ function drawChar(e, cx, cy, now) {
     if (e === ME && CLIFF_GH && !onRamp(ME.x, ME.y) && !cliffStairAt(ME.x, ME.y)) { const r = cliffShadowRects(ME.x, ME.y, ME.elevZ || 0); if (r) hc = r; }
     if (hc) {
       const dy = same && e === ME ? Math.round(ME.elev || 0) : 0;   // (drawn straight onto the ground, the picture is already raised by your height: the rects go down by as much)
-      G0.save(); G0.beginPath(); for (const r of hc) G0.rect(r[0] - cx, r[1] - cy + dy, r[2] - r[0], r[3] - r[1]); G0.clip();
+      SG.save(); SG.beginPath(); for (const r of hc) SG.rect(r[0] - cx, r[1] - cy + dy, r[2] - r[0], r[3] - r[1]); SG.clip();
     }
-    G0.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (hc) G0.restore(); if (ry != null) G0.restore();
+    SG.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (hc) SG.restore(); if (ry != null) SG.restore();
   }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
   const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
   if (wy != null) { g.save(); g.beginPath(); g.rect(-1000, -1000, 3000, 1000 + wy); g.clip(); }   // only what is above the water is drawn normally
