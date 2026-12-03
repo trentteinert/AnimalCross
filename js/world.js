@@ -46,7 +46,7 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
 }
 let DEPTHG = null;
 function buildDepth() {   // how deep the wading water is: it shelves down gradually from the shore (any land) to shoulder depth right at the edge of the water you can't wade in
-  // b: tiles out from the shore, dd: tiles to the no-wading water. Depth = 10 * b / (b + dd - 1): shallow at the shore, deepest beside the border, evenly in between, however wide.
+  // b: tiles out from the shore, dd: tiles to the no-wading water. Depth = the larger of b (full ten tiles out) and 10 * b / (b + dd - 1) (full right beside the border), so narrow channels still get properly deep
   // (Where no no-wading water can be reached, it slopes down to shoulder depth ten tiles out.) Land: 0; grass meets the water as a little bank, as deep as the water beside it.
   DEPTHG = new Float32Array(MW * MH).fill(0); const N = MW * MH, wet = t => t === 0 || t === 1 || t === 6, wade = i => wet(GRID[i]) && WADE[i];
   const bfs = (src) => { const d = new Uint16Array(N).fill(65535), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
@@ -56,7 +56,7 @@ function buildDepth() {   // how deep the wading water is: it shelves down gradu
   const sh = bfs(i => !wet(GRID[i])), dd = bfs(i => wet(GRID[i]) && !WADE[i]);
   for (let i = 0; i < N; i++) {
     if (!wet(GRID[i])) continue; if (!WADE[i]) { DEPTHG[i] = 10; continue; }
-    const b = sh[i] < 65535 ? sh[i] : 10; DEPTHG[i] = dd[i] < 65535 ? 10 * b / (b + dd[i] - 1) : Math.min(b, 10);
+    const b = sh[i] < 65535 ? sh[i] : 10; DEPTHG[i] = Math.max(Math.min(b, 10), dd[i] < 65535 ? 10 * b / (b + dd[i] - 1) : 0);   // (deeper the further from shore, full ten tiles out; and always full right at a no-wading border)
   }
   for (let i = 0; i < N; i++) if (GRID[i] === 3) {   // a grass bank: as deep as the water beside it (so the depth runs on flat right up to it)
     const x = i % MW, y = (i / MW) | 0; let d = 0;
@@ -69,7 +69,7 @@ function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows
   if (!DEPTHG) return 0; const fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
   const v = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 10 : DEPTHG[ty * MW + tx];
   const d = (v(x0, y0) * (1 - ax) + v(x0 + 1, y0) * ax) * (1 - ay) + (v(x0, y0 + 1) * (1 - ax) + v(x0 + 1, y0 + 1) * ax) * ay;
-  return Math.pow(clamp((d - 0.5) / 9.5, 0, 1), 0.4) * WADE_MAX;   // eased: you sink quickly over the first few tiles, then it deepens slowly the rest of the way to the border
+  return Math.pow(clamp(d / 10, 0, 1), 0.4) * WADE_MAX;   // eased: you sink quickly over the first few tiles, then it deepens slowly the rest of the way to the border
 }
 function elevAt(x, y) {   // how many pixels above the ground you stand: the museum's steps rise to its porch (12 pixels, climbing steadily over the steps). You stand at a ground position and are DRAWN that many pixels higher, so the walls' collision and the floor's drawing are lined up through museumRow() / its inverse
   if (!W.objs) return 0;
