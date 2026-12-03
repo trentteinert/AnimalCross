@@ -251,7 +251,7 @@ function drawPrints(cx, cy, dt) {
 }
 const WET = { hold: 1.5, fade: 5, soak: 1.4 };   // seconds: you stay soaked this long after leaving, then take this long to dry; and about this long in knee-deep water to get fully soaked   // seconds your clothes stay fully dark after leaving the water, then the seconds they take to dry
 function updateWet(dt) {   // wading: how deep you are (it slopes down gradually from the shore), and how wet your clothes are
-  if (!ME) return; const wd = wetAt(ME.x, ME.y - 1) && !DECK[Math.floor((ME.y - 1) / TS) * MW + Math.floor(ME.x / TS)] && !(ME.elevZ > 0.5), dpx = wd ? waterDepth(ME.x, ME.y - 1) : 0, inW = wd && dpx > 0.4; if (ME.wasW == null) { ME.wasW = inW; ME.dry = 99; ME.sub = dpx / WADE_MAX; ME.wetH = 0; }
+  if (!ME) return; const wy = ME.wm && typeAt(ME.x, ME.y - 1) === 3 ? ME.y - 6 : ME.y - 1, wd = wetAt(ME.x, wy) && !DECK[Math.floor((ME.y - 1) / TS) * MW + Math.floor(ME.x / TS)] && !(ME.elevZ > 0.5), dpx = wd ? waterDepth(ME.x, wy) : 0, inW = wd && dpx > 0.4; if (ME.wasW == null) { ME.wasW = inW; ME.dry = 99; ME.sub = dpx / WADE_MAX; ME.wetH = 0; }
   ME.splT = Math.max(0, (ME.splT || 0) - dt); if (inW !== ME.wasW) { ME.wasW = inW; if (!ME.splT) { ME.splT = 0.9; burst(ME.x, ME.y - 2, '#d8f0f8', inW ? 9 : 5, 42, 0.6, 100, 1); RP.push({ x: ME.x, y: ME.y, t: 0, max: 0.8, big: true }); } }   // a splash going in, a smaller one coming out (not again and again if you skim the edge)
   const tgt = dpx / WADE_MAX; ME.sub = tgt < ME.sub ? Math.max(tgt, ME.sub - dt * 16) : Math.min(tgt, ME.sub + dt * 6);   // follows the ground's slope; coming up is quick, so your feet are above the ground as soon as you are out
   if (inW) { ME.dry = 0; ME.wetH = Math.max(ME.wetH || 0, dpx); ME.soak = Math.min(1, (ME.soak || 0) + dt * (0.2 + 0.8 * dpx / WADE_MAX) / WET.soak); } else { ME.dry += dt; if (ME.dry > WET.hold) ME.soak = Math.max(0, (ME.soak || 0) - dt / WET.fade); }   // you get wet gradually: a brush with the edge barely dampens you, a proper wade soaks you in a second or two
@@ -356,6 +356,11 @@ function wallClip(cx, cy) {   // rectangles (on screen) where the wall of an ope
 const PIT_DIM = 0.9;   // down in a dig site you are in its shade: each level this much darker (like the floor)
 function pitDim(z) { if ('filter' in g) g.filter = 'brightness(' + Math.pow(PIT_DIM, z).toFixed(3) + ')'; }   // (on the context's state: the caller's save/restore clears it)
 const NAME_Y = 39;   // the name's baseline above your feet
+function bankOver(o, cx, cy) {   // wading up to a grass bank to your south: its edge is drawn over your legs
+  const ty = Math.floor((o.y + 3) / TS), tx = Math.floor(o.x / TS); if (ty < 0 || ty >= MH || GRID[ty * MW + tx] !== 3 && GRID[ty * MW + Math.floor((o.x - 6) / TS)] !== 3 && GRID[ty * MW + Math.floor((o.x + 6) / TS)] !== 3) return;
+  const y0 = ty * TS - 4, x0 = Math.round(o.x) - 14, h = Math.round(o.y) + 3 - y0; if (h <= 0) return;
+  g.drawImage(WATER.over, x0, y0, 28, h, x0 - cx, y0 - cy, 28, h);
+}
 function drawEnt(o, cx, cy, now) {
   switch (o.k) {
     case 'leaf': drawLeaf(o.l, cx, cy); return;
@@ -367,7 +372,7 @@ function drawEnt(o, cx, cy, now) {
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
       if (o === ME) { const wc = wallClip(cx, cy); if (wc) { g.beginPath(); g.rect(-16, -16, VW + 32, VH + 32); for (const r of wc) g.rect(r[0], r[1], r[2], r[3]); g.clip('evenodd'); } }   // behind the wall: the part of you the wall hides is not drawn
       if (o === ME) g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)));
-      g.translate(0, zo); if (z > 0.01) pitDim(z); drawChar(o, cx, cy, now); g.restore(); break;
+      g.translate(0, zo); if (z > 0.01) pitDim(z); drawChar(o, cx, cy, now); g.restore(); if (o.wm && WATER.over) bankOver(o, cx, cy); break;
     }
     default: {
       if (o.frames) o.spr = o.frames[Math.floor(now * 6 + o.ph) % o.frames.length];   // the furnace's flames flicker and its smoke curls: five frames, six a second

@@ -671,9 +671,12 @@ function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk
   return false;
 }
 const wetT = t => t === 0 || t === 1;
+const BANK_N = 10;   // px: how far your feet stay from a grass bank to your north
 function cliffStep(e, nx, ny) {   // grass that meets open water is a little cliff: you can not step from it into the water, or climb up onto it from the water (from sand you can wade in)
   if (MGRID) return false; const a = typeAt(e.x, e.y);
-  for (const [ox, oy] of [[-3, 0], [3, 0], [-3, -3], [3, -3]]) { const b = typeAt(nx + ox, ny + oy); if ((a === 3 && wetT(b)) || (wetT(a) && b === 3)) return true; }
+  if (wetT(a)) e.wm = true; else if (a !== 3) e.wm = false; else if (e.wm == null) e.wm = false;   // in the water or up on the grass: remembered, since wading up to a bank your feet can be on its edge
+  if (e.wm) { const reach = Math.max(BANK_N, Math.round((e.sub || 0) * WADE_MAX) + 4), pen = (x, y) => { let n = 0; for (let oy = -5; oy >= -reach; oy -= 3) for (const ox of [-3, 3]) if (typeAt(x + ox, y + oy) === 3) n++; return n; }, p1 = pen(nx, ny); return p1 > 0 && p1 >= pen(e.x, e.y); }   // (to the north you stop with the waterline on you just short of the bank, so what is under the water isn't drawn over the grass)   // (a step that gets you less far in is always fine: you can't get stuck)   // from the water: you stop short of a bank to the north (its lip hangs over the water), and walk a little way in under one to the south (it is drawn over your legs)
+  for (const [ox, oy] of [[-3, 0], [3, 0], [-3, -3], [3, -3]]) { const b = typeAt(nx + ox, ny + oy); if (a === 3 && wetT(b)) return true; }
   return false;
 }
 const onRamp = (x, y) => W.zones.some(z => z.e0 !== z.e1 && x >= z.x0 && x <= z.x1 && y >= z.y0 - 3 && y <= z.y1 + 3);   // standing on a stair
