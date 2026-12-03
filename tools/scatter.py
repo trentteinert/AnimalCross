@@ -5,6 +5,7 @@ It first takes away scenery standing somewhere it can't be (in water, in a dig p
 a few tiles, keeping clear of buildings, the spawn point, stairs, paths and pits, and of cliff edges (painted cliff tops get a thinner dressing; things on a top
 stand on it in the game). Grass tufts aren't placed: the game draws those by itself."""
 import json, math, random, sys
+FRESH = '--fresh' in sys.argv; sys.argv = [a for a in sys.argv if a != '--fresh']   # --fresh: take away all the scenery first and dress the map anew
 P = sys.argv[1] if len(sys.argv) > 1 else 'maps/island.json'; SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 17
 m = json.load(open(P)); W, H = m['w'], m['h']; rnd = random.Random(SEED)
 T = [[int(c) for c in r] for r in m['tiles']]; C = [[int(c) for c in r] for r in m.get('cliff', ['0' * W] * H)]; PT = [[int(c) for c in r] for r in m.get('pit', ['0' * W] * H)]
@@ -32,6 +33,7 @@ def hidden(tx, ty):   # ground hidden under a plateau's rock (its footprint is d
 removed = 0; objs = []
 for o in m['objects']:
     if o['k'] in ('decor', 'tree'):
+        if FRESH: removed += 1; continue
         tx, ty, k = stand_cell(o); tt = t(tx, ty)
         near_stair = any(abs(o['x'] - s['x']) < 28 and -12 < o['y'] - s['y'] < 40 for s in stairs)
         if tt in (0, 1, 6) or pit(tx, ty) or (o['k'] == 'tree' and tt == 4) or near_stair or (k == 0 and c(tx, ty) == 0 and hidden(tx, ty)):
@@ -85,12 +87,13 @@ for tx, ty in cells:   # the small things: flowers in little patches of one kind
         s = ok_spot(tx, ty, False)
         if not s or not clear_of(*s, 40): continue
         f = noise(tx, ty, 6, 3); kind = FLOWERS[int(noise(tx, ty, 5, 4) * 8) % 8] if f > 0.5 else rnd.choice(BUSH) if rnd.random() < 0.55 else rnd.choice(STONE)
-        o = {'k': 'decor', 'd': kind, 'x': s[0], 'y': s[1]}
+        o = {'k': 'decor', 'd': kind, 'x': s[0], 'y': s[1]}; placed.append(o)
         if kind.startswith('flower'):   # a flower comes with one or two more of its kind beside it
             for _ in range(rnd.randint(1, 2)):
                 q = {'k': 'decor', 'd': kind, 'x': s[0] + rnd.randint(-10, 10), 'y': s[1] + rnd.randint(-6, 6)}
                 qx, qy = int(q['x'] // 16), int((q['y'] - 1 - DY[k]) // 16)
-                if t(qx, qy) == 3 and c(qx, qy) == k and not pit(qx, qy) and not (k == 0 and hidden(qx, qy)) and not (k and c(qx, qy + 1) != k): placed.append(q); objs.append(q); added['decor'] += 1
-    placed.append(o); objs.append(o); added['decor'] += 1
+                if t(qx, qy) == 3 and c(qx, qy) == k and not pit(qx, qy) and not (k == 0 and hidden(qx, qy)) and not (k and c(qx, qy + 1) != k) and clear_of(q['x'], q['y'], 8): placed.append(q); objs.append(q); added['decor'] += 1
+    if o not in placed: placed.append(o)
+    objs.append(o); added['decor'] += 1
 m['objects'] = objs; json.dump(m, open(P, 'w'), separators=(',', ':'))
 print('removed', removed, 'added', added, 'objects now', len(objs))
