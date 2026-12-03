@@ -295,9 +295,10 @@ function wetOf(c, lv, hg) {   // the same sprite with the part that was in the w
 }
 function waterTint(im) { if (im._wt) return im._wt; const t = mk(im.width, im.height); t.g.drawImage(im, 0, 0); t.g.globalCompositeOperation = 'source-atop'; t.g.fillStyle = 'rgba(26,70,104,0.65)'; t.g.fillRect(0, 0, im.width, im.height); return im._wt = t; }
 function drawChar(e, cx, cy, now) {
-  const digging = e === ME && A && A.k === 'dig', holding = e === ME && ME.hold;
+  const rem = e !== ME && e.ac ? e.ac.split('.') : null, rdig = rem && rem[0] === 'd' && digAnim(rem[1]) ? rem : null;   // another player digging: 'd.<dir>.<frame>' (js/net.js)
+  const digging = e === ME && A && A.k === 'dig', holding = e === ME ? ME.hold : e.hold;
   const bob = digging ? -Math.round(Math.max(0, Math.sin(A.t * 15))) : e === ME && ME.wave ? -(Math.floor(ME.wave.t * 8) % 2) : 0;
-  const spr0 = heroSprite(faceIdx(e), digging || holding ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
+  const spr0 = heroSprite(faceIdx(e), digging || holding || rdig ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
   const esub = e === ME ? ME.sub : e.sub || 0, wy = esub > 0.03 ? Math.round(e.y - cy - WADE_MAX * esub) : null;   // the water line on your legs (and on other people's)
   if (!(wy != null && esub > 0.5) && !(e === ME && ME.behindWall)) {
     const up = e === ME && (ME.elev || 0) > 0.5, SG = up ? g : G0, same = g === G0 || up,   /* (up on a cliff or a stair: your shadow is drawn in order with you, on your own layer; on the ground layer it would lie under the cliff's tiles whenever a light is on screen) */ pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
@@ -318,11 +319,11 @@ function drawChar(e, cx, cy, now) {
     }
     SG.drawImage(shadowSpr(14, 5), Math.round(e.x - 7 - cx), sy); if (hc) SG.restore(); if (ry != null) SG.restore();
   }   // soft shadows go straight on the ground layer, so the night tint darkens them like the ground (on the people layer they came out pale)
-  const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
+  const anim = e === ME ? (digging ? digAnim(A.dir) : holding && ME.hold.pose && digAnim(ME.hold.pose.dir)) : rdig ? digAnim(rdig[1]) : holding && holding.pose ? digAnim(holding.pose.dir) : null;   // the hand-drawn dig animation (all four directions) replaces the placeholder
   if (wy != null) { g.save(); g.beginPath(); g.rect(-1000, -1000, 3000, 1000 + wy); g.clip(); }   // only what is above the water is drawn normally
   if (anim) {
-    const dd = digging ? A.dir : ME.hold.pose.dir, fi = digging ? digFrameE(A) : DIGE.reward[3];
-    { const ds0 = digSprite(dd, fi), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy]; }
+    const dd = digging ? A.dir : rdig ? rdig[1] : holding.pose.dir, fi = digging ? digFrameE(A) : rdig ? clamp(+rdig[2] | 0, 0, 11) : DIGE.reward[3];
+    { const ds0 = digSprite(dd, fi, e === ME ? null : e.look), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy]; }
     if (digging && A.ph === 'catch' && A.res) { const ob = digObjAt(dd, fi), ic = itemIcon(A.res.id, A.res.tier), ox = Math.round(e.x - anim.ax - cx), oy = Math.round(e.y - anim.ay - cy); if (ob) { g.drawImage(ic, Math.round(ox + ob.x - ic.width / 2), Math.round(oy + ob.y - ic.height / 2)); g.drawImage(digBlob(dd, fi, A.rv || 0), ox, oy); } }   // the find sits under the dirt blob, which is brushed away pixel by pixel
   } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy]; }
   if (wy != null) {

@@ -1,0 +1,53 @@
+# Handoff: where Little Dig is (2026-12-03)
+
+Notes for the next session. Read this, then `README.md` and `server/README.md`.
+
+## Working rules (from the owner)
+- Work on the `archaeology` branch only and push there. No pull requests.
+- End commit messages with the attribution lines the session gives you.
+- Keep replies short. The owner is very visual: send screenshots (Playwright, deviceScaleFactor 2) of anything you change.
+- Never put a `// comment` on the same line as code, then insert code after it: the comment swallows it. Put comments after the code, or on their own line.
+- Plain canvas game with no build step. Scripts load in the order in `index.html`. All scripts share one global scope, so a new top-level name can clash with an existing one (this already happened with `zoneAt` and `DC`).
+
+## Hosting
+- **Game:** Netlify, https://gregarious-custard-0b6225.netlify.app (`netlify.toml`, publishes the repo root).
+- **Multiplayer server:** Cloudflare Worker + Durable Object at https://littledig-server.angelasbirthday.workers.dev (`server/`). One `Island` object per island, at `/island/main`.
+  - Deploy: `cd server && CLOUDFLARE_API_TOKEN=placeholder CLOUDFLARE_ACCOUNT_ID=7ea3d7ae0904ad33bb79ebfa4f841bdf npx wrangler deploy`.
+  - The real token is saved as a network secret for `api.cloudflare.com` on the "2D Pixel Art Game" cloud environment. The proxy swaps it in for the placeholder.
+  - `wrangler.toml` `[vars]`: `ORIGINS` lists the sites allowed to join (the Netlify site, its `*--` preview links, and localhost:8123). `SUPABASE_URL` is used to check sign-in tokens.
+- **Accounts:** Supabase project https://fdlkvjxsxconlmgtonee.supabase.co. The publishable key is in `js/data.js` (`SB_URL`, `SB_KEY`).
+  - The owner ran `supabase/schema.sql` (a `saves` table with row-level security) and set the Site URL and Redirect URLs.
+  - Never use or commit the secret key. The owner pasted it in chat once and was asked to delete or roll it.
+- This cloud container cannot reach `*.workers.dev` or `supabase.co`. Test against local servers instead (below).
+
+## What the code does
+- **Multiplayer, `js/net.js`:**
+  - sends position, dir, area, elevation and an action string `ac` 10 times a second when something changes;
+  - `ac` is `d.<dir>.<frame>` while digging, `h.<id>.<tier>.<pct>.<pose>.<kind>` while holding up a find, otherwise empty;
+  - other players are `NPCS` (`k:'npc'`), drawn by `drawChar` with their own `look`, glide towards their last position, and wade;
+  - emotes and show-offs are broadcast;
+  - dig locks: `NET.digStart`/`dug`/`undig`, hooked in `js/dig.js` at dig start, when the hole is made, and in `endAct`. `NET.busy` returns "Someone is already digging here";
+  - holes are shared and refill after 50 s; the server keeps them in Durable Object storage.
+- **Server, `server/src/index.js`:** WebSocket Hibernation API. It validates and rate-limits messages, checks Supabase JWTs against the project's JWKS (ES256/RS256), and sets `p.uid` for signed-in players.
+- **Accounts, `js/auth.js`:**
+  - Supabase Auth over plain REST (no library): sign up, log in, log out, token refresh, and the session coming back from the confirmation email link (`#access_token`);
+  - cloud save: an upsert to `saves` every 30 s, plus on pagehide or when the tab is hidden;
+  - on sign-in, whichever save has more `S.stats.time` wins;
+  - the UI is Settings → Account (`HUD.p_acct`, `.acin` inputs);
+  - the access token goes with `hello`.
+- **New players** get a random look (`randLook` in `js/assets.js`), so not everyone looks the same.
+- **Dig zones:** painted in the editor (`?edit`). There are tiers 1–3 (Meadows and Shores are tier 1). Water can be dug where it is at most knee deep, `DIG_KNEE` = 11 px (`wetDigOk`).
+- **Wading:** painted `wade` layer, with depth from a 4 px grid (`buildDepth`). `walkSp` slows you mostly in deep water.
+- **Playtest flags** in `js/data.js`: `PLAYTEST_LOCK` is **false** for now (so `?edit` and `?hour` work). Set it to true before sending testers the link. `BUILD` is the build label; `FEEDBACK_URL` is empty.
+
+## Testing locally
+- Game: `python3 -m http.server 8123 --bind 127.0.0.1` (from the repo root).
+- Server: `cd server && npx wrangler dev --ip 127.0.0.1 --port 8787`. On localhost the game connects to it automatically (`NET_URL` in `js/data.js`; `?net=` plays alone).
+- Two Playwright contexts = two players. Useful in `page.evaluate`: `ME`, `NPCS`, `NET`, `findTarget()`, `DAILY.state().last = DAILY.today()` to skip the daily reward, `S.tut = 99` to skip the walkthrough, and `UI.close()`.
+
+## Known issues / next ideas
+- Other players' hair colour may not follow their look: two test players with different hair colours both showed orange hair. Not investigated.
+- Names overlap when players stand close together.
+- Other players on cliff tops are not sorted against cliff rows the way the local player is (`ME.sy` / `pull` in `game.js`).
+- Chat is emotes and show-offs only; text chat isn't built. The Chat panel still says "coming soon".
+- Ideas not started: a moderation or profanity filter for names, using `p.uid` on the server (account-bound names, find credit), rooms/invite codes, server-side checks of finds.

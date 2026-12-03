@@ -293,7 +293,7 @@ UI.journalClick = function (a, p1, p2) {   // returns true when the click was fo
     case 'jsel': JR.sel = +p1; JR.tierFor = null; if (JR.mode === 'single') JR.side = 1; JR.render(); sfx('ui'); return true;
     case 'jsnd': S.sound = !S.sound; if (S.sound) audioInit(); saveState(); JR.render(); return true;
     case 'jlight': S.light = !(S.light !== false); FEATURES.light = S.light; saveState(); JR.render(); return true;
-    case 'jrim': S.rim = !(S.rim !== false); FEATURES.rim = S.rim; HERO.cache = {}; HERO.skins = {}; DIGC.c = {}; saveState(); if (UI.refreshPortrait) UI.refreshPortrait(); JR.render(); return true;
+    case 'jrim': S.rim = !(S.rim !== false); FEATURES.rim = S.rim; HERO.cache = {}; HERO.skins = {}; DIGC.c = {}; DIGC.byLook = {}; DIGC.lk = ''; saveState(); if (UI.refreshPortrait) UI.refreshPortrait(); JR.render(); return true;
     case 'jshadow': S.objShadow = !S.objShadow; FEATURES.shadows = S.objShadow; saveState(); JR.render(); return true;
     case 'jlefty': S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); saveState(); JR.render(); return true;
     case 'jedit': JR.page = 'edit'; JR.side = 0; JR.name = null; JR.render(); return true;

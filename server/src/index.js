@@ -71,7 +71,7 @@ export class Island extends DurableObject {
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
-  pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e }; }
+  pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
   holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
   lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
   release(id) {   // a player who leaves lets go of the spot they were digging
@@ -94,8 +94,8 @@ export class Island extends DurableObject {
     switch (m.t) {
       case 'mv': {
         const x = num(m.x, 0, 1e5), y = num(m.y, 0, 1e5); if (x == null || y == null) return;
-        p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
-        this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e }); return;
+        p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.ac = word(m.ac, 60) || ''; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
+        this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac });   // (ac: what they are doing: digging and its frame, or the find they hold up) return;
       }
       case 'look': { p.name = cleanName(m.name); p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;

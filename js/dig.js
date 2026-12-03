@@ -148,7 +148,7 @@ const streakMult = () => Math.min(5, 1 + Math.floor((S.stats.streak | 0) / 2)); 
 // The dig animation sheet (assets/chars/dig_sheet.png): 12 rows (one per animation frame), 20 columns of 32x48 cells: body, hair, brush, the find, mattock, each with 4 directions (down, right, up, left).
 const DIGD = { ax: 16, ay: 48, dirs: { d: 0, r: 1, u: 2, l: 3 }, hands: [-0.5, -37] };   // hands: where the find is held up in the last frame, from his feet
 const digAnim = dir => ASSET.img.dig_sheet && DIGD.dirs[dir] != null ? DIGD : null;
-const DIGC = { px: null, lk: '', c: {}, roles: null, obj: {} };
+const DIGC = { px: null, lk: '', c: {}, byLook: {}, roles: null, obj: {} };
 function lookRoles() {   // which colours in the painted sheets belong to which part of the look, and how bright each shade is compared with its role's main colour
   if (DIGC.roles) return DIGC.roles; DIGC.roles = {};
   for (const role in HERO.roles) { const main = Math.max(1, heroLum(heroRoleColor(role))); HERO.roles[role].forEach((q, k) => { const i = heroPix(role, k), c = [HERO.base[i], HERO.base[i + 1], HERO.base[i + 2]]; DIGC.roles[c[0] << 16 | c[1] << 8 | c[2]] = [role, heroLum(c) / main]; }); }
@@ -164,8 +164,8 @@ function lookPix(r, g2, b, y, look, upper) {   // recolour one painted pixel by 
 function digInit() {
   const im = ASSET.img.dig_sheet, t = mk(im.width, im.height); t.g.drawImage(im, 0, 0); DIGC.px = t.g.getImageData(0, 0, im.width, im.height).data; DIGC.w = im.width; lookRoles();
 }
-function digSprite(dir, fr) {   // one 32x48 frame with your hair, skin and clothes colours on it
-  if (!DIGC.px) digInit(); const look = HERO.tint, lk = JSON.stringify(look); if (DIGC.lk !== lk) { DIGC.lk = lk; DIGC.c = {}; }
+function digSprite(dir, fr, look0) {   // one 32x48 frame with your hair, skin and clothes colours on it (look0: another player's look)
+  if (!DIGC.px) digInit(); const look = look0 || HERO.tint, lk = JSON.stringify(look); if (DIGC.lk !== lk) { DIGC.lk = lk; DIGC.c = DIGC.byLook[lk] || (DIGC.byLook[lk] = {}); if (Object.keys(DIGC.byLook).length > 24) DIGC.byLook = { [lk]: DIGC.c }; }   // (each look keeps its own frames)
   const di = DIGD.dirs[dir], key = di * 16 + fr; if (DIGC.c[key]) return DIGC.c[key];
   const c = mk(32, 48), id = c.g.createImageData(32, 48), o = id.data, P = DIGC.px, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const cell = (col, x, y) => ((fr * 48 + y) * DIGC.w + (col * 32 + x)) * 4;
@@ -364,9 +364,10 @@ function drawMarker(cx, cy, now) {   // the bobbing arrow over a camp or other t
   g.fillStyle = '#2a1c1c'; g.fillRect(px - 3, py - 1, 7, 2); g.fillRect(px - 2, py + 1, 5, 2); g.fillRect(px - 1, py + 3, 3, 1);
   g.fillStyle = '#f2b84b'; g.fillRect(px - 2, py, 5, 1); g.fillRect(px - 1, py + 1, 3, 1); g.fillRect(px, py + 2, 1, 1);
 }
-function drawHoldIcon(e, cx, cy, now) {   // the find rises above your head and bobs
-  if (ME.hold.pose) { const h = ME.hold, ic = itemIcon(h.res.id, h.res.tier), u = Math.min(1, h.t / 0.2), fade = clamp((h.dur - h.t) / 0.35, 0, 1); g.globalAlpha = fade; g.drawImage(ic, Math.round(e.x + h.pose.hands[0] - ic.width / 2 - cx), Math.round(e.y + h.pose.hands[1] - ic.height / 2 - cy + (1 - u) * 4), ic.width, ic.height); g.globalAlpha = 1; return; }   // held between the hands of the reward pose
-  const h = ME.hold, r = h.res, ic = itemIcon(r.id, r.tier), big = r.kind === 'artifact', u = Math.min(1, h.t / 0.24), k = 2.70158, eb = 1 + k * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+function drawHoldIcon(e, cx, cy, now) {   // the find rises above your head and bobs (yours, or another player's: e.hold)
+  const H = e === ME ? ME.hold : e.hold; if (!H) return;
+  if (H.pose) { const h = H, ic = itemIcon(h.res.id, h.res.tier), u = Math.min(1, h.t / 0.2), fade = clamp((h.dur - h.t) / 0.35, 0, 1); g.globalAlpha = fade; g.drawImage(ic, Math.round(e.x + h.pose.hands[0] - ic.width / 2 - cx), Math.round(e.y + h.pose.hands[1] - ic.height / 2 - cy + (1 - u) * 4), ic.width, ic.height); g.globalAlpha = 1; return; }   // held between the hands of the reward pose
+  const h = H, r = h.res, ic = itemIcon(r.id, r.tier), big = r.kind === 'artifact', u = Math.min(1, h.t / 0.24), k = 2.70158, eb = 1 + k * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
   const fade = clamp((h.dur - h.t) / 0.35, 0, 1), sz = Math.round(ic.width * (big ? 3 : 2) * eb), bob = Math.round(Math.sin(now * 4)), top = Math.round(e.y - 44 - sz + bob - cy);
   g.globalAlpha = fade;
   if (big && r.pct >= 80) { g.fillStyle = 'rgba(255,240,170,0.9)'; for (let i = 0; i < 4; i++) { const a = now * 2 + i * 1.57, rr = sz * 0.55 + 4; g.fillRect(Math.round(e.x - cx + Math.cos(a) * rr), Math.round(top + sz / 2 + Math.sin(a) * rr * 0.7), 2, 2); } }

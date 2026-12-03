@@ -354,7 +354,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
       if (p1 === 'lefty') { S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); }
       if (p1 === 'light') { S.light = !(S.light !== false); FEATURES.light = S.light; }
       if (p1 === 'shadow') { S.objShadow = !S.objShadow; FEATURES.shadows = S.objShadow; }
-      if (p1 === 'rim') { S.rim = !(S.rim !== false); FEATURES.rim = S.rim; HERO.cache = {}; HERO.skins = {}; if (typeof DIGC !== 'undefined') DIGC.c = {}; if (UI.refreshPortrait) UI.refreshPortrait(); }
+      if (p1 === 'rim') { S.rim = !(S.rim !== false); FEATURES.rim = S.rim; HERO.cache = {}; HERO.skins = {}; if (typeof DIGC !== 'undefined') DIGC.c = {}; DIGC.byLook = {}; DIGC.lk = ''; if (UI.refreshPortrait) UI.refreshPortrait(); }
       saveState(); HUD.p_set(); return true;
     }
   }

@@ -15,7 +15,7 @@ NET.connect = function () {
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
   Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), a: p.a || 'island' });
-  if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0;
+  if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
 function netHole(h) {   // a hole someone dug: kept until it refills, and shown while you are in its area
@@ -33,7 +33,7 @@ NET.handle = function (m) {
     case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); return;
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
-    case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
+    case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
     case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); } return;
     case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
@@ -55,17 +55,28 @@ NET.busy = (tx, ty) => { const b = NET.locks.get(netKey(AREA, tx, ty)); return !
 NET.digStart = a => NET.send({ t: 'dig', tx: a.tx, ty: a.ty, a: AREA, e: a.e || 0 });
 NET.dug = a => NET.send({ t: 'dug', tx: a.tx, ty: a.ty, a: AREA, e: a.e || 0 });
 NET.undig = a => { if (!a.netNo) NET.send({ t: 'undig', tx: a.tx, ty: a.ty, a: AREA }); };
+function netAct() {   // what you are doing, for the others to draw: digging ('d.<dir>.<frame>') or holding up a find ('h.<id>.<tier>.<pct>.<pose>.<kind>'), else ''
+  if (A && A.k === 'dig' && digAnim(A.dir)) return 'd.' + A.dir + '.' + digFrameE(A);
+  const h = ME.hold; if (h && h.res && h.res.id) return ['h', h.res.id, h.res.tier | 0 || 1, h.res.pct | 0, h.pose ? 1 : 0, h.res.kind === 'artifact' ? 'a' : 'm'].join('.');
+  return '';
+}
+function netHold(p, dt) {   // another player's held-up find, from their action
+  const q = p.ac ? p.ac.split('.') : null;
+  if (!q || q[0] !== 'h' || !ITEM[q[1]]) { p.hold = null; return; }
+  if (!p.hold || p.hold.key !== p.ac) p.hold = { key: p.ac, t: 0, dur: 99, res: { id: q[1], tier: +q[2] || 1, pct: +q[3] || 0, kind: q[5] === 'a' ? 'artifact' : 'mat' }, pose: q[4] === '1' ? { dir: 'd', hands: DIGD.hands } : null };
+  p.hold.t += dt;
+}
 NET.tick = function (dt) {
   if (!NET_URL) return; if (!NET.ws && !NET.started) { NET.started = true; NET.connect(); }
   if (NET.on) {
-    NET.mvT -= dt; const st = [Math.round(ME.x * 2) / 2, Math.round(ME.y * 2) / 2, ME.dir, !!ME.moving, AREA, Math.round(ME.elev || 0)], key = st.join();
-    if (NET.mvT <= 0 && key !== NET.last) { NET.mvT = 0.1; NET.last = key; NET.send({ t: 'mv', x: st[0], y: st[1], d: st[2], m: st[3], a: st[4], e: st[5] }); }   // ten times a second at most, and only when something changed
+    NET.mvT -= dt; const st = [Math.round(ME.x * 2) / 2, Math.round(ME.y * 2) / 2, ME.dir, !!ME.moving, AREA, Math.round(ME.elev || 0), netAct()], key = st.join();
+    if (NET.mvT <= 0 && key !== NET.last) { NET.mvT = 0.1; NET.last = key; NET.send({ t: 'mv', x: st[0], y: st[1], d: st[2], m: st[3], a: st[4], e: st[5], ac: st[6] }); }   // ten times a second at most, and only when something changed
     NET.lookT -= dt; if (NET.lookT <= 0) { NET.lookT = 1; const lk = JSON.stringify([S.name, HERO.tint]); if (lk !== NET.look) { NET.look = lk; NET.send({ t: 'look', name: S.name, look: HERO.tint }); } }
   }
   NPCS.length = 0;
   for (const p of NET.peers.values()) {
     if (p.bt > 0) { p.bt -= dt; if (p.bt <= 0) p.bubble = null; }
-    if (p.a !== AREA) continue;
+    netHold(p, dt); if (p.a !== AREA) continue;
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = Math.min(1, dt * 10); p.x += dx * k; p.y += dy * k;   // glide towards where they were last seen
     p.moving = p.m || d > 0.6; if (p.moving) p.t += dt; p.face = null;
     const wd = wetAt(p.x, p.y - 1) && !(p.elev > 0.5), tgt = wd ? waterDepth(p.x, p.y - 1) / WADE_MAX : 0; p.sub += (tgt - p.sub) * Math.min(1, dt * 8);   // wading: from the water where they stand
