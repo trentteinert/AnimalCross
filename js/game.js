@@ -6,7 +6,7 @@ const DV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 const qs = new URLSearchParams(location.search);
 let AREA = 'island', fading = false;
 let ME = null, NPCS = [], A = null, held = false, target = null, autoWalk = null, tOff = 0, timeNow = 0;
-const PT = [], FL = [], RP = [], WAKE = [], WAKE_LIFE = 0.9;
+const PT = [], FL = [], RP = [];
 if (qs.has('hour')) { const d = new Date(); tOff = parseFloat(qs.get('hour')) - (d.getHours() + d.getMinutes() / 60); }
 
 // ---- time, weather --------------------------------------------------------
@@ -257,21 +257,30 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
   if (inW) { ME.dry = 0; ME.wetH = Math.max(ME.wetH || 0, dpx); ME.soak = Math.min(1, (ME.soak || 0) + dt * (0.2 + 0.8 * dpx / WADE_MAX) / WET.soak); } else { ME.dry += dt; if (ME.dry > WET.hold) ME.soak = Math.max(0, (ME.soak || 0) - dt / WET.fade); }   // you get wet gradually: a brush with the edge barely dampens you, a proper wade soaks you in a second or two
   ME.wet = ME.soak || 0; if (ME.wet <= 0) ME.wetH = 0;
   // the wake: a V that starts at your body (where the water meets you) and spreads out behind; each point stays where you left it, so the faster you go the longer the V
-  for (let i = WAKE.length - 1; i >= 0; i--) { WAKE[i].t += dt; if (WAKE[i].t > WAKE_LIFE) WAKE.splice(i, 1); }
-  const mx = ME.x - (ME.wkx == null ? ME.x : ME.wkx), my = ME.y - (ME.wky == null ? ME.y : ME.wky), ml = Math.hypot(mx, my); ME.wkx = ME.x; ME.wky = ME.y;
-  if (inW && ME.moving && ml > 0.01) WAKE.push({ x: ME.x, y: ME.y - WADE_MAX * ME.sub, px: -my / ml, py: mx / ml, t: 0, brk: !ME.wkOn });
-  ME.wkOn = inW && ME.moving && ml > 0.01;
+  // the wake follows you: a smoothed heading (so zig-zagging doesn't shake it) and a length that grows with your speed and shrinks back into you when you stop; shorter the deeper you are
+  { const wk = ME.wk || (ME.wk = { L: 0, hx: 0, hy: 1, sp: 0, ph: 0 }), mx = ME.x - (wk.px == null ? ME.x : wk.px), my = ME.y - (wk.py == null ? ME.y : wk.py), ml = Math.hypot(mx, my); wk.px = ME.x; wk.py = ME.y;
+    const go = inW && ME.moving && ml > 0.01 && dt > 0;
+    wk.sp += ((go ? ml / dt : 0) - wk.sp) * Math.min(1, dt * 5);
+    if (go) { const k = Math.min(1, dt * (wk.L < 2 ? 30 : 3)); wk.hx += (mx / ml - wk.hx) * k; wk.hy += (my / ml - wk.hy) * k; const n = Math.hypot(wk.hx, wk.hy) || 1; wk.hx /= n; wk.hy /= n; }
+    const tgt = go ? wk.sp * 1.25 * (1 - 0.45 * ME.sub) : 0;
+    wk.L = tgt > wk.L ? Math.min(tgt, wk.L + dt * 40) : Math.max(tgt, wk.L - dt * 45);
+    wk.ph += dt * (6 + wk.sp * 0.25); wk.deep = ME.sub; }
   if (!inW && ME.wet > 0.25 && ME.moving && ME.wetH > 1) { ME.dpt = (ME.dpt || 0) - dt; if (ME.dpt <= 0) { ME.dpt = 0.28 + (1 - ME.wet) * 0.7; burst(ME.x + rnd(-3, 3), ME.y - rnd(3, Math.max(4, ME.wetH)), '#8cc0dc', 1, 6, 0.5, 130, 1); } }   // drips
 }
-function drawWake(cx, cy) {   // two arms of a V, joined point to point; each point spreads sideways as it ages and fades out
-  const arm = (i, sd) => { const w = WAKE[i], a = w.t / WAKE_LIFE, off = 2 + a * 12; return [w.x + w.px * off * sd, w.y + w.py * off * sd * 0.6]; };
-  for (let i = 1; i < WAKE.length; i++) {
-    const w = WAKE[i]; if (w.brk) continue;
-    g.fillStyle = `rgba(235,248,252,${(1 - w.t / WAKE_LIFE) * 0.75})`;
-    for (const sd of [-1, 1]) {
-      const [x0, y0] = arm(i - 1, sd), [x1, y1] = arm(i, sd), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
-      if (n > 14) continue;
-      for (let k = 0; k <= n; k++) g.fillRect(Math.round(x0 + (x1 - x0) * k / n - cx), Math.round(y0 + (y1 - y0) * k / n - cy), 1, 1);
+function drawWake(cx, cy) {   // a U round the front of you opening into a V behind, anchored to the water line on your body: two or three strands a side, broken into dashes that run back from you like moving water
+  const wk = ME && ME.wk; if (!wk || wk.L < 1) return;
+  const ox = ME.x, oy = ME.y - WADE_MAX * ME.sub, bx = -wk.hx, by = -wk.hy * 0.6, qx = -wk.hy, qy = wk.hx * 0.6;   // back along your path and sideways, squashed to lie flat on the water
+  const r = 4 + 2 * (wk.deep || 0), L = wk.L, fade = 1 - 0.3 * (wk.deep || 0), seen = new Set();
+  const dot = (x, y, a) => { const X = Math.round(x - cx), Y = Math.round(y - cy), key = X * 4096 + Y; if (seen.has(key)) return; seen.add(key); g.fillStyle = `rgba(235,248,252,${a})`; g.fillRect(X, Y, 1, 1); };
+  for (const [ins, w0, dash, off] of [[0, 1, 0, 0], [3, 0.6, 7, 0], [6, 0.38, 5, 2.5]]) {   // outer strand (solid near you), then fainter dashed ones inside it
+    for (let sd = -1; sd <= 1; sd += 2) for (let s = -r; s <= L; s += 0.5) {
+      const h = s < 0 ? Math.sqrt(Math.max(0, r * r - s * s)) : r + s * (0.5 + 0.3 * s / (s + 14));   // round at the front, then flaring out
+      const hw = h - ins * Math.min(1, Math.max(0, s + r) / (r + 4)); if (hw < 0.5 && ins) continue;
+      const u = Math.max(0, s) / L, a = fade * w0 * (1 - u) * (1 - u * 0.4); if (a < 0.04) continue;
+      if (dash && ((s - wk.ph + off) % dash + dash) % dash > dash * 0.55) continue;
+      if (!dash && s > 6 && ((s - wk.ph) % 9 + 9) % 9 > 7.5) continue;   // even the outer line breaks up a little as it goes back
+      dot(ox + bx * s + qx * hw * sd, oy + by * s + qy * hw * sd, a);
+      if (!ins && s < L * 0.35) dot(ox + bx * s + qx * (hw + 0.8) * sd, oy + by * s + qy * (hw + 0.8) * sd, a * 0.6);   // thicker close to you
     }
   }
 }
