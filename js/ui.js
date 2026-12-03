@@ -80,7 +80,8 @@ UI.open = function (type, html) {
   Promise.race([Promise.all([two, ...wait.map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))]), new Promise(r => setTimeout(r, 300))]).then(() => { if (sh.isConnected) sh.style.visibility = ''; });
 };
 UI.close = function () {
-  if (!UI.isOpen) return; if (UI.journalClosed) UI.journalClosed(); if (UI.wantMe && UI.cur !== 'creator') { UI.wantMe = false; setTimeout(() => UI.openMe(true), 400); } clearInterval(UI.crTimer); UI.curTip = null; UI.isOpen = false; UI.cur = null; $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; saveState();
+  if (!UI.isOpen) return; if (typeof WIN !== 'undefined') WIN.redraw = null;   // (a closed window is never drawn again on a resize: a phone's keyboard opening for the next window's text box would bring it back over that window)
+  if (UI.journalClosed) UI.journalClosed(); if (UI.wantMe && UI.cur !== 'creator') { UI.wantMe = false; setTimeout(() => UI.openMe(true), 400); } clearInterval(UI.crTimer); UI.curTip = null; UI.isOpen = false; UI.cur = null; $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; saveState();
 };
 const head = (t, x) => `<div class="mh"><h2>${t}</h2>${x === false ? '' : '<button class="x" data-act="close" aria-label="Close">✕</button>'}</div>`;
 

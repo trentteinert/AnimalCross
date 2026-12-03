@@ -372,6 +372,7 @@ UI.catchBar = function (c) {
 
 // ---- the character window (your look), in the same pieces as the other windows: offered once the walkthrough is done, and from Settings any time ----
 UI.openMe = function (first) {
+  if (typeof WIN !== 'undefined') WIN.redraw = null;   // (not redrawn on a resize: the phone's keyboard opening for the name would otherwise redraw it, or the window before it, and take the keyboard away)
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
   const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
   const W = clamp(Math.floor((HUD.vw() - 24) / HUD.px), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
