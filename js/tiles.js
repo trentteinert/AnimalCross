@@ -73,6 +73,7 @@ function generateAtlas() {
 function trimBlades(im, seed, keep) {
   const c = mk(256, 16); c.g.drawImage(im, 0, 0, 256, 16, 0, 0, 256, 16); const id = c.g.getImageData(0, 0, 256, 16), d = id.data;
   for (let m = 1; m < 15; m++) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (m !== 3 && m !== 12 && m !== 5 && m !== 10) break;   // (straight edges only: corners keep their rounded fringe)
     const corner = (y < 8 ? 0 : 2) + (x < 8 ? 0 : 1); if (m & (1 << corner)) continue;   // (a quarter over a cell with grass: never cut)
     if (hash2(m * 16 + (x >> 2), y >> 2, seed) < keep) continue;
     d[(y * 256 + m * 16 + x) * 4 + 3] = 0;
@@ -84,6 +85,7 @@ let GRASS_TMP = null;
 function grassEdgeTile(m, i, j, seed) {   // one grass edge tile (corner mask m) for the corner at i, j, its blades cut by its own place on the map: every tile differs
   const im = ASSET.img.grass_tiles; if (!im) return null; const t = GRASS_TMP || (GRASS_TMP = mk(16, 16));
   t.g.clearRect(0, 0, 16, 16); t.g.drawImage(im, m * 16, 0, 16, 16, 0, 0, 16, 16);
+  if (m !== 3 && m !== 12 && m !== 5 && m !== 10) return t;   // (only straight edges: a corner, outer or inner, keeps its whole rounded fringe, or it would end in a square notch)
   for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
     const corner = (by < 2 ? 0 : 2) + (bx < 2 ? 0 : 1); if (m & (1 << corner)) continue;   // (over a cell with grass: never cut)
     if (hash2(i * 4 + bx, j * 4 + by, seed) >= GRASS_BLADES) t.g.clearRect(bx * 4, by * 4, 4, 4);

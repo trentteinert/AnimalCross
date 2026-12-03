@@ -510,7 +510,8 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
           const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b <= a) continue;
           c.g.fillStyle = wall; c.g.fillRect(a, yy, b - a, 1);
         }
-        c.g.fillStyle = wall; if (left) c.g.fillRect(xb, Y, X + 8 - xb, U); else c.g.fillRect(X + 8, Y, xb - X - 8, U);   // and on down to the floor: the wall's end follows the curve all the way
+        const wh = Math.round((Math.min(...t.filter(v => v > k)) - k) * U);   // (as tall as the drop: more than one level where the ground meets a deeper floor directly)
+        c.g.fillStyle = wall; if (left) c.g.fillRect(xb, Y, X + 8 - xb, wh); else c.g.fillRect(X + 8, Y, xb - X - 8, wh);   // and on down to the floor: the wall's end follows the curve all the way
       } else for (let y = 8; y < 16; y++) {   // ground below (south of a step's end): past its curve the pit beside shows
         const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b > a) c.g.drawImage(c, across, yy, 1, 1, a, yy, b - a, 1);
       }
