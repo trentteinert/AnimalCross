@@ -44,32 +44,38 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
   }
   buildDepth();
 }
-let DEPTHG = null;
-function buildDepth() {   // how deep the wading water is: it shelves down gradually from the shore (any land) to shoulder depth right at the edge of the water you can't wade in
-  // b: tiles out from the shore, dd: tiles to the no-wading water. Depth = the larger of b (full ten tiles out) and 10 * b / (b + dd - 1) (full right beside the border), so narrow channels still get properly deep
-  // (Where no no-wading water can be reached, it slopes down to shoulder depth ten tiles out.) Land: 0; grass meets the water as a little bank, as deep as the water beside it.
-  DEPTHG = new Float32Array(MW * MH).fill(0); const N = MW * MH, wet = t => t === 0 || t === 1 || t === 6, wade = i => wet(GRID[i]) && WADE[i];
-  const bfs = (src) => { const d = new Uint16Array(N).fill(65535), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
-    for (let h = 0; h < q.length; h++) { const i = q[h], x = i % MW, y = (i / MW) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (d[j] === 65535 && wade(j)) { d[j] = d[i] + 1; q.push(j); } } }
+let DEPTHG = null, WETG = null;   // on a fine grid (4 px cells): how far into the wading water each cell is (0 = the waterline, 1 = shoulder deep), and whether the water is drawn there
+const WCELL = 4, WATER_EDGE = 0.33;   // the cell size; and where the drawn water starts: it reaches a little past the tile edge into the sand (measured on screen), so a cell is water where the tiles' water share passes this
+function buildDepth() {   // the wading depth, from the waterline as drawn: shallow right at the beach, deepest beside the no-wading border, and deeper the further from the beach where no border is near.
+  // b: how far from the beach (sand, dirt, cobble: the shores you walk in from), dd: how far to the no-wading water, both in tiles. f = the larger of b / (b + dd) and b / 10.
+  // Grass meets the water as a little bank you can't step off: it isn't a beach, so the water by it is as deep as a little further out.
+  const FW = MW * TS / WCELL, FH = MH * TS / WCELL, N = FW * FH, wet = t => t === 0 || t === 1 || t === 6, gw = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 1 : wet(GRID[ty * MW + tx]) ? 1 : 0;
+  WETG = new Uint8Array(N); const kind = new Uint8Array(N);   // 0 land (not beach), 1 beach, 2 wading water, 3 no-wading water
+  for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+    const x = (cx + 0.5) * WCELL, y = (cy + 0.5) * WCELL, fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+    const w = (gw(x0, y0) * (1 - ax) + gw(x0 + 1, y0) * ax) * (1 - ay) + (gw(x0, y0 + 1) * (1 - ax) + gw(x0 + 1, y0 + 1) * ax) * ay, tx = Math.floor(x / TS), ty = Math.floor(y / TS), i = cy * FW + cx, ti = ty * MW + tx, t = GRID[ti];
+    if (w > WATER_EDGE) { WETG[i] = 1; kind[i] = wet(t) && !WADE[ti] ? 3 : 2; } else kind[i] = t === 2 || t === 4 || t === 5 ? 1 : 0;
+  }
+  const dist = src => {   // distance (cells) from the source cells, through the wading water only (8-way steps)
+    const d = new Float32Array(N).fill(1e9), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
+    for (let pass = 0; pass < 2; pass++) for (let h = 0; h < q.length; h++) { const i = q[h], x = i % FW, y = (i / FW) | 0;
+      for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] !== 2) continue; const v = d[i] + c; if (v < d[j] - 0.01) { d[j] = v; q.push(j); } } }
     return d; };
-  const sh = bfs(i => !wet(GRID[i])), dd = bfs(i => wet(GRID[i]) && !WADE[i]);
-  for (let i = 0; i < N; i++) {
-    if (!wet(GRID[i])) continue; if (!WADE[i]) { DEPTHG[i] = 10; continue; }
-    const b = sh[i] < 65535 ? sh[i] : 10; DEPTHG[i] = Math.max(Math.min(b, 10), dd[i] < 65535 ? 10 * b / (b + dd[i] - 1) : 0);   // (deeper the further from shore, full ten tiles out; and always full right at a no-wading border)
-  }
-  for (let i = 0; i < N; i++) if (GRID[i] === 3) {   // a grass bank: as deep as the water beside it (so the depth runs on flat right up to it)
-    const x = i % MW, y = (i / MW) | 0; let d = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (wade(j)) d = Math.max(d, DEPTHG[j]); }
-    DEPTHG[i] = d;
-  }
+  const sh = dist(i => kind[i] === 1), dd = dist(i => kind[i] === 3), T = TS / WCELL;
+  DEPTHG = new Float32Array(N);
+  for (let i = 0; i < N; i++) { if (kind[i] === 3) { DEPTHG[i] = 1; continue; } if (kind[i] !== 2) continue;
+    const b = sh[i] < 1e8 ? sh[i] / T : 10, d = dd[i] < 1e8 ? dd[i] / T : 1e9; DEPTHG[i] = Math.min(1, Math.max(b / (b + d), b / 10)); }
+  for (let i = 0; i < N; i++) if (kind[i] === 0) { const x = i % FW, y = (i / FW) | 0; let m = 0;   // a grass bank: as deep as the water beside it
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] === 2) m = Math.max(m, DEPTHG[j]); }
+    DEPTHG[i] = m; }
 }
 const WADE_MAX = 24;   // pixels: the deepest you wade, up to your shoulders
-function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows to shoulder depth (WADE_MAX) ten tiles from a beach
-  if (!DEPTHG) return 0; const fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
-  const v = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 10 : DEPTHG[ty * MW + tx];
-  const d = (v(x0, y0) * (1 - ax) + v(x0 + 1, y0) * ax) * (1 - ay) + (v(x0, y0 + 1) * (1 - ax) + v(x0 + 1, y0 + 1) * ax) * ay;
-  return Math.pow(clamp(d / 10, 0, 1), 0.4) * WADE_MAX;   // eased: you sink quickly over the first few tiles, then it deepens slowly the rest of the way to the border
+const wetAt = (x, y) => { if (!WETG) return false; const cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), FW = MW * TS / WCELL; if (cx < 0 || cy < 0 || cx >= FW || cy >= MH * TS / WCELL || !WETG[cy * FW + cx]) return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS), t = GRID[ty * MW + tx]; return !(t === 0 || t === 1 || t === 6) || WADE[ty * MW + tx] === 1; };   // standing in drawn water you may wade in (the drawn water reaches a little onto the sand tiles too)
+function waterDepth(x, y) {   // 0 at the waterline, easing down (quicker at first, then slowly) to shoulder depth (WADE_MAX)
+  if (!DEPTHG) return 0; const FW = MW * TS / WCELL, FH = MH * TS / WCELL, fx = x / WCELL - 0.5, fy = y / WCELL - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+  const v = (cx, cy) => cx < 0 || cy < 0 || cx >= FW || cy >= FH ? 1 : DEPTHG[cy * FW + cx];
+  const f = (v(x0, y0) * (1 - ax) + v(x0 + 1, y0) * ax) * (1 - ay) + (v(x0, y0 + 1) * (1 - ax) + v(x0 + 1, y0 + 1) * ax) * ay;
+  return Math.pow(clamp(f, 0, 1), 0.6) * WADE_MAX;
 }
 function elevAt(x, y) {   // how many pixels above the ground you stand: the museum's steps rise to its porch (12 pixels, climbing steadily over the steps). You stand at a ground position and are DRAWN that many pixels higher, so the walls' collision and the floor's drawing are lined up through museumRow() / its inverse
   if (!W.objs) return 0;
