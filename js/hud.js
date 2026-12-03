@@ -308,6 +308,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
   switch (a) {
     case 'hpanel': if (typeof A !== 'undefined' && A && A.k === 'dig') return true; HUD.panel(p1); return true;   // (not in the middle of a dig)
     case 'dailyclaim': DAILY.claim(); return true;
+    case 'dailyinfo': DAILY.info(+p1); return true;
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hcomex': HP.cex = +p1; HUD.p_com(); sfx('pop'); return true;

@@ -13,11 +13,18 @@ const DAILY = {
     const s = DAILY.state(), day = DAILY.dayNow(), first = !s.logins, W = 140, H = 95, ic = r => r.gems ? 'ic_gem' : 'ic_gold';
     let h = `<b class="ct" style="${cp(6, 4, W - 12, 12)}">Daily reward</b><span class="dsub" style="${cp(7, 18, W - 14, 9)}">${first ? 'First login! Claim your reward' : day > 1 ? `Day ${day} in a row. Welcome back!` : 'Welcome back! Claim your reward'}</span><i class="cpanel" style="${cp(7, 29, W - 14, 42)}"></i>`;
     DAILY_REWARDS.forEach((r, k) => { const x = 11 + k * 17, done = k + 1 < day, now = k + 1 === day;
-      h += `<span class="dslot${now ? ' now' : ''}${done ? ' done' : ''}" style="${cp(x, 33, 16, 16)}"><img src="assets/ui/hud/${ic(r)}.png" alt="" style="width:calc(var(--cu)*10);height:calc(var(--cu)*10)">${done ? '<i>✓</i>' : ''}</span>`
+      h += `<span class="dslot${now ? ' now' : ''}${done ? ' done' : ''}" data-act="dailyinfo:${k}" data-k="${k}" style="${cp(x, 33, 16, 16)}"><img src="assets/ui/hud/${ic(r)}.png" alt="" style="width:calc(var(--cu)*10);height:calc(var(--cu)*10)">${done ? '<i>✓</i>' : ''}</span>`
         + `<span class="damt" style="${cp(x - 1, 50, 18, 7)}">${r.gems ? '×' + r.gems : r.coins}</span><span class="dday${now ? ' now' : ''}" style="${cp(x - 1, 58, 18, 7)}">Day ${k + 1}</span>`; });
     const r = DAILY_REWARDS[day - 1];
     h += `<button class="spill go" data-act="dailyclaim" style="${cp(36, 76, 68, 12)}">Claim ${r.gems ? r.gems + ' gem' + (r.gems > 1 ? 's' : '') : r.coins + ' coins'}</button>`;
     UI.open('daily', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com', 'shop2', 'daily'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+    DAILY.sub = document.querySelector('#modal .dsub'); DAILY.subText = DAILY.sub ? DAILY.sub.textContent : '';   // pointing at a reward says what it is in the line under the title (a tap does the same on a phone)
+    document.querySelectorAll('#modal .dslot').forEach(el => { el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') DAILY.info(+el.dataset.k); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') DAILY.info(null); }); });
+  },
+  info(k) {   // what a reward is: gems are for looks (the wardrobe), coins buy tools and supplies
+    const s = DAILY.sub; if (!s) return; if (k == null) { s.textContent = DAILY.subText; s.classList.remove('tip'); return; }
+    const r = DAILY_REWARDS[k]; s.classList.add('tip');
+    s.textContent = r.gems ? `${r.gems} gem${r.gems > 1 ? 's' : ''}: spend gems on new looks at the wardrobe` : `${r.coins} coins: buy tools and supplies at the stalls`;
   },
   claim() {
     const s = DAILY.state(), day = DAILY.dayNow(), r = DAILY_REWARDS[day - 1]; if (s.last === DAILY.today()) { UI.close(); return; }
