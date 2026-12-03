@@ -113,9 +113,9 @@ function drawWater(cx, cy, now) {
   const out = WATER.img, o = out.data; o.fill(0); const CA = WATER.caus, NO = WATER.noise, SH = WATER.shade, SD = WATER.sd;
   const tq = now * 3, ta = Math.floor(tq), tb = Math.floor(now * 5), C = WCOL, CT = WATER.cliffT, pulse = 0.72 + 0.28 * Math.sin(now * 0.7);   // pulse: the caustic pattern slowly comes and goes
   for (const WV of [WAVE, WAVE_CLIFF]) { WV._t = Math.floor(now * WV.fps) / WV.fps; WV._om = 2 * Math.PI / WV.period; }   // the wave moves in steps, a few a second
-  let lvC = false, lvW = 0;   // set by lvl: is the water coming in, and how far up it reached on this wave (for the wet sand)
+  let lvC = false, lvW = 0, lvF = 0;   // set by lvl: is the water coming in, how far up it reached on this wave, and how fresh the sand it left is (1 just left, 0 dried)
   const lvl = (WV, wx, wy) => { const a = WV._t * WV._om - (wx * WV.along + wy * WV.along * 0.6 + NO[((wy >> 4) & 63) * 64 + ((wx >> 4) & 63)] * 5), sn = Math.sin(a), e = sn < 0 ? -Math.sqrt(-sn) : Math.sqrt(sn);   // (eased: it lingers at the top and the bottom)
-    lvC = Math.cos(a) > 0; const span = WV.high - WV.low; lvW = lvC ? WV.low : WV.high - span * 0.25; return WV.low + span * (0.5 + 0.5 * e); };
+    lvC = Math.cos(a) > 0; const span = WV.high - WV.low; lvW = WV.high - span * 0.1; const ph = (((a - Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI); lvF = Math.max(0, 1 - ph * 1.6); return WV.low + span * (0.5 + 0.5 * e); };
   for (let py = 0; py < h; py++) {
     const wy = y0 + py; if (wy < 0 || wy >= PH) continue;
     for (let px = 0; px < w; px++) {
@@ -126,7 +126,10 @@ function drawWater(cx, cy, now) {
       const jit = near ? (NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + ta) & 63)] - 0.5) * WV.rough : 0, L = near ? lvl(WV, wx, wy) + jit : 99, coming = near && lvC, Lw = near ? lvW + jit : -99;
       const si = (py * w + px) * 4;
       if (sdv > L) {   // above the water: wet sand where it was a moment ago
-        if (WV.wetA && sdv < Lw && GRID[(wy >> 4) * MW + (wx >> 4)] === 2) { o[si] = 60; o[si + 1] = 40; o[si + 2] = 20; o[si + 3] = WV.wetA; }
+        if (WV.wetA && sdv < Lw && GRID[(wy >> 4) * MW + (wx >> 4)] === 2) {   // wet sand: a soft damp edge just above the water, and the sand a wave has just left, drying off over the rest of the wave
+          const damp = clamp(1 - (sdv - L) / 3, 0, 1) * 0.55, fresh = lvF * clamp((Lw - sdv) / 2, 0, 1) * 0.7, a = Math.round(WV.wetA * Math.min(1, damp + fresh));
+          if (a > 1) { o[si] = 60; o[si + 1] = 40; o[si + 2] = 20; o[si + 3] = a; }
+        }
         continue;
       }
       let r, gr, b, alpha = 255;
