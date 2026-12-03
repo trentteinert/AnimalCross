@@ -1,0 +1,9 @@
+# Netlify: the game is a plain static site (no build step). server.py is only for saving maps from the editor on your own computer.
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

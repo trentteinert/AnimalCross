@@ -15,7 +15,7 @@ Useful URL options: `?reset` (fresh save), `?hour=22` (force the time), `?rain=1
 ## Playtesting
 
 - Host the folder as a static site (GitHub Pages, Netlify, Cloudflare Pages): no build step, and `server.py` is only needed for the editor's "Save to project".
-- On any address other than your own computer, the editor and the URL test options are off. Add `?dev` to the address to get them back.
+- `PLAYTEST_LOCK` in `js/data.js`: while it is `false` the editor and the URL test options (`?edit`, `?hour=`, `?rain=`...) work everywhere. Set it to `true` before sending testers the link: then they only work on your own computer, or with `?dev` added to the address.
 - `BUILD` in `js/data.js` is the version shown in the corner and in Settings > Feedback: change it when you send testers a new version.
 - `FEEDBACK_URL` in `js/data.js`: paste a Google Form link there and "Give feedback" opens it (and copies the player's stats to paste in). Left empty, it copies a short list of questions plus the stats for the player to send back in a message.
 - Each tester's progress lives in their own browser (clearing site data starts them over).

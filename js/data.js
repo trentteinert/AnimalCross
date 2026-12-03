@@ -2,7 +2,8 @@
 // ---- shared helpers -------------------------------------------------------
 const $ = s => document.querySelector(s);
 // Playtest build: friends get the game only. The editor and the test options in the address (?edit, ?hour=, ?rain=...) work on your own computer, or anywhere with ?dev added
-const DEV = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) || /[?&]dev(&|$)/.test(location.search);
+const PLAYTEST_LOCK = false;   // false while you are still building the world: the editor and test options work everywhere. Set it to true before sending the link to testers
+const DEV = !PLAYTEST_LOCK || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) || /[?&]dev(&|$)/.test(location.search);
 const BUILD = 'Playtest 1 (2026-12-03)';   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
 const FEEDBACK_URL = '';   // a Google Form (or any page) for feedback: leave empty and "Give feedback" copies the questions and the player's stats for them to paste into a message instead
 const EDIT = DEV && /[?&]edit(&|$)/.test(location.search);
