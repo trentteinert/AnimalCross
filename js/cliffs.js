@@ -151,13 +151,31 @@ function cliffGroundShade(c) {   // the plateaus' shadows that fall on the groun
   const G = W.cliffGroundShade; if (!G || !G.length) return;
   for (let n = 0; n < G.length; n += 3) { c.g.fillStyle = 'rgba(0,0,0,' + G[n + 2] + ')'; c.g.fillRect(G[n], G[n + 1], 1, 1); }
 }
+function liftSort(o) { const k = o.lv, r = Math.floor((o.y - 1 - CLIFF_DY[k]) / 16); o.sy = (r + 1) * 16 + CLIFF_DY[k] + CLIFF_HT[k] + 0.005; }   // drawn just after the row of the top it stands in
 function cliffLift() {
   W.lsolids = [];
   for (const o of W.objs) {
     if (!['decor', 'tree', 'rock', 'patch'].includes(o.k)) continue; const k = cliffTopAt(o.x, o.y); if (!k) continue;
-    const r = Math.floor((o.y - 1 - CLIFF_DY[k]) / 16); o.lv = k; o.sy = (r + 1) * 16 + CLIFF_DY[k] + CLIFF_HT[k] + 0.005;
+    o.lv = k; liftSort(o);
     const si = W.solids.indexOf(o); if (si >= 0) { W.solids.splice(si, 1); W.lsolids.push({ x: o.x, y: o.y + CLIFF_HT[k], box: o.box, lv: k }); }
   }
+  liftShadows();
+}
+function liftShadows() {   // a tree up on a top: its shadow is painted into the top itself, so the next piece of the top (drawn after the tree) can't cut it off
+  const rows = W.objs.filter(o => o.k === 'cliffrun').sort((a, b) => b.y - a.y), img = new Map(), data = r => { if (!img.has(r)) img.set(r, r.spr.g.getImageData(0, 0, r.spr.width, r.spr.height)); return img.get(r); };
+  const sd = new Map();
+  for (const o of W.objs) {
+    if (o.k !== 'tree' || !o.lv || !o.shadow) continue; const sh = o.shadow;
+    if (!sd.has(sh)) { const t = mk(sh.width, sh.height); t.g.drawImage(sh, 0, 0); sd.set(sh, t.g.getImageData(0, 0, sh.width, sh.height).data); }
+    const S = sd.get(sh), x0 = Math.round(o.x - sh.ax), y0 = Math.round(o.y - sh.ay);
+    for (let j = 0; j < sh.height; j++) for (let i = 0; i < sh.width; i++) {
+      const si = (j * sh.width + i) * 4; if (!S[si + 3]) continue; const wx = x0 + i, wy = y0 + j;
+      for (const r of rows) { const sp = r.spr, x = wx - r.x, y = wy - Math.round(r.y - sp.ay); if (x < 0 || y < 0 || x >= sp.width || y >= sp.height) continue; const d = data(r).data, di = (y * sp.width + x) * 4; if (!d[di + 3]) continue;   // (the piece drawn last there)
+        if (r.lv === o.lv && d[di + 3] > 200) { const a = 0.3 * S[si + 3] / 255; for (let c = 0; c < 3; c++) d[di + c] = d[di + c] * (1 - a) + S[si + c] * a; }   // (only on the tree's own top: not over higher ground, nor off the edge)
+        break; }
+    }
+  }
+  for (const [r, d] of img) r.spr.g.putImageData(d, 0, 0);
 }
 function liftBlocked(x, y, lv) {   // a trunk or rock up on a top, where you stand at ground position x, y on level lv
   if (!W.lsolids) return false;

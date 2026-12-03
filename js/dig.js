@@ -359,29 +359,37 @@ function drawHoldText(cx, cy) {   // over the held find: its name in the rarity 
   g.globalAlpha = 1; g.font = '6px "Pixelify Sans", monospace';
 }
 // ---- trees: the crown is drawn over everything and sways; leaves drift down from it ---------------------------------------------------------------------
+const objUp = o => o.lv && typeof CLIFF_HT !== 'undefined' ? CLIFF_HT[o.lv] : 0;   // how high the top it stands on is (0 on the ground)
+const sameLv = o => Math.abs((ME.elevZ || 0) - objUp(o)) < 1.5;   // only things on the level you are walking on react to you
+const footY = o => o.y + objUp(o);   // where it stands in the coordinates you walk in (up on a top, you walk that much further down than you are drawn)
 const LEAVES = [], BUSH_HOLD = 3;   // seconds a bush stays squashed after you step off it
 function tickTrees(dt) {
   if (!W.objs) return; const t = performance.now() / 1000;
   for (const o of W.objs) {
     if (o.k === 'decor' && /^bush/.test(o.src.d)) {   // walk onto a bush and it squashes down; step off and it springs back
-      const on = Math.abs(ME.x - o.x) < o.spr.width / 2 && ME.y > o.y - 8 && ME.y < o.y + 5;
+      const fy = footY(o), on = sameLv(o) && Math.abs(ME.x - o.x) < o.spr.width / 2 && ME.y > fy - 8 && ME.y < fy + 5;
       if (on && !o.lock) { o.lock = true; o.hold = BUSH_HOLD; if (ME.moving) { for (let i = 0; i < 5; i++) spawnLeaf(o); sfx('rustle'); } }   // stepping on squashes it, and it stays flat for a few seconds after you leave; until it has sprung back up it cannot be squashed again
       if (o.lock) { if (on) o.hold = BUSH_HOLD; else o.hold -= dt; if (o.hold <= 0 && (o.sq || 0) < 0.05) o.lock = false; }
       const down = o.lock && (on || o.hold > 0); o.on = on; o.sq = (o.sq || 0) + ((down ? 1 : 0) - (o.sq || 0)) * Math.min(1, dt * (down ? 14 : 10)); continue;
     }
     if (o.k === 'decor' && /^flower/.test(o.src.d)) {   // flowers bend away as you brush through, then wobble back upright
-      const near = Math.abs(ME.x - o.x) < 11 && Math.abs(ME.y - o.y) < 9;
+      const near = sameLv(o) && Math.abs(ME.x - o.x) < 11 && Math.abs(ME.y - footY(o)) < 9;
       if (near && ME.moving && (!o.rt || t - o.rt > 0.5)) { o.rt = t; o.lv = (o.x >= ME.x ? 1 : -1) * 9; }
       o.lv = o.lv || 0; o.lp = o.lp || 0; o.lv += (-o.lp * 90 - o.lv * 7) * dt; o.lp += o.lv * dt;
       o.lean = o.lp; continue;
     }
     if (o.k === 'decor' && ROLL[o.src.d]) {   // pebbles and small rocks get kicked and roll; the bigger the stone, the less it rolls
       const f = ROLL[o.src.d]; o.vx = o.vx || 0; o.vy = o.vy || 0; o.ang = o.ang || 0;
-      const R = STONE_R[o.src.d], cyo = o.spr.height / 2, dx = o.x - ME.x, dy = o.y - cyo - (ME.y - 2), d = Math.hypot(dx, dy * 1.3);   // distance from you to the middle of the stone
-      if (ME.moving && d < R + 5 && d > 0.1) { const k = 62 * f / d; o.vx = dx * k; o.vy = dy * k; }
+      const R = STONE_R[o.src.d], cyo = o.spr.height / 2, dx = o.x - ME.x, dy = footY(o) - cyo - (ME.y - 2), d = Math.hypot(dx, dy * 1.3);   // distance from you to the middle of the stone
+      if (ME.moving && sameLv(o) && d < R + 5 && d > 0.1) { const k = 62 * f / d; o.vx = dx * k; o.vy = dy * k; }
       const sp = Math.hypot(o.vx, o.vy);
       if (sp > 2.5) {
-        const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt, z0 = pitZ(o.x, o.y);   // a stone can roll off a ledge (it drops to the lower ground) or into the water (it sinks), but not up a wall
+        const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt, z0 = pitZ(o.x, o.y);
+        if (o.lv) {   // up on a top: it rolls about on that top (not off the edge, not through a trunk or onto a stair)
+          const ok = (x, y) => cliffTopAt(x, y) === o.lv && cliffTopAt(x, y - R * 1.4) === o.lv && !liftBlocked(x, y + objUp(o), o.lv) && !cliffStairAt(x, y + objUp(o));
+          if (ok(nx, o.y)) o.x = nx; else o.vx *= -0.35; if (ok(o.x, ny)) o.y = ny; else o.vy *= -0.35;
+          o.ang += (o.vx >= 0 ? 1 : -1) * sp * dt / R; const fr = Math.exp(-3.2 * dt); o.vx *= fr; o.vy *= fr; liftSort(o); continue;
+        }   // a stone can roll off a ledge (it drops to the lower ground) or into the water (it sinks), but not up a wall
         if (!blockedAt(nx, o.y, R, R * 1.4, 'stone') && pitZ(nx, o.y) > z0 - 0.55) o.x = nx; else o.vx *= -0.35;
         if (!blockedAt(o.x, ny, R, R * 1.4, 'stone') && pitZ(o.x, ny) > pitZ(o.x, o.y) - 0.55) o.y = ny; else o.vy *= -0.35;
         o.ang += (o.vx >= 0 ? 1 : -1) * sp * dt / R;
@@ -395,7 +403,7 @@ function tickTrees(dt) {
     if (Math.abs(o.x - ME.x) > 220 || Math.abs(o.y - ME.y) > 260) continue;   // only trees near you are alive
     o.shake = Math.max(0, o.shake - dt); const sw = o.bare ? 0 : Math.round(Math.sin(t * 0.8 + o.ph) * 1.2 + Math.sin(t * 1.9 + o.ph * 2) * 0.5); o.sx = sw + Math.round(Math.sin(t * 42) * o.shake * 2.4);
     if (!o.bare && SPR.leaves.length) { o.lt -= dt; if (o.lt <= 0) { o.lt = rnd(3.5, 8); spawnLeaf(o); } }
-    if (ME.moving && Math.hypot(ME.x - o.x, (ME.y - o.y) * 1.2) < 13 && !o.bare) { if (!o.rt || t - o.rt > 1.6) { o.rt = t; o.shake = 0.55; for (let i = 0; i < 4; i++) spawnLeaf(o); } }   // brush past the trunk and the crown rustles
+    if (ME.moving && sameLv(o) && Math.hypot(ME.x - o.x, (ME.y - footY(o)) * 1.2) < 13 && !o.bare) { if (!o.rt || t - o.rt > 1.6) { o.rt = t; o.shake = 0.55; for (let i = 0; i < 4; i++) spawnLeaf(o); } }   // brush past the trunk and the crown rustles
   }
   if (W.objs.some(o => o.dead)) W.objs = W.objs.filter(o => !o.dead);   // stones that rolled into the water are gone
   for (let i = LEAVES.length - 1; i >= 0; i--) {
