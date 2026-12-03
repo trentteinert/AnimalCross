@@ -95,7 +95,7 @@ export class Island extends DurableObject {
       case 'mv': {
         const x = num(m.x, 0, 1e5), y = num(m.y, 0, 1e5); if (x == null || y == null) return;
         p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.ac = word(m.ac, 60) || ''; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
-        this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac });   // (ac: what they are doing: digging and its frame, or the find they hold up) return;
+        this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac }); return;   // (ac: what they are doing: digging and its frame, or the find they hold up)
       }
       case 'look': { p.name = cleanName(m.name); p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
