@@ -1,9 +1,17 @@
 'use strict';
 const TS = 16, CX = 32 * TS, CY = 32 * TS, MAP_MIN = 16, MAP_MAX = 200;
 let MW = 64, MH = 64, PW = MW * TS, PH = MH * TS; // map size in tiles / pixels; maps can be any size from MAP_MIN to MAP_MAX
-function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); CLIFF = new Uint8Array(w * h); }
+function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); ZONE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); CLIFF = new Uint8Array(w * h); }
 // Generator constants: only used to author the DEFAULT island. A saved map (maps/island.json) replaces all of this.
 let SITE = new Uint8Array(MW * MH); // dig sites: 0 = none, 1-4 = zone (see SITES in data.js)
+// Dig zones: painted in the editor (no texture, nothing changes on the ground). They tell the game what a dig here can turn up: each zone keeps its own item list (ids from data.js; empty = anything) and a level requirement for later
+let ZONE = new Uint8Array(MW * MH);   // 0 = no zone, n = ZONES[n - 1]
+const DEFAULT_ZONES = [['cliffside', 'Cliffside', '#d0843c'], ['wetlands', 'Wetlands', '#2fb3a0'], ['meadows', 'Meadows', '#a6d43a'], ['deep', 'Deep Dig (trenches)', '#9a5ad8'], ['shores', 'Shores', '#3f8ef0']];
+const newZones = () => DEFAULT_ZONES.map(([id, n, col]) => ({ id, n, col, lvl: 0, items: [] }));
+let ZONES = newZones();
+const ZONE_MAX = 60;
+const digZoneAt = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx < 0 || ty < 0 || tx >= MW || ty >= MH ? null : ZONES[ZONE[ty * MW + tx] - 1] || null; };
+function serializeZone() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += String.fromCharCode(48 + ZONE[ty * MW + tx]); rows.push(r); } return rows; }
 // Z dimension: PIT holds the depth of the ground in half-units (0 = ground level, 2 = one unit down, 4 = two down, ...). An odd value is a RAMP: a walkway
 // that slopes between its two neighbours (v-1 on its high side, v+1 on its low side). A step of more than half a unit is a wall.
 let PIT = new Uint8Array(MW * MH);
@@ -334,7 +342,7 @@ function blankMap(cave) { // a plain starter map: a grass island in the sea (or 
 }
 const generateDefaultMap = () => blankMap(false), generateDefaultCave = () => blankMap(true);
 function serializeTiles() { const rows = []; if (MGRID) { for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += String.fromCharCode(48 + MGRID[ty * MW + tx]); rows.push(s); } return rows; }   /* the museum keeps its own tile ids */ for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += GRID[ty * MW + tx]; rows.push(s); } return rows; }
-function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
+function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), zone: serializeZone(), zones: ZONES, pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
 function validMap(m) {
   if (!(m && m.v === 1 && Array.isArray(m.tiles) && m.spawn && Array.isArray(m.objects))) return false;
   const w = m.w || 64, h = m.h || 64; if (!Number.isInteger(w) || !Number.isInteger(h) || w < MAP_MIN || h < MAP_MIN || w > MAP_MAX || h > MAP_MAX) return false;
@@ -606,6 +614,8 @@ function loadMap(map) {
   for (const q of map.structs) { const id = (q.style | 0) % 3 + 1 + (q.rails ? 3 : 0); for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) DECK[y * MW + x] = id; } // old pier / bridge rectangles become deck tiles
   map.structs = [];
   if (Array.isArray(map.site) && map.site.length === MH && map.site.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) SITE[y * MW + x] = FEATURES.sites || EDIT ? Math.min(4, Math.max(0, map.site[y].charCodeAt(x) - 48)) : 0;
+  ZONES = Array.isArray(map.zones) ? map.zones.filter(z => z && typeof z.n === 'string').slice(0, ZONE_MAX).map(z => ({ id: String(z.id || z.n), n: z.n, col: z.col || '#ff00ff', lvl: z.lvl | 0, items: Array.isArray(z.items) ? z.items.filter(i => typeof i === 'string') : [] })) : newZones();
+  if (Array.isArray(map.zone) && map.zone.length === MH && map.zone.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = map.zone[y].charCodeAt(x) - 48; ZONE[y * MW + x] = v > 0 && v <= ZONES.length ? v : 0; }
   if (Array.isArray(map.pit) && map.pit.length === MH && map.pit.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) PIT[y * MW + x] = Math.min(8, Math.max(0, map.pit[y].charCodeAt(x) - 48));
   if (Array.isArray(map.cliff) && map.cliff.length === MH && map.cliff.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = Math.max(0, map.cliff[y].charCodeAt(x) - 48), cv = map.cliffv | 0; CLIFF[y * MW + x] = Math.min(CLIFF_MAX, !v || cv >= 3 ? v : cv === 2 ? [0, 1, 3, 5][Math.min(3, v)] : [0, 3, 5][Math.min(2, v)]); }   // (older maps: a 24 px level is floor 3, the half level floor 1)
   W.spawn = { x: map.spawn.x, y: map.spawn.y };

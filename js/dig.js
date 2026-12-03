@@ -20,7 +20,10 @@ const TIER_W = { 0: [90, 9.5, 0.5], 1: [72, 25, 3], 2: [64, 31, 5], 3: [56, 37, 
 function rollTier(site, depth, wild) {
   const w = (TIER_W[wild ? 0 : site] || TIER_W[1]).slice(); w[0] *= Math.max(0.5, 1 - 0.1 * depth); w[1] *= 1 + 0.3 * depth; w[2] *= 1 + 0.5 * depth; return pickW(w) + 1;
 }
-function rollDig(tier, depth, wild) {   // depth: how far down the dug spot is (units): deeper strata give rarer finds that are better preserved. wild: ordinary ground, not a marked site
+function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
+  const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
+}
+function rollDig(tier, depth, wild, pool) {   // pool: only these artifacts (the dig zone's list)   // depth: how far down the dug spot is (units): deeper strata give rarer finds that are better preserved. wild: ordinary ground, not a marked site
   depth = depth || 0;
   const st = S.stats, F = wild ? WILD_FINDS : DIG_FINDS; let kind;
   if (!wild && (!st.sdigs || st.dry >= 3)) kind = 'artifact';   // at a marked site the very first dig, and every fourth dry one, always turns up an artifact
@@ -32,7 +35,7 @@ function rollDig(tier, depth, wild) {   // depth: how far down the dug spot is (
   }
   if (kind === 'artifact') {
     const w = (wild ? ART_WILD : ART_W[tier] || ART_W[1]).slice(); w[0] *= Math.max(0.2, 1 - 0.25 * depth); w[2] *= 1 + 0.8 * depth;
-    const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : ART_BY_R[rar][Math.floor(Math.random() * ART_BY_R[rar].length)];
+    const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : pool && pool.length ? pool[pickW(pool.map(p => w[p.r] || 1))] : ART_BY_R[rar][Math.floor(Math.random() * ART_BY_R[rar].length)];   // (in a dig zone with its own list: one of those, the rarer ones less often)
     const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + brush().pres + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
     return { kind, id: a.id, pct: potential, potential, wild, tier: hasTiers(a.id) ? rollTier(tier, depth, wild) : 1 };
   }
@@ -228,7 +231,7 @@ function updateAct(dt) {
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
-      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone); res.zone = A.zone | 0;   // (the first four digs are scripted: js/tutorial.js)
+      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y)); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
       HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();

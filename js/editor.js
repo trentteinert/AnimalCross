@@ -92,6 +92,7 @@ function resizeMap(nw, nh, centred) { // grow or shrink the map; new ground is w
   const op = m.pit || []; m.pit = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && op[sy] ? op[sy][sx] : '0'; } m.pit.push(r); }
   const oc = m.cliff || []; m.cliff = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && oc[sy] ? oc[sy][sx] : '0'; } m.cliff.push(r); }
   const os = m.site || []; m.site = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && os[sy] ? os[sy][sx] : '0'; } m.site.push(r); }
+  const oz = m.zone || []; m.zone = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && oz[sy] ? oz[sy][sx] : '0'; } m.zone.push(r); }
   m.w = nw; m.h = nh; m.tiles = rows; delete m.room; loadMap(m); ED.sel = null; commit(); refreshInspector(); msg('Map is now ' + nw + ' x ' + nh + ' tiles. New ground is water; paint land onto it.');
 }
 function resizeMuseum(fw, fh) {   // the room's floor plan at a new size: new floor is added on the right and bottom, the rest is kept
@@ -139,6 +140,7 @@ function paintAt(tx, ty) {
   for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) {
     const x = tx - o + dx, y = ty - o + dy; if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
     { const r = ED.drect || (ED.drect = { x0: x, y0: y, x1: x, y1: y }); r.x0 = Math.min(r.x0, x); r.y0 = Math.min(r.y0, y); r.x1 = Math.max(r.x1, x); r.y1 = Math.max(r.y1, y); if (ED.tile >= 400 && ED.tile < 600) r.pit = true; if (ED.tile < 100 && (wetT(ED.tile) || wetT(GRID[y * MW + x]) || ED.tile === 6 || GRID[y * MW + x] === 6)) ED.strokeWet = true; }   // (what to redraw while you paint)
+    if (ED.tile >= 800 && ED.tile < 1000) { const id = ED.tile - 800; if (ZONE[y * MW + x] !== id) { ZONE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; ED.zoneOnly = true; } continue; }
     if (ED.tile >= 600) { const id = ED.tile - 600; if (CLIFF[y * MW + x] !== id) { CLIFF[y * MW + x] = id; ED.dirty = true; ED.cliffDirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 400) { const id = ED.tile - 400; if (PIT[y * MW + x] !== id) { PIT[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 200) { const id = ED.tile - 200; if (SITE[y * MW + x] !== id) { SITE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
@@ -207,7 +209,8 @@ function edUp() {
   if (ED.pan) { ED.pan = null; return; }
   if (ED.stroke) {
     ED.stroke = null;
-    if (ED.strokeChanged) { const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
+    if (ED.strokeChanged && ED.zoneOnly && ED.tile >= 800 && ED.tile < 1000) { ED.dirty = false; ED.drect = null; ED.zoneOnly = false; commit(); }   // zones change nothing on the ground: nothing to redraw
+    else if (ED.strokeChanged) { ED.zoneOnly = false; const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
     if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } commit(); }
@@ -219,6 +222,7 @@ function edWheel(e) {
   const wx = e.clientX / ED.zoom + ED.cam.x, wy = e.clientY / ED.zoom + ED.cam.y; ED.zoom = z; ED.cam.x = wx - e.clientX / z; ED.cam.y = wy - e.clientY / z; updateBar();
 }
 function edKey(e) {
+  if (e.target && e.target.id === 'edZoneName' && e.key === 'Enter') { e.preventDefault(); addZone(); return; }
   const t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
   ED.keys[e.code] = true; const mod = e.ctrlKey || e.metaKey;
   if (e.code === 'Space') e.preventDefault();
@@ -253,6 +257,8 @@ function edClick(e) {
     case 'reset': if (confirm('Replace the whole map with the default island? (You can undo this.)')) { loadMap(defaultFor(AREA)); ED.sel = null; commit(); refreshInspector(); } break;
     case 'reloadfile': discardDraft(); break;
     case 'del': deleteSel(); break;
+    case 'addzone': addZone(); break;
+    case 'zones': ED.zones = !ED.zones; break;
   }
   updateBar();
 }
@@ -310,6 +316,7 @@ function edRender(now) {
   if (fxOn()) fxWater(cx, cy, now);
   const L = W.objs.filter(o => o.x > cx - 80 && o.x < cx + VW + 80 && o.y > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
   for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
+  if (ED.zones !== false && !isMus() && !isRawMus()) drawZones(cx, cy);
   if (ED.grid) {
     g.fillStyle = 'rgba(255,255,255,0.11)'; const lw = 1 / Z;
     for (let x = Math.max(0, Math.floor(cx / TS)) * TS; x <= Math.min(PW, cx + VW); x += TS) g.fillRect(x - cx, Math.max(0, -cy), lw, Math.min(PH - cy, VH));
@@ -332,11 +339,38 @@ function edRender(now) {
       if (ED.place.k === 'patch') { g.fillStyle = 'rgba(255,170,210,0.9)'; for (let i = 0; i < 24; i++) { const a = i * 0.2618; g.fillRect(Math.round(px + Math.cos(a) * 24 - cx), Math.round(py + Math.sin(a) * 19 - cy), 1, 1); } }
       else { const s = entrySpr(ED.place), a = anc(s); g.globalAlpha = 0.6; g.drawImage(s, Math.round(px - a.ax - cx), Math.round(py - a.ay - cy)); g.globalAlpha = 1; }
     } else if (ED.tool === 'spawn') outline(tx * TS - cx, ty * TS - cy, TS, TS, '#f2b84b');
-    const st = $('#edStatus'); if (st) { const ty2 = typeAt(m.wx, m.wy), recent = performance.now() - ED.msgT < 6000; st.textContent = (recent && ED.msg ? ED.msg + '   |   ' : '') + 'tile ' + tx + ',' + ty + ' · ' + (ty2 === 7 ? 'Decking' : TILE_NAMES[ty2] || '') + (siteAt(m.wx, m.wy) ? ' · ' + SITES[siteAt(m.wx, m.wy)].n + ' dig site' : '') + ' · px ' + Math.round(m.wx) + ',' + Math.round(m.wy); }
+    const st = $('#edStatus'); if (st) { const ty2 = typeAt(m.wx, m.wy), recent = performance.now() - ED.msgT < 6000; st.textContent = (recent && ED.msg ? ED.msg + '   |   ' : '') + 'tile ' + tx + ',' + ty + ' · ' + (ty2 === 7 ? 'Decking' : TILE_NAMES[ty2] || '') + (siteAt(m.wx, m.wy) ? ' · ' + SITES[siteAt(m.wx, m.wy)].n + ' dig site' : '') + (digZoneAt(m.wx, m.wy) ? ' · zone: ' + digZoneAt(m.wx, m.wy).n : '') + ' · px ' + Math.round(m.wx) + ',' + Math.round(m.wy); }
   }
 }
 
 // ---- UI ----------------------------------------------------------------------------------------------------
+function zonesHTML() {
+  return ZONES.map((z, i) => `<button class="edt" data-ed="tile:${801 + i}" data-t="${801 + i}"><span style="background:${z.col}"></span>${esc2(z.n)}</button>`).join('')
+    + `<button class="edt" data-ed="tile:800" data-t="800"><span style="background:#4a6a3a"></span>Remove zone</button>`
+    + `<div class="edzadd"><input id="edZoneName" type="text" maxlength="28" placeholder="New zone name"><button data-ed="addzone">Add</button></div>`;
+}
+function addZone() {
+  const inp = $('#edZoneName'), n = (inp && inp.value || '').trim(); if (!n) { msg('Type a name for the new zone first.'); return; }
+  if (ZONES.length >= ZONE_MAX) { msg('That is the most zones a map can have.'); return; }
+  if (ZONES.some(z => z.n.toLowerCase() === n.toLowerCase())) { msg('There is already a zone called ' + n + '.'); return; }
+  const used = ZONES.map(z => z.col); let col = '#ff00ff', best = -1;
+  for (let k = 0; k < 24; k++) { const c = hsl2hex(Math.random() * 360, 55 + Math.random() * 30, 48 + Math.random() * 14), d = Math.min(...used.map(u => colDist(u, c))); if (d > best) { best = d; col = c; } }   // a random colour, as unlike the others as a few tries can find
+  let id = n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'zone'; while (ZONES.some(z => z.id === id)) id += '_';
+  ZONES.push({ id, n, col, lvl: 0, items: [] }); MAPDATA.zones = ZONES; commit();
+  $('#edZones').innerHTML = zonesHTML(); ED.tile = 800 + ZONES.length; ED.tool = 'paint'; updateBar(); msg('Added the ' + n + ' zone. Paint it onto the map.');
+}
+function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return '#' + f(0) + f(8) + f(4); }
+function colDist(a, b) { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }
+function drawZones(cx, cy) {   // the painted zones, tinted in their colour with a solid edge (editor only: the game shows nothing)
+  const on = ED.tool === 'paint' && ED.tile >= 800 && ED.tile < 1000, x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
+  const at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : ZONE[y * MW + x];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const v = ZONE[y * MW + x]; if (!v || !ZONES[v - 1]) continue; const X = x * TS - cx, Y = y * TS - cy, col = ZONES[v - 1].col;
+    g.globalAlpha = on ? 0.42 : 0.26; g.fillStyle = col; g.fillRect(X, Y, TS, TS); g.globalAlpha = on ? 0.95 : 0.7;
+    if (at(x, y - 1) !== v) g.fillRect(X, Y, TS, 1); if (at(x, y + 1) !== v) g.fillRect(X, Y + TS - 1, TS, 1); if (at(x - 1, y) !== v) g.fillRect(X, Y, 1, TS); if (at(x + 1, y) !== v) g.fillRect(X + TS - 1, Y, 1, TS);
+  }
+  g.globalAlpha = 1;
+}
 function buildEditorUI() {
   const el = document.createElement('div'); el.id = 'ed';
   const tiles = TILE_NAMES.map((n, i) => i === 5 ? '' : `<button class="edt" data-ed="tile:${i}" data-t="${i}"><span style="background:${TILE_COL[i]}"></span>${n}<kbd>${i + 1}</kbd></button>`).join('')
@@ -344,6 +378,7 @@ function buildEditorUI() {
     + `<button class="edt" data-ed="tile:100" data-t="100"><span style="background:#1c4a6e"></span>Remove decking</button>`
     + `<h4>Dig sites (a better mattock opens each tier)</h4>` + [1, 2, 3].map(z => `<button class="edt" data-ed="tile:${200 + z}" data-t="${200 + z}"><span style="background:${SITES[z].col}"></span>${SITES[z].n} (tier ${SITES[z].tier})</button>`).join('')
     + `<button class="edt" data-ed="tile:200" data-t="200"><span style="background:#4a6a3a"></span>Remove dig site</button>`
+    + `<h4>Dig zones (no texture: what a dig here can turn up)</h4><div id="edZones">${zonesHTML()}</div>`
     + `<h4>Depth (pits and walkways going down)</h4>` + [[2, 'Pit floor, 1 down', '#6a4b2e'], [4, 'Pit floor, 2 down', '#4e3622'], [1, 'Ramp 0 to 1', '#8a6a40'], [3, 'Ramp 1 to 2', '#8a6a40'], [5, 'Ramp 2 to 3', '#8a6a40'], [6, 'Pit floor, 3 down', '#3e2c1c']].map(t => `<button class="edt" data-ed="tile:${400 + t[0]}" data-t="${400 + t[0]}"><span style="background:${t[2]}"></span>${t[1]}</button>`).join('')
     + `<button class="edt" data-ed="tile:400" data-t="400"><span style="background:#4a6a3a"></span>Remove depth (ground level)</button>`
     + `<h4>Cliffs (paint where the top is; paint a higher level on top to stack)</h4>` + [1, 2, 3, 4, 5].map(k => `<button class="edt" data-ed="tile:${600 + k}" data-t="${600 + k}"><span style="background:${['', '#8fa36c', '#9fb07a', '#b9c48e', '#d0d8a6', '#e6ecc4'][k]}"></span>Cliff, floor ${k} (${8 * k} px up)</button>`).join('')
@@ -353,7 +388,7 @@ function buildEditorUI() {
   el.innerHTML = `
   <div class="edbar">
     <label>Area<select id="edArea">${areaOptions()}</select></label><i></i><button data-ed="undo" id="edUndo">Undo</button><button data-ed="redo" id="edRedo">Redo</button><i></i>
-    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
+    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show the painted dig zones">Zones</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
     <button data-ed="zoomout">-</button><span id="edZoom">3x</span><button data-ed="zoomin">+</button><i></i>
     <button data-ed="save" id="edSave" class="pri">Save to project</button><button data-ed="export">Export</button><button data-ed="import">Import</button><button data-ed="play" class="go">Play this map</button>
     <input type="file" id="edFile" accept=".json,application/json" hidden>
@@ -390,7 +425,7 @@ function museumRoomHTML() {
 function areaOptions() { const list = ['island', 'museum']; if (!list.includes(AREA)) list.push(AREA); return list.map(a => `<option value="${a}" ${a === AREA ? 'selected' : ''}>${a}</option>`).join('') + '<option value="__new">New area...</option>'; }
 function updateBar() {
   const $$ = s => document.querySelectorAll(s); if (!$('#ed')) return;
-  $('#edUndo').disabled = !ED.undo.length; $('#edRedo').disabled = !ED.redo.length; $('#edGrid').classList.toggle('on', ED.grid); $('#edZoom').textContent = ED.zoom + 'x';
+  $('#edUndo').disabled = !ED.undo.length; $('#edRedo').disabled = !ED.redo.length; $('#edGrid').classList.toggle('on', ED.grid); if ($('#edZoneT')) $('#edZoneT').classList.toggle('on', ED.zones !== false); $('#edZoom').textContent = ED.zoom + 'x';
   $('#edSave').textContent = ED.unsaved ? 'Save to project *' : 'Save to project';
   $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === ED.tool)); $$('.edt').forEach(b => b.classList.toggle('on', +b.dataset.t === ED.tile && ED.tool === 'paint'));
   $$('.edm').forEach(b => b.classList.toggle('on', +b.dataset.t === ED.mtile && ED.tool === 'paint')); $$('[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === ED.mt && ED.tool === 'paint')); $$('.edbr button').forEach(b => b.classList.toggle('on', +b.dataset.b === ED.brush)); $$('.edp').forEach(b => b.classList.toggle('on', ED.place === EPAL[+b.dataset.p] && ED.tool === 'place'));
@@ -431,6 +466,7 @@ function injectEditorCSS() {
   .edsopt{display:flex;flex-direction:column;gap:5px}.edsopt label,.ednums label{display:flex;flex-direction:column;gap:3px;color:#9db0cf}.edsopt label.chk{flex-direction:row;align-items:center;gap:6px}
   .edsopt select,.ednums input{background:#101826;color:#f5e9cf;border:0;padding:4px}.ednums{display:grid;grid-template-columns:1fr 1fr;gap:5px}
   .edth{display:flex;flex-direction:column;gap:3px;color:#9db0cf;margin-bottom:6px}.edth select,#edInsp input[type=text],#edInsp input[type=number]{background:#101826;color:#f5e9cf;border:0;padding:4px}
+  .edzadd{display:flex;gap:4px;margin-top:4px}.edzadd input{flex:1;min-width:0;background:#101826;color:#f5e9cf;border:0;padding:4px}
   #inp{left:0!important}`;
   document.head.appendChild(st);
 }
