@@ -97,7 +97,7 @@ function cliffRow(k, j, i0, i1, P, faces) {
   W.objs.push({ k: 'cliffrun', spr: c, x: X0, y: gy - k * 0.001, lv: k, nosel: true });   // (level with a higher one's row: drawn after it, it is in front)
 }
 function cliffBuild() {
-  cliffGround(); if (!CLIFF_GH) return; const P = cliffPieces(); if (!P) return; const faces = [];
+  cliffGround(); if (!CLIFF_GH) return; const P = cliffPieces(); if (!P) return; const faces = W.cliffFaces = [];
   for (let k = 1; k <= CLIFF_MAX; k++) for (let j = 0; j <= MH; j++) for (let i = 0; i <= MW;) {
     const live = q => { const m = cliffMask(k, q, j); if (!m) return false; const eq = (x, y) => cliffLv(x, y) === k; return eq(q - 1, j - 1) || eq(q, j - 1) || eq(q - 1, j) || eq(q, j); };   // (only where a cell of this level is: higher ground draws its own)
     if (!live(i)) { i++; continue; }
@@ -120,9 +120,9 @@ function cliffBuild() {
     const s = r.spr, x0 = r.x, y0 = r.y - s.ay; let cut = false;
     for (const f of faces) {
       const yb = f.y + 8 + CLIFF_HT[f.k] - CLIFF_HT[r.lv];   // (only what is behind the face: drawn above where its foot meets this level)
-      if (f.k <= r.lv || f.x >= x0 + s.width || f.x + 16 <= x0 || yb <= y0 || f.y + 16 > y0 + 8) continue;
-      if (!cut) { s.g.globalCompositeOperation = 'destination-out'; cut = true; }
-      s.g.save(); s.g.beginPath(); s.g.rect(f.x - x0, 0, 16, yb - y0); s.g.clip(); s.g.drawImage(P.D, f.sx, f.sy + 16, 16, 48, f.x - x0, f.y + 16 - y0, 16, 48); s.g.restore();
+      if (f.k <= r.lv || f.x >= x0 + s.width || f.x + 16 <= x0 || yb <= y0 || f.y + 64 <= y0) continue;
+      if (!cut) { s.g.globalCompositeOperation = 'destination-out'; cut = true; }   // (the whole piece, its own tile too: an odd floor is drawn 8 px low, so its face can sit over a lower top's next row)
+      s.g.save(); s.g.beginPath(); s.g.rect(f.x - x0, 0, 16, yb - y0); s.g.clip(); s.g.drawImage(P.D, f.sx, f.sy, 16, 64, f.x - x0, f.y - y0, 16, 64); s.g.restore();
     }
     if (cut) s.g.globalCompositeOperation = 'source-over';
   }
