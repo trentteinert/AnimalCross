@@ -184,7 +184,7 @@ function doEmote(e) {
   NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['wave', 'heart', 'smile', 'party']); n.bt = 2.4; }, rnd(700, 1600)); });
 }
 
-const walkSp = () => 58 * (1 - 0.28 * ((ME && ME.sub) || 0)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
+const walkSp = () => 58 * (1 - 0.6 * ((ME && ME.sub) || 0)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
 
 // ---- player ---------------------------------------------------------------
 function updateMe(dt) {
@@ -260,10 +260,12 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
   if (!inW && ME.wet > 0.25 && ME.moving && ME.wetH > 1) { ME.dpt = (ME.dpt || 0) - dt; if (ME.dpt <= 0) { ME.dpt = 0.28 + (1 - ME.wet) * 0.7; burst(ME.x + rnd(-3, 3), ME.y - rnd(3, Math.max(4, ME.wetH)), '#8cc0dc', 1, 6, 0.5, 130, 1); } }   // drips
 }
 function wetOf(c, lv, hg) {   // the same sprite with the part that was in the water darker and bluer: the bottom `hg` rows (the water reached your knees), darker the wetter you are
-  const m = c._wet || (c._wet = {}), key = lv * 16 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot = 0;
+  const m = c._wet || (c._wet = {}), key = lv * 64 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot = 0;
   for (let y = h - 1; y >= 0 && !bot; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { bot = y; break; }
+  let top = -1; for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { top = y; break; }
   const f = 1 - 0.42 * lv / 4;
-  for (let y = Math.max(0, bot - hg + 1); y <= bot; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3]) { d[i] = Math.round(d[i] * f * 0.9); d[i + 1] = Math.round(d[i + 1] * f * 0.97); d[i + 2] = Math.min(255, Math.round(d[i + 2] * f * 1.06)); } }
+  // (never your head and neck: the top 13 rows, however a frame sits)
+  for (let y = Math.max(0, bot - hg + 1, top + 13); y <= bot; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3]) { d[i] = Math.round(d[i] * f * 0.9); d[i + 1] = Math.round(d[i + 1] * f * 0.97); d[i + 2] = Math.min(255, Math.round(d[i + 2] * f * 1.06)); } }
   o.g.putImageData(id, 0, 0); o.ax = c.ax; o.ay = c.ay; return m[key] = o;
 }
 function waterTint(im) { if (im._wt) return im._wt; const t = mk(im.width, im.height); t.g.drawImage(im, 0, 0); t.g.globalCompositeOperation = 'source-atop'; t.g.fillStyle = 'rgba(26,70,104,0.65)'; t.g.fillRect(0, 0, im.width, im.height); return im._wt = t; }
