@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 const PLAYTEST_LOCK = false;   // false while you are still building the world: the editor and test options work everywhere. Set it to true before sending the link to testers
 const DEV = !PLAYTEST_LOCK || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) || /[?&]dev(&|$)/.test(location.search);
 const BUILD = 'Playtest 1 (2026-12-03)';   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
-const NET_SERVER = '';   // the multiplayer server once it is deployed, e.g. 'wss://littledig-server.<you>.workers.dev' (server/README.md). Empty: everyone plays on their own
+const NET_SERVER = 'wss://littledig-server.angelasbirthday.workers.dev';   // the multiplayer server once it is deployed, e.g. 'wss://littledig-server.<you>.workers.dev' (server/README.md). Empty: everyone plays on their own
 const NET_URL = (() => { const q = new URLSearchParams(location.search).get('net'); if (q != null) return q; if (location.protocol !== 'file:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'ws://127.0.0.1:8787/island/main'; return NET_SERVER ? NET_SERVER.replace(/\/$/, '') + '/island/main' : ''; })();   // (?net=<url> tries another server; ?net= plays alone)
 const FEEDBACK_URL = '';   // a Google Form (or any page) for feedback: leave empty and "Give feedback" copies the questions and the player's stats for them to paste into a message instead
 const EDIT = DEV && /[?&]edit(&|$)/.test(location.search);
