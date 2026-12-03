@@ -139,8 +139,8 @@ function paintAt(tx, ty) {
   const b = ED.brush, o = Math.floor((b - 1) / 2);
   for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) {
     const x = tx - o + dx, y = ty - o + dy; if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
+    if (ED.tile >= 800 && ED.tile < 1000) { const id = ED.tile - 800; if (ZONE[y * MW + x] !== id) { ZONE[y * MW + x] = id; ED.strokeChanged = true; ED.zoneOnly = true; } continue; }   // zones are only marks: the ground isn't touched or redrawn
     { const r = ED.drect || (ED.drect = { x0: x, y0: y, x1: x, y1: y }); r.x0 = Math.min(r.x0, x); r.y0 = Math.min(r.y0, y); r.x1 = Math.max(r.x1, x); r.y1 = Math.max(r.y1, y); if (ED.tile >= 400 && ED.tile < 600) r.pit = true; if (ED.tile < 100 && (wetT(ED.tile) || wetT(GRID[y * MW + x]) || ED.tile === 6 || GRID[y * MW + x] === 6)) ED.strokeWet = true; }   // (what to redraw while you paint)
-    if (ED.tile >= 800 && ED.tile < 1000) { const id = ED.tile - 800; if (ZONE[y * MW + x] !== id) { ZONE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; ED.zoneOnly = true; } continue; }
     if (ED.tile >= 600) { const id = ED.tile - 600; if (CLIFF[y * MW + x] !== id) { CLIFF[y * MW + x] = id; ED.dirty = true; ED.cliffDirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 400) { const id = ED.tile - 400; if (PIT[y * MW + x] !== id) { PIT[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 200) { const id = ED.tile - 200; if (SITE[y * MW + x] !== id) { SITE[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
@@ -209,7 +209,7 @@ function edUp() {
   if (ED.pan) { ED.pan = null; return; }
   if (ED.stroke) {
     ED.stroke = null;
-    if (ED.strokeChanged && ED.zoneOnly && ED.tile >= 800 && ED.tile < 1000) { ED.dirty = false; ED.drect = null; ED.zoneOnly = false; commit(); }   // zones change nothing on the ground: nothing to redraw
+    if (ED.strokeChanged && ED.zoneOnly && ED.tile >= 800 && ED.tile < 1000) { ED.zoneOnly = false; commit(); }   // zones change nothing on the ground: nothing to redraw
     else if (ED.strokeChanged) { ED.zoneOnly = false; const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
