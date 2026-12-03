@@ -45,24 +45,22 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
   buildDepth();
 }
 let DEPTHG = null;
-function buildDepth() {   // how many tiles into the shallows each water tile is (1 = right at the shore), so wading can slope down gradually
-  DEPTHG = new Float32Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
-  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if ((t === 0 || t === 1 || t === 6) && !WADE[i]) DEPTHG[i] = 10; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }   // (deep: any water not painted for wading)
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h], x = i % MW, y = (i / MW) | 0, d = DEPTHG[i];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (DEPTHG[j] === 255) { DEPTHG[j] = d + 1; q.push(j); } }
+function buildDepth() {   // how deep the wading water is: it shelves down gradually from the shore (any land) to shoulder depth right at the edge of the water you can't wade in
+  // b: tiles out from the shore, dd: tiles to the no-wading water. Depth = 10 * b / (b + dd - 1): shallow at the shore, deepest beside the border, evenly in between, however wide.
+  // (Where no no-wading water can be reached, it slopes down to shoulder depth ten tiles out.) Land: 0; grass meets the water as a little bank, as deep as the water beside it.
+  DEPTHG = new Float32Array(MW * MH).fill(0); const N = MW * MH, wet = t => t === 0 || t === 1 || t === 6, wade = i => wet(GRID[i]) && WADE[i];
+  const bfs = (src) => { const d = new Uint16Array(N).fill(65535), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
+    for (let h = 0; h < q.length; h++) { const i = q[h], x = i % MW, y = (i / MW) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (d[j] === 65535 && wade(j)) { d[j] = d[i] + 1; q.push(j); } } }
+    return d; };
+  const sh = bfs(i => !wet(GRID[i])), dd = bfs(i => wet(GRID[i]) && !WADE[i]);
+  for (let i = 0; i < N; i++) {
+    if (!wet(GRID[i])) continue; if (!WADE[i]) { DEPTHG[i] = 10; continue; }
+    const b = sh[i] < 65535 ? sh[i] : 10; DEPTHG[i] = dd[i] < 65535 ? 10 * b / (b + dd[i] - 1) : Math.min(b, 10);
   }
-  for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 10;
-  // ...and it shelves down towards deep water: right at the deep water's edge you are in up to your shoulders, sloping evenly from the beach across the shallows between
-  const dd = new Uint16Array(MW * MH).fill(65535), dq = [];
-  const wet = t => t === 0 || t === 1 || t === 6;
-  for (let i = 0; i < GRID.length; i++) if (wet(GRID[i]) && !WADE[i]) { dd[i] = 0; dq.push(i); }
-  for (let h = 0; h < dq.length; h++) { const i = dq[h], x = i % MW, y = (i / MW) | 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (dd[j] === 65535 && wet(GRID[j]) && WADE[j]) { dd[j] = dd[i] + 1; dq.push(j); } } }
-  for (let i = 0; i < DEPTHG.length; i++) if (wet(GRID[i]) && WADE[i] && dd[i] < 65535) { const b = DEPTHG[i], f = b / (b + dd[i] - 1); DEPTHG[i] = Math.max(Math.min(b, 10), 10 * f); }   // (b: tiles from the beach, dd: tiles to deep water)
-  for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 254) {   // a grass tile: as deep as the water beside it (so the water's depth runs on flat right up to the bank)
+  for (let i = 0; i < N; i++) if (GRID[i] === 3) {   // a grass bank: as deep as the water beside it (so the depth runs on flat right up to it)
     const x = i % MW, y = (i / MW) | 0; let d = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (wet(t)) d = Math.max(d, DEPTHG[ny * MW + nx]); }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (wade(j)) d = Math.max(d, DEPTHG[j]); }
     DEPTHG[i] = d;
   }
 }
