@@ -258,7 +258,7 @@ function edClick(e) {
     case 'reloadfile': discardDraft(); break;
     case 'del': deleteSel(); break;
     case 'addzone': addZone(); break;
-    case 'zones': ED.zones = !ED.zones; break;
+    case 'zones': ED.zones = ED.zones === false; break;
     case 'waterz': ED.waterZ = !ED.waterZ; break;
   }
   updateBar();
@@ -319,7 +319,7 @@ function edRender(now) {
   const L = W.objs.filter(o => o.x > cx - 80 && o.x < cx + VW + 80 && o.y > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
   for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
   if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
-  if (ED.zones !== false && !isMus() && !isRawMus()) drawZones(cx, cy);
+  if (ED.zones !== false && !(ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
   if (ED.grid) {
     g.fillStyle = 'rgba(255,255,255,0.11)'; const lw = 1 / Z;
     for (let x = Math.max(0, Math.floor(cx / TS)) * TS; x <= Math.min(PW, cx + VW); x += TS) g.fillRect(x - cx, Math.max(0, -cy), lw, Math.min(PH - cy, VH));
@@ -411,7 +411,7 @@ function buildEditorUI() {
   el.innerHTML = `
   <div class="edbar">
     <label>Area<select id="edArea">${areaOptions()}</select></label><i></i><button data-ed="undo" id="edUndo">Undo</button><button data-ed="redo" id="edRedo">Redo</button><i></i>
-    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show the painted dig zones">Zones</button><button data-ed="waterz" id="edWaterT" title="Show where players can wade (white) and the deep water they can't enter (orange). Always shown while painting water">Water</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
+    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show or hide the painted dig zones (Meadows, Wetlands, Cliffside...). Hidden while you paint water">Dig zones</button><button data-ed="waterz" id="edWaterT" title="Show where players can wade (white) and the deep water they can't enter (orange). Always shown while painting water">Water zones</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
     <button data-ed="zoomout">-</button><span id="edZoom">3x</span><button data-ed="zoomin">+</button><i></i>
     <button data-ed="save" id="edSave" class="pri">Save to project</button><button data-ed="export">Export</button><button data-ed="import">Import</button><button data-ed="play" class="go">Play this map</button>
     <input type="file" id="edFile" accept=".json,application/json" hidden>
