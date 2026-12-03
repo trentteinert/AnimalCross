@@ -120,6 +120,7 @@ function actIcon(name) {   // buttons: dig, camp, collection book, you
   if (iconCache['a' + name]) return iconCache['a' + name];
   if (/^brush\d$/.test(name)) { if (ASSET.img.icon_brush) { const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_brush, 0, 0); return iconCache['a' + name] = k; } return itemIcon(name); }   // the action button shows the painted brush while you brush
   if (name === 'beach' && ASSET.img.icon_mattock) { const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_mattock, 0, 0); return iconCache['a' + name] = k; }   // painted mattock for the dig button
+  if ((name === 'rdig' || name === 'rbrush' || name === 'ruse') && !ASSET.img['btn_' + name.slice(1)]) return actIcon(name === 'rdig' ? 'beach' : name === 'rbrush' ? 'brush1' : 'wave');   // (its round picture not loaded (yet): the plain icon, not kept, so the picture takes over once it is here)
   if ((name === 'rdig' || name === 'rbrush' || name === 'ruse') && ASSET.img['btn_' + name.slice(1)]) { const im = ASSET.img['btn_' + name.slice(1)], k = mk(im.width, im.height); k.g.drawImage(im, 0, 0); return iconCache['a' + name] = k; }   // the round dig and brush buttons (tools/action_buttons_export.py)
   if (name === 'bag' && ASSET.img.icon_bag) { const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_bag, 0, 0); return iconCache['a' + name] = k; }   // painted 16x16 bag icon
   if (name === 'book' && ASSET.img.icon_log) { const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_log, 0, 0); return iconCache['a' + name] = k; }   // painted 16x16 collection log icon
@@ -135,7 +136,7 @@ function actIcon(name) {   // buttons: dig, camp, collection book, you
 }
 function dataURL(c, key) { return iconCache['u' + key] || (iconCache['u' + key] = c.toDataURL()); }
 const itemURL = (id, tier) => dataURL(itemIcon(id, tier), 'i' + id + (hasTiers(id) ? '#' + clamp(tier | 0 || 1, 1, 3) : ''));
-const actURL = n => dataURL(actIcon(n), 'a' + n);
+const actURL = n => /^r(dig|brush|use)$/.test(n) && !ASSET.img['btn_' + n.slice(1)] ? actIcon(n).toDataURL() : dataURL(actIcon(n), 'a' + n);   // (the stand-in for a round button isn't kept either)
 
 // the camp station: a tent, a table and a crate
 function makeCamp() {

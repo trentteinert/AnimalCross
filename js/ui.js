@@ -49,7 +49,7 @@ UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
   if (icon !== UI.actIcon) {
     UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse');   // the round buttons: dig, brush, and the hand for everything else
-    if (rd && UI.actPic !== rd) { UI.actPic = rd; $('#acticon').src = actURL(rd); }   // (only a different picture is swapped in; going away keeps the last one while it fades)
+    if (rd && UI.actPic !== rd) { UI.actPic = rd; $('#acticon').src = actURL(rd); if (!ASSET.img['btn_' + rd.slice(1)]) { const again = () => { if (UI.actPic !== rd) return; if (ASSET.img['btn_' + rd.slice(1)]) $('#acticon').src = actURL(rd); else setTimeout(again, 500); }; setTimeout(again, 500); } }   // (a stand-in until its picture is in: swapped as soon as it is)   // (only a different picture is swapped in; going away keeps the last one while it fades)
     document.body.dataset.cur = rd || ''; a.classList.add('round'); a.classList.toggle('show', !!icon);   // (the pointer over the world shows what a click does)
   }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
