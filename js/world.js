@@ -6,8 +6,9 @@ function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new
 let SITE = new Uint8Array(MW * MH); // dig sites: 0 = none, 1-4 = zone (see SITES in data.js)
 // Dig zones: painted in the editor (no texture, nothing changes on the ground). They tell the game what a dig here can turn up: each zone keeps its own item list (ids from data.js; empty = anything) and a level requirement for later
 let ZONE = new Uint8Array(MW * MH);   // 0 = no zone, n = ZONES[n - 1]
-const DEFAULT_ZONES = [['cliffside', 'Cliffside', '#d0843c'], ['wetlands', 'Wetlands', '#2fb3a0'], ['meadows', 'Meadows', '#a6d43a'], ['deep', 'Deep Dig (trenches)', '#9a5ad8'], ['shores', 'Shores', '#3f8ef0']];
-const newZones = () => DEFAULT_ZONES.map(([id, n, col]) => ({ id, n, col, lvl: 0, items: [] }));
+const DEFAULT_ZONES = [['cliffside', 'Cliffside', '#d0843c', 2], ['wetlands', 'Wetlands', '#2fb3a0', 2], ['meadows', 'Meadows', '#a6d43a', 1], ['deep', 'Deep Dig (trenches)', '#9a5ad8', 3], ['shores', 'Shores', '#3f8ef0', 1]];   // tier: the mattock (and kudos) a zone needs, as SITES 1-3 in data.js: its odds and its lock
+const newZones = () => DEFAULT_ZONES.map(([id, n, col, tier]) => ({ id, n, col, tier, lvl: 0, items: [] }));
+const zoneTierOf = z => { const t = z.tier | 0 || (DEFAULT_ZONES.find(d => d[0] === z.id) || [])[3] || 1; return Math.min(3, Math.max(1, t)); };
 let ZONES = newZones();
 const ZONE_MAX = 60;
 const digZoneAt = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx < 0 || ty < 0 || tx >= MW || ty >= MH ? null : ZONES[ZONE[ty * MW + tx] - 1] || null; };
@@ -614,7 +615,7 @@ function loadMap(map) {
   for (const q of map.structs) { const id = (q.style | 0) % 3 + 1 + (q.rails ? 3 : 0); for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) DECK[y * MW + x] = id; } // old pier / bridge rectangles become deck tiles
   map.structs = [];
   if (Array.isArray(map.site) && map.site.length === MH && map.site.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) SITE[y * MW + x] = FEATURES.sites || EDIT ? Math.min(4, Math.max(0, map.site[y].charCodeAt(x) - 48)) : 0;
-  ZONES = Array.isArray(map.zones) ? map.zones.filter(z => z && typeof z.n === 'string').slice(0, ZONE_MAX).map(z => ({ id: String(z.id || z.n), n: z.n, col: z.col || '#ff00ff', lvl: z.lvl | 0, items: Array.isArray(z.items) ? z.items.filter(i => typeof i === 'string') : [] })) : newZones();
+  ZONES = Array.isArray(map.zones) ? map.zones.filter(z => z && typeof z.n === 'string').slice(0, ZONE_MAX).map(z => ({ id: String(z.id || z.n), n: z.n, col: z.col || '#ff00ff', tier: zoneTierOf(z), lvl: z.lvl | 0, items: Array.isArray(z.items) ? z.items.filter(i => typeof i === 'string') : [] })) : newZones();
   if (Array.isArray(map.zone) && map.zone.length === MH && map.zone.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = map.zone[y].charCodeAt(x) - 48; ZONE[y * MW + x] = v > 0 && v <= ZONES.length ? v : 0; }
   if (Array.isArray(map.pit) && map.pit.length === MH && map.pit.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) PIT[y * MW + x] = Math.min(8, Math.max(0, map.pit[y].charCodeAt(x) - 48));
   if (Array.isArray(map.cliff) && map.cliff.length === MH && map.cliff.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = Math.max(0, map.cliff[y].charCodeAt(x) - 48), cv = map.cliffv | 0; CLIFF[y * MW + x] = Math.min(CLIFF_MAX, !v || cv >= 3 ? v : cv === 2 ? [0, 1, 3, 5][Math.min(3, v)] : [0, 3, 5][Math.min(2, v)]); }   // (older maps: a 24 px level is floor 3, the half level floor 1)

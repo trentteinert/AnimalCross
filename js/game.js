@@ -3,7 +3,7 @@ const cv = $('#game'); let g = cv.getContext('2d'); const G0 = g;   // g is swap
 let VW = 390, VH = 800, Z = 2, DPR = 1;
 const cam = { x: 0, y: 0 };
 const DV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
-const qs = new URLSearchParams(location.search);
+const qs = new URLSearchParams(DEV ? location.search : '');   // (the test options only work for you: see DEV in data.js)
 let AREA = 'island', fading = false;
 let ME = null, NPCS = [], A = null, held = false, target = null, autoWalk = null, tOff = 0, timeNow = 0;
 const PT = [], FL = [], RP = [];
@@ -207,7 +207,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -526,6 +526,7 @@ function perfNote(upd, ren, dt) {
 let last = 0;
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+  if (S && S.stats && !EDIT && !document.hidden) S.stats.time = (S.stats.time || 0) + dt;   // play time, for the playtest stats (rAF pauses in a hidden tab, so time away isn't counted)
   const t0 = performance.now(); try { tick(dt); const t1 = performance.now(); render(ts / 1000); perfNote(t1 - t0, performance.now() - t1, dt); } catch (e) { console.error(e); }
   requestAnimationFrame(loop);
 }
@@ -564,6 +565,7 @@ function boot() {
   setTimeout(() => prepareAtlas(() => loadMapData((map, src) => {
     initWorld(map, EDIT);
     if (EDIT) { startEditor(src); return; }
+    S.stats.sessions = (S.stats.sessions | 0) + 1; saveState(); { const b = document.createElement('div'); b.id = 'build'; b.textContent = BUILD; document.body.appendChild(b); }
     ME = { k: 'me', x: W.spawn.x, y: W.spawn.y, dir: 'd', t: 0, moving: false, bubble: null, bt: 0 };
     if (S.pos && S.pos.area === AREA && !qs.has('area') && S.pos.x > 0 && S.pos.y > 0 && S.pos.x < PW && S.pos.y < PH && !blockedAt(S.pos.x, S.pos.y, 3, 3, true)) { ME.x = S.pos.x; ME.y = S.pos.y; ME.dir = S.pos.dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; }   // back where you were
     setInterval(savePos, 3000); addEventListener('pagehide', savePos); document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });

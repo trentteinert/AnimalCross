@@ -239,7 +239,7 @@ function edClick(e) {
   const b = e.target.closest('[data-ed]'); if (!b) return; const [a, p] = b.dataset.ed.split(':');
   switch (a) {
     case 'tool': ED.tool = p; if (p !== 'place') ED.place = ED.place; break;
-    case 'tile': ED.tile = +p; ED.tool = 'paint'; break;
+    case 'tile': ED.tile = +p; ED.tool = 'paint'; if (ED.tile >= 800 && ED.tile < 1000 && $('#edZones')) $('#edZones').innerHTML = zonesHTML(); break;
     case 'mt': ED.mt = p; ED.tool = 'paint'; break;
     case 'mtile': ED.mtile = +p; ED.tool = 'paint'; break;
     case 'autoroom': if (confirm('Replace the whole museum with a new room that builds its own walls? (You can undo this.)')) { const m = JSON.parse(snapshot()); m.room = { w: 12, h: 6 }; m.objects = m.objects.filter(o => o.k === 'mexit'); loadMap(m); ED.sel = null; commit(); refreshInspector(); msg('A new room built from its floor plan. Reload the editor to see its tools.'); } break;
@@ -269,6 +269,7 @@ function edChange(e) {
   const t = e.target;
   if (t.id === 'edSnap') ED.snap = +t.value;
   else if (t.id === 'edArea') { let a = t.value; if (a === '__new') a = (prompt('Name for the new area (letters, numbers, - or _)') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24); if (a) location.href = location.pathname + '?edit&area=' + a; else t.value = AREA; }
+  else if (t.id === 'edZoneTier') { const z = ZONES[ED.tile - 801]; if (z) { z.tier = +t.value; MAPDATA.zones = ZONES; commit(); $('#edZones').innerHTML = zonesHTML(); updateBar(); } }
   else if (t.id === 'edTheme') { MAPDATA.theme = t.value; W.theme = t.value; rebuildAll(); commit(); }
   else if (t.id === 'edNext') { if (!t.value) return; const [pn, item] = t.value.split('|'); ED.place = { k: 'mprop', pn, item: item || undefined, n: pn }; ED.tool = 'place'; updateBar(); }
   else if (ED.sel && t.id === 'edMItem') { const v = t.value || null; if (v) ED.sel.src.item = v; else delete ED.sel.src.item; delete ED.sel.src.st; rebuildAndSelect(ED.sel.src); commit(); }
@@ -345,7 +346,9 @@ function edRender(now) {
 
 // ---- UI ----------------------------------------------------------------------------------------------------
 function zonesHTML() {
-  return ZONES.map((z, i) => `<button class="edt" data-ed="tile:${801 + i}" data-t="${801 + i}"><span style="background:${z.col}"></span>${esc2(z.n)}</button>`).join('')
+  const cur = ED.tile > 800 && ED.tile < 1000 ? ZONES[ED.tile - 801] : null;
+  return ZONES.map((z, i) => `<button class="edt" data-ed="tile:${801 + i}" data-t="${801 + i}"><span style="background:${z.col}"></span>${esc2(z.n)} (tier ${z.tier})</button>`).join('')
+    + (cur ? `<label class="edth">Tier for ${esc2(cur.n)} (the mattock it needs, and its odds)<select id="edZoneTier">${[1, 2, 3].map(t => `<option value="${t}"${cur.tier === t ? ' selected' : ''}>Tier ${t}: ${esc2(MATTOCKS.find(m => m.tier >= t).n)}${SITES[t].kudos ? ', ' + SITES[t].kudos + ' kudos' : ''}</option>`).join('')}</select></label>` : '')
     + `<button class="edt" data-ed="tile:800" data-t="800"><span style="background:#4a6a3a"></span>Remove zone</button>`
     + `<div class="edzadd"><input id="edZoneName" type="text" maxlength="28" placeholder="New zone name"><button data-ed="addzone">Add</button></div>`;
 }
@@ -356,7 +359,7 @@ function addZone() {
   const used = ZONES.map(z => z.col); let col = '#ff00ff', best = -1;
   for (let k = 0; k < 24; k++) { const c = hsl2hex(Math.random() * 360, 55 + Math.random() * 30, 48 + Math.random() * 14), d = Math.min(...used.map(u => colDist(u, c))); if (d > best) { best = d; col = c; } }   // a random colour, as unlike the others as a few tries can find
   let id = n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'zone'; while (ZONES.some(z => z.id === id)) id += '_';
-  ZONES.push({ id, n, col, lvl: 0, items: [] }); MAPDATA.zones = ZONES; commit();
+  ZONES.push({ id, n, col, tier: 1, lvl: 0, items: [] }); MAPDATA.zones = ZONES; commit();
   $('#edZones').innerHTML = zonesHTML(); ED.tile = 800 + ZONES.length; ED.tool = 'paint'; updateBar(); msg('Added the ' + n + ' zone. Paint it onto the map.');
 }
 function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return '#' + f(0) + f(8) + f(4); }

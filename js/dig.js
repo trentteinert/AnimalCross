@@ -20,6 +20,14 @@ const TIER_W = { 0: [90, 9.5, 0.5], 1: [72, 25, 3], 2: [64, 31, 5], 3: [56, 37, 
 function rollTier(site, depth, wild) {
   const w = (TIER_W[wild ? 0 : site] || TIER_W[1]).slice(); w[0] *= Math.max(0.5, 1 - 0.1 * depth); w[1] *= 1 + 0.3 * depth; w[2] *= 1 + 0.5 * depth; return pickW(w) + 1;
 }
+const zoneSite = (x, y) => { const z = digZoneAt(x, y); return z ? z.tier : 0; };   // a painted dig zone counts as a marked dig site of its tier (SITES 1-3): its better odds, and its lock
+const spotName = t => { const z = digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)); return z ? z.n : SITES[t.zone].n; };
+const ZW = { last: undefined };
+function zoneWatch() {   // the zones aren't drawn: walking into one says so (its name, and what it needs if you can't dig there yet)
+  if (!ME || EDIT || W.theme === 'museum') return; const z = digZoneAt(ME.x, ME.y - (ME.elevZ || 0)), id = z ? z.id : null;
+  if (id === ZW.last) return; const first = ZW.last === undefined; ZW.last = id; if (!z || first || (TUT.on && TUT.on())) return;
+  UI.toast(siteOpen(z.tier) ? z.n + ': good digging here' : z.n + ': needs ' + toolFor(z.tier), 'info');
+}
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
   const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
 }
@@ -106,7 +114,7 @@ function findTarget() {
     if (lv > 0) for (const dn of ['u', 'd', 'l', 'r']) { const v = DV[dn];   // a painted cliff's top: dig its grass (or a dig site painted on it) like the ground's
       for (let dd = 4; dd <= 22; dd += 2) { const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, tx = Math.floor(sx / TS), ty = Math.floor(sy / TS), cxp = (tx + 0.5) * TS, cyp = (ty + 0.5) * TS;
         if (cliffH(cxp, cyp + 4, 6, 6) !== lv || cliffStairAt(cxp, cyp) || liftBlocked(cxp, cyp + 4, lv)) continue;
-        const z = siteAt(sx, sy - CLIFF_HT[lv]), t = typeAt(sx, sy - CLIFF_HT[lv]); if (!z && (t < 2 || t > 5)) continue;
+        const z = siteAt(sx, sy - CLIFF_HT[lv]) || zoneSite(sx, sy - CLIFF_HT[lv]), t = typeAt(sx, sy - CLIFF_HT[lv]); if (!z && (t < 2 || t > 5)) continue;
         const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, e: CLIFF_HT[lv], tx, ty }; break; } }
     if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, e: sb.e, tx: sb.tx, ty: sb.ty };
     return best;
@@ -114,7 +122,7 @@ function findTarget() {
   for (const dn of ['u', 'd', 'l', 'r']) {
     const v = DV[dn];
     for (let dd = 4; dd <= 22; dd += 2) {
-      const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, z = siteAt(sx, sy);
+      const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, z = siteAt(sx, sy) || (wildOk(sx, sy) ? zoneSite(sx, sy) : 0);
       if ((z || wildOk(sx, sy)) && !(pitV(Math.floor(sx / TS), Math.floor(sy / TS)) & 1) && Math.abs(pitZ(sx, sy) - pitZ(px, py)) < 0.6) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; }
     }
   }
@@ -189,7 +197,7 @@ function startAction() {
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
-    if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + SITES[t.zone].n, 'info'); sfx('no'); return; }
+    if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
@@ -547,7 +555,7 @@ function craft(id) {
   if (SALVAGE_ON) for (const k in r.cost) S.mats[k] -= r.cost[k]; else S.coins -= r.coins;
   if (r.kind === 'mattock') S.gear.mattock = r.to; else S.gear.brush = r.to;
   sfx('level'); UI.toast(r.name + ' crafted!', 'gold');
-  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); if (z > 0 && siteOpen(z)) setTimeout(() => { UI.note('New area unlocked', SITES[z].n); HUD.tipFlash(`${SITES[z].n} is open: look for its marked ground`); }, 600); }
+  if (r.kind === 'mattock') { const z = SITES.findIndex((s, i) => i && s.tier === mattock().tier); const zn = ZONES.filter(q => q.tier === z).map(q => q.n).join(', ') || (z > 0 ? SITES[z].n : ''); if (z > 0 && siteOpen(z)) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to dig`); }, 600); }
   UI.refresh(); if (UI.cur === 'camp') UI.renderCamp();
 }
 const FURN = { burn: 4, wait: 1.2, slide: 1.1 };   // seconds: the furnace burns, goes quiet for a moment, then the bar slides out along the belt

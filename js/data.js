@@ -1,7 +1,11 @@
 'use strict';
 // ---- shared helpers -------------------------------------------------------
 const $ = s => document.querySelector(s);
-const EDIT = /[?&]edit(&|$)/.test(location.search);
+// Playtest build: friends get the game only. The editor and the test options in the address (?edit, ?hour=, ?rain=...) work on your own computer, or anywhere with ?dev added
+const DEV = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) || /[?&]dev(&|$)/.test(location.search);
+const BUILD = 'Playtest 1 (2026-12-03)';   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
+const FEEDBACK_URL = '';   // a Google Form (or any page) for feedback: leave empty and "Give feedback" copies the questions and the player's stats for them to paste into a message instead
+const EDIT = DEV && /[?&]edit(&|$)/.test(location.search);
 // features switched off for now (their code and map data are kept; the editor still shows dig sites): flip to true to bring them back
 const FEATURES = { npcs: false, sites: true, fx: false, groundDetail: false, light: true, shadows: false, rim: true };   // fx = day/night tint, rain, clouds, vignette, water ripples, light glows: off so the art is seen exactly as painted; groundDetail = the generated grass tufts, soft tonal patches and tiny flowers on the ground
 const MAP_DRAFT_KEY = 'littleisland.map.draft';

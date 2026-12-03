@@ -12,6 +12,14 @@ Open http://localhost:5173
 
 Useful URL options: `?reset` (fresh save), `?hour=22` (force the time), `?rain=1`, `?gems=500`, `?area=cave`, `?atlas` (view/download the tile atlas).
 
+## Playtesting
+
+- Host the folder as a static site (GitHub Pages, Netlify, Cloudflare Pages): no build step, and `server.py` is only needed for the editor's "Save to project".
+- On any address other than your own computer, the editor and the URL test options are off. Add `?dev` to the address to get them back.
+- `BUILD` in `js/data.js` is the version shown in the corner and in Settings > Feedback: change it when you send testers a new version.
+- `FEEDBACK_URL` in `js/data.js`: paste a Google Form link there and "Give feedback" opens it (and copies the player's stats to paste in). Left empty, it copies a short list of questions plus the stats for the player to send back in a message.
+- Each tester's progress lives in their own browser (clearing site data starts them over).
+
 ## Map editor
 
 Open http://localhost:5173/?edit. Paint tiles, place objects, drag out piers and bridges, set the spawn point. **Save to project** writes `maps/<area>.json` (needs `server.py`). Switch areas with the Area picker (island, cave, or a new one).
