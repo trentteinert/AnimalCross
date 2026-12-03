@@ -537,7 +537,11 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         const fl = m === 4 || m === 8, cm = fl ? m >> 2 : m;   // a lone corner of ground below a step's end: the rounded corner above, mirrored (so both ends of the step round off alike)
         tg.globalCompositeOperation = 'destination-in'; tg.drawImage(piece(k === 0 ? 'rimf0' : 'rimf1', 0, false, fl), cm * 16, 0, 16, 16, 0, 0, 16, 16);
         tg.globalCompositeOperation = 'source-over'; tg.drawImage(piece(rim, dz, false, fl), cm * 16, 0, 16, 16, 0, 0, 16, 16);
-        c.g.drawImage(T, X, Y);
+        if (k === 0) c.g.drawImage(T, X, Y);
+        else {   // (a level down in the pit: kept to the pit's own cells, never out onto the ground around it)
+          c.g.save(); c.g.beginPath(); for (let cy = Math.floor(Y / 16); cy <= Math.floor((Y + 15) / 16); cy++) for (let cx = Math.floor(X / 16); cx <= Math.floor((X + 15) / 16); cx++) if (pitV(cx, cy)) c.g.rect(cx * 16, cy * 16, 16, 16);
+          c.g.clip(); c.g.drawImage(T, X, Y); c.g.restore();
+        }
       }
     }
   }
