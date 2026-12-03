@@ -107,9 +107,10 @@ inp.addEventListener('pointerdown', e => {
   if (A && actEl.classList.contains('show')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
   try { inp.setPointerCapture(e.pointerId); } catch (_) { }
 });
-inp.addEventListener('pointermove', e => {
+inp.addEventListener('pointermove', function joyMove(e) {
   if (EDIT || e.pointerId !== joy.id) return; const dx = e.clientX - joy.sx, dy = e.clientY - joy.sy, d = Math.hypot(dx, dy), R = 46;
   if (d > 12 && !joy.moved) { joy.moved = true; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; joyEl.classList.add('on'); }
+  if (joy.moved && d > R + 0.5) { joy.sx = e.clientX - dx / d * R; joy.sy = e.clientY - dy / d * R; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; return joyMove(e); }   // (past the rim the ring follows your finger, so dragging back turns you at once)
   if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = d < 8 ? 0 : Math.min(1, (d - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
 });
 function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)   (the furnace is only scenery now)
