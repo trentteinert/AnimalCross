@@ -168,7 +168,7 @@ function cliffStairSetup(o) {
     if (r.lv >= k) { hi.push(r); continue; }
     s.g.globalCompositeOperation = 'destination-out'; s.g.drawImage(c, X0 - rx0, Y0 - ry0); s.g.globalCompositeOperation = 'source-over';   // (the lower top it lies on: cut out under it, so the order between them doesn't matter)
   }
-  for (const z of zn) { z.ax0 = X0; z.ax1 = X1; z.atop = Y0 + CLIFF_HT[j]; z.west = west; z.lo = CLIFF_HT[j]; }   // (its picture, for the walls around it: from below you can't walk into it, only onto its foot)
+  for (const z of zn) { z.ax0 = X0; z.ax1 = X1; z.ay0 = Y0; z.ay1 = Y1; z.atop = Y0 + CLIFF_HT[j]; z.west = west; z.lo = CLIFF_HT[j]; z.hi = CLIFF_HT[k]; }   // (its picture, for the walls around it: from below you can't walk into it, only onto its foot)
   o.spr = c; c.ax = o.x - X0; c.ay = o.y - Y0; o.sy = o.sy0 = sy + 0.01; o.lo = CLIFF_HT[j]; o.hi = CLIFF_HT[k];
   for (const r of hi) {   // the top's grass over the stair: those pixels of the plateau, drawn again just after it
     const s = r.spr, ov = mk(c.width, c.height); ov.g.drawImage(s, r.x - X0, r.y - s.ay - Y0); ov.g.globalCompositeOperation = 'destination-in'; ov.g.drawImage(c, 0, 0);
@@ -190,5 +190,7 @@ function cliffShadowRects(x, y, ez) {
     for (let u = 1; u <= 6; u++) { const k = cliffLv(tx, ty - u), b = cliffLv(tx, ty - u + 1); if (k > L && k > b) { top = Math.max(top, (ty - u + 1) * 16 + CLIFF_DY[k] + CLIFF_HT[k] - CLIFF_HT[b]); break; } }
     if (top > t0) all = false; if (top < t1) out.push([tx * 16, top, tx * 16 + 16, t1]);
   }
-  return all ? null : out;
+  if (all) return null;
+  for (const z of W.zones) if (z.grid && z.ay0 != null && (Math.abs(z.hi - CLIFF_HT[L]) < 0.5 || Math.abs(z.lo - CLIFF_HT[L]) < 0.5) && z.ax1 > x - 24 && z.ax0 < x + 24) out.push([z.ax0, z.ay0, z.ax1, z.ay1]);   // (and onto the stairs leading off this level: your shadow doesn't stop short at their edge)
+  return out;
 }
