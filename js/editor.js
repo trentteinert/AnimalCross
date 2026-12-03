@@ -364,12 +364,19 @@ function addZone() {
 }
 function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, '0'); return '#' + f(0) + f(8) + f(4); }
 function colDist(a, b) { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }
+const ZPAT = {};
+function zonePat(col, cx, cy) {   // one-pixel diagonal stripes, every 6 px, fixed to the map (not the screen) so they don't swim as you pan
+  let p = ZPAT[col]; if (!p) { const c = mk(6, 6); c.g.fillStyle = col; for (let i = 0; i < 6; i++) c.g.fillRect(i, 5 - i, 1, 1); p = ZPAT[col] = g.createPattern(c, 'repeat'); }
+  if (p.setTransform) p.setTransform(new DOMMatrix().translate(-cx, -cy)); return p;
+}
 function drawZones(cx, cy) {   // the painted zones, tinted in their colour with a solid edge (editor only: the game shows nothing)
   const on = ED.tool === 'paint' && ED.tile >= 800 && ED.tile < 1000, x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
   const at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : ZONE[y * MW + x];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const v = ZONE[y * MW + x]; if (!v || !ZONES[v - 1]) continue; const X = x * TS - cx, Y = y * TS - cy, col = ZONES[v - 1].col;
-    g.globalAlpha = on ? 0.42 : 0.26; g.fillStyle = col; g.fillRect(X, Y, TS, TS); g.globalAlpha = on ? 0.95 : 0.7;
+    g.globalAlpha = on ? 0.1 : 0.07; g.fillStyle = col; g.fillRect(X, Y, TS, TS);   // a faint tint, so the ground under it still reads
+    g.globalAlpha = on ? 0.7 : 0.45; g.fillStyle = zonePat(col, cx, cy); g.fillRect(X, Y, TS, TS);   // thin diagonal stripes in the zone's colour
+    g.globalAlpha = on ? 0.95 : 0.7; g.fillStyle = col;
     if (at(x, y - 1) !== v) g.fillRect(X, Y, TS, 1); if (at(x, y + 1) !== v) g.fillRect(X, Y + TS - 1, TS, 1); if (at(x - 1, y) !== v) g.fillRect(X, Y, 1, TS); if (at(x + 1, y) !== v) g.fillRect(X + TS - 1, Y, 1, TS);
   }
   g.globalAlpha = 1;
