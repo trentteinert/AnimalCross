@@ -7,6 +7,7 @@ const DEV = !PLAYTEST_LOCK || location.protocol === 'file:' || /^(localhost|127\
 const BUILD = 'Playtest 1 (2026-12-03)';   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
 const NET_SERVER = 'wss://littledig-server.angelasbirthday.workers.dev';   // the multiplayer server once it is deployed, e.g. 'wss://littledig-server.<you>.workers.dev' (server/README.md). Empty: everyone plays on their own
 const NET_URL = (() => { const q = new URLSearchParams(location.search).get('net'); if (q != null) return q; if (location.protocol !== 'file:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'ws://127.0.0.1:8787/island/main'; return NET_SERVER ? NET_SERVER.replace(/\/$/, '') + '/island/main' : ''; })();   // (?net=<url> tries another server; ?net= plays alone)
+const SB_URL = 'https://fdlkvjxsxconlmgtonee.supabase.co', SB_KEY = 'sb_publishable_Wp0BATmh-dnDvbc9nITsUQ_NcEljXtb';   // accounts and cloud saves (Supabase: js/auth.js). The publishable key is meant to be public; never put the secret key here
 const FEEDBACK_URL = '';   // a Google Form (or any page) for feedback: leave empty and "Give feedback" copies the questions and the player's stats for them to paste into a message instead
 const EDIT = DEV && /[?&]edit(&|$)/.test(location.search);
 // features switched off for now (their code and map data are kept; the editor still shows dig sites): flip to true to bring them back

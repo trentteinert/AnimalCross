@@ -275,7 +275,7 @@ HUD.sheet = function (type, o) {
   if (o.body) h += o.body(W, py, ph);
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'set2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
 };
-const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['data', 'Data'], ['fb', 'Feedback']];
+const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['acct', 'Account'], ['data', 'Data'], ['fb', 'Feedback']];
 // ---- playtest feedback: a few questions and the player's numbers, copied to send back (Settings > Feedback) ----
 const FB_QUESTIONS = ['What did you do first, and was it clear what to do next once the walkthrough ended?', 'Did digging (and the catch bar) feel good? What was the best moment?', 'Were the finds exciting? Did you care how intact they were?',
   'Did the first upgrade come too fast, too slow, or about right? What did you want to buy next?', 'When (if ever) did it get boring?', 'What would make you come back tomorrow?', 'Anything confusing, broken or annoying?'].map((q, i) => (i + 1) + '. ' + q + '\n   ').join('\n');
@@ -295,6 +295,8 @@ HUD.p_set = function () {
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
       { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Stuck?', sub: 'Back to where you start', btn: { label: 'Unstuck', act: 'unstuck' } }]
     : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
+    : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 30 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
+      : [{ name: 'Account', sub: AUTH.on() ? 'Keep your progress online' : 'Not set up yet', btn: { label: 'Sign in', act: 'acctopen', cls: 'go', w: 27 } }])
     : tab === 'fb' ? [{ name: 'Give feedback', sub: FEEDBACK_URL ? 'Opens a short form' : 'Copies questions to answer', btn: { label: FEEDBACK_URL ? 'Open' : 'Copy', act: 'fbgive', cls: 'go', w: 27 } }, { name: 'My play stats', sub: 'Copy them to send with it', btn: { label: 'Copy', act: 'fbstats', w: 27 } }, { name: 'Version', sub: BUILD, btn: { label: 'Copy', act: 'fbstats', w: 27 } }]
     : [...(DEV ? [tg('Unlimited coins', !!S.infCoins, 'hset:coins')] : []), { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
@@ -338,6 +340,10 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hedit': UI.close(); UI.openMe(false); return true;
     case 'hemo': UI.close(); HUD.emojiPop(false); doEmote(p1); return true;
     case 'hstab': HP.stab = p1; HUD.p_set(); sfx('pop'); return true;
+    case 'acctopen': if (AUTH.on()) { AUTH.err = ''; AUTH.note = ''; HUD.p_acct(); } return true;
+    case 'acctin': case 'acctup': if (!AUTH.busy) AUTH.form(a === 'acctup' ? 'up' : 'in'); return true;
+    case 'acctout': AUTH.signOut().then(() => { UI.toast('Logged out', 'info'); if (UI.cur) HUD.p_set(); }); return true;
+    case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
     case 'hset': {

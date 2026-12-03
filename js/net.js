@@ -8,7 +8,7 @@ NET.connect = function () {
   if (!NET_URL || NET.ws || !ME) return;
   let ws; try { ws = new WebSocket(NET_URL); } catch (e) { return; }
   NET.ws = ws;
-  ws.onopen = () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, HERO.tint]); NET.send({ t: 'hello', name: S.name, look: HERO.tint, x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0) }); };
+  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, HERO.tint]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; NET.send({ t: 'hello', name: S.name, look: HERO.tint, x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
@@ -50,6 +50,7 @@ NET.handle = function (m) {
       return;
   }
 };
+NET.reconnect = () => { if (NET.ws) { NET.retry = 0.5; try { NET.ws.close(); } catch (e) { } } };   // (signed in or out: say hello again as who you are now)
 NET.busy = (tx, ty) => { const b = NET.locks.get(netKey(AREA, tx, ty)); return !!b && b !== NET.id; };   // someone else is digging there
 NET.digStart = a => NET.send({ t: 'dig', tx: a.tx, ty: a.ty, a: AREA, e: a.e || 0 });
 NET.dug = a => NET.send({ t: 'dug', tx: a.tx, ty: a.ty, a: AREA, e: a.e || 0 });

@@ -32,6 +32,22 @@ function cleanLook(l) {   // a look is a few short colour/style strings: anythin
   return o;
 }
 const AREAS = new Set(['island', 'museum']);
+// signed-in players send their Supabase access token with hello: checked against the project's public keys (JWKS), it says who they really are (p.uid)
+let JWKS = null, JWKS_T = 0;
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
+async function verifyToken(tok, env) {
+  if (typeof tok !== 'string' || tok.length > 4096 || !env.SUPABASE_URL) return null;
+  try {
+    const [h, b, sig] = tok.split('.'), hd = JSON.parse(new TextDecoder().decode(b64u(h))), pl = JSON.parse(new TextDecoder().decode(b64u(b)));
+    if (!JWKS || Date.now() - JWKS_T > 3600000 || !JWKS.some(k => k.kid === hd.kid)) { const r = await fetch(env.SUPABASE_URL + '/auth/v1/.well-known/jwks.json'); JWKS = (await r.json()).keys || []; JWKS_T = Date.now(); }
+    const k = JWKS.find(q => q.kid === hd.kid); if (!k) return null;
+    const imp = hd.alg === 'ES256' ? { name: 'ECDSA', namedCurve: 'P-256' } : hd.alg === 'RS256' ? { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } : null; if (!imp) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: k.kty, crv: k.crv, x: k.x, y: k.y, n: k.n, e: k.e }, imp, false, ['verify']);
+    const ok = await crypto.subtle.verify(hd.alg === 'ES256' ? { name: 'ECDSA', hash: 'SHA-256' } : imp, key, b64u(sig), new TextEncoder().encode(h + '.' + b));
+    if (!ok || !(pl.exp * 1000 > Date.now()) || pl.iss !== env.SUPABASE_URL + '/auth/v1') return null;
+    return typeof pl.sub === 'string' ? pl.sub : null;
+  } catch (e) { return null; }
+}
 const spot = (a, tx, ty) => `${a}:${tx}:${ty}`;
 
 export class Island extends DurableObject {
@@ -55,7 +71,7 @@ export class Island extends DurableObject {
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
-  pub(p) { return { id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e }; }
+  pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e }; }
   holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
   lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
   release(id) {   // a player who leaves lets go of the spot they were digging
@@ -68,6 +84,7 @@ export class Island extends DurableObject {
     if (now - r.t > 1000) { r.t = now; r.n = 0; } r.n++; this.rate.set(p.id, r); if (r.n > RATE) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
     if (m.t === 'hello') {
+      p.uid = m.tok ? await verifyToken(m.tok, this.env) : null;   // (a guest, or a checked account)
       Object.assign(p, { ready: true, name: cleanName(m.name), look: cleanLook(m.look), x: num(m.x, 0, 1e5) || 0, y: num(m.y, 0, 1e5) || 0, d: word(m.d, 1) || 'd', m: false, a: AREAS.has(m.a) ? m.a : 'island', e: num(m.e, 0, 200) || 0 });
       ws.serializeAttachment(p); if (this.prune()) this.save();
       this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList() });

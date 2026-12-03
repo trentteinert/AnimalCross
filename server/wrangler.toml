@@ -13,4 +13,5 @@ new_sqlite_classes = ["Island"]
 
 [vars]
 # who may join: the game's site, its Netlify branch previews, and local testing (comma separated; empty lets anyone in)
+SUPABASE_URL = "https://fdlkvjxsxconlmgtonee.supabase.co"   # accounts: players' sign-in tokens are checked against this project
 ORIGINS = "https://gregarious-custard-0b6225.netlify.app,https://*--gregarious-custard-0b6225.netlify.app,http://localhost:8123,http://127.0.0.1:8123"
