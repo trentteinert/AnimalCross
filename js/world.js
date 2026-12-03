@@ -69,7 +69,7 @@ function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows
   if (!DEPTHG) return 0; const fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
   const v = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 10 : DEPTHG[ty * MW + tx];
   const d = (v(x0, y0) * (1 - ax) + v(x0 + 1, y0) * ax) * (1 - ay) + (v(x0, y0 + 1) * (1 - ax) + v(x0 + 1, y0 + 1) * ax) * ay;
-  return clamp((d - 0.5) / 9.5 * WADE_MAX, 0, WADE_MAX);
+  return Math.pow(clamp((d - 0.5) / 9.5, 0, 1), 0.4) * WADE_MAX;   // eased: you sink quickly over the first few tiles, then it deepens slowly the rest of the way to the border
 }
 function elevAt(x, y) {   // how many pixels above the ground you stand: the museum's steps rise to its porch (12 pixels, climbing steadily over the steps). You stand at a ground position and are DRAWN that many pixels higher, so the walls' collision and the floor's drawing are lined up through museumRow() / its inverse
   if (!W.objs) return 0;
