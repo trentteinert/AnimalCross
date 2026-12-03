@@ -70,7 +70,7 @@ function buildDepth() {   // the wading depth, from the waterline as drawn: shal
     DEPTHG[i] = m; }
 }
 const WADE_MAX = 24;   // pixels: the deepest you wade, up to your shoulders
-const wetAt = (x, y) => { if (!WETG) return false; const cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), FW = MW * TS / WCELL; if (cx < 0 || cy < 0 || cx >= FW || cy >= MH * TS / WCELL || !WETG[cy * FW + cx]) return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS), t = GRID[ty * MW + tx]; return !(t === 0 || t === 1 || t === 6) || WADE[ty * MW + tx] === 1; };   // standing in drawn water you may wade in (the drawn water reaches a little onto the sand tiles too)
+const wetAt = (x, y) => { if (!WETG) return false; const cx = Math.floor(x / WCELL), cy = Math.floor(y / WCELL), FW = MW * TS / WCELL; if (cx < 0 || cy < 0 || cx >= FW || cy >= MH * TS / WCELL || !WETG[cy * FW + cx]) return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS), t = GRID[ty * MW + tx]; return t === 2 || t === 4 || t === 5 || ((t === 0 || t === 1 || t === 6) && WADE[ty * MW + tx] === 1); };   // standing in drawn water you may wade in (the drawn water reaches a little onto the sand tiles too; never onto grass, whose bank is drawn over it)
 function waterDepth(x, y) {   // 0 at the waterline, easing down (quicker at first, then slowly) to shoulder depth (WADE_MAX)
   if (!DEPTHG) return 0; const FW = MW * TS / WCELL, FH = MH * TS / WCELL, fx = x / WCELL - 0.5, fy = y / WCELL - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
   const v = (cx, cy) => cx < 0 || cy < 0 || cx >= FW || cy >= FH ? 1 : DEPTHG[cy * FW + cx];

@@ -91,6 +91,13 @@ function wildOk(x, y) {   // ordinary ground you could dig: land that is clear t
   if (W.theme === 'museum') return false; const t = typeAt(x, y); if (t < 2 || t > 5) return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
   return !blockedAt((tx + 0.5) * TS, (ty + 0.5) * TS + 4, 6, 6);
 }
+const DIG_KNEE = 8;   // pixels: you can dig in the water up to your knees (WADE_MAX is shoulder deep). The same rule for where you stand and for the spot you dig
+function wetDigOk(x, y) {   // a spot in the wading water shallow enough to dig: measured at the middle of its tile
+  if (W.theme === 'museum') return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS), cxp = (tx + 0.5) * TS, cyp = (ty + 0.5) * TS;
+  if (!isWater(cxp, cyp) || !wadeAt(cxp, cyp) || DECK[ty * MW + tx]) return false;
+  return waterDepth(cxp, cyp) <= DIG_KNEE;
+}
+const tooDeep = () => !!(ME.wasW && (ME.sub || 0) * WADE_MAX > DIG_KNEE + 0.5);
 function findTarget() {
   if (A || UI.isOpen) return null;
   const px = ME.x, py = ME.y, fv = DV[ME.dir]; let best = null;
@@ -122,8 +129,10 @@ function findTarget() {
   for (const dn of ['u', 'd', 'l', 'r']) {
     const v = DV[dn];
     for (let dd = 4; dd <= 22; dd += 2) {
-      const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, z = siteAt(sx, sy) || (wildOk(sx, sy) ? zoneSite(sx, sy) : 0);
-      if ((z || wildOk(sx, sy)) && !(pitV(Math.floor(sx / TS), Math.floor(sy / TS)) & 1) && Math.abs(pitZ(sx, sy) - pitZ(px, py)) < 0.6) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; }
+      const sx = px + v[0] * dd, sy = py - 2 + v[1] * dd, inW = isWater(sx, sy), ok = inW ? wetDigOk(sx, sy) : wildOk(sx, sy);
+      if (tooDeep() || (inW && !ok)) continue;   // (deeper than your knees: no digging, here or there)
+      const z = siteAt(sx, sy) || (ok ? zoneSite((Math.floor(sx / TS) + 0.5) * TS, (Math.floor(sy / TS) + 0.5) * TS) : 0);
+      if ((z || ok) && !(pitV(Math.floor(sx / TS), Math.floor(sy / TS)) & 1) && Math.abs(pitZ(sx, sy) - pitZ(px, py)) < 0.6) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; }
     }
   }
   if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, tx: sb.tx, ty: sb.ty };
@@ -304,7 +313,9 @@ function drawHoles(cx, cy) {
 function drawHoleAt(h, cx, cy) {
   {
     const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
-    g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1);
+    const wh = isWater((h.tx + 0.5) * TS, (h.ty + 0.5) * TS);   // dug under the water: a murky patch, no spoil heaps
+    g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1) * (wh ? 0.4 : 1);
+    if (wh) { g.fillStyle = '#5a4a32'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1); g.globalAlpha = 1; return; }
     g.fillStyle = '#2e1c10'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1);
     g.fillStyle = '#4a3220'; g.fillRect(x + 4, y + 6, 8, 4);
     g.fillStyle = '#9a7248'; g.fillRect(x + 1, y + 12, 4, 2); g.fillRect(x + 11, y + 11, 4, 2); g.fillRect(x + 6, y + 13, 5, 1);   // the spoil heaps
