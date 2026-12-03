@@ -6,7 +6,7 @@ const DV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 const qs = new URLSearchParams(location.search);
 let AREA = 'island', fading = false;
 let ME = null, NPCS = [], A = null, held = false, target = null, autoWalk = null, tOff = 0, timeNow = 0;
-const PT = [], FL = [], RP = [];
+const PT = [], FL = [], RP = [], WAKE = [], WAKE_LIFE = 0.9;
 if (qs.has('hour')) { const d = new Date(); tOff = parseFloat(qs.get('hour')) - (d.getHours() + d.getMinutes() / 60); }
 
 // ---- time, weather --------------------------------------------------------
@@ -256,8 +256,24 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
   const tgt = dpx / WADE_MAX; ME.sub = tgt < ME.sub ? Math.max(tgt, ME.sub - dt * 16) : Math.min(tgt, ME.sub + dt * 6);   // follows the ground's slope; coming up is quick, so your feet are above the ground as soon as you are out
   if (inW) { ME.dry = 0; ME.wetH = Math.max(ME.wetH || 0, dpx); ME.soak = Math.min(1, (ME.soak || 0) + dt * (0.2 + 0.8 * dpx / WADE_MAX) / WET.soak); } else { ME.dry += dt; if (ME.dry > WET.hold) ME.soak = Math.max(0, (ME.soak || 0) - dt / WET.fade); }   // you get wet gradually: a brush with the edge barely dampens you, a proper wade soaks you in a second or two
   ME.wet = ME.soak || 0; if (ME.wet <= 0) ME.wetH = 0;
-  if (inW && ME.moving) { ME.rpt = (ME.rpt || 0) - dt; if (ME.rpt <= 0) { ME.rpt = 0.22; RP.push({ x: ME.x + rnd(-2, 2), y: ME.y, t: 0, max: 0.8, big: false }); } }
+  // the wake: a V that starts at your body (where the water meets you) and spreads out behind; each point stays where you left it, so the faster you go the longer the V
+  for (let i = WAKE.length - 1; i >= 0; i--) { WAKE[i].t += dt; if (WAKE[i].t > WAKE_LIFE) WAKE.splice(i, 1); }
+  const mx = ME.x - (ME.wkx == null ? ME.x : ME.wkx), my = ME.y - (ME.wky == null ? ME.y : ME.wky), ml = Math.hypot(mx, my); ME.wkx = ME.x; ME.wky = ME.y;
+  if (inW && ME.moving && ml > 0.01) WAKE.push({ x: ME.x, y: ME.y - WADE_MAX * ME.sub, px: -my / ml, py: mx / ml, t: 0, brk: !ME.wkOn });
+  ME.wkOn = inW && ME.moving && ml > 0.01;
   if (!inW && ME.wet > 0.25 && ME.moving && ME.wetH > 1) { ME.dpt = (ME.dpt || 0) - dt; if (ME.dpt <= 0) { ME.dpt = 0.28 + (1 - ME.wet) * 0.7; burst(ME.x + rnd(-3, 3), ME.y - rnd(3, Math.max(4, ME.wetH)), '#8cc0dc', 1, 6, 0.5, 130, 1); } }   // drips
+}
+function drawWake(cx, cy) {   // two arms of a V, joined point to point; each point spreads sideways as it ages and fades out
+  const arm = (i, sd) => { const w = WAKE[i], a = w.t / WAKE_LIFE, off = 2 + a * 12; return [w.x + w.px * off * sd, w.y + w.py * off * sd * 0.6]; };
+  for (let i = 1; i < WAKE.length; i++) {
+    const w = WAKE[i]; if (w.brk) continue;
+    g.fillStyle = `rgba(235,248,252,${(1 - w.t / WAKE_LIFE) * 0.75})`;
+    for (const sd of [-1, 1]) {
+      const [x0, y0] = arm(i - 1, sd), [x1, y1] = arm(i, sd), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      if (n > 14) continue;
+      for (let k = 0; k <= n; k++) g.fillRect(Math.round(x0 + (x1 - x0) * k / n - cx), Math.round(y0 + (y1 - y0) * k / n - cy), 1, 1);
+    }
+  }
 }
 function wetOf(c, lv, hg) {   // the same sprite with the part that was in the water darker and bluer: the bottom `hg` rows (the water reached your knees), darker the wetter you are
   const m = c._wet || (c._wet = {}), key = lv * 64 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot = 0;
@@ -415,6 +431,7 @@ function render(now) {
     const u = r.t / r.max, rx = 2 + u * (r.big ? 10 : 7), ry = rx * 0.5; g.fillStyle = `rgba(235,248,252,${(1 - u) * 0.8})`;
     for (let i = 0; i < 16; i++) { const a = i * 0.3927; g.fillRect(Math.round(r.x + Math.cos(a) * rx - cx), Math.round(r.y + Math.sin(a) * ry - cy), 1, 1); }
   }
+  drawWake(cx, cy);
   collectLights(now);
   for (const o of W.objs) if (o.spr && o.spr.shadow && (STALL_KINDS.includes(o.k) || o.k === 'bench' || o.k === 'anvil' || o.k === 'hammer' || o.k === 'furnace') && o.x > cx - 70 && o.x < cx + VW + 70 && o.y > cy - 10 && o.y < cy + VH + 90) { const sh = o.spr.shadow, a = sh.own ? SUN : shadowStrength(); if (a > 0.01) { g.globalAlpha = a; g.drawImage(sh, Math.round(o.x - sh.ax - cx), Math.round(o.y - sh.ay - cy)); g.globalAlpha = 1; } }   // the stall's shadow lies flat on the ground, under everything that stands
   const L = [];
