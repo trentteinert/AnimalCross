@@ -6,6 +6,11 @@ import http.server, json, os, sys
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 5173
 ROOT = os.path.dirname(os.path.abspath(__file__))
 import re
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+try:
+    import ui_list; print(ui_list.write(), 'UI pictures listed for loading at the start')   # (assets/ui/files.json, up to date with what is in assets/ui)
+except Exception as e:
+    print('could not list the UI pictures:', e)
 MAP_RE = re.compile(r'^/maps/([a-z0-9_-]{1,24})\.json$')
 
 
@@ -14,7 +19,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*a, directory=ROOT, **k)
 
     def end_headers(self):
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Cache-Control', 'no-cache')   # (kept, but checked for changes every time: you always see your edits, and a picture shown once is reused instead of fetched again)
         super().end_headers()
 
     def do_PUT(self):

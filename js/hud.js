@@ -57,9 +57,14 @@ HUD.snap = function (el) {   // nudge a centred window onto whole screen pixels,
 };
 const UI_FILES = ['emoji/e_wave.png','emoji/e_smile.png','emoji/e_laugh.png','emoji/e_party.png','emoji/e_grin.png','emoji/e_cry.png','emoji/e_thumbs.png','emoji/e_heart.png','shop/backpack.png','shop/coffee.png','shop/explorer_hat.png','shop/headlamp.png','shop/leather_boots.png','shop/leather_gloves.png','shop/lunchbox.png','shop/lunchpack.png','shop/thermos.png','shop/walking_boots.png','shop/work_gloves.png','bag/filter.png','bag/frame.png','bag/slot.png','bag/thin.png','bag/tip.png','clog/arrow_l.png','clog/arrow_r.png','clog/bg.png','clog/big.png','clog/close.png','clog/frame.png','clog/panel.png','clog/slot.png','clog/tab.png','clog/tab_on.png','clog/tiers.png','com/close.png','com/frame.png','com/panel.png','com/tab.png','com/tab_on.png','emoji/frame.png','emoji/slot.png','hud/box_pill.png','hud/box_rect.png','hud/box_semi.png','hud/btn_brush.png','hud/btn_dig.png','hud/btn_use.png','hud/cursor.png','hud/cursor3.png','hud/cursor_dig3.png','hud/ic_gem.png','hud/ic_gold.png','hud/ic_kudos.png','hud/ic_moon.png','hud/ic_sun.png','hud/ic_tip.png','hud/joy_knob.png','hud/joy_ring.png','hud/sq_bag.png','hud/sq_chat.png','hud/sq_com.png','hud/sq_emoji.png','hud/sq_log.png','hud/sq_set.png','hud/xp_frame.png','shop/close.png','shop/frame.png','shop/panel.png','shop/pill.png','shop/slot.png','shop/tab.png','shop/tab_on.png'];   // every window's art (assets/ui/...): loaded and decoded at the start, so a window shows complete the first time it opens
 HUD.preload = function () {
-  HUD.imgs = UI_FILES.map(f => { const im = new Image(); im.src = 'assets/ui/' + f; if (im.decode) im.decode().catch(() => {}); return im; });   // (kept, so they stay decoded)
-  // ...and kept on screen, a pixel each and all but invisible: phone browsers throw away pictures nothing is showing, and a window opened later would then put itself together piece by piece
-  const wd = document.createElement('div'); wd.id = 'uiwarm'; wd.setAttribute('aria-hidden', 'true'); HUD.imgs.forEach(im => { im.alt = ''; wd.appendChild(im); }); document.body.appendChild(wd);
+  // every UI picture, loaded and kept decoded from the start: the list in assets/ui/files.json (written from the folder: tools/ui_list.py, server.py), every picture the
+  // stylesheet uses, and the list below in case the file is missing. Kept on screen, a pixel each and all but invisible: phone browsers throw away pictures nothing
+  // is showing, and a window opened later would then put itself together piece by piece
+  const wd = document.createElement('div'); wd.id = 'uiwarm'; wd.setAttribute('aria-hidden', 'true'); document.body.appendChild(wd); HUD.imgs = []; const seen = new Set();
+  const add = u => { const url = new URL(u, location.href).href; if (seen.has(url)) return; seen.add(url); const im = new Image(); im.alt = ''; im.src = url; if (im.decode) im.decode().catch(() => {}); HUD.imgs.push(im); wd.appendChild(im); };
+  UI_FILES.forEach(f => add('assets/ui/' + f));
+  try { for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; } for (const r of rules) { const t = r.cssText || ''; for (const m of t.matchAll(/url\("?([^")]+\.png)"?\)/g)) add(new URL(m[1], sh.href || location.href).href); } } } catch (e) { }
+  fetch('assets/ui/files.json').then(r => r.ok ? r.json() : []).then(l => l.forEach(f => add('assets/ui/' + f))).catch(() => {});
   const actWarm = () => { if (!ASSET.img || !ASSET.img.btn_dig) { setTimeout(actWarm, 300); return; } for (const n of ['rdig', 'rbrush', 'ruse']) { const im = new Image(); im.alt = ''; im.src = actURL(n); if (im.decode) im.decode().catch(() => {}); wd.appendChild(im); } }; actWarm();   // (the action button's three pictures too: dig, brush, use)
   const warm = () => { const list = ALL_ART.slice(); let k = 0; const step = dl => { while (k < list.length && (!dl || dl.timeRemaining() > 2)) { const it = list[k++]; try { clogPic(it.id, bestTier(it.id), 12); } catch (e) { } } if (k < list.length) idle(step); }; idle(step); };   // the log's item pictures, a few at a time when the game is idle
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50)); setTimeout(warm, 2500);
@@ -385,5 +390,9 @@ UI.openMe = function (first) {
 };
 UI.meDraw = function () {
   const c = document.getElementById('meprev'); if (!c) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
-  g.drawImage(heroSprite([0, 2, 4, 6][UI.me.dir], Math.floor(Date.now() / 160) % 4 + 1), 0, 0, c.width, c.height);
+  if (UI.meDy == null) {   // the walk drawn centred in its box by the pixels it covers (the sprite's frame has empty room over the head): measured once over the walk's frames
+    let top = 99, bot = -1; for (let f = 1; f <= 4; f++) { const sp = heroSprite(0, f), d = sp.g.getImageData(0, 0, sp.width, sp.height).data; for (let y = 0; y < sp.height; y++) for (let x = 0; x < sp.width; x++) if (d[(y * sp.width + x) * 4 + 3]) { top = Math.min(top, y); bot = Math.max(bot, y); } }
+    UI.meDy = bot < 0 ? 0 : Math.round((48 - (top + bot + 1)) / 2);
+  }
+  g.drawImage(heroSprite([0, 2, 4, 6][UI.me.dir], Math.floor(Date.now() / 160) % 4 + 1), 0, UI.meDy, c.width, c.height);
 };

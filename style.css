@@ -512,7 +512,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .clog .ctier.done::before{background:rgba(127,196,122,.6)}
 .clog .cslot.new{outline:var(--cu) solid #cfa75e;outline-offset:calc(var(--cu)*-1);animation:clnew .9s ease-in-out 1}   /* a new find: a soft gold ring, which brightens once as the page comes up */
 @keyframes clnew{0%,100%{outline-color:#cfa75e;filter:none}45%{outline-color:#efdcae;filter:drop-shadow(0 0 calc(var(--cu)*2) rgba(214,178,104,.75)) brightness(1.06)}}
-.sq.badge::after{content:"!";position:absolute;right:calc(var(--ui)*-1);top:calc(var(--ui)*-2);width:calc(var(--ui)*6);height:calc(var(--ui)*6);border-radius:50%;background:#f2c14e;color:#3a2a1e;font-weight:700;font-size:calc(var(--ui)*4.6);line-height:calc(var(--ui)*6);text-align:center;box-shadow:0 0 0 var(--ui) #3a2a1e}
+.sq.badge::after{content:"";position:absolute;right:calc(var(--ui)*-2);top:calc(var(--ui)*-3);width:calc(var(--ui)*9);height:calc(var(--ui)*9);background:url(assets/ui/badge.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .cpanel{border:solid transparent;border-width:0;border-image:url(assets/ui/clog/panel.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated}
 .clog .cbigf{background:url(assets/ui/clog/big.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .clog .ctiersf{background:url(assets/ui/clog/tiers.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
@@ -570,7 +570,7 @@ body[data-cur=rdig] #inp,body[data-cur=rbrush] #inp{cursor:url(assets/ui/hud/cur
 .crt .crlab{font-size:calc(var(--cu)*4);font-weight:600;color:#4a3326;display:flex;align-items:center;white-space:nowrap}
 .crt .crname{font:inherit;font-size:calc(var(--cu)*5);color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none}
 .crt .crerr{font-size:calc(var(--cu)*3.4);color:#b0402f;white-space:nowrap;overflow:hidden}
-.crt .crhs{font-size:calc(var(--cu)*3.8)}.crt .spill.on,.crt .spill.go{background:#cfe3b0;background-clip:padding-box}
+.crt .crhs{font-size:calc(var(--cu)*3.8)}.crt .spill.on,.crt .spill.go{border-image-source:url(assets/ui/shop/pill_on.png)}
 .crt .crsw{border:var(--cu) solid #764a44;padding:0;cursor:pointer;box-shadow:none;border-radius:0}.crt .crsw.on{border-color:#4a3326;box-shadow:inset 0 0 0 var(--cu) #fff8e6;outline:var(--cu) solid #d9a441;outline-offset:0}
 #meprev.crprev{background:none;width:auto;height:auto}
 /* no magnifier, selection, callout or double-tap zoom on phones (it breaks the feel of a game); the name field can still be typed in */
@@ -594,9 +594,9 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 .pop b{font-weight:600;margin-right:calc(var(--ui)*1)}.pop.out{opacity:0;transition:opacity .4s}
 @keyframes popin{from{opacity:0;transform:translateX(calc(var(--ui)*-6))}to{opacity:1;transform:none}}
 #toasts,#banner,#notes{display:none}
-.set2 .stx{gap:0}.set2 .stx small{font-size:calc(var(--cu)*3.4)}.set2 .spill.on{background:#cfe3b0;background-clip:padding-box}.set2 .spill.bad{color:#b0402f}.set2 .spill.chin{justify-content:flex-start;padding-left:calc(var(--cu)*2)}
+.set2 .stx{gap:0}.set2 .stx small{font-size:calc(var(--cu)*3.4)}.set2 .spill.on{border-image-source:url(assets/ui/shop/pill_on.png)}.set2 .spill.bad{color:#b0402f}.set2 .spill.chin{justify-content:flex-start;padding-left:calc(var(--cu)*2)}
 .set2 .cempty{font-size:calc(var(--cu)*4);color:#5d4a3c;text-align:left;white-space:normal;line-height:1.35}
-.shop2 .spill.go:not(.dis){background:#cfe3b0;background-clip:padding-box}
+.shop2 .spill.go:not(.dis){border-image-source:url(assets/ui/shop/pill_on.png)}
 .shop2 .cnote{margin:0;font-size:calc(var(--cu)*3.8);line-height:1.35;color:#5d4a3c;font-style:italic;overflow:hidden}.shop2 .cq{font-weight:700;font-size:calc(var(--cu)*7);color:#a07a66}.shop2 .spill.note{justify-content:center;color:#5d4a3c}
 #buffs{display:flex;gap:calc(var(--ui)*2);justify-content:flex-end;pointer-events:auto}#buffs:empty{display:none}
 .buff{display:inline-flex;align-items:center;gap:var(--ui);height:calc(var(--ui)*15);box-sizing:border-box;border:solid transparent;border-width:calc(var(--ui)*4);border-image:url(assets/ui/hud/box_rect.png) 4 fill/calc(var(--ui)*4) stretch;image-rendering:pixelated;background:none;padding:0 calc(var(--ui)*.5);font:inherit;font-size:calc(var(--ui)*4.6);font-weight:600;color:#22283b;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
@@ -616,7 +616,7 @@ body.busy #menu{pointer-events:none;opacity:.55;transition:opacity .2s}#menu{tra
 .com .cexd .cexn{color:#8a5216;font-weight:600;margin-bottom:calc(var(--cu)*1)}.com .cexd .ok{color:#22283b}.com .cexd .no{color:#a8977e}.com .cexd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .com .cexd .cexl{display:grid;column-gap:calc(var(--cu)*3);row-gap:0;margin-top:calc(var(--cu)*1)}.com .cexd b .cexn{font-size:calc(var(--cu)*3.6);margin-left:calc(var(--cu)*1)}
 .com .ccount{gap:var(--cu)}.com .ccount .sc{width:calc(var(--cu)*5);height:calc(var(--cu)*5);image-rendering:pixelated;margin-right:var(--cu)}
-.clog .cshow{border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;padding:0;font:inherit;font-size:calc(var(--cu)*3.8);font-weight:600;color:#22283b;cursor:pointer;background-color:#cfe3b0;background-clip:padding-box}.clog .cshow:active{transform:translateY(var(--cu))}
+.clog .cshow{border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill_on.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;padding:0;font:inherit;font-size:calc(var(--cu)*3.8);font-weight:600;color:#22283b;cursor:pointer}.clog .cshow:active{transform:translateY(var(--cu))}
 .set2 .cmsgs{display:flex;flex-direction:column;line-height:1.3;gap:calc(var(--cu)*1);font-size:calc(var(--cu)*3.6);color:#5d4a3c;overflow:hidden}.set2 .cmsgs b{color:#22283b}.set2 .cmsg{display:block;white-space:normal}
 #chatfeed{position:fixed;left:calc(var(--sal) + 12px);bottom:calc(var(--sab) + 12px);max-width:min(60vw,calc(var(--ui)*120));display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--ui)*1);pointer-events:none;z-index:3}
 body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-end}

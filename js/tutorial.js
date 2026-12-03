@@ -99,6 +99,15 @@ TUT.tick = function () {
       else { const cx = W2 / 2, cy = (H2 + mt - m) / 2, dx = x - cx, dy = y - cy, k = Math.min((W2 / 2 - m) / Math.abs(dx || 1), (dy < 0 ? cy - mt : H2 - m - cy) / Math.abs(dy || 1)); x = cx + dx * k; y = cy + dy * k; mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(dy, dx) * 180 / Math.PI - 90).toFixed(0) + 'deg'); }
     }
   }
+  if (mode === 'point' && !UI.isOpen || mode === 'edge') {   // out in the world: never over the menu buttons, the boxes along the top or the action button; slid toward the middle until clear
+    const hud = [...document.querySelectorAll('#menu > *, #act.show, #hstats, #htip.show, #hclock, #buffs')].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const hs = 12 * HUD.u * 0.75 + 6, hit = (px, py) => hud.some(r => { const x0 = px - hs / 2, x1 = px + hs / 2, y0 = mode === 'edge' ? py - hs / 2 : py - hs, y1 = mode === 'edge' ? py + hs / 2 : py; return x1 > r.left && x0 < r.right && y1 > r.top && y0 < r.bottom; });
+    if (hit(x, y)) {
+      const tx = x, ty = y, cx = innerWidth / 2, cy = innerHeight / 2, d = Math.hypot(cx - x, cy - y) || 1;
+      for (let k = 0; k < 120 && hit(x, y); k++) { x += (cx - x) / d * 4; y += (cy - y) / d * 4; }
+      if (mode === 'point') { mode = 'edge'; el.style.setProperty('--rot', (Math.atan2(ty - y, tx - x) * 180 / Math.PI - 90).toFixed(0) + 'deg'); }   // (what it points at is under a button: it points toward it from just clear of them)
+    }
+  }
   tutGlow(glow); TUT.pointing = !!mode;   // (while it points, the hand over things you can use stays away: one pointer at a time)
   if (!mode) { el.className = 'hidden'; return; }
   el.className = mode; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; const lb = el.querySelector('b'); if (lb.textContent !== label) lb.textContent = label;
