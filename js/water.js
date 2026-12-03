@@ -60,6 +60,10 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = GRID[y * MW + x]; if (!isOpenWater(t) && t !== 3) continue;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const u = GRID[yy * MW + xx]; if ((isOpenWater(t) && u === 3) || (t === 3 && isOpenWater(u))) ct[y * MW + x] = 1; } }
   WATER.cliffT = ct;
+  const run = new Uint8Array(MW * MH);   // land the waves may run up: sand, or dirt and cobbles that meet the water side-on (not just at a corner, where grass hems it in)
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = GRID[y * MW + x]; if (isOpenWater(t) || t === 2) { run[y * MW + x] = 1; continue; } if (t !== 4 && t !== 5) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < MW && yy < MH && isOpenWater(GRID[yy * MW + xx])) run[y * MW + x] = 1; } }
+  WATER.run = run;
   WATER.cd = null;
   if (cliffM) {   // how far each pixel is from the cliffs as drawn (thirds of a pixel, capped): the foam at a cliff hugs its foot
     const md = cliffM.g.getImageData(0, 0, PW, PH).data, N = PW * PH, D = new Uint8Array(N);
@@ -122,6 +126,7 @@ function drawWater(cx, cy, now) {
       const wx = x0 + px; if (wx < 0 || wx >= PW) continue;
       const WV = CT[(wy >> 4) * MW + (wx >> 4)] ? WAVE_CLIFF : WAVE;   // a cliff or a beach
       const pi = wy * PW + wx, sdv = SD[pi] / 4; if (sdv > WV.high + 2) continue;   // far up the beach: never reached
+      if (!WATER.run[(wy >> 4) * MW + (wx >> 4)] && (GRID[(wy >> 4) * MW + (wx >> 4)] !== 3 || !WATER.cd || WATER.cd[pi] > 6)) continue;   // land the water only touches at a corner: none on it (on grass, only right at the foot of its bank)
       const near = sdv > WV.low - WV.rough - WV.foam - 1;   // only the pixels the waves can reach need the wave worked out
       const jit = near ? (NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + ta) & 63)] - 0.5) * WV.rough : 0, L = near ? lvl(WV, wx, wy) + jit : 99, coming = near && lvC, Lw = near ? lvW + jit : -99;
       const si = (py * w + px) * 4;

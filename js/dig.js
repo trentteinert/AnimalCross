@@ -91,7 +91,7 @@ function wildOk(x, y) {   // ordinary ground you could dig: land that is clear t
   if (W.theme === 'museum') return false; const t = typeAt(x, y); if (t < 2 || t > 5) return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
   return !blockedAt((tx + 0.5) * TS, (ty + 0.5) * TS + 4, 6, 6);
 }
-const DIG_KNEE = 8;   // pixels: you can dig in the water up to your knees (WADE_MAX is shoulder deep). The same rule for where you stand and for the spot you dig
+const DIG_KNEE = 11;   // pixels: you can dig in the water up to your knees (WADE_MAX is shoulder deep). The same rule for where you stand and for the spot you dig
 function wetDigOk(x, y) {   // a spot in the wading water shallow enough to dig: measured at the middle of its tile
   if (W.theme === 'museum') return false; const tx = Math.floor(x / TS), ty = Math.floor(y / TS), cxp = (tx + 0.5) * TS, cyp = (ty + 0.5) * TS;
   if (!isWater(cxp, cyp) || !wadeAt(cxp, cyp) || DECK[ty * MW + tx]) return false;
