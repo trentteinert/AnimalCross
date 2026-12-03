@@ -105,4 +105,21 @@ for m, (gname, sx, sy) in enumerate(ORIG):
         for half, top, bot in ((0, 1, 4), (1, 2, 8)):
             if mask & top and not mask & bot: t.alpha_composite(fa.crop((x0 + half * 8, y0 + 16, x0 + half * 8 + 8, y0 + 64)), (half * 8, 16))
         do.alpha_composite(t, (n * 16, m * 64))
+def keep_attached(im):   # drop stray bits of a neighbouring face that the crops pick up: per tile, only pixels joined (8-way) to its top 16 px stay
+    px = im.load(); W, H = im.size
+    for tx in range(0, W, 16):
+        for ty in range(0, H, 64):
+            seen = set(); st = [(x, y) for x in range(16) for y in range(16) if px[tx + x, ty + y][3]]
+            seen.update(st)
+            while st:
+                x, y = st.pop()
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        q = (x + dx, y + dy)
+                        if 0 <= q[0] < 16 and 0 <= q[1] < 64 and q not in seen and px[tx + q[0], ty + q[1]][3]: seen.add(q); st.append(q)
+            for x in range(16):
+                for y in range(64):
+                    if (x, y) not in seen and px[tx + x, ty + y][3]: px[tx + x, ty + y] = (0, 0, 0, 0)
+    return im
+keep_attached(do)
 do.save('assets/tiles/cliff_dual.png'); print('cliff_dual', do.size)
