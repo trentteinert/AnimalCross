@@ -14,7 +14,7 @@ NET.connect = function () {
 };
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
-  Object.assign(o, { name: p.name || 'Digger', look: p.look && Object.keys(p.look).length ? cleanLook(p.look) : null, a: p.a || 'island' });
+  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), a: p.a || 'island' });
   if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0;
   NET.peers.set(p.id, o); return o;
 }
@@ -34,7 +34,7 @@ NET.handle = function (m) {
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
-    case 'look': if (p) { p.name = m.name; p.look = m.look && Object.keys(m.look).length ? cleanLook(m.look) : null; } return;
+    case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); } return;
     case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
       const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;

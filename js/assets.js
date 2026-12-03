@@ -62,7 +62,7 @@ function heroInit() {
     for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; cnt[k] = (cnt[k] || 0) + 1; }
     const main = +Object.keys(cnt).sort((p, q) => cnt[q] - cnt[p])[0]; HERO.hair[id] = { data: d, w: im.width, main: [main >> 16, main >> 8 & 255, main & 255] };   // main = the style's most used shade: the colour picker recolours around it
   }
-  HERO.roles = ASSET.heroRoles || {}; HERO.tint = S.look = cleanLook(S.look); heroApply();   // the player's look lives in the save (S.look)
+  HERO.roles = ASSET.heroRoles || {}; HERO.tint = S.look = cleanLook(S.look); if (!Object.keys(S.look).length) HERO.tint = S.look = cleanLook(randLook()); heroApply();   // (no look picked yet: a random one, so not everyone on the island looks the same)   // the player's look lives in the save (S.look)
 }
 const heroPix = (role, k) => { const q = HERO.roles[role][k]; return (q[1] * 64 + q[0]) * 4; };
 function heroRoleColor(role) { // the role's main colour in the original skin (its first entry): what the colour picker starts at
