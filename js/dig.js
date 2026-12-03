@@ -84,6 +84,7 @@ function targetInfo(t) {
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
+  if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
   if (bagUsed() >= bagCap()) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
   return { icon: 'beach', hint: 'Press to dig' };
 }
@@ -139,7 +140,7 @@ function findTarget() {
   return best;
 }
 function faceTo(t) { if (t.dir) ME.dir = t.dir; }
-function endAct(msg) { A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
+function endAct(msg) { if (A && A.k === 'dig' && !A.holed) NET.undig(A); A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
 const NUDGE = { wait: [0.4, 1.6], window: 1.1 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
 const CATCH = { up: 2.4, down: 2.0, vmax: 1.2, bounce: 0.3, gain: 0.36, loss: 0.16, start: 0.3, zone: 0.3, fishK: 2.6, fishDamp: 3.6 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
@@ -208,9 +209,11 @@ function startAction() {
   if (t.kind === 'dig') {
     if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
+    if (NET.busy(t.tx, t.ty)) { UI.toast('Someone is already digging here', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
     A = { k: 'dig', t: 0, dur: DIG_TIME / (mattock().spd * (1 + boost('dig') / 100)), tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS - (t.e || 0), e: t.e || 0, fx: 0,   /* (y: where it is drawn: up on a cliff top that is higher) */ depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
+    NET.digStart(A);   // (the server holds the spot for you, or says someone else has it: js/net.js)
   }
 }
 function updateAct(dt) {
@@ -249,7 +252,7 @@ function updateAct(dt) {
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
       const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y)); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
-      HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); const hx = A.x, hy = A.y;
+      HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); A.holed = true; NET.dug(A); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();
       showFind(res, hx, hy);
@@ -289,7 +292,7 @@ function showOff(id, tier) {
   const name = (tier > 1 && tierName(id, tier) ? tierName(id, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
   CHAT_LOG.push({ who: S.name, text: it.ex ? `is showing off a piece of the ${it.set}: ${name}` : `is showing off a ${name} (${pct}% intact)` }); if (CHAT_LOG.length > 20) CHAT_LOG.shift();
   HUD.chat(S.name, it.ex ? `is showing off a piece of the ${esc(it.set)}: <i style="color:${col}">${esc(name)}</i>` : `is showing off a <i style="color:${col}">${esc(name)}</i> (${pct}%)`);
-  sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1);
+  sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1); NET.send({ t: 'show', id, tier: tier || 1, pct });
 }
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
   if (res.kind === 'dirt') { floater(hx, hy - 8, 'Just dirt and pebbles', '#d8c8a8'); sfx('no'); UI.refresh(); return; }
@@ -323,6 +326,7 @@ function drawHoleAt(h, cx, cy) {
   }
 }
 function drawHoleOpening(cx, cy) {
+  if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; const x = Math.round((+q[1] + 0.5) * TS - cx), y = Math.round((+q[2] + 0.5) * TS - cy); g.fillStyle = '#2e1c10'; g.fillRect(x - 4, y - 2, 8, 5); }   // someone else's dig, starting
   if (A && A.k === 'dig' && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
     const x = Math.round(A.x - cx), y = Math.round(A.y - cy + A.depth * PIT_U), u = clamp((A.d || 0) / A.dur, 0, 1), w = 2 + Math.round(u * 8);
     g.fillStyle = '#2e1c10'; g.fillRect(x - w / 2, y - 2, w, 4 + Math.round(u * 3));

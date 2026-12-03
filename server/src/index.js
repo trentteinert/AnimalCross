@@ -1,0 +1,112 @@
+// The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
+// The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
+// Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
+//   client -> server: hello {name, look, x, y, d, a}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   server -> client: welcome {id, players, holes, locks}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
+import { DurableObject } from 'cloudflare:workers';
+
+const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
+const LOCK_LIFE = 60000;   // ms a dig spot stays taken if its digger vanishes without saying so
+const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
+const EMOTES = new Set(['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart']);
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), m = url.pathname.match(/^\/island\/([a-z0-9_-]{1,32})$/i);
+    if (!m) return new Response(url.pathname === '/' ? 'Little Dig server' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
+    const allowed = (env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean), origin = req.headers.get('Origin') || '';
+    if (allowed.length && !allowed.includes(origin)) return new Response('Origin not allowed', { status: 403 });   // (set ORIGINS to the game's address once it is live, so other sites can't join)
+    return env.ISLAND.get(env.ISLAND.idFromName(m[1].toLowerCase())).fetch(req);
+  }
+};
+
+const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null;
+const word = (v, max) => typeof v === 'string' && v.length <= max && /^[\w#.-]*$/.test(v) ? v : null;
+const cleanName = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, NAME_MAX) || 'Digger' : 'Digger';
+function cleanLook(l) {   // a look is a few short colour/style strings: anything else is dropped
+  const o = {}; if (!l || typeof l !== 'object') return o; let n = 0;
+  for (const k of Object.keys(l)) { if (n >= 16) break; const kk = word(k, 16), v = word(l[k], 24); if (kk && v != null) { o[kk] = v; n++; } }
+  return o;
+}
+const AREAS = new Set(['island', 'museum']);
+const spot = (a, tx, ty) => `${a}:${tx}:${ty}`;
+
+export class Island extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map();
+    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; });   // (kept in storage: the island may sleep between visits)
+  }
+  async fetch(req) {
+    const live = this.ctx.getWebSockets().length; if (live >= MAX_PLAYERS) return new Response('Island full', { status: 503 });
+    const pair = new WebSocketPair(), [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server); server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), ready: false });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  prune() {   // holes that have refilled and locks nobody came back for
+    const now = Date.now(); let ch = false;
+    for (const k in this.holes) if (this.holes[k].until <= now) { delete this.holes[k]; ch = true; }
+    for (const k in this.locks) if (this.locks[k].until <= now) { delete this.locks[k]; ch = true; }
+    return ch;
+  }
+  save() { this.ctx.storage.put('holes', this.holes); this.ctx.storage.put('locks', this.locks); }
+  send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
+  others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
+  cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
+  pub(p) { return { id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e }; }
+  holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
+  lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
+  release(id) {   // a player who leaves lets go of the spot they were digging
+    let ch = false; for (const k in this.locks) if (this.locks[k].by === id) { const l = this.locks[k]; delete this.locks[k]; ch = true; this.cast(null, { t: 'unlock', tx: l.tx, ty: l.ty, a: l.a }); }
+    if (ch) this.save();
+  }
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > MSG_MAX) return;
+    const p = ws.deserializeAttachment(), now = Date.now(), r = this.rate.get(p.id) || { t: now, n: 0 };
+    if (now - r.t > 1000) { r.t = now; r.n = 0; } r.n++; this.rate.set(p.id, r); if (r.n > RATE) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'hello') {
+      Object.assign(p, { ready: true, name: cleanName(m.name), look: cleanLook(m.look), x: num(m.x, 0, 1e5) || 0, y: num(m.y, 0, 1e5) || 0, d: word(m.d, 1) || 'd', m: false, a: AREAS.has(m.a) ? m.a : 'island', e: num(m.e, 0, 200) || 0 });
+      ws.serializeAttachment(p); if (this.prune()) this.save();
+      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList() });
+      this.cast(ws, { t: 'join', p: this.pub(p) }); return;
+    }
+    if (!p.ready) return;
+    switch (m.t) {
+      case 'mv': {
+        const x = num(m.x, 0, 1e5), y = num(m.y, 0, 1e5); if (x == null || y == null) return;
+        p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
+        this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e }); return;
+      }
+      case 'look': { p.name = cleanName(m.name); p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
+      case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
+      case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }
+      case 'dig': case 'dug': case 'undig': {
+        const tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096), a = AREAS.has(m.a) ? m.a : null, e = num(m.e, 0, 200) || 0; if (tx == null || ty == null || !a) return;
+        this.prune(); const k = spot(a, tx, ty), lk = this.locks[k];
+        if (m.t === 'dig') {
+          if (this.holes[k]) { this.send(ws, { t: 'dig-no', tx, ty, a, why: 'dug' }); return; }
+          if (lk && lk.by !== p.id) { this.send(ws, { t: 'dig-no', tx, ty, a, why: 'busy' }); return; }
+          for (const q in this.locks) if (this.locks[q].by === p.id && q !== k) { const o = this.locks[q]; delete this.locks[q]; this.cast(null, { t: 'unlock', tx: o.tx, ty: o.ty, a: o.a }); }   // (one spot at a time)
+          this.locks[k] = { tx, ty, a, by: p.id, until: Date.now() + LOCK_LIFE }; this.save();
+          this.send(ws, { t: 'dig-ok', tx, ty, a }); this.cast(ws, { t: 'lock', tx, ty, a, by: p.id }); return;
+        }
+        if (m.t === 'dug') {
+          if (lk && lk.by !== p.id) return; if (this.holes[k]) return;
+          delete this.locks[k]; this.holes[k] = { tx, ty, a, e, until: Date.now() + HOLE_LIFE }; this.save();
+          this.cast(ws, { t: 'hole', tx, ty, a, e, left: HOLE_LIFE }); return;
+        }
+        if (lk && lk.by === p.id) { delete this.locks[k]; this.save(); this.cast(ws, { t: 'unlock', tx, ty, a }); }
+        return;
+      }
+    }
+  }
+  async webSocketClose(ws) { this.gone(ws); }
+  async webSocketError(ws) { this.gone(ws); }
+  gone(ws) {
+    const p = ws.deserializeAttachment(); if (!p || !p.id) return; this.rate.delete(p.id);
+    try { ws.close(1000, 'bye'); } catch (e) { }
+    if (p.ready) { this.cast(ws, { t: 'leave', id: p.id }); this.release(p.id); }
+  }
+}

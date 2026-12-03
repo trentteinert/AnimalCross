@@ -1,0 +1,12 @@
+# The multiplayer server: a Cloudflare Worker with one Durable Object per island (see src/index.js).
+# Deploy: cd server && npm install && npx wrangler deploy   (then put the printed URL in NET_URL in js/data.js)
+name = "littledig-server"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[durable_objects]
+bindings = [{ name = "ISLAND", class_name = "Island" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Island"]

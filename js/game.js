@@ -181,7 +181,7 @@ function floater(x, y, txt, col) { FL.push({ x, y, txt, col: col || '#fff', t: 0
 function ripple(x, y, big) { RP.push({ x, y, t: 0, max: big ? 1.1 : 0.9, big }); }
 function doEmote(e) {
   ME.bubble = e; ME.bt = 2.6; sfx('pop'); if (e === 'wave' && !A) ME.wave = { t: 0 };
-  NPCS.forEach(n => { if (Math.hypot(n.x - ME.x, n.y - ME.y) < 90 && Math.random() < 0.4) setTimeout(() => { n.bubble = pick(['wave', 'heart', 'smile', 'party']); n.bt = 2.4; }, rnd(700, 1600)); });
+  NET.send({ t: 'emo', e });   // (everyone else sees it too: js/net.js)
 }
 
 const walkSp = () => 58 * (1 - 0.6 * Math.pow((ME && ME.sub) || 0, 2.2)) * (1 + boost('speed') / 100);   // (boots and coffee: js/equip.js)   // wading is slower
@@ -207,7 +207,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -298,8 +298,8 @@ function drawChar(e, cx, cy, now) {
   const digging = e === ME && A && A.k === 'dig', holding = e === ME && ME.hold;
   const bob = digging ? -Math.round(Math.max(0, Math.sin(A.t * 15))) : e === ME && ME.wave ? -(Math.floor(ME.wave.t * 8) % 2) : 0;
   const spr0 = heroSprite(faceIdx(e), digging || holding ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
-  const wy = e === ME && ME.sub > 0.03 ? Math.round(e.y - cy - WADE_MAX * ME.sub) : null;   // the water line on your legs
-  if (!(wy != null && ME.sub > 0.5) && !(e === ME && ME.behindWall)) {
+  const esub = e === ME ? ME.sub : e.sub || 0, wy = esub > 0.03 ? Math.round(e.y - cy - WADE_MAX * esub) : null;   // the water line on your legs (and on other people's)
+  if (!(wy != null && esub > 0.5) && !(e === ME && ME.behindWall)) {
     const up = e === ME && (ME.elev || 0) > 0.5, SG = up ? g : G0, same = g === G0 || up,   /* (up on a cliff or a stair: your shadow is drawn in order with you, on your own layer; on the ground layer it would lie under the cliff's tiles whenever a light is on screen) */ pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
     if (ry != null) { SG.save(); SG.beginPath(); SG.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); SG.clip(); }
     let hc = null;   // where your shadow may fall, as rects in map pixels as drawn: up on a cliff top, only on that top's grass (and a stair that leads off it), so it never hangs over a drop; on the ground beside a cliff, not onto its grass
@@ -368,7 +368,7 @@ function drawEnt(o, cx, cy, now) {
     case 'hole': drawHoleAt(o.h, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
     case 'holeA': drawHoleOpening(cx, cy); return;
     case 'me': case 'npc': {
-      const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - (o === ME ? Math.round(ME.elev || 0) : 0); g.save();
+      const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - Math.round((o === ME ? ME.elev : o.elev) || 0); g.save();
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
       if (o === ME) { const wc = wallClip(cx, cy); if (wc) { g.beginPath(); g.rect(-16, -16, VW + 32, VH + 32); for (const r of wc) g.rect(r[0], r[1], r[2], r[3]); g.clip('evenodd'); } }   // behind the wall: the part of you the wall hides is not drawn
       if (o === ME) g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)));
@@ -549,7 +549,7 @@ function goArea(to, sx, sy, dir) { // fade out, load the other map, drop the pla
   setTimeout(() => {
     const done = map => {
       AREAHOLES[AREA] = HOLES.slice(); HOLES.length = 0; (AREAHOLES[to] || []).forEach(h => HOLES.push(h));   // each place keeps its own dug holes
-      AREA = to; initWorld(map, false); ME.x = sx || W.spawn.x; ME.y = sy || W.spawn.y; ME.dir = dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; autoWalk = null; A = null; ME.hold = null;
+      AREA = to; initWorld(map, false); NET.enterArea(); ME.x = sx || W.spawn.x; ME.y = sy || W.spawn.y; ME.dir = dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; autoWalk = null; A = null; ME.hold = null;
       FX.leaves = [];
       setTimeout(() => { f.classList.remove('on'); fading = false; }, 140);
     };
