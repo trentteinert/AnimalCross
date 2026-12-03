@@ -103,14 +103,16 @@ const keys = {};
 const inp = $('#inp'), joyEl = $('#joy'), knob = $('#knob');
 inp.addEventListener('pointerdown', e => {
   if (EDIT || joy.id !== null || UI.isOpen || !$('#loading').classList.contains('hidden')) return; audioInit();   // (not while loading)
-  joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
+  joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.kx = joy.ky = 0; joy.lx = joy.ly = null; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
   if (A && actEl.classList.contains('show')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
   try { inp.setPointerCapture(e.pointerId); } catch (_) { }
 });
 inp.addEventListener('pointermove', function joyMove(e) {
-  if (EDIT || e.pointerId !== joy.id) return; const dx = e.clientX - joy.sx, dy = e.clientY - joy.sy, d = Math.hypot(dx, dy), R = 46;
+  if (EDIT || e.pointerId !== joy.id) return; const R = 46;
+  joy.kx = (joy.kx || 0) + e.clientX - (joy.lx ?? joy.sx); joy.ky = (joy.ky || 0) + e.clientY - (joy.ly ?? joy.sy); joy.lx = e.clientX; joy.ly = e.clientY;   // the stick follows your finger's movement but never past its rim: drag back after overshooting and it turns at once
+  { const q = Math.hypot(joy.kx, joy.ky); if (q > R) { joy.kx *= R / q; joy.ky *= R / q; } }
+  const dx = joy.kx, dy = joy.ky, d = Math.hypot(dx, dy);
   if (d > 12 && !joy.moved) { joy.moved = true; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; joyEl.classList.add('on'); }
-  if (joy.moved && d > R + 0.5) { joy.sx = e.clientX - dx / d * R; joy.sy = e.clientY - dy / d * R; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; return joyMove(e); }   // (past the rim the ring follows your finger, so dragging back turns you at once)
   if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = d < 8 ? 0 : Math.min(1, (d - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
 });
 function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)   (the furnace is only scenery now)
