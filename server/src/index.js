@@ -16,7 +16,8 @@ export default {
     if (!m) return new Response(url.pathname === '/' ? 'Little Dig server' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
     const allowed = (env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean), origin = req.headers.get('Origin') || '';
-    if (allowed.length && !allowed.includes(origin)) return new Response('Origin not allowed', { status: 403 });   // (set ORIGINS to the game's address once it is live, so other sites can't join)
+    const ok = o => o.includes('*') ? new RegExp('^' + o.split('*').map(q => q.replace(/[.?+^$()[\]{}|\\/]/g, '\\$&')).join('[a-z0-9-]+') + '$').test(origin) : o === origin;   // (a * stands for one name: Netlify's preview links for a branch)
+    if (allowed.length && !allowed.some(ok)) return new Response('Origin not allowed', { status: 403 });   // (set ORIGINS to the game's address once it is live, so other sites can't join)
     return env.ISLAND.get(env.ISLAND.idFromName(m[1].toLowerCase())).fetch(req);
   }
 };
