@@ -34,23 +34,24 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
 let DEPTHG = null;
 function buildDepth() {   // how many tiles into the shallows each water tile is (1 = right at the shore), so wading can slope down gradually
   DEPTHG = new Uint8Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
-  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if (t === 0) DEPTHG[i] = 4; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }
+  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if (t === 0) DEPTHG[i] = 10; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }
   for (let h = 0; h < q.length; h++) {
     const i = q[h], x = i % MW, y = (i / MW) | 0, d = DEPTHG[i];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (DEPTHG[j] === 255) { DEPTHG[j] = d + 1; q.push(j); } }
   }
-  for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 4;
+  for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 10;
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 254) {   // a grass tile: as deep as the water beside it (so the water's depth runs on flat right up to the bank)
     const x = i % MW, y = (i / MW) | 0; let d = 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (t === 0 || t === 1) d = Math.max(d, DEPTHG[ny * MW + nx]); }
     DEPTHG[i] = d;
   }
 }
-function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows to about knee depth (9 pixels) two tiles from the shore
+const WADE_MAX = 24;   // pixels: the deepest you wade, up to your shoulders
+function waterDepth(x, y) {   // 0 on land, rising smoothly through the shallows to shoulder depth (WADE_MAX) about five tiles from a beach
   if (!DEPTHG) return 0; const fx = x / TS - 0.5, fy = y / TS - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
-  const v = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 4 : DEPTHG[ty * MW + tx];
+  const v = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 10 : DEPTHG[ty * MW + tx];
   const d = (v(x0, y0) * (1 - ax) + v(x0 + 1, y0) * ax) * (1 - ay) + (v(x0, y0 + 1) * (1 - ax) + v(x0 + 1, y0 + 1) * ax) * ay;
-  return clamp((d - 0.5) * 6, 0, 9);
+  return clamp((d - 0.5) / 4.5 * WADE_MAX, 0, WADE_MAX);
 }
 function elevAt(x, y) {   // how many pixels above the ground you stand: the museum's steps rise to its porch (12 pixels, climbing steadily over the steps). You stand at a ground position and are DRAWN that many pixels higher, so the walls' collision and the floor's drawing are lined up through museumRow() / its inverse
   if (!W.objs) return 0;
