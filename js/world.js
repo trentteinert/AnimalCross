@@ -42,13 +42,19 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
 }
 let DEPTHG = null;
 function buildDepth() {   // how many tiles into the shallows each water tile is (1 = right at the shore), so wading can slope down gradually
-  DEPTHG = new Uint8Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
+  DEPTHG = new Float32Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
   for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if (t === 0) DEPTHG[i] = 10; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }
   for (let h = 0; h < q.length; h++) {
     const i = q[h], x = i % MW, y = (i / MW) | 0, d = DEPTHG[i];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (DEPTHG[j] === 255) { DEPTHG[j] = d + 1; q.push(j); } }
   }
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 10;
+  // ...and it shelves down towards deep water: right at the deep water's edge you are in up to your shoulders, sloping evenly from the beach across the shallows between
+  const dd = new Uint16Array(MW * MH).fill(65535), dq = [];
+  for (let i = 0; i < GRID.length; i++) if (GRID[i] === 0) { dd[i] = 0; dq.push(i); }
+  for (let h = 0; h < dq.length; h++) { const i = dq[h], x = i % MW, y = (i / MW) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (dd[j] === 65535 && (GRID[j] === 1 || GRID[j] === 6)) { dd[j] = dd[i] + 1; dq.push(j); } } }
+  for (let i = 0; i < DEPTHG.length; i++) if ((GRID[i] === 1 || GRID[i] === 6) && dd[i] < 65535) { const b = DEPTHG[i], f = b / (b + dd[i] - 1); DEPTHG[i] = Math.max(Math.min(b, 10), 10 * f); }   // (b: tiles from the beach, dd: tiles to deep water)
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 254) {   // a grass tile: as deep as the water beside it (so the water's depth runs on flat right up to the bank)
     const x = i % MW, y = (i / MW) | 0; let d = 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (t === 0 || t === 1) d = Math.max(d, DEPTHG[ny * MW + nx]); }

@@ -259,6 +259,7 @@ function edClick(e) {
     case 'del': deleteSel(); break;
     case 'addzone': addZone(); break;
     case 'zones': ED.zones = !ED.zones; break;
+    case 'waterz': ED.waterZ = !ED.waterZ; break;
   }
   updateBar();
 }
@@ -317,6 +318,7 @@ function edRender(now) {
   if (fxOn()) fxWater(cx, cy, now);
   const L = W.objs.filter(o => o.x > cx - 80 && o.x < cx + VW + 80 && o.y > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
   for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
+  if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
   if (ED.zones !== false && !isMus() && !isRawMus()) drawZones(cx, cy);
   if (ED.grid) {
     g.fillStyle = 'rgba(255,255,255,0.11)'; const lw = 1 / Z;
@@ -369,6 +371,17 @@ function zonePat(col, cx, cy) {   // one-pixel diagonal stripes, every 6 px, fix
   let p = ZPAT[col]; if (!p) { const c = mk(6, 6); c.g.fillStyle = col; for (let i = 0; i < 6; i++) c.g.fillRect(i, 5 - i, 1, 1); p = ZPAT[col] = g.createPattern(c, 'repeat'); }
   if (p.setTransform) p.setTransform(new DOMMatrix().translate(-cx, -cy)); return p;
 }
+const WZ_COL = { 0: '#ff6a3c', 1: '#ffffff' };   // deep water (no wading: players can't go there) and the shallows you can walk in
+function drawWaterZones(cx, cy) {   // the water as zones: where players can wade and where they can't, at a glance (editor only)
+  const on = ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1), x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
+  const kind = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return 0; const t = GRID[y * MW + x]; return t === 0 ? 0 : t === 1 || t === 6 ? 1 : -1; };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const v = kind(x, y); if (v < 0) continue; const X = x * TS - cx, Y = y * TS - cy, col = WZ_COL[v];
+    g.globalAlpha = v ? (on ? 0.35 : 0.25) : (on ? 0.75 : 0.55); g.fillStyle = zonePat(col, cx, cy); g.fillRect(X, Y, TS, TS);
+    if (!v) { g.globalAlpha = on ? 0.95 : 0.8; g.fillStyle = col; if (kind(x, y - 1) === 1) g.fillRect(X, Y, TS, 1); if (kind(x, y + 1) === 1) g.fillRect(X, Y + TS - 1, TS, 1); if (kind(x - 1, y) === 1) g.fillRect(X, Y, 1, TS); if (kind(x + 1, y) === 1) g.fillRect(X + TS - 1, Y, 1, TS); }   // a solid line where the deep water starts
+  }
+  g.globalAlpha = 1;
+}
 function drawZones(cx, cy) {   // the painted zones, tinted in their colour with a solid edge (editor only: the game shows nothing)
   const on = ED.tool === 'paint' && ED.tile >= 800 && ED.tile < 1000, x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
   const at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : ZONE[y * MW + x];
@@ -398,7 +411,7 @@ function buildEditorUI() {
   el.innerHTML = `
   <div class="edbar">
     <label>Area<select id="edArea">${areaOptions()}</select></label><i></i><button data-ed="undo" id="edUndo">Undo</button><button data-ed="redo" id="edRedo">Redo</button><i></i>
-    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show the painted dig zones">Zones</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
+    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show the painted dig zones">Zones</button><button data-ed="waterz" id="edWaterT" title="Show where players can wade (white) and the deep water they can't enter (orange). Always shown while painting water">Water</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
     <button data-ed="zoomout">-</button><span id="edZoom">3x</span><button data-ed="zoomin">+</button><i></i>
     <button data-ed="save" id="edSave" class="pri">Save to project</button><button data-ed="export">Export</button><button data-ed="import">Import</button><button data-ed="play" class="go">Play this map</button>
     <input type="file" id="edFile" accept=".json,application/json" hidden>
@@ -435,7 +448,7 @@ function museumRoomHTML() {
 function areaOptions() { const list = ['island', 'museum']; if (!list.includes(AREA)) list.push(AREA); return list.map(a => `<option value="${a}" ${a === AREA ? 'selected' : ''}>${a}</option>`).join('') + '<option value="__new">New area...</option>'; }
 function updateBar() {
   const $$ = s => document.querySelectorAll(s); if (!$('#ed')) return;
-  $('#edUndo').disabled = !ED.undo.length; $('#edRedo').disabled = !ED.redo.length; $('#edGrid').classList.toggle('on', ED.grid); if ($('#edZoneT')) $('#edZoneT').classList.toggle('on', ED.zones !== false); $('#edZoom').textContent = ED.zoom + 'x';
+  $('#edUndo').disabled = !ED.undo.length; $('#edRedo').disabled = !ED.redo.length; $('#edGrid').classList.toggle('on', ED.grid); if ($('#edZoneT')) $('#edZoneT').classList.toggle('on', ED.zones !== false); if ($('#edWaterT')) $('#edWaterT').classList.toggle('on', !!ED.waterZ); $('#edZoom').textContent = ED.zoom + 'x';
   $('#edSave').textContent = ED.unsaved ? 'Save to project *' : 'Save to project';
   $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === ED.tool)); $$('.edt').forEach(b => b.classList.toggle('on', +b.dataset.t === ED.tile && ED.tool === 'paint'));
   $$('.edm').forEach(b => b.classList.toggle('on', +b.dataset.t === ED.mtile && ED.tool === 'paint')); $$('[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === ED.mt && ED.tool === 'paint')); $$('.edbr button').forEach(b => b.classList.toggle('on', +b.dataset.b === ED.brush)); $$('.edp').forEach(b => b.classList.toggle('on', ED.place === EPAL[+b.dataset.p] && ED.tool === 'place'));
