@@ -1,10 +1,14 @@
 'use strict';
 const TS = 16, CX = 32 * TS, CY = 32 * TS, MAP_MIN = 16, MAP_MAX = 200;
 let MW = 64, MH = 64, PW = MW * TS, PH = MH * TS; // map size in tiles / pixels; maps can be any size from MAP_MIN to MAP_MAX
-function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); ZONE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); CLIFF = new Uint8Array(w * h); }
+function setMapSize(w, h) { MW = w; MH = h; PW = w * TS; PH = h * TS; DECK = new Uint8Array(w * h); SITE = new Uint8Array(w * h); ZONE = new Uint8Array(w * h); WADE = new Uint8Array(w * h); PIT = new Uint8Array(w * h); CLIFF = new Uint8Array(w * h); }
 // Generator constants: only used to author the DEFAULT island. A saved map (maps/island.json) replaces all of this.
 let SITE = new Uint8Array(MW * MH); // dig sites: 0 = none, 1-4 = zone (see SITES in data.js)
 // Dig zones: painted in the editor (no texture, nothing changes on the ground). They tell the game what a dig here can turn up: each zone keeps its own item list (ids from data.js; empty = anything) and a level requirement for later
+// Wading: a painted layer of its own (the water and land tiles are not touched): 1 = players can walk in the water here. Maps from before it start as their shallow water
+let WADE = new Uint8Array(MW * MH);
+const wadeT = i => WADE[i] === 1;
+function serializeWade() { const rows = []; for (let ty = 0; ty < MH; ty++) { let r = ''; for (let tx = 0; tx < MW; tx++) r += WADE[ty * MW + tx]; rows.push(r); } return rows; }
 let ZONE = new Uint8Array(MW * MH);   // 0 = no zone, n = ZONES[n - 1]
 const DEFAULT_ZONES = [['cliffside', 'Cliffside', '#d0843c', 2], ['wetlands', 'Wetlands', '#2fb3a0', 2], ['meadows', 'Meadows', '#a6d43a', 1], ['deep', 'Deep Dig (trenches)', '#9a5ad8', 3], ['shores', 'Shores', '#3f8ef0', 1]];   // tier: the mattock (and kudos) a zone needs, as SITES 1-3 in data.js: its odds and its lock
 const newZones = () => DEFAULT_ZONES.map(([id, n, col, tier]) => ({ id, n, col, tier, lvl: 0, items: [] }));
@@ -43,7 +47,7 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
 let DEPTHG = null;
 function buildDepth() {   // how many tiles into the shallows each water tile is (1 = right at the shore), so wading can slope down gradually
   DEPTHG = new Float32Array(MW * MH).fill(0); const q = [];   // (grass meets the water as a little bank: the water by it is as deep as a tile further out, it does not shelve up to it like a beach)
-  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if (t === 0) DEPTHG[i] = 10; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }
+  for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t === 2 || t === 4 || t === 5) q.push(i); else if ((t === 0 || t === 1 || t === 6) && !WADE[i]) DEPTHG[i] = 10; else if (t === 3) DEPTHG[i] = 254; else DEPTHG[i] = 255; }   // (deep: any water not painted for wading)
   for (let h = 0; h < q.length; h++) {
     const i = q[h], x = i % MW, y = (i / MW) | 0, d = DEPTHG[i];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (DEPTHG[j] === 255) { DEPTHG[j] = d + 1; q.push(j); } }
@@ -51,13 +55,14 @@ function buildDepth() {   // how many tiles into the shallows each water tile is
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 255) DEPTHG[i] = 10;
   // ...and it shelves down towards deep water: right at the deep water's edge you are in up to your shoulders, sloping evenly from the beach across the shallows between
   const dd = new Uint16Array(MW * MH).fill(65535), dq = [];
-  for (let i = 0; i < GRID.length; i++) if (GRID[i] === 0) { dd[i] = 0; dq.push(i); }
+  const wet = t => t === 0 || t === 1 || t === 6;
+  for (let i = 0; i < GRID.length; i++) if (wet(GRID[i]) && !WADE[i]) { dd[i] = 0; dq.push(i); }
   for (let h = 0; h < dq.length; h++) { const i = dq[h], x = i % MW, y = (i / MW) | 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (dd[j] === 65535 && (GRID[j] === 1 || GRID[j] === 6)) { dd[j] = dd[i] + 1; dq.push(j); } } }
-  for (let i = 0; i < DEPTHG.length; i++) if ((GRID[i] === 1 || GRID[i] === 6) && dd[i] < 65535) { const b = DEPTHG[i], f = b / (b + dd[i] - 1); DEPTHG[i] = Math.max(Math.min(b, 10), 10 * f); }   // (b: tiles from the beach, dd: tiles to deep water)
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (dd[j] === 65535 && wet(GRID[j]) && WADE[j]) { dd[j] = dd[i] + 1; dq.push(j); } } }
+  for (let i = 0; i < DEPTHG.length; i++) if (wet(GRID[i]) && WADE[i] && dd[i] < 65535) { const b = DEPTHG[i], f = b / (b + dd[i] - 1); DEPTHG[i] = Math.max(Math.min(b, 10), 10 * f); }   // (b: tiles from the beach, dd: tiles to deep water)
   for (let i = 0; i < DEPTHG.length; i++) if (DEPTHG[i] === 254) {   // a grass tile: as deep as the water beside it (so the water's depth runs on flat right up to the bank)
     const x = i % MW, y = (i / MW) | 0; let d = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (t === 0 || t === 1) d = Math.max(d, DEPTHG[ny * MW + nx]); }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const t = GRID[ny * MW + nx]; if (wet(t)) d = Math.max(d, DEPTHG[ny * MW + nx]); }
     DEPTHG[i] = d;
   }
 }
@@ -85,6 +90,7 @@ function typeAt(px, py) {
   LASTD = DISTG[i]; return GRID[i];
 }
 const siteAt = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 0 : SITE[ty * MW + tx]; };
+const wadeAt = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx >= 0 && ty >= 0 && tx < MW && ty < MH && WADE[ty * MW + tx] === 1; };   // painted for wading (see WADE)
 const isWater = (x, y) => { const t = typeAt(x, y); return t === 0 || t === 1 || t === 6; };
 
 const W = { terrain: null, sites: [], objs: [], solids: [], trees: [], bushes: [], patches: [], shore: [], lamps: [], notes: [], fires: [], glows: [], lilies: [], theme: 'day', spawn: { x: 0, y: 0 }, hub: { x: 0, y: 0 }, stall: null, board: null };
@@ -349,7 +355,7 @@ function blankMap(cave) { // a plain starter map: a grass island in the sea (or 
 }
 const generateDefaultMap = () => blankMap(false), generateDefaultCave = () => blankMap(true);
 function serializeTiles() { const rows = []; if (MGRID) { for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += String.fromCharCode(48 + MGRID[ty * MW + tx]); rows.push(s); } return rows; }   /* the museum keeps its own tile ids */ for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += GRID[ty * MW + tx]; rows.push(s); } return rows; }
-function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), zone: serializeZone(), zones: ZONES, pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
+function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), zone: serializeZone(), zones: ZONES, wade: serializeWade(), pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
 function validMap(m) {
   if (!(m && m.v === 1 && Array.isArray(m.tiles) && m.spawn && Array.isArray(m.objects))) return false;
   const w = m.w || 64, h = m.h || 64; if (!Number.isInteger(w) || !Number.isInteger(h) || w < MAP_MIN || h < MAP_MIN || w > MAP_MAX || h > MAP_MAX) return false;
@@ -621,6 +627,8 @@ function loadMap(map) {
   for (const q of map.structs) { const id = (q.style | 0) % 3 + 1 + (q.rails ? 3 : 0); for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) DECK[y * MW + x] = id; } // old pier / bridge rectangles become deck tiles
   map.structs = [];
   if (Array.isArray(map.site) && map.site.length === MH && map.site.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) SITE[y * MW + x] = FEATURES.sites || EDIT ? Math.min(4, Math.max(0, map.site[y].charCodeAt(x) - 48)) : 0;
+  if (Array.isArray(map.wade) && map.wade.length === MH && map.wade.every(r => typeof r === 'string' && r.length === MW)) { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) WADE[y * MW + x] = map.wade[y].charCodeAt(x) === 49 ? 1 : 0; }
+  else for (let i = 0; i < GRID.length; i++) WADE[i] = GRID[i] === 1 || GRID[i] === 6 ? 1 : 0;   // (a map from before the wading layer: wade where it was shallow)
   ZONES = Array.isArray(map.zones) ? map.zones.filter(z => z && typeof z.n === 'string').slice(0, ZONE_MAX).map(z => ({ id: String(z.id || z.n), n: z.n, col: z.col || '#ff00ff', tier: zoneTierOf(z), lvl: z.lvl | 0, items: Array.isArray(z.items) ? z.items.filter(i => typeof i === 'string') : [] })) : newZones();
   if (Array.isArray(map.zone) && map.zone.length === MH && map.zone.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = map.zone[y].charCodeAt(x) - 48; ZONE[y * MW + x] = v > 0 && v <= ZONES.length ? v : 0; }
   if (Array.isArray(map.pit) && map.pit.length === MH && map.pit.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) PIT[y * MW + x] = Math.min(8, Math.max(0, map.pit[y].charCodeAt(x) - 48));
@@ -648,7 +656,7 @@ function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;
   if (CLIFF_GH && wade !== 'stone' && cliffH(x, y, hw, hh) !== 0) return true;   // (under a raised plateau: its rock)
   let zmin = 99, zmax = -1;
-  for (const o of [[-hw, 0], [hw, 0], [-hw, -hh], [hw, -hh]]) { const wz = wallZone(x + o[0], y + o[1]); if (wz) { if (wade !== 'stone' && wallZoneBlocks(wz, x + o[0], y + o[1])) return true; continue; } const t = stairsAt(x + o[0], y + o[1]) ? 5 : typeAt(x + o[0], y + o[1]); if (wade !== 'stone' && (t === 0 || ((t === 1 || t === 6) && !wade))) return true; const z = pitZ(x + o[0], y + o[1]); if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
+  for (const o of [[-hw, 0], [hw, 0], [-hw, -hh], [hw, -hh]]) { const wz = wallZone(x + o[0], y + o[1]); if (wz) { if (wade !== 'stone' && wallZoneBlocks(wz, x + o[0], y + o[1])) return true; continue; } const t = stairsAt(x + o[0], y + o[1]) ? 5 : typeAt(x + o[0], y + o[1]); if (wade !== 'stone' && (t === 0 || t === 1 || t === 6) && (!wade || !wadeAt(x + o[0], y + o[1]))) return true; const z = pitZ(x + o[0], y + o[1]); if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
   if (wade !== 'stone' && zmax - zmin > 0.55) return true;   // a step in the ground (the wall of a pit) can't be walked over; ramps rise gently enough
   if (MGRID && wade !== 'stone') for (const o of [[-hw, 2], [hw, 2], [-hw, -hh], [hw, -hh]]) { const px = x + o[0], py = y + o[1]; const wz = wallZone(px, py); if (wz) { if (wallZoneBlocks(wz, px, py)) return true; continue; } if (!stairsAt(px, py) && museumSolidPix(px, py)) return true; }
   const x0 = x - hw, x1 = x + hw, y0 = y - hh, y1 = y;

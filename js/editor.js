@@ -92,6 +92,7 @@ function resizeMap(nw, nh, centred) { // grow or shrink the map; new ground is w
   const op = m.pit || []; m.pit = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && op[sy] ? op[sy][sx] : '0'; } m.pit.push(r); }
   const oc = m.cliff || []; m.cliff = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && oc[sy] ? oc[sy][sx] : '0'; } m.cliff.push(r); }
   const os = m.site || []; m.site = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && os[sy] ? os[sy][sx] : '0'; } m.site.push(r); }
+  const ow = m.wade || []; m.wade = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && ow[sy] ? ow[sy][sx] : '0'; } m.wade.push(r); }
   const oz = m.zone || []; m.zone = []; for (let y = 0; y < nh; y++) { let r = ''; for (let x = 0; x < nw; x++) { const sx = x - ox, sy = y - oy; r += sx >= 0 && sy >= 0 && sx < MW && sy < MH && oz[sy] ? oz[sy][sx] : '0'; } m.zone.push(r); }
   m.w = nw; m.h = nh; m.tiles = rows; delete m.room; loadMap(m); ED.sel = null; commit(); refreshInspector(); msg('Map is now ' + nw + ' x ' + nh + ' tiles. New ground is water; paint land onto it.');
 }
@@ -139,7 +140,8 @@ function paintAt(tx, ty) {
   const b = ED.brush, o = Math.floor((b - 1) / 2);
   for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) {
     const x = tx - o + dx, y = ty - o + dy; if (x < 0 || y < 0 || x >= MW || y >= MH) continue;
-    if (ED.tile >= 800 && ED.tile < 1000) { const id = ED.tile - 800; if (ZONE[y * MW + x] !== id) { ZONE[y * MW + x] = id; ED.strokeChanged = true; ED.zoneOnly = true; } continue; }   // zones are only marks: the ground isn't touched or redrawn
+    if (ED.tile === 950 || ED.tile === 951) { const v = ED.tile - 950; if (WADE[y * MW + x] !== v) { WADE[y * MW + x] = v; ED.strokeChanged = true; ED.wadeOnly = true; } continue; }   // wading: only the mark, the water and land are left as they are
+    if (ED.tile >= 800 && ED.tile < 900) { const id = ED.tile - 800; if (ZONE[y * MW + x] !== id) { ZONE[y * MW + x] = id; ED.strokeChanged = true; ED.zoneOnly = true; } continue; }   // zones are only marks: the ground isn't touched or redrawn
     { const r = ED.drect || (ED.drect = { x0: x, y0: y, x1: x, y1: y }); r.x0 = Math.min(r.x0, x); r.y0 = Math.min(r.y0, y); r.x1 = Math.max(r.x1, x); r.y1 = Math.max(r.y1, y); if (ED.tile >= 400 && ED.tile < 600) r.pit = true; if (ED.tile < 100 && (wetT(ED.tile) || wetT(GRID[y * MW + x]) || ED.tile === 6 || GRID[y * MW + x] === 6)) ED.strokeWet = true; }   // (what to redraw while you paint)
     if (ED.tile >= 600) { const id = ED.tile - 600; if (CLIFF[y * MW + x] !== id) { CLIFF[y * MW + x] = id; ED.dirty = true; ED.cliffDirty = true; ED.strokeChanged = true; } continue; }
     if (ED.tile >= 400) { const id = ED.tile - 400; if (PIT[y * MW + x] !== id) { PIT[y * MW + x] = id; ED.dirty = true; ED.strokeChanged = true; } continue; }
@@ -209,7 +211,8 @@ function edUp() {
   if (ED.pan) { ED.pan = null; return; }
   if (ED.stroke) {
     ED.stroke = null;
-    if (ED.strokeChanged && ED.zoneOnly && ED.tile >= 800 && ED.tile < 1000) { ED.zoneOnly = false; commit(); }   // zones change nothing on the ground: nothing to redraw
+    if (ED.strokeChanged && ED.wadeOnly && (ED.tile === 950 || ED.tile === 951)) { ED.wadeOnly = false; buildDepth(); commit(); }
+    else if (ED.strokeChanged && ED.zoneOnly && ED.tile >= 800 && ED.tile < 900) { ED.zoneOnly = false; commit(); }   // zones change nothing on the ground: nothing to redraw
     else if (ED.strokeChanged) { ED.zoneOnly = false; const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
@@ -239,7 +242,7 @@ function edClick(e) {
   const b = e.target.closest('[data-ed]'); if (!b) return; const [a, p] = b.dataset.ed.split(':');
   switch (a) {
     case 'tool': ED.tool = p; if (p !== 'place') ED.place = ED.place; break;
-    case 'tile': ED.tile = +p; ED.tool = 'paint'; if (ED.tile >= 800 && ED.tile < 1000 && $('#edZones')) $('#edZones').innerHTML = zonesHTML(); break;
+    case 'tile': ED.tile = +p; ED.tool = 'paint'; if (ED.tile >= 800 && ED.tile < 900 && $('#edZones')) $('#edZones').innerHTML = zonesHTML(); break;
     case 'mt': ED.mt = p; ED.tool = 'paint'; break;
     case 'mtile': ED.mtile = +p; ED.tool = 'paint'; break;
     case 'autoroom': if (confirm('Replace the whole museum with a new room that builds its own walls? (You can undo this.)')) { const m = JSON.parse(snapshot()); m.room = { w: 12, h: 6 }; m.objects = m.objects.filter(o => o.k === 'mexit'); loadMap(m); ED.sel = null; commit(); refreshInspector(); msg('A new room built from its floor plan. Reload the editor to see its tools.'); } break;
@@ -318,8 +321,8 @@ function edRender(now) {
   if (fxOn()) fxWater(cx, cy, now);
   const L = W.objs.filter(o => o.x > cx - 80 && o.x < cx + VW + 80 && o.y > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
   for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
-  if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
-  if (ED.zones !== false && !(ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
+  if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
+  if (ED.zones !== false && !(ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
   if (ED.grid) {
     g.fillStyle = 'rgba(255,255,255,0.11)'; const lw = 1 / Z;
     for (let x = Math.max(0, Math.floor(cx / TS)) * TS; x <= Math.min(PW, cx + VW); x += TS) g.fillRect(x - cx, Math.max(0, -cy), lw, Math.min(PH - cy, VH));
@@ -342,13 +345,13 @@ function edRender(now) {
       if (ED.place.k === 'patch') { g.fillStyle = 'rgba(255,170,210,0.9)'; for (let i = 0; i < 24; i++) { const a = i * 0.2618; g.fillRect(Math.round(px + Math.cos(a) * 24 - cx), Math.round(py + Math.sin(a) * 19 - cy), 1, 1); } }
       else { const s = entrySpr(ED.place), a = anc(s); g.globalAlpha = 0.6; g.drawImage(s, Math.round(px - a.ax - cx), Math.round(py - a.ay - cy)); g.globalAlpha = 1; }
     } else if (ED.tool === 'spawn') outline(tx * TS - cx, ty * TS - cy, TS, TS, '#f2b84b');
-    const st = $('#edStatus'); if (st) { const ty2 = typeAt(m.wx, m.wy), recent = performance.now() - ED.msgT < 6000; st.textContent = (recent && ED.msg ? ED.msg + '   |   ' : '') + 'tile ' + tx + ',' + ty + ' · ' + (ty2 === 7 ? 'Decking' : TILE_NAMES[ty2] || '') + (siteAt(m.wx, m.wy) ? ' · ' + SITES[siteAt(m.wx, m.wy)].n + ' dig site' : '') + (digZoneAt(m.wx, m.wy) ? ' · zone: ' + digZoneAt(m.wx, m.wy).n : '') + ' · px ' + Math.round(m.wx) + ',' + Math.round(m.wy); }
+    const st = $('#edStatus'); if (st) { const ty2 = typeAt(m.wx, m.wy), recent = performance.now() - ED.msgT < 6000; st.textContent = (recent && ED.msg ? ED.msg + '   |   ' : '') + 'tile ' + tx + ',' + ty + ' · ' + (ty2 === 7 ? 'Decking' : TILE_NAMES[ty2] || '') + (siteAt(m.wx, m.wy) ? ' · ' + SITES[siteAt(m.wx, m.wy)].n + ' dig site' : '') + (isWater(m.wx, m.wy) ? (wadeAt(m.wx, m.wy) ? ' · wading' : ' · no wading') : '') + (digZoneAt(m.wx, m.wy) ? ' · zone: ' + digZoneAt(m.wx, m.wy).n : '') + ' · px ' + Math.round(m.wx) + ',' + Math.round(m.wy); }
   }
 }
 
 // ---- UI ----------------------------------------------------------------------------------------------------
 function zonesHTML() {
-  const cur = ED.tile > 800 && ED.tile < 1000 ? ZONES[ED.tile - 801] : null;
+  const cur = ED.tile > 800 && ED.tile < 900 ? ZONES[ED.tile - 801] : null;
   return ZONES.map((z, i) => `<button class="edt" data-ed="tile:${801 + i}" data-t="${801 + i}"><span style="background:${z.col}"></span>${esc2(z.n)} (tier ${z.tier})</button>`).join('')
     + (cur ? `<label class="edth">Tier for ${esc2(cur.n)} (the mattock it needs, and its odds)<select id="edZoneTier">${[1, 2, 3].map(t => `<option value="${t}"${cur.tier === t ? ' selected' : ''}>Tier ${t}: ${esc2(MATTOCKS.find(m => m.tier >= t).n)}${SITES[t].kudos ? ', ' + SITES[t].kudos + ' kudos' : ''}</option>`).join('')}</select></label>` : '')
     + `<button class="edt" data-ed="tile:800" data-t="800"><span style="background:#4a6a3a"></span>Remove zone</button>`
@@ -373,8 +376,8 @@ function zonePat(col, cx, cy) {   // one-pixel diagonal stripes, every 6 px, fix
 }
 const WZ_COL = { 0: '#ff6a3c', 1: '#ffffff' };   // deep water (no wading: players can't go there) and the shallows you can walk in
 function drawWaterZones(cx, cy) {   // the water as zones: where players can wade and where they can't, at a glance (editor only)
-  const on = ED.tool === 'paint' && (ED.tile === 0 || ED.tile === 1), x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
-  const kind = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return 0; const t = GRID[y * MW + x]; return t === 0 ? 0 : t === 1 || t === 6 ? 1 : -1; };
+  const on = ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951), x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
+  const kind = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return 0; const i = y * MW + x, t = GRID[i]; return t === 0 || t === 1 || t === 6 ? (WADE[i] ? 1 : 0) : -1; };
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const v = kind(x, y); if (v < 0) continue; const X = x * TS - cx, Y = y * TS - cy, col = WZ_COL[v];
     g.globalAlpha = v ? (on ? 0.35 : 0.25) : (on ? 0.75 : 0.55); g.fillStyle = zonePat(col, cx, cy); g.fillRect(X, Y, TS, TS);
@@ -383,7 +386,7 @@ function drawWaterZones(cx, cy) {   // the water as zones: where players can wad
   g.globalAlpha = 1;
 }
 function drawZones(cx, cy) {   // the painted zones, tinted in their colour with a solid edge (editor only: the game shows nothing)
-  const on = ED.tool === 'paint' && ED.tile >= 800 && ED.tile < 1000, x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
+  const on = ED.tool === 'paint' && ED.tile >= 800 && ED.tile < 900, x0 = Math.max(0, Math.floor(cx / TS)), y0 = Math.max(0, Math.floor(cy / TS)), x1 = Math.min(MW - 1, Math.floor((cx + VW) / TS)), y1 = Math.min(MH - 1, Math.floor((cy + VH) / TS));
   const at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : ZONE[y * MW + x];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const v = ZONE[y * MW + x]; if (!v || !ZONES[v - 1]) continue; const X = x * TS - cx, Y = y * TS - cy, col = ZONES[v - 1].col;
@@ -401,6 +404,7 @@ function buildEditorUI() {
     + `<button class="edt" data-ed="tile:100" data-t="100"><span style="background:#1c4a6e"></span>Remove decking</button>`
     + `<h4>Dig sites (a better mattock opens each tier)</h4>` + [1, 2, 3].map(z => `<button class="edt" data-ed="tile:${200 + z}" data-t="${200 + z}"><span style="background:${SITES[z].col}"></span>${SITES[z].n} (tier ${SITES[z].tier})</button>`).join('')
     + `<button class="edt" data-ed="tile:200" data-t="200"><span style="background:#4a6a3a"></span>Remove dig site</button>`
+    + `<h4>Wading (no texture: where players can walk in the water)</h4><button class="edt" data-ed="tile:951" data-t="951"><span style="background:#ffffff"></span>Wading area</button><button class="edt" data-ed="tile:950" data-t="950"><span style="background:#ff6a3c"></span>No wading (too deep)</button>`
     + `<h4>Dig zones (no texture: what a dig here can turn up)</h4><div id="edZones">${zonesHTML()}</div>`
     + `<h4>Depth (pits and walkways going down)</h4>` + [[2, 'Pit floor, 1 down', '#6a4b2e'], [4, 'Pit floor, 2 down', '#4e3622'], [1, 'Ramp 0 to 1', '#8a6a40'], [3, 'Ramp 1 to 2', '#8a6a40'], [5, 'Ramp 2 to 3', '#8a6a40'], [6, 'Pit floor, 3 down', '#3e2c1c']].map(t => `<button class="edt" data-ed="tile:${400 + t[0]}" data-t="${400 + t[0]}"><span style="background:${t[2]}"></span>${t[1]}</button>`).join('')
     + `<button class="edt" data-ed="tile:400" data-t="400"><span style="background:#4a6a3a"></span>Remove depth (ground level)</button>`
@@ -411,7 +415,7 @@ function buildEditorUI() {
   el.innerHTML = `
   <div class="edbar">
     <label>Area<select id="edArea">${areaOptions()}</select></label><i></i><button data-ed="undo" id="edUndo">Undo</button><button data-ed="redo" id="edRedo">Redo</button><i></i>
-    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show or hide the painted dig zones (Meadows, Wetlands, Cliffside...). Hidden while you paint water">Dig zones</button><button data-ed="waterz" id="edWaterT" title="Show where players can wade (white) and the deep water they can't enter (orange). Always shown while painting water">Water zones</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
+    <button data-ed="grid" id="edGrid">Grid</button><button data-ed="zones" id="edZoneT" title="Show or hide the painted dig zones (Meadows, Wetlands, Cliffside...). Hidden while you paint wading">Dig zones</button><button data-ed="waterz" id="edWaterT" title="Show where players can wade (white) and the deep water they can't enter (orange). Always shown while painting wading">Water zones</button><button data-ed="shade" id="edShade" title="The grass's light and shadow patches (slow to redraw, so off while you edit)">Shading</button><label>Snap <select id="edSnap"><option value="1">1px</option><option value="4">4px</option><option value="8" selected>8px</option><option value="16">16px</option></select></label><i></i>
     <button data-ed="zoomout">-</button><span id="edZoom">3x</span><button data-ed="zoomin">+</button><i></i>
     <button data-ed="save" id="edSave" class="pri">Save to project</button><button data-ed="export">Export</button><button data-ed="import">Import</button><button data-ed="play" class="go">Play this map</button>
     <input type="file" id="edFile" accept=".json,application/json" hidden>
