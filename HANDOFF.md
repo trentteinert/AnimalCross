@@ -59,7 +59,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Pit walls: `wallBands` draws one band per level.
 - Open: Trenton saw himself stop well short of a cliff face, running north. Collision was checked against the map at ~7,800 spots (same as before tonight); location not yet found.
 - Exhibit pieces (`EXHIBITS`, `ex: true`) go into the bag like any find (at 100%) and are put on show by the curator (`donate`, statue and monument pieces in order: `chainOf`). `exFound` (what the museum shows) is `S.don[id]`, not `found`. Old saves: `S.exBag` migration in `loadState` puts already-found pieces on show once, with their kudos.
-- Wake (`drawWake`): its size scales with speed (`k`), and each pixel is drawn only where `wetAt` is true at its ground point.
+- Wake (`drawWake`): laid along the way you actually came (`wk.pts`, a point per pixel, the last 90), so it bends when you turn; its length is `0.5 x speed`, its size scales with speed (`k`), and each pixel is drawn only where `wetAt` is true at its ground point.
 - Brush game: the find darts at uneven times by uneven amounts (a quick second dart, often a feint, 1 in 4), with a small wobble between.
 - Menus have their own pixel size `HUD.wpx` (CSS `--wu`/`--bu`/`--cu`), separate from the HUD's `HUD.px` (`--ui`). Menu text is scaled by `--tx` (1.18) with an 11px floor.
 - Dig: `NUDGE.window` is 2 s. Brush bar: gold progress, `#cbrush` beside the green, `#cgame.up` while holding.

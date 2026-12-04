@@ -268,14 +268,24 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
     const go = inW && ME.moving && ml > 0.01 && dt > 0;
     wk.sp += ((go ? ml / dt : 0) - wk.sp) * Math.min(1, dt * 5);
     if (go) { const k = Math.min(1, dt * (wk.L < 2 ? 30 : 3)); wk.hx += (mx / ml - wk.hx) * k; wk.hy += (my / ml - wk.hy) * k; const n = Math.hypot(wk.hx, wk.hy) || 1; wk.hx /= n; wk.hy /= n; }
-    const tgt = go ? wk.sp * 0.75 * (1 - 0.45 * ME.sub) : 0;   // (was 1.25: too long)
+    if (!inW) wk.pts = []; else if (go) { const P = wk.pts || (wk.pts = []), l = P[P.length - 1]; if (!l || Math.hypot(ME.x - l[0], ME.y - l[1]) >= 1) P.push([ME.x, ME.y]); if (P.length > 90) P.shift(); }   // the way you came (a point a pixel): the wake lies along it, so it bends when you turn
+    const tgt = go ? wk.sp * 0.5 * (1 - 0.45 * ME.sub) : 0;   // (was 0.75, and 1.25 before that: still too long)
     wk.L = tgt > wk.L ? Math.min(tgt, wk.L + dt * 40) : Math.max(tgt, wk.L - dt * 45);
     wk.ph += dt * (6 + wk.sp * 0.25); wk.deep = ME.sub; }
   if (!inW && ME.wet > 0.25 && ME.moving && ME.wetH > 1) { ME.dpt = (ME.dpt || 0) - dt; if (ME.dpt <= 0) { ME.dpt = 0.28 + (1 - ME.wet) * 0.7; burst(ME.x + rnd(-3, 3), ME.y - rnd(3, Math.max(4, ME.wetH)), '#8cc0dc', 1, 6, 0.5, 130, 1); } }   // drips
 }
 function drawWake(cx, cy) {   // a U round the front of you opening into a V behind, anchored to the water line on your body: two or three strands a side, broken into dashes that run back from you like moving water
   const wk = ME && ME.wk; if (!wk || wk.L < 1) return;
-  const ox = ME.x, oy = ME.y - WADE_MAX * ME.sub, bx = -wk.hx, by = -wk.hy * 0.6, qx = -wk.hy, qy = wk.hx * 0.6;   // back along your path and sideways, squashed to lie flat on the water
+  const ox = ME.x, oy = ME.y - WADE_MAX * ME.sub;
+  // where the wake's middle is, s pixels back along the way you came, and which way is back there (the path's points, newest first, after where you are now; past its end, straight on)
+  const P = [[ME.x, ME.y]], pts = wk.pts || []; for (let i = pts.length - 1; i >= 0; i--) { const l = P[P.length - 1]; if (Math.hypot(pts[i][0] - l[0], pts[i][1] - l[1]) > 0.3) P.push(pts[i]); }
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const along = d => { if (d <= 0 || P.length < 2) return [ox - wk.hx * d, ME.y - wk.hy * d]; let i = 1; while (i < P.length - 1 && cum[i] < d) i++;
+    const a = P[i - 1], b = P[i], seg = (cum[i] - cum[i - 1]) || 1; if (d > cum[i]) { const ux = (b[0] - a[0]) / seg, uy = (b[1] - a[1]) / seg; return [b[0] + ux * (d - cum[i]), b[1] + uy * (d - cum[i])]; }
+    const f = (d - cum[i - 1]) / seg; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  const back = d => { const p0 = along(Math.max(0, d - 2.5)), p1 = along(d + 2.5); let tx = p1[0] - p0[0], ty = p1[1] - p0[1]; const n = Math.hypot(tx, ty); if (n < 0.01) { tx = -wk.hx; ty = -wk.hy; } else { tx /= n; ty /= n; } return [tx, ty]; };   // (smoothed over 5 px, so it bends without kinks)
+  const SM = []; for (let i = 0; i <= Math.ceil(wk.L * 2) + 1; i++) SM.push([along(i / 2), back(i / 2)]);   // (worked out once a frame, every half pixel back)
+  const t0 = SM[0][1], bx = t0[0], by = t0[1] * 0.6;   // the round front: facing the way you are going, squashed to lie flat on the water
   const k = clamp((wk.sp || 0) / 50, 0.3, 1);   // how hard you are going: a slow wade leaves a small, faint wake, a run the full one
   const r = (4 + 2 * (wk.deep || 0)) * (0.55 + 0.45 * k), L = wk.L, fade = (1 - 0.3 * (wk.deep || 0)) * (0.55 + 0.45 * k), seen = new Set(), sink = ME.y - oy;
   const dot = (x, y, a) => { const X = Math.round(x - cx), Y = Math.round(y - cy), key = X * 4096 + Y; if (seen.has(key)) return; seen.add(key); if (!wetAt(x, y + sink)) return; g.fillStyle = `rgba(235,248,252,${a})`; g.fillRect(X, Y, 1, 1); };   // (only on the water: never on the sand or grass beside it)
@@ -286,8 +296,9 @@ function drawWake(cx, cy) {   // a U round the front of you opening into a V beh
       const u = Math.max(0, s) / L, a = fade * w0 * (1 - u) * (1 - u * 0.4); if (a < 0.04) continue;
       if (dash && ((s - wk.ph + off) % dash + dash) % dash > dash * 0.55) continue;
       if (!dash && s > 6 && ((s - wk.ph) % 9 + 9) % 9 > 7.5) continue;   // even the outer line breaks up a little as it goes back
-      dot(ox + bx * s + qx * hw * sd, oy + by * s + qy * hw * sd, a);
-      if (!ins && s < L * 0.35) dot(ox + bx * s + qx * (hw + 0.8) * sd, oy + by * s + qy * (hw + 0.8) * sd, a * 0.6);   // thicker close to you
+      let mx, my, qx, qy; if (s < 0) { mx = ox + bx * s; my = oy + by * s; qx = -t0[1]; qy = t0[0] * 0.6; } else { const q = SM[Math.min(SM.length - 1, Math.round(s * 2))], m = q[0], t = q[1]; mx = m[0]; my = m[1] - (ME.y - oy); qx = t[1]; qy = -t[0] * 0.6; }   // (sideways from the path, squashed flat)
+      dot(mx + qx * hw * sd, my + qy * hw * sd, a);
+      if (!ins && s < L * 0.35) dot(mx + qx * (hw + 0.8) * sd, my + qy * (hw + 0.8) * sd, a * 0.6);   // thicker close to you
     }
   }
 }
