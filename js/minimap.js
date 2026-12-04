@@ -1,7 +1,7 @@
-// The minimap, top right (where the clock was): the land around you, a pixel a tile, with you in the middle (white) and the other players here (gold).
+// The minimap, top right: the time and who's online, and a tap opens the map under them (tap again to close): the land around you, a pixel a tile, with you in the middle (white) and the other players here (gold).
 // Under it, the time of day and how many players are online. The picture of the whole map is made once per map from its tiles (cheap: one pixel each),
 // and the part around you is redrawn a few times a second.
-const MINI = { N: 56, img: null, key: null, area: null, cv: null };
+const MINI = { open: false, N: 56, img: null, key: null, area: null, cv: null };
 MINI.COL = { 0: [61, 120, 145], 1: [96, 160, 176], 2: [227, 207, 154], 3: [143, 174, 106], 4: [181, 138, 100], 5: [169, 164, 154], 6: [96, 160, 176], 7: [156, 117, 82] };   // deep and shallow water, sand, grass, path, cobble, pond, decking
 MINI.build = function () {   // the whole map, a pixel a tile
   const c = mk(MW, MH), id = c.g.createImageData(MW, MH), d = id.data, mus = W.theme === 'museum';
@@ -24,6 +24,8 @@ MINI.build = function () {   // the whole map, a pixel a tile
 };
 MINI.draw = function () {
   const cv = MINI.cv; if (!cv || !GRID || !ME || EDIT) return;
+  const on = document.getElementById('hon'); if (on) { const live = typeof NET !== 'undefined' && NET.on, n = live ? NET.peers.size + 1 : 0; on.classList.toggle('show', live); const b = on.querySelector('b'); if (b && b.textContent !== String(n)) b.textContent = n; on.title = n === 1 ? 'Just you online' : n + ' players online'; }
+  if (!MINI.open) return;   // (closed: only the count is kept up to date)
   if (MINI.key !== MAPDATA || MINI.area !== AREA || MINI.n !== W.objs.length) { MINI.key = MAPDATA; MINI.area = AREA; MINI.n = W.objs.length; MINI.img = MINI.build(); }
   const N = MINI.N, g = cv.g, px = ME.x / TS, py = (ME.y - 4) / TS;
   const x0 = MW <= N ? -(N - MW) / 2 : clamp(Math.round(px - N / 2), 0, MW - N), y0 = MH <= N ? -(N - MH) / 2 : clamp(Math.round(py - N / 2), 0, MH - N);   // (you in the middle, but never past the map's edge)
@@ -31,9 +33,10 @@ MINI.draw = function () {
   const dot = (x, y, col) => { x = Math.round(x - x0); y = Math.round(y - y0); g.fillStyle = 'rgba(34,40,59,.85)'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = col; g.fillRect(x - 1, y - 1, 2, 2); };
   if (typeof NET !== 'undefined' && NET.peers) for (const p of NET.peers.values()) if (p.a === AREA) dot(p.x / TS, p.y / TS, '#f2c14e');
   dot(px, py, '#ffffff');
-  const on = document.getElementById('hon'); if (on) { const live = typeof NET !== 'undefined' && NET.on, n = live ? NET.peers.size + 1 : 0; on.classList.toggle('show', live); const b = on.querySelector('b'); if (b && b.textContent !== String(n)) b.textContent = n; on.title = n === 1 ? 'Just you online' : n + ' players online'; }
 };
 MINI.init = function () {   // (called from HUD.init: the box goes where the clock was, and the clock's time and sun stay in it)
   const cv = document.getElementById('hmap'); if (!cv) return; cv.width = cv.height = MINI.N; cv.g = cv.getContext('2d'); cv.g.imageSmoothingEnabled = false; MINI.cv = cv;
+  const box = document.getElementById('hmini'), flip = e => { e.preventDefault(); e.stopPropagation(); MINI.open = !MINI.open; box.classList.toggle('open', MINI.open); if (MINI.open) MINI.draw(); if (typeof sfx === 'function') sfx('pop'); };
+  box.addEventListener('pointerdown', flip); box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') flip(e); });   // closed to start with
   setInterval(MINI.draw, 150);
 };

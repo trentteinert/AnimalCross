@@ -356,8 +356,10 @@ button,[data-act]{cursor:url(assets/ui/hud/cursor3.png) 10 0,pointer}
 .xpb i{display:block;height:100%;width:0;background:#b49885;transition:width .5s ease-out}
 #hmini{flex-direction:column;align-items:stretch;gap:calc(var(--ui)*2);color:#22283b;padding:var(--ui);height:auto}
 #hmap{display:block;width:calc(var(--ui)*56);height:calc(var(--ui)*56);image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 var(--ui) #6b4a3c}
-#hmini .mrow{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--ui)*2);font-size:calc(var(--ui)*7);line-height:1;padding:0 var(--ui)}
+#hmini .mrow{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--ui)*9);gap:calc(var(--ui)*2);font-size:calc(var(--ui)*7);line-height:1;padding:0 var(--ui)}
 #hmini .mt{display:inline-flex;align-items:center;gap:var(--ui)}#hmini .mt img{width:calc(var(--ui)*7);height:calc(var(--ui)*7)}#hmini .mrow b{font-weight:600;color:#22283b}
+#hmini{pointer-events:auto;cursor:pointer;touch-action:none}#hmini:not(.open) #hmap{display:none}   /* the map only when opened (a tap) */
+#hmini .mchev{width:0;height:0;border-left:calc(var(--ui)*2.5) solid transparent;border-right:calc(var(--ui)*2.5) solid transparent;border-top:calc(var(--ui)*3) solid #6b4a3c;margin-left:var(--ui)}#hmini.open .mchev{transform:rotate(180deg)}   /* a little arrow: there's more under it */
 #hon{display:none;align-items:center;gap:calc(var(--ui)*1.5)}#hon.show{display:inline-flex}
 #hon i{display:block;width:calc(var(--ui)*3);height:calc(var(--ui)*3);background:#5fbf5a;box-shadow:0 0 0 calc(var(--ui)*.5) #2d5a2b}   /* online: a green light and the count */
 #hclock{height:calc(var(--ui)*18);border-width:calc(var(--ui)*3);border-image:url(assets/ui/hud/box_semi.png) 7 fill/calc(var(--ui)*7) stretch;padding:0 calc(var(--ui)*3) 0 calc(var(--ui)*1);gap:calc(var(--ui)*2);color:#22283b;font-size:calc(var(--ui)*8)}
