@@ -238,7 +238,7 @@ HUD.comSize = function () { const u = HUD.wpx, vw = HUD.vw(), vh = HUD.vh(); ret
 HUD.p_com = function () {
   const { W, H: H0 } = HUD.comSize(), H = H0 - 24, tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, bw = W - 13, sel0 = clamp(HP.cex | 0, 0, EXHIBIT_SETS.length - 1), np0 = EXHIBITS.filter(e => e.set === EXHIBIT_SETS[sel0][0]).length,
     textH = tab === 'perm' ? 9 + Math.max(...EXHIBIT_SETS.map(([st]) => { const q = EXHIBITS.filter(e => e.set === st).length; return Math.ceil(q / (q > 3 ? 2 : 1)); })) * 4.6 : 0,   /* (room for the longest list, so the box keeps its size from exhibit to exhibit) */ PB = tab === 'perm' ? H - 9 - textH : H - 57, ph = tab === 'perm' ? PB - 30 : PB - 30;   // (Permanent: no bar; the exhibit's name and pieces go under its box, the four info lines under them)
-  const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => found(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
+  const piecesAll = EXHIBITS.length, piecesHave = EXHIBITS.filter(e => exFound(e.id)).length, nx = SITES.filter(z => z.kudos > (S.kudos | 0))[0], st = S.season || {};
   const pct = tab === 'season' ? SEASON.pct : piecesHave / Math.max(1, piecesAll);
   const tw = Math.min(48, Math.floor((W - 18 - 1) / 2));
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Community</b>${tab === 'perm' ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}"><img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
@@ -250,12 +250,12 @@ HUD.p_com = function () {
     const picOf = (set, st) => { const pieces = EXHIBITS.filter(e => e.set === set), p = exhibitPic(set); return p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt=""${st ? ` style="${st}"` : ''}>` : ''; };
     let ty = 34; EXHIBIT_SETS.forEach(([set, label], k) => { const th = k === sel ? hs : hn, tp = exhibitPic(set), tk = tp ? Math.min((tw - 5) / tp.width, (th - 5) / tp.height) : 1;   // (each thumbnail's picture sized to sit inside its frame)
       h += `<button class="cthumb${k === sel ? ' on' : ''}" data-act="hcomex:${k}" aria-label="${esc(label)}" style="${cp(tx, ty, tw, th)}">${tp ? picOf(set, `width:calc(var(--cu)*${(tp.width * tk).toFixed(3)});height:calc(var(--cu)*${(tp.height * tk).toFixed(3)});max-width:none;max-height:none`) : ''}</button>`; ty += th + gap; });
-    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, lw = tx - 3 - 10, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
+    const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => exFound(e.id)).length, lw = tx - 3 - 10, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
     const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 6) / bp.width, (avail - 6) / bp.height) : 1, dp = HUD.wpx * (window.devicePixelRatio || 1), ks = k0 * dp >= 1 ? Math.floor(k0 * dp) / dp : k0;   // (as big as fits, in steps of whole screen pixels so its pixels stay even)
     h += `<div class="cexh big" style="${cp(10, 34, lw, avail)}">${bp ? picOf(set, `width:calc(var(--cu)*${(bp.width * ks).toFixed(3)});height:calc(var(--cu)*${(bp.height * ks).toFixed(3)});max-width:none;max-height:none`) : ''}</div>`;
     const cols = pieces.length > 3 ? 2 : 1;
     h += `<div class="cexd" style="${cp(9, 30 + ph + 3, W - 18, textH)}"><b>${have === pieces.length ? esc(label.charAt(0) + label.slice(1).toLowerCase()) : '???'} <span class="cexn">${have} of ${pieces.length}</span></b><div class="cexl" style="grid-template-columns:repeat(${cols},1fr)">`
-      + pieces.map(e => `<span class="${found(e.id) ? 'ok' : 'no'}">${found(e.id) ? '✓' : '·'} ${esc(rest(ITEM[e.id].name))}</span>`).join('') + `</div></div>`;
+      + pieces.map(e => `<span class="${exFound(e.id) ? 'ok' : 'no'}">${exFound(e.id) ? '✓' : '·'} ${esc(rest(ITEM[e.id].name))}</span>`).join('') + `</div></div>`;
   }
   if (tab !== 'perm') h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
   const lines = tab === 'season'

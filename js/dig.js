@@ -68,7 +68,7 @@ const finalPct = (potential, P) => clamp(Math.round(potential * (0.5 + 0.5 * P) 
 function recordFind(res) {
   const st = S.stats; st.digs++; if (!res.wild) st.sdigs = (st.sdigs | 0) + 1;
   if (res.kind === 'artifact' && !res.ex) { st.afound = (st.afound | 0) + 1; if (res.pct >= 80) st.great = (st.great | 0) + 1; } else if (res.kind === 'salvage') st.salv = (st.salv | 0) + res.n;   // counters for the journal's tasks
-  if (res.ex) { if (!res.wild) st.dry = 0; const c = S.col[res.id] || (S.col[res.id] = { n: 0, best: 100 }); res.isNew = c.n === 0; c.n++; res.unlocks = []; }   // exhibit pieces go straight into the museum collection: not in the bag, nothing to sell
+  if (res.ex) { if (!res.wild) st.dry = 0; const c = S.col[res.id] || (S.col[res.id] = { n: 0, best: 100 }); res.isNew = c.n === 0; c.n++; res.unlocks = []; if (bagFits(res.id)) S.arts.push({ id: res.id, pct: 100, tier: 1 }); else res.lost = true; }   // exhibit pieces: found for your collection, and into the bag like any find (the curator puts them on show)
   else if (res.kind === 'artifact') {
     if (!res.wild) st.dry = 0; const c = S.col[res.id] || (S.col[res.id] = { n: 0, best: 0 });
     const tk = (res.tier | 0) || 1, ct = (c.tiers = c.tiers || {}); if (!ct[1] && c.n > 0) ct[1] = { n: c.n, best: c.best };   // finds from before there were tiers count as the first tier
@@ -246,7 +246,12 @@ function updateAct(dt) {
       const c = A.cg, hold = held && !UI.isOpen; A.bt += dt;
       c.zv = clamp(c.zv + (hold ? CATCH.up : -CATCH.down) * dt, -CATCH.vmax, CATCH.vmax); c.z += c.zv * dt;
       if (c.z < 0) { c.z = 0; c.zv = -c.zv * CATCH.bounce; } else if (c.z > 1 - c.zs) { c.z = 1 - c.zs; c.zv = -c.zv * CATCH.bounce; }
-      c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.9, 2.2) / Math.sqrt(c.dif); const jump = rnd(0.12, 0.28 + 0.15 * c.dif); c.ft = clamp(c.f + (Math.random() < 0.5 ? -jump : jump), 0.04, 0.96); }   // the find darts to a new spot now and then (rarer ones more often and further)
+      c.nt -= dt; if (c.nt <= 0) {   // the find darts to a new spot now and then (rarer ones more often and further), at uneven times and by uneven amounts: now and then a second dart
+        // follows straight after (often back the way it came, a feint), so you can't learn its rhythm
+        const quick = Math.random() < 0.25; c.nt = (quick ? rnd(0.15, 0.4) : rnd(0.5, 2.4)) / Math.sqrt(c.dif);
+        const jump = rnd(0.06, 0.3 + 0.15 * c.dif), up = c.f < 0.15 ? true : c.f > 0.85 ? false : quick && c.last != null ? Math.random() < 0.65 ? !c.last : c.last : Math.random() < 0.5;
+        c.last = up; c.ft = clamp(c.f + (up ? jump : -jump), 0.04, 0.96); }
+      c.fv += rnd(-1, 1) * 0.5 * Math.sqrt(c.dif) * dt;   // (a little restless wobble in between)
       c.fv += (c.ft - c.f) * CATCH.fishK * c.dif * dt; c.fv *= Math.exp(-CATCH.fishDamp * dt); c.f = clamp(c.f + c.fv * dt, 0.02, 0.98);
       c.in = c.f >= c.z && c.f <= c.z + c.zs; if (c.in) c.inT += dt;
       c.pr = clamp(c.pr + (c.in ? CATCH.gain : -CATCH.loss * Math.sqrt(c.dif) * (c.easy ? 0.25 : 1)) * dt, c.easy ? 0.08 : 0, 1); A.rv = c.pr;
@@ -316,7 +321,7 @@ function showFind(res, hx, hy) {   // the find is held up over your head with it
   burst(ME.x, ME.y - 30, res.kind === 'artifact' ? RAR[rr].c : '#d8c8a8', 8 + rr * 8, 60 + rr * 15, 0.9, 50, rr >= 1 ? 2 : 1);
   if (res.lost) { setTimeout(() => { floater(ME.x, ME.y - 46, 'Bag full!', '#ff9a8a'); sfx('no'); }, 700); UI.toast('Your bag is full. Sell something to the merchant', 'info'); }
   if (res.isNewTier) setTimeout(() => UI.note('New tier found', tierName(res.id, res.tier) + ' ' + ITEM[res.id].name), 1400);
-  if (res.ex && res.isNew) setTimeout(() => UI.note('New exhibit piece', ITEM[res.id].name), 1400);
+  if (res.ex && res.isNew && !res.lost) setTimeout(() => UI.note('New exhibit piece', ITEM[res.id].name + ' (take it to the curator)'), 1400);
   if (res.unlocks && res.unlocks.length) setTimeout(() => UI.note('Recipe unlocked', res.unlocks.map(r => r.name).join(', ')), 1400);
   UI.refresh();
 }

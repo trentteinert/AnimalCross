@@ -154,7 +154,7 @@ const NAME_PUNS = ['Archie', 'Dusty', 'Indy', 'Bonesy', 'Fossilda', 'Relicca', '
 const punName = () => NAME_PUNS[Math.floor(Math.random() * NAME_PUNS.length)] + '#' + (1000 + Math.floor(Math.random() * 9000));
 function defaultState() {
   return {
-    name: punName(), created: false, look: {}, sound: true, lefty: false, fx: true, light: true, objShadow: false, rim: true,
+    exBag: 1, name: punName(), created: false, look: {}, sound: true, lefty: false, fx: true, light: true, objShadow: false, rim: true,
     mats: { nails: 0, boot: 0, fabric: 0, scrap: 0 },   // salvage and scrap
     arts: [],                                            // artifacts you hold: { id, pct }
     col: {},                                             // collection record: id -> { n: found, best: best % intact }
@@ -177,7 +177,8 @@ function loadState() {
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
     S.look = Object.assign(d.look, o.look || {});
-    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
+    S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};
+    if (!o.exBag) { S.exBag = 1; for (const e of EXHIBITS) if (S.col && S.col[e.id] && S.col[e.id].n > 0 && S.don[e.id] == null) { S.don[e.id] = 1; S.donP[e.id] = 100; S.donK[e.id] = KUDOS_R[e.r | 0]; S.kudos += KUDOS_R[e.r | 0]; } }   // (exhibit pieces found before they went through the bag were put on show straight away: they stay on show, and now count their kudos)   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);
     S.stats = Object.assign(d.stats, o.stats || {}); if (!Array.isArray(S.arts)) S.arts = []; if (!S.col || typeof S.col !== 'object') S.col = {};
     if (/^digger#/.test(S.name)) S.name = punName();   // old auto-generated names
     S.furnace = null;   // (the furnace is only scenery now: an old smelting job is dropped)

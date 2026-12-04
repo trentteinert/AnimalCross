@@ -268,7 +268,7 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
     const go = inW && ME.moving && ml > 0.01 && dt > 0;
     wk.sp += ((go ? ml / dt : 0) - wk.sp) * Math.min(1, dt * 5);
     if (go) { const k = Math.min(1, dt * (wk.L < 2 ? 30 : 3)); wk.hx += (mx / ml - wk.hx) * k; wk.hy += (my / ml - wk.hy) * k; const n = Math.hypot(wk.hx, wk.hy) || 1; wk.hx /= n; wk.hy /= n; }
-    const tgt = go ? wk.sp * 1.25 * (1 - 0.45 * ME.sub) : 0;
+    const tgt = go ? wk.sp * 0.75 * (1 - 0.45 * ME.sub) : 0;   // (was 1.25: too long)
     wk.L = tgt > wk.L ? Math.min(tgt, wk.L + dt * 40) : Math.max(tgt, wk.L - dt * 45);
     wk.ph += dt * (6 + wk.sp * 0.25); wk.deep = ME.sub; }
   if (!inW && ME.wet > 0.25 && ME.moving && ME.wetH > 1) { ME.dpt = (ME.dpt || 0) - dt; if (ME.dpt <= 0) { ME.dpt = 0.28 + (1 - ME.wet) * 0.7; burst(ME.x + rnd(-3, 3), ME.y - rnd(3, Math.max(4, ME.wetH)), '#8cc0dc', 1, 6, 0.5, 130, 1); } }   // drips
@@ -276,11 +276,12 @@ function updateWet(dt) {   // wading: how deep you are (it slopes down gradually
 function drawWake(cx, cy) {   // a U round the front of you opening into a V behind, anchored to the water line on your body: two or three strands a side, broken into dashes that run back from you like moving water
   const wk = ME && ME.wk; if (!wk || wk.L < 1) return;
   const ox = ME.x, oy = ME.y - WADE_MAX * ME.sub, bx = -wk.hx, by = -wk.hy * 0.6, qx = -wk.hy, qy = wk.hx * 0.6;   // back along your path and sideways, squashed to lie flat on the water
-  const r = 4 + 2 * (wk.deep || 0), L = wk.L, fade = 1 - 0.3 * (wk.deep || 0), seen = new Set();
-  const dot = (x, y, a) => { const X = Math.round(x - cx), Y = Math.round(y - cy), key = X * 4096 + Y; if (seen.has(key)) return; seen.add(key); g.fillStyle = `rgba(235,248,252,${a})`; g.fillRect(X, Y, 1, 1); };
+  const k = clamp((wk.sp || 0) / 50, 0.3, 1);   // how hard you are going: a slow wade leaves a small, faint wake, a run the full one
+  const r = (4 + 2 * (wk.deep || 0)) * (0.55 + 0.45 * k), L = wk.L, fade = (1 - 0.3 * (wk.deep || 0)) * (0.55 + 0.45 * k), seen = new Set(), sink = ME.y - oy;
+  const dot = (x, y, a) => { const X = Math.round(x - cx), Y = Math.round(y - cy), key = X * 4096 + Y; if (seen.has(key)) return; seen.add(key); if (!wetAt(x, y + sink)) return; g.fillStyle = `rgba(235,248,252,${a})`; g.fillRect(X, Y, 1, 1); };   // (only on the water: never on the sand or grass beside it)
   for (const [ins, w0, dash, off] of [[0, 1, 0, 0], [3, 0.6, 7, 0], [6, 0.38, 5, 2.5]]) {   // outer strand (solid near you), then fainter dashed ones inside it
     for (let sd = -1; sd <= 1; sd += 2) for (let s = -r; s <= L; s += 0.5) {
-      const h = s < 0 ? Math.sqrt(Math.max(0, r * r - s * s)) : r + s * (0.5 + 0.3 * s / (s + 14));   // round at the front, then flaring out
+      const h = s < 0 ? Math.sqrt(Math.max(0, r * r - s * s)) : r + s * (0.5 + 0.3 * s / (s + 14)) * k;   // round at the front, then flaring out (wider the faster you go)
       const hw = h - ins * Math.min(1, Math.max(0, s + r) / (r + 4)); if (hw < 0.5 && ins) continue;
       const u = Math.max(0, s) / L, a = fade * w0 * (1 - u) * (1 - u * 0.4); if (a < 0.04) continue;
       if (dash && ((s - wk.ph + off) % dash + dash) % dash > dash * 0.55) continue;

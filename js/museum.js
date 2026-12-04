@@ -45,7 +45,7 @@ UI.openCase = function (o) {
   const ex = ITEM[ids[0]] && ITEM[ids[0]].ex, title = ex ? (ITEM[ids[0]].set || 'Exhibit') : ids.length > 1 ? 'Display Case' : (found(ids[0]) ? ITEM[ids[0]].name : 'Display Case'), have = ids.filter(found).length;
   const rows = ids.map(id => { const it = ITEM[id], ok = found(id), c = S.col[id] || {}, t = ok && hasTiers(id) ? bestTier(id) : 0;
     return { pic: ok ? clogPic(id, t || 1, 12) : '<span class="cq">?</span>', name: ok ? esc(it.name) : '???', warn: !ok,
-      sub: ok ? (it.ex ? 'In your collection' : `${RAR[it.r].n} · best ${c.best | 0}%${t > 1 ? ' · ' + esc(tierName(id, t)) : ''}`) : `${it.ex ? 'Exhibit piece' : RAR[it.r].n} · not found yet`,
+      sub: ok ? (it.ex ? (exFound(id) ? 'On show' : 'Found: give it to the curator') : `${RAR[it.r].n} · best ${c.best | 0}%${t > 1 ? ' · ' + esc(tierName(id, t)) : ''}`) : `${it.ex ? 'Exhibit piece' : RAR[it.r].n} · not found yet`,
       btn: { label: 'Log', act: 'caselog:' + id, w: 19 } }; });
   const miss = ids.filter(id => !found(id)), where = [...new Set(miss.map(id => ITEM[id].ex ? 'Turns up at any dig site' : WHERE_SHORT[ITEM[id].r]))];
   const one = ids.length === 1 && found(ids[0]) && ITEM[ids[0]].desc ? esc(ITEM[ids[0]].desc) : '';
@@ -102,7 +102,7 @@ function museumObjs() {
   return MUSEUM_OBJS;
 }
 const EXHIBIT_REVEAL = false;   // testing: true shows every exhibit piece as if found
-const exFound = id => EXHIBIT_REVEAL || found(id);
+const exFound = id => EXHIBIT_REVEAL || !!(S.don && S.don[id]);   // an exhibit piece stands in its exhibit once the curator has it (found is not enough: it comes through your bag)
 function exhibitPic(set) {   // a canvas of the whole exhibit (null until the museum's map is loaded)
   const objs = museumObjs(); if (!objs || !SPR.mprop) return null;
   const seenV = new Set(), ps = objs.filter(o => o.show && ITEM[o.show] && ITEM[o.show].set === set && SPR.mprop[o.n] && (set !== 'Vases' || (!seenV.has(o.show) && seenV.add(o.show)))).sort((a, b) => (a.sy != null ? a.sy : a.y) - (b.sy != null ? b.sy : b.y));
