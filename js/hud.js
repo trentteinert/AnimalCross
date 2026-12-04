@@ -89,8 +89,9 @@ HUD.init = function () {
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
     <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
     <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div><div id="pops"></div>`);
-  tr.insertAdjacentHTML('afterbegin', '<div id="hclock" class="hbox show semi"><img id="hsky" alt=""><b id="htime"></b></div><div id="buffs"></div>');
+  tr.insertAdjacentHTML('afterbegin', '<div id="hmini" class="hbox show"><canvas id="hmap"></canvas><div class="mrow"><span class="mt"><img id="hsky" alt=""><b id="htime"></b></span><span id="hon" title="Players online"><i></i><b></b></span></div></div><div id="buffs"></div>');   // the minimap, with the time and who's online under it (js/minimap.js)
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
+  if (typeof MINI !== 'undefined') MINI.init();
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
   HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)

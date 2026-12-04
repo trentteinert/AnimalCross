@@ -100,7 +100,7 @@ TUT.tick = function () {
     }
   }
   if (mode === 'point' && !UI.isOpen || mode === 'edge') {   // out in the world: never over the menu buttons, the boxes along the top or the action button; slid toward the middle until clear
-    const hud = [...document.querySelectorAll('#menu > *, #act.show, #hstats, #htip.show, #hclock, #buffs')].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const hud = [...document.querySelectorAll('#menu > *, #act.show, #hstats, #htip.show, #hmini, #buffs')].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const hs = 12 * HUD.u * 0.75 + 6, hit = (px, py) => hud.some(r => { const x0 = px - hs / 2, x1 = px + hs / 2, y0 = mode === 'edge' ? py - hs / 2 : py - hs, y1 = mode === 'edge' ? py + hs / 2 : py; return x1 > r.left && x0 < r.right && y1 > r.top && y0 < r.bottom; });
     if (hit(x, y)) {
       const tx = x, ty = y, cx = innerWidth / 2, cy = innerHeight / 2, d = Math.hypot(cx - x, cy - y) || 1;

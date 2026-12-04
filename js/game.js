@@ -122,7 +122,7 @@ function tapBar(e) {   // tapping the finished bar on the belt picks it up (if y
 }
 function nearHud(x, y) {   // a tap just beside the side buttons, the action button or the boxes at the top is a missed button, not a dig
   const pad = 14 + 6 * (typeof HUD !== 'undefined' ? HUD.px : 2);
-  for (const sel of ['#menu', '#act.show', '#hstats', '#htip.show', '#hclock', '#buffs']) { const el = document.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) return true; }
+  for (const sel of ['#menu', '#act.show', '#hstats', '#htip.show', '#hmini', '#buffs']) { const el = document.querySelector(sel); if (!el) continue; const r = el.getBoundingClientRect(); if (r.width && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) return true; }
   return false;
 }
 function joyEnd(e) {

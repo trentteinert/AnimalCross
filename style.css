@@ -354,6 +354,12 @@ button,[data-act]{cursor:url(assets/ui/hud/cursor3.png) 10 0,pointer}
 #hstats span{margin-right:calc(var(--ui)*2)}#hstats span:last-child{margin-right:0}
 .xpb{flex:1;min-width:calc(var(--ui)*37);height:calc(var(--ui)*3);box-sizing:border-box;border:var(--ui) solid #764a44;background:transparent;margin-left:calc(var(--ui)*1.5)}
 .xpb i{display:block;height:100%;width:0;background:#b49885;transition:width .5s ease-out}
+#hmini{flex-direction:column;align-items:stretch;gap:calc(var(--ui)*2);color:#22283b;padding:var(--ui);height:auto}
+#hmap{display:block;width:calc(var(--ui)*56);height:calc(var(--ui)*56);image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 var(--ui) #6b4a3c}
+#hmini .mrow{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--ui)*2);font-size:calc(var(--ui)*7);line-height:1;padding:0 var(--ui)}
+#hmini .mt{display:inline-flex;align-items:center;gap:var(--ui)}#hmini .mt img{width:calc(var(--ui)*7);height:calc(var(--ui)*7)}#hmini .mrow b{font-weight:600;color:#22283b}
+#hon{display:none;align-items:center;gap:calc(var(--ui)*1.5)}#hon.show{display:inline-flex}
+#hon i{display:block;width:calc(var(--ui)*3);height:calc(var(--ui)*3);background:#5fbf5a;box-shadow:0 0 0 calc(var(--ui)*.5) #2d5a2b}   /* online: a green light and the count */
 #hclock{height:calc(var(--ui)*18);border-width:calc(var(--ui)*3);border-image:url(assets/ui/hud/box_semi.png) 7 fill/calc(var(--ui)*7) stretch;padding:0 calc(var(--ui)*3) 0 calc(var(--ui)*1);gap:calc(var(--ui)*2);color:#22283b;font-size:calc(var(--ui)*8)}
 #hclock img{width:calc(var(--ui)*10);height:calc(var(--ui)*10)}
 #hclock b{font-weight:600;letter-spacing:calc(var(--ui)*.3)}
