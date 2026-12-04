@@ -51,7 +51,7 @@ function buildDistNow() {
   buildDepth();
 }
 let DEPTHG = null, WETG = null;   // on a fine grid (4 px cells): how far into the wading water each cell is (0 = the waterline, 1 = shoulder deep), and whether the water is drawn there
-const NB8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]];   // the eight steps to a neighbouring cell, and their lengths
+const NBX = [1, -1, 0, 0, 1, -1, 1, -1], NBY = [0, 0, 1, -1, 1, 1, -1, -1], NBC = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414];   // the eight steps to a neighbouring cell, and their lengths
 const WCELL = 4, WATER_EDGE = 0.33;   // the cell size; and where the drawn water starts: it reaches a little past the tile edge into the sand (measured on screen), so a cell is water where the tiles' water share passes this
 function buildDepth() {   // the wading depth, from the waterline as drawn: shallow right at the beach, deepest beside the no-wading border, and deeper the further from the beach where no border is near.
   // b: how far from the beach (sand, dirt, cobble: the shores you walk in from), dd: how far to the no-wading water, both in tiles. f = the larger of b / (b + dd) and b / 10.
@@ -67,7 +67,7 @@ function buildDepth() {   // the wading depth, from the waterline as drawn: shal
   const dist = src => {   // distance (cells) from the source cells, through the wading water only (8-way steps)
     const d = new Float32Array(N).fill(1e9), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
     for (let pass = 0; pass < 2; pass++) for (let h = 0; h < q.length; h++) { const i = q[h], x = i % FW, y = (i / FW) | 0;
-      for (const [dx, dy, c] of NB8) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] !== 2) continue; const v = d[i] + c; if (v < d[j] - 0.01) { d[j] = v; q.push(j); } } }
+      for (let n = 0; n < 8; n++) { const nx = x + NBX[n], ny = y + NBY[n]; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] !== 2) continue; const v = d[i] + NBC[n]; if (v < d[j] - 0.01) { d[j] = v; q.push(j); } } }
     return d; };
   const sh = dist(i => kind[i] === 1), dd = dist(i => kind[i] === 3), T = TS / WCELL;
   DEPTHG = new Float32Array(N);
@@ -173,16 +173,24 @@ function groundPatches(c) {
       return { s, w, gw, v };
     });
   }
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-    const i = (y * PW + x) * 4; let G = null;
-    for (const g of GROUND_SHADES) if (d[i] === g.base[0] && d[i + 1] === g.base[1] && d[i + 2] === g.base[2]) { G = g; break; }   // only the plain colour (never the tile edges)
-    if (!G) continue; let n = 0;
-    for (const o of G.octs) {
-      const fx = x / o.s, fy = y / o.s, ix = fx | 0, iy = fy | 0, u = sm(fx - ix), w = sm(fy - iy), v = o.v, gw = o.gw, k = iy * gw + ix;
-      n += o.w * ((v[k] * (1 - u) + v[k + 1] * u) * (1 - w) + (v[k + gw] * (1 - u) + v[k + gw + 1] * u) * w);
+  // (the same sums as pixel by pixel, with what only depends on the column or the row worked out once: much faster on a big map)
+  const d32 = new Uint32Array(d.buffer), pack = c3 => (new Uint32Array(new Uint8ClampedArray([c3[0], c3[1], c3[2], 255]).buffer))[0];
+  const mask = (new Uint32Array(new Uint8ClampedArray([255, 255, 255, 0]).buffer))[0], keys = GROUND_SHADES.map(g => pack(g.base) & mask);
+  const colsOf = {}; for (const G of GROUND_SHADES) for (const o of G.octs) if (!colsOf[o.s]) { const ix = new Int32Array(PW), u = new Float64Array(PW); for (let x = 0; x < PW; x++) { const fx = x / o.s, i0 = fx | 0; ix[x] = i0; u[x] = sm(fx - i0); } colsOf[o.s] = { ix, u }; }
+  const rowW = GROUND_SHADES.map(G => G.octs.map(() => 0)), rowK = GROUND_SHADES.map(G => G.octs.map(() => 0));
+  for (let y = 0; y < PH; y++) {
+    GROUND_SHADES.forEach((G, gi) => G.octs.forEach((o, k) => { const fy = y / o.s, iy = fy | 0; rowW[gi][k] = sm(fy - iy); rowK[gi][k] = iy * o.gw; }));
+    for (let x = 0; x < PW; x++) {
+      const p = y * PW + x, px = d32[p] & mask; let gi = -1;
+      for (let q = 0; q < keys.length; q++) if (px === keys[q]) { gi = q; break; }   // only the plain colour (never the tile edges)
+      if (gi < 0) continue; const G = GROUND_SHADES[gi], i = p * 4; let n = 0;
+      for (let k = 0; k < G.octs.length; k++) {
+        const o = G.octs[k], C = colsOf[o.s], u = C.u[x], w = rowW[gi][k], v = o.v, gw = o.gw, kk = rowK[gi][k] + C.ix[x];
+        n += o.w * ((v[kk] * (1 - u) + v[kk + 1] * u) * (1 - w) + (v[kk + gw] * (1 - u) + v[kk + gw + 1] * u) * w);
+      }
+      n += (hash2(x, y, G.seed + 9) - 0.5) * 0.02;   // a few loose pixels along the edges, like the hand-drawn patches
+      const col = n > 0.6 && G.hi ? G.hi : n < 0.39 ? G.lo : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
     }
-    n += (hash2(x, y, G.seed + 9) - 0.5) * 0.02;   // a few loose pixels along the edges, like the hand-drawn patches
-    const col = n > 0.6 && G.hi ? G.hi : n < 0.39 ? G.lo : null; if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
   }
   c.g.putImageData(id, 0, 0);
 }

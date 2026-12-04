@@ -27,6 +27,20 @@ function waterTextures() {   // a tileable caustic pattern (cell edges, 1 pixel 
   }
 }
 
+function chamferCapped(D, W, H, CAP) {   // two-pass chamfer distance (3 = a step, 4 = a diagonal) to the nearest 0, capped at CAP. Only the 16 px blocks within reach of a 0
+  // are worked through: anywhere further, the answer is the cap it starts at. (Same steps in the same order as going through every pixel: the same result, much quicker.)
+  const BW = Math.ceil(W / 16), BH = Math.ceil(H / 16), zero = new Uint8Array(BW * BH), far = new Uint8Array(BW * BH), act = new Uint8Array(BW * BH), R = Math.ceil(CAP / 3 / 16);
+  for (let y = 0; y < H; y++) { const r = (y >> 4) * BW, o = y * W; for (let x = 0; x < W; x++) { if (D[o + x]) far[r + (x >> 4)] = 1; else zero[r + (x >> 4)] = 1; } }
+  for (let by = 0; by < BH; by++) for (let bx = 0; bx < BW; bx++) { if (!far[by * BW + bx]) continue;
+    for (let dy = -R; dy <= R && !act[by * BW + bx]; dy++) for (let dx = -R; dx <= R; dx++) { const yy = by + dy, xx = bx + dx; if (yy >= 0 && xx >= 0 && yy < BH && xx < BW && zero[yy * BW + xx]) { act[by * BW + bx] = 1; break; } } }
+  for (let y = 0; y < H; y++) { const r = (y >> 4) * BW; for (let bx = 0; bx < BW; bx++) { if (!act[r + bx]) continue; const x1 = Math.min(W, bx * 16 + 16);
+    for (let x = bx * 16; x < x1; x++) { const i = y * W + x; if (!D[i]) continue; let v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 3); if (y > 0) { v = Math.min(v, D[i - W] + 3); if (x > 0) v = Math.min(v, D[i - W - 1] + 4); if (x < W - 1) v = Math.min(v, D[i - W + 1] + 4); } D[i] = v; } } }
+  for (let y = H - 1; y >= 0; y--) { const r = (y >> 4) * BW; for (let bx = BW - 1; bx >= 0; bx--) { if (!act[r + bx]) continue; const x0 = bx * 16;
+    for (let x = Math.min(W, x0 + 16) - 1; x >= x0; x--) { const i = y * W + x; if (!D[i]) continue; let v = D[i];
+      if (x < W - 1) v = Math.min(v, D[i + 1] + 3); if (y < H - 1) { v = Math.min(v, D[i + W] + 3); if (x < W - 1) v = Math.min(v, D[i + W + 1] + 4); if (x > 0) v = Math.min(v, D[i + W - 1] + 4); } D[i] = v; } } }
+  return D;
+}
 function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the water is per tile, the cliffs' shadow on it, and what stands above it
   if (!waterOn()) { WATER.val = null; return; }
   waterTextures();
@@ -68,11 +82,12 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   if (cliffM) {   // how far each pixel is from the cliffs as drawn (thirds of a pixel, capped): the foam at a cliff hugs its foot
     const md = cliffM.g.getImageData(0, 0, PW, PH).data, N = PW * PH, D = new Uint8Array(N);
     for (let i = 0; i < N; i++) D[i] = md[i * 4 + 3] ? 0 : 30;
-    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; if (!D[i]) continue; let v = D[i]; if (x > 0) v = Math.min(v, D[i - 1] + 3); if (y > 0) { v = Math.min(v, D[i - PW] + 3); if (x > 0) v = Math.min(v, D[i - PW - 1] + 4); if (x < PW - 1) v = Math.min(v, D[i - PW + 1] + 4); } D[i] = v; }
-    for (let y = PH - 1; y >= 0; y--) for (let x = PW - 1; x >= 0; x--) { const i = y * PW + x; if (!D[i]) continue; let v = D[i]; if (x < PW - 1) v = Math.min(v, D[i + 1] + 3); if (y < PH - 1) { v = Math.min(v, D[i + PW] + 3); if (x < PW - 1) v = Math.min(v, D[i + PW + 1] + 4); if (x > 0) v = Math.min(v, D[i + PW - 1] + 4); } D[i] = v; }
+    chamferCapped(D, PW, PH, 30);
     WATER.cd = D;
     const lip = new Uint8Array(N);   // the foot of a cliff's face (the grey stone shows: the cliff is right above), not its sides
-    for (let y = 1; y < PH; y++) for (let x = 0; x < PW; x++) if (!md[(y * PW + x) * 4 + 3]) for (let k = 1; k <= 3 && k <= y; k++) if (md[((y - k) * PW + x) * 4 + 3]) { lip[y * PW + x] = 1; break; }
+    const BW = Math.ceil(PW / 16), cb = new Uint8Array(BW * Math.ceil(PH / 16)); for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) if (md[(y * PW + x) * 4 + 3]) cb[(y >> 4) * BW + (x >> 4)] = 1;   // (16 px blocks with some cliff in them: only under those can a lip be)
+    for (let y = 1; y < PH; y++) for (let bx = 0; bx < BW; bx++) { if (!cb[((y - 1) >> 4) * BW + bx] && !cb[(Math.max(0, y - 3) >> 4) * BW + bx]) continue;
+      for (let x = bx * 16, x1 = Math.min(PW, x + 16); x < x1; x++) if (!md[(y * PW + x) * 4 + 3]) for (let k = 1; k <= 3 && k <= y; k++) if (md[((y - k) * PW + x) * 4 + 3]) { lip[y * PW + x] = 1; break; } }
     WATER.lip = lip;
   }
   waterCoast();
@@ -87,15 +102,7 @@ function waterCoast() {   // the coast as a distance field: for every pixel near
   }
   const md = m.g.getImageData(0, 0, PW, PH).data, N = PW * PH, CAP = 60, wet = new Uint8Array(N);
   for (let i = 0; i < N; i++) wet[i] = md[i * 4 + 3] > 0 ? 1 : 0;
-  const cham = inside => {   // two-pass chamfer distance (3 = a step, 4 = a diagonal) to the nearest pixel on the other side, capped
-    const D = new Uint8Array(N);
-    for (let i = 0; i < N; i++) D[i] = wet[i] === inside ? CAP : 0;
-    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; if (!D[i]) continue; let v = D[i];
-      if (x > 0) v = Math.min(v, D[i - 1] + 3); if (y > 0) { v = Math.min(v, D[i - PW] + 3); if (x > 0) v = Math.min(v, D[i - PW - 1] + 4); if (x < PW - 1) v = Math.min(v, D[i - PW + 1] + 4); } D[i] = v; }
-    for (let y = PH - 1; y >= 0; y--) for (let x = PW - 1; x >= 0; x--) { const i = y * PW + x; if (!D[i]) continue; let v = D[i];
-      if (x < PW - 1) v = Math.min(v, D[i + 1] + 3); if (y < PH - 1) { v = Math.min(v, D[i + PW] + 3); if (x < PW - 1) v = Math.min(v, D[i + PW + 1] + 4); if (x > 0) v = Math.min(v, D[i + PW - 1] + 4); } D[i] = v; }
-    return D;
-  };
+  const cham = inside => { const D = new Uint8Array(N); for (let i = 0; i < N; i++) D[i] = wet[i] === inside ? CAP : 0; return chamferCapped(D, PW, PH, CAP); };   // distance to the nearest pixel on the other side, capped
   const dIn = cham(1), dOut = cham(0), sd = new Int8Array(N);   // dIn: in the water, how far from the land; dOut: on the land, how far from the water (both in thirds of a pixel)
   for (let i = 0; i < N; i++) sd[i] = wet[i] ? -Math.round(dIn[i] * 4 / 3) + 2 : Math.round(dOut[i] * 4 / 3) - 2;   // quarter pixels, 0 halfway across the drawn edge
   WATER.sd = sd;

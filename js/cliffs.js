@@ -127,6 +127,12 @@ function cliffBuild() {
 // Things put on a top in the editor (flowers, bushes, rocks, trees...) stand on it: drawn where they were put, ordered with the top's rows (just after the row
 // they stand in), and solid up there instead of on the ground below
 const cliffTopAt = (x, y) => { for (let k = CLIFF_MAX; k >= 1; k--) if (cliffLv(Math.floor(x / 16), Math.floor((y - 1 - CLIFF_DY[k]) / 16)) === k) return k; return 0; };
+function cliffRowFinder(rows) {   // the cliff pieces over each 32 px square, in the order given (the one drawn last first): a pixel only looks through the few that can cover it, not all of them
+  const B = 32, map = new Map(), none = [];
+  for (const r of rows) { const s = r.spr, x0 = r.x, y0 = Math.round(r.y - s.ay);
+    for (let by = Math.floor(y0 / B); by <= Math.floor((y0 + s.height - 1) / B); by++) for (let bx = Math.floor(x0 / B); bx <= Math.floor((x0 + s.width - 1) / B); bx++) { const k = by * 100000 + bx; let l = map.get(k); if (!l) map.set(k, l = []); l.push(r); } }
+  return (wx, wy) => map.get(Math.floor(wy / B) * 100000 + Math.floor(wx / B)) || none;
+}
 function cliffShade(faces, P) {   // the shadows a plateau throws (the light comes from the top left): under each face's ragged foot (two rows, then two fainter) and beside its east edges.
   // Each shadow pixel darkens whatever is seen there: the lower top drawn last at that spot, or the ground itself (W.cliffGroundShade, laid on the terrain). Not over anything as high as the plateau.
   const dd = (() => { const t = mk(P.D.width, P.D.height); t.g.drawImage(P.D, 0, 0); return t.g.getImageData(0, 0, P.D.width, P.D.height); })(), Aof = (x, y) => dd.data[(y * dd.width + x) * 4 + 3] > 0;
@@ -135,11 +141,11 @@ function cliffShade(faces, P) {   // the shadows a plateau throws (the light com
     for (let r = 1; r <= 4; r++) if (yb + r > 63 || !Aof(f.sx + x, f.sy + yb + r)) CLIFF_SHPIX.push(f.x + x, f.y + yb + r, r <= 2 ? CLIFF_CAST[0] : CLIFF_CAST[1], f.k);
   }
   const rows = W.objs.filter(o => o.k === 'cliffrun').sort((a, b) => b.y - a.y), img = new Map(), data = r => { if (!img.has(r)) img.set(r, r.spr.g.getImageData(0, 0, r.spr.width, r.spr.height)); return img.get(r); };
-  const done = new Set(), ground = [];
+  const done = new Set(), ground = [], near = cliffRowFinder(rows);
   for (let n = 0; n < CLIFF_SHPIX.length; n += 4) {
     const wx = CLIFF_SHPIX[n], wy = CLIFF_SHPIX[n + 1], a = CLIFF_SHPIX[n + 2], k = CLIFF_SHPIX[n + 3], key = wx * 100000 + wy; if (done.has(key)) continue; done.add(key);
     let hit = null;
-    for (const r of rows) { const s = r.spr, x = wx - r.x, y = wy - Math.round(r.y - s.ay); if (x < 0 || y < 0 || x >= s.width || y >= s.height) continue; const d = data(r).data, i = (y * s.width + x) * 4; if (d[i + 3] > 0) { hit = [r, d, i]; break; } }   // (the one drawn last there)
+    for (const r of near(wx, wy)) { const s = r.spr, x = wx - r.x, y = wy - Math.round(r.y - s.ay); if (x < 0 || y < 0 || x >= s.width || y >= s.height) continue; const d = data(r).data, i = (y * s.width + x) * 4; if (d[i + 3] > 0) { hit = [r, d, i]; break; } }   // (the one drawn last there)
     if (!hit) { ground.push(wx, wy, a); continue; }
     const [r, d, i] = hit; if (r.lv >= k || d[i + 3] < 200) continue;   // (the plateau itself, or something as high: no shadow on it)   // (the plateau itself, or something as high: no shadow on it)
     const f = 1 - a; d[i] *= f; d[i + 1] *= f; d[i + 2] *= f;
@@ -163,14 +169,14 @@ function cliffLift() {
 }
 function liftShadows() {   // a tree up on a top: its shadow is painted into the top itself, so the next piece of the top (drawn after the tree) can't cut it off
   const rows = W.objs.filter(o => o.k === 'cliffrun').sort((a, b) => b.y - a.y), img = new Map(), data = r => { if (!img.has(r)) img.set(r, r.spr.g.getImageData(0, 0, r.spr.width, r.spr.height)); return img.get(r); };
-  const sd = new Map();
+  const sd = new Map(), near = cliffRowFinder(rows);
   for (const o of W.objs) {
     if (o.k !== 'tree' || !o.lv || !o.shadow) continue; const sh = o.shadow;
     if (!sd.has(sh)) { const t = mk(sh.width, sh.height); t.g.drawImage(sh, 0, 0); sd.set(sh, t.g.getImageData(0, 0, sh.width, sh.height).data); }
     const S = sd.get(sh), x0 = Math.round(o.x - sh.ax), y0 = Math.round(o.y - sh.ay);
     for (let j = 0; j < sh.height; j++) for (let i = 0; i < sh.width; i++) {
       const si = (j * sh.width + i) * 4; if (!S[si + 3]) continue; const wx = x0 + i, wy = y0 + j;
-      for (const r of rows) { const sp = r.spr, x = wx - r.x, y = wy - Math.round(r.y - sp.ay); if (x < 0 || y < 0 || x >= sp.width || y >= sp.height) continue; const d = data(r).data, di = (y * sp.width + x) * 4; if (!d[di + 3]) continue;   // (the piece drawn last there)
+      for (const r of near(wx, wy)) { const sp = r.spr, x = wx - r.x, y = wy - Math.round(r.y - sp.ay); if (x < 0 || y < 0 || x >= sp.width || y >= sp.height) continue; const d = data(r).data, di = (y * sp.width + x) * 4; if (!d[di + 3]) continue;   // (the piece drawn last there)
         if (r.lv === o.lv && d[di + 3] > 200) { const a = 0.3 * S[si + 3] / 255; for (let c = 0; c < 3; c++) d[di + c] = d[di + c] * (1 - a) + S[si + c] * a; }   // (only on the tree's own top: not over higher ground, nor off the edge)
         break; }
     }
