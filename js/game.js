@@ -565,7 +565,7 @@ function goArea(to, sx, sy, dir) { // fade out, load the other map, drop the pla
       FX.leaves = [];
       setTimeout(() => { f.classList.remove('on'); fading = false; }, 140);
     };
-    fetchMap(to).then(m => done(validMap(m) ? m : defaultFor(to))).catch(() => done(defaultFor(to)));
+    fetchMap(to).then(m => validMap(m) ? TSTORE.load(m).then(() => done(m)) : done(defaultFor(to))).catch(() => done(defaultFor(to)));   // (an island saved on the device is read back first: js/tstore.js)
   }, 200);
 }
 function loadMapData(cb) {
@@ -573,7 +573,7 @@ function loadMapData(cb) {
   const ok = m => validMap(m) ? m : null;
   let draft = null; try { if (qs.get('map') === 'draft' || EDIT) draft = ok(JSON.parse(localStorage.getItem(areaDraftKey(AREA)))); } catch (e) { }
   if (draft) return cb(draft, 'draft');
-  fetchMap(AREA).then(m => ok(m) ? cb(m, 'file') : cb(defaultFor(AREA), 'default')).catch(() => cb(defaultFor(AREA), 'default'));
+  fetchMap(AREA).then(m => ok(m) ? TSTORE.load(m).then(() => cb(m, 'file')) : cb(defaultFor(AREA), 'default')).catch(() => cb(defaultFor(AREA), 'default'));   // (an island saved on the device is read back first: js/tstore.js)
 }
 const MAPTEXT = {};   // each place's map file, fetched once a session (going in and out of the museum doesn't download them again)
 function fetchMap(a) {   // the map, freshly parsed (loading changes it), tagged with what it was read from so the ground drawn for it can be kept (renderTerrain)
