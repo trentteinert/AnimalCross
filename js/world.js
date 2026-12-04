@@ -35,7 +35,13 @@ function vn(x, y, s) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 let GRID = null, DISTG = null;
+const DIST_MEMO = { key: null };   // the last outdoor map's distances and wading depth (see TERRAIN_MEMO)
 function buildDist() { // distance (in tiles) from every land tile to the nearest water tile
+  const memo = !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey && W.theme !== 'museum' ? MAPDATA.srcKey : null;
+  if (memo && DIST_MEMO.key === memo) { DISTG = DIST_MEMO.dist; DEPTHG = DIST_MEMO.depth; WETG = DIST_MEMO.wet; return; }
+  buildDistNow(); if (memo) Object.assign(DIST_MEMO, { key: memo, dist: DISTG, depth: DEPTHG, wet: WETG });
+}
+function buildDistNow() {
   DISTG = new Uint8Array(MW * MH).fill(255); const q = [];
   for (let i = 0; i < GRID.length; i++) { const t = GRID[i]; if (t <= 1 || t === 6) { DISTG[i] = 0; q.push(i); } }
   for (let h = 0; h < q.length; h++) {
@@ -45,10 +51,12 @@ function buildDist() { // distance (in tiles) from every land tile to the neares
   buildDepth();
 }
 let DEPTHG = null, WETG = null;   // on a fine grid (4 px cells): how far into the wading water each cell is (0 = the waterline, 1 = shoulder deep), and whether the water is drawn there
+const NB8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]];   // the eight steps to a neighbouring cell, and their lengths
 const WCELL = 4, WATER_EDGE = 0.33;   // the cell size; and where the drawn water starts: it reaches a little past the tile edge into the sand (measured on screen), so a cell is water where the tiles' water share passes this
 function buildDepth() {   // the wading depth, from the waterline as drawn: shallow right at the beach, deepest beside the no-wading border, and deeper the further from the beach where no border is near.
   // b: how far from the beach (sand, dirt, cobble: the shores you walk in from), dd: how far to the no-wading water, both in tiles. f = the larger of b / (b + dd) and b / 10.
   // Grass meets the water as a little bank you can't step off: it isn't a beach, so the water by it is as deep as a little further out.
+  if (W.theme === 'museum') { const N = (MW * TS / WCELL) * (MH * TS / WCELL); WETG = new Uint8Array(N); DEPTHG = new Float32Array(N); return; }   // indoors there is no water: the museum's walls are 'not floor' tiles, which would otherwise read as water and you would wade along the back wall
   const FW = MW * TS / WCELL, FH = MH * TS / WCELL, N = FW * FH, wet = t => t === 0 || t === 1 || t === 6, gw = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? 1 : wet(GRID[ty * MW + tx]) ? 1 : 0;
   WETG = new Uint8Array(N); const kind = new Uint8Array(N);   // 0 land (not beach), 1 beach, 2 wading water, 3 no-wading water
   for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
@@ -59,7 +67,7 @@ function buildDepth() {   // the wading depth, from the waterline as drawn: shal
   const dist = src => {   // distance (cells) from the source cells, through the wading water only (8-way steps)
     const d = new Float32Array(N).fill(1e9), q = []; for (let i = 0; i < N; i++) if (src(i)) { d[i] = 0; q.push(i); }
     for (let pass = 0; pass < 2; pass++) for (let h = 0; h < q.length; h++) { const i = q[h], x = i % FW, y = (i / FW) | 0;
-      for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] !== 2) continue; const v = d[i] + c; if (v < d[j] - 0.01) { d[j] = v; q.push(j); } } }
+      for (const [dx, dy, c] of NB8) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue; const j = ny * FW + nx; if (kind[j] !== 2) continue; const v = d[i] + c; if (v < d[j] - 0.01) { d[j] = v; q.push(j); } } }
     return d; };
   const sh = dist(i => kind[i] === 1), dd = dist(i => kind[i] === 3), T = TS / WCELL;
   DEPTHG = new Float32Array(N);
@@ -124,8 +132,10 @@ function renderMuseum() {   // the interior: every tile drawn from the museum ti
 function renderTerrain(R) {   // R (the editor, while you paint): redraw just those tiles (x0, y0, x1, y1) into the ground already drawn, without the finishing passes
   if (W.theme === 'museum' && MGRID) return renderMuseum();
   if (R && !W.terrain) R = null; if (R) R = { x0: Math.max(0, R.x0 - 1), y0: Math.max(0, R.y0 - 1), x1: Math.min(MW - 1, R.x1 + 1), y1: Math.min(MH - 1, R.y1 + 1), pit: R.pit };   // (a tile's grass details look at its neighbours)
-  const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;
-  const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
+  const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);
+  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) : null;
+  if (memo && TERRAIN_MEMO.key === memo) { Object.assign(WATER, TERRAIN_MEMO.water); return TERRAIN_MEMO.c; }   // back on the island from the museum: the ground as it was drawn last time (drawing it is the slow part of loading)
+  const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
   const bx0 = R ? Math.max(0, R.x0 - 1) : 0, by0 = R ? Math.max(0, R.y0 - 1) : 0, bx1 = R ? Math.min(MW - 1, R.x1 + 1) : MW - 1, by1 = R ? Math.min(MH - 1, R.y1 + 1) : MH - 1;
   if (R) { c.g.save(); c.g.beginPath(); c.g.rect(R.x0 * 16 - 8, R.y0 * 16 - 8, (R.x1 - R.x0 + 1) * 16 + 16, (R.y1 - R.y0 + 1) * 16 + 16); c.g.clip(); }   // cliffM: where cliff grass was drawn (its shadow falls on the water below it)
   for (let ty = by0; ty <= by1; ty++) for (let tx = bx0; tx <= bx1; tx++) c.g.drawImage(A, Math.floor(hash2(tx, ty, 21) * 3) * 16, 0, 16, 16, tx * 16, ty * 16, 16, 16);
@@ -144,8 +154,9 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   if (R) { groundDetails(c); drawSites(c); if (R.pit) drawPits(c); if (!WON) drawDeck(c); c.g.restore(); return c; }   // (the water's depth, shading and the rest wait until you let go)
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
   if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (typeof cliffGroundShade === 'function') cliffGroundShade(c); if (!WON) drawDeck(c);
-  waterBuild(cliffM, c); return c;
+  waterBuild(cliffM, c); if (memo) { TERRAIN_MEMO.key = memo; TERRAIN_MEMO.c = c; TERRAIN_MEMO.water = Object.assign({}, WATER); } return c;
 }
+const TERRAIN_MEMO = { key: null, c: null, water: null };   // the last outdoor ground drawn, with its water: kept while you are in the museum so walking back out is quick
 // Light and shadow patches on the ground: big soft-edged blobs of one lighter and one darker shade laid over the plain colour of grass and of dirt wherever it shows
 // (the shades are the swatches under each tile set: tools/src/Grass_tiles.aseprite, tools/src/Dirt_tiles.aseprite). Their shapes come from smooth noise in world pixels
 // (three sizes: the blobs, their lobes, the ragged pixel edge), so they ignore the tile grid and the same spot always looks the same.
@@ -479,7 +490,7 @@ function serializePit() { const rows = []; for (let ty = 0; ty < MH; ty++) { let
 function drawPits(c) {   // sunken ground at the dig sites, from the pieces in tools/src/Dig_site_pieces.aseprite (tools/pit_export.py): floors, the strata walls on the north side,
   // stone steps on the ramps. The deeper, the darker (everything down there is multiplied by DEPTH_DARK per level)
   let any = false; for (let i = 0; i < PIT.length; i++) if (PIT[i]) { any = true; break; } if (!any) return;
-  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U;
+  const snap = mk(c.width, c.height); snap.g.drawImage(c, 0, 0); const U = PIT_U; const keep = [];   // keep: the bits of ground to put back over the pits, gathered and laid in one go at the end (one draw from the big snapshot instead of hundreds: much faster on phones)
   const SETS = [[ASSET.img.pit, typeof PIT_ART !== 'undefined' ? PIT_ART : null], [ASSET.img.pit_sand, typeof PIT_ART_SAND !== 'undefined' ? PIT_ART_SAND : null]];   // the dig site's pieces: dirt, and the same recoloured for sand
   let A = SETS[0][0], PA = SETS[0][1], SS = 0;
   const use = q => { SS = q && SETS[1][0] && SETS[1][1] ? 1 : 0; A = SETS[SS][0]; PA = SETS[SS][1]; };   // which set this tile (or corner) is drawn with
@@ -502,7 +513,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       if (dn < d - 0.25) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
         { const f = dark(dn + 1); c.g.fillStyle = wallRGB(f); c.g.fillRect(ox, oy + Math.round(dn * U), TS, off - Math.round(dn * U)); }   // the back wall: plain dark earth for now (the ground's soft edge is laid over its top)
       }
-      if (pitZ(ox + 8, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox, oy + TS, TS, off, ox, oy + TS, TS, off);        // the ground to the south hides the bottom of the pit
+      if (pitZ(ox + 8, oy + TS + 0.5) === 0) keep.push([ox, oy + TS, TS, off]);        // the ground to the south hides the bottom of the pit
     } else {
       const r = rampDir(tx, ty) || [1, 0], hi = (v - 1) / 2, lo = (v + 1) / 2;
       if (r[1]) {   // steps down to the south: the tile itself stays the ground above (at its own level); the flight is set into the wall just below it (drawn after all the tiles)
@@ -512,16 +523,18 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         const t = r[0] === 1 ? (k + 0.5) / TS : 1 - (k + 0.5) / TS, z = hi + t, off = Math.round(z * U);
         c.g.fillStyle = floorCol(lo); c.g.fillRect(ox + k, oy + off, 1, TS);
         const dn2 = pitZ(ox + k + 0.5, oy - 0.5); if (dn2 < z) { const f = dark(Math.ceil(z)); c.g.fillStyle = wallRGB(f); c.g.fillRect(ox + k, oy + Math.round(dn2 * U), 1, off - Math.round(dn2 * U)); }   // the wall beside the slope (the ground's soft edge, laid after, shapes its top)   // the wall beside the slope (its corners at the low end rounded off, like the dirt's edge)
-        if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, off, ox + k, oy + TS, 1, off);
+        if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) keep.push([ox + k, oy + TS, 1, off]);
       }
       if (!r[1] && art) { const st = piece('stairs_ew', lo, r[0] > 0, false), sy0 = oy + Math.round(lo * U), sh = TS; c.g.save(); c.g.beginPath(); c.g.rect(ox, oy + Math.round(hi * U), TS, TS + Math.round((lo - hi) * U)); c.g.clip(); c.g.drawImage(st, ox + Math.round((TS - st.width) / 2), sy0 + TS - st.height); c.g.restore(); }
-      if (!r[1]) for (let k = 0; k < TS; k++) if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) c.g.drawImage(snap, ox + k, oy + TS, 1, U * 2, ox + k, oy + TS, 1, U * 2);   // (the steps' foot is hidden by the ground to the south, like the floor)   // (standing on the lower floor, kept inside the tile)
+      if (!r[1]) for (let k = 0; k < TS; k++) if (pitZ(ox + k + 0.5, oy + TS + 0.5) === 0) keep.push([ox + k, oy + TS, 1, U * 2]);   // (the steps' foot is hidden by the ground to the south, like the floor)   // (standing on the lower floor, kept inside the tile)
     }
   }
   for (let ty = 1; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {   // the ground in front of a pit hides everything of it that reaches down onto it (a deep floor drawn low can reach past a shallower row in front, onto the ground two rows on)
     if (PIT[ty * MW + tx]) continue; let near = false; for (let r = 1; r <= 4 && !near; r++) if (pitV(tx, ty - r)) near = true;
-    if (near) c.g.drawImage(snap, tx * TS, ty * TS, TS, TS, tx * TS, ty * TS, TS, TS);
+    if (near) keep.push([tx * TS, ty * TS, TS, TS]);
   }
+  if (keep.length) { c.g.save(); c.g.beginPath(); for (const r of keep) if (r[2] > 0 && r[3] > 0) c.g.rect(r[0], r[1], r[2], r[3]); c.g.clip(); c.g.drawImage(snap, 0, 0); c.g.restore(); }
+  // (the ground put back over the pits, all at once)
   if (drawPits.flights) {   // the north/south flights, set into the wall right under the ground's edge
     for (const [fx, fy, lo, fs] of drawPits.flights) if (art) { use(fs); const st = piece('stairs_ns_short', lo, false, false); c.g.save(); c.g.beginPath(); c.g.rect(fx, fy, TS, st.height); c.g.clip(); c.g.drawImage(st, fx + Math.round((TS - st.width) / 2), fy); c.g.restore(); }
     drawPits.flights = null;
@@ -531,7 +544,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
     let maxD = 0; for (let i = 0; i < PIT.length; i++) maxD = Math.max(maxD, PIT[i] / 2);
     use(false); const ext = drawPits.ext || (drawPits.ext = [PA.rimf0, PA.rimf1].map(R => { const t = mk(256, 16); t.g.drawImage(A, R[0], R[1], 256, 16, 0, 0, 256, 16); const d = t.g.getImageData(0, 0, 256, 16).data, e = {};   // per row: where the ground of a lone corner (one of the four) starts and ends
       for (const m of [1, 2, 4, 8]) { e[m] = []; for (let y = 0; y < 16; y++) { let lo = 16, hi = -1; for (let x = 0; x < 16; x++) if (d[(y * 256 + m * 16 + x) * 4 + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } e[m].push([lo, hi]); } } e[4] = e[1].slice().reverse(); e[8] = e[2].slice().reverse(); return e; }));   // (a lone corner below is the one above, mirrored: see the outline pass)
-    const px = (x, y) => c.g.getImageData(x, y, 1, 1).data;
+    let PXD = null; const px = (x, y) => { if (!PXD) PXD = c.g.getImageData(0, 0, c.width, c.height).data; const i = (y * c.width + x) * 4; return [PXD[i], PXD[i + 1], PXD[i + 2]]; };   // (the picture read once, not pixel by pixel: every read stalls a phone's graphics chip)
     for (let k = 0; k < maxD; k++) for (let j = 1; j <= MH; j++) for (let i = 1; i < MW; i++) {
       const t = [pd(i - 1, j - 1), pd(i, j - 1), pd(i - 1, j), pd(i, j)], g = t.map(v => v <= k), n = g.filter(Boolean).length;
       if (n !== 1) continue;   // one corner of higher ground (the other three deeper): a rounded corner of it, at a step's end
@@ -548,7 +561,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
         const wh = Math.round((Math.min(...t.filter(v => v > k)) - k) * U);   // (as tall as the drop: more than one level where the ground meets a deeper floor directly)
         c.g.fillStyle = wall; if (left) c.g.fillRect(xb, Y, X + 8 - xb, wh); else c.g.fillRect(X + 8, Y, xb - X - 8, wh);   // and on down to the floor: the wall's end follows the curve all the way
       } else for (let y = 8; y < 16; y++) {   // ground below (south of a step's end): past its curve the pit beside shows
-        const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b > a) c.g.drawImage(c, across, yy, 1, 1, a, yy, b - a, 1);
+        const yy = Y - 8 + y, a = left ? X + E[y][1] + 1 : X + 8, b = left ? X + 8 : X + E[y][0]; if (b > a) { const pc = px(across, yy); c.g.fillStyle = 'rgb(' + pc[0] + ',' + pc[1] + ',' + pc[2] + ')'; c.g.fillRect(a, yy, b - a, 1); }   // (the pit's colour beside, stretched over: drawing the picture onto itself copies all of it every time)
       }
     }
   }
@@ -624,7 +637,7 @@ function loadMap(map) {
   setMapSize(map.w || 64, map.h || 64); GRID = new Uint8Array(MW * MH);
   const museum = map.theme === 'museum' && ASSET.mTiles; MGRID = museum ? new Uint16Array(MW * MH) : null; const walk = museum ? new Set(ASSET.mTiles.walk) : null;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const id = map.tiles[ty].charCodeAt(tx) - 48; if (museum) { MGRID[ty * MW + tx] = id; GRID[ty * MW + tx] = walk.has(id) ? 5 : 0; } else GRID[ty * MW + tx] = Math.min(6, Math.max(0, id)); }   // the museum's tiles are ids into its own tile set; the game only needs to know floor (walkable) from everything else
-  MAPDATA = map; W.theme = map.theme || 'day'; buildDist();
+  MAPDATA = map; W.theme = map.theme || 'day';   // (the distances and wading depth are worked out once everything is read in: rebuildAll)
   if (!map.structs) map.structs = map.pier ? [{ t: 'pier', x0: map.pier.x0, y0: map.pier.y0, x1: map.pier.x1, y1: map.pier.y1, style: 0, rails: false, posts: true }] : [];
   map.pier = null;
   if (Array.isArray(map.deck) && map.deck.length === MH && map.deck.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) DECK[y * MW + x] = Math.min(6, Math.max(0, map.deck[y].charCodeAt(x) - 48));

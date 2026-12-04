@@ -476,6 +476,11 @@ function render(now) {
     if (A && A.k === 'dig' && (A.e || 0) > 0) L.push({ k: 'holeA', x: ME.x, y: ME.y, sy: ME.y - 0.002 });
     if (st) ME.sy = Math.max(ME.y, st.stair.sy0 + 0.02);   // (anywhere on a stair, its ends too: over it and the grass over its top, so you never flicker behind it)
   }
+  if (CLIFF_GH) for (const n of L) if (n.k === 'npc') {   // another player up on a cliff: drawn over the rows of their level and lower just in front of them (like you are), so the cliff's edge doesn't cut their legs off
+    n.sy = undefined; const lv = CLIFF_HT.findIndex(h => h > 0 && Math.abs(h - (n.elev || 0)) < 1); if (lv < 1) continue; let top = null;
+    for (const o of L) if (o.k === 'cliffrun' && o.lv <= lv && o.y > n.y && o.y < n.y + 40 && n.x > o.x - 6 && n.x < o.x + o.spr.width + 6) { const k = o.sy == null ? o.y : o.sy; if (top == null || k > top) top = k; }
+    if (top != null) n.sy = top + 0.0005;
+  }
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
   drawMarker(cx, cy, now);
   entEnd(cx, cy, now);   // tint that layer, add the light on props and people, lay it over the ground
@@ -502,10 +507,16 @@ function render(now) {
   // text layer
   g.textAlign = 'center'; g.font = '6px "Pixelify Sans", monospace'; g.lineJoin = 'round';
   drawHoldText(cx, cy);
+  { const tags = [];   // names close together would print over each other: the one further back moves up a line
+    for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; if (o === ME && (ME.hold || ME.behindWall)) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
+      tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: g.measureText(nm).width + 4 }); }
+    tags.sort((a, b) => b.o.y - a.o.y); const put = [];
+    for (const t of tags) { let y = t.y; for (let tries = 0; tries < 6; tries++) { const hit = put.find(p => Math.abs(p.x - t.x) < (p.w + t.w) / 2 && Math.abs(p.y - y) < 8); if (!hit) break; y = hit.y - 8; } t.o.nameUp = t.y - y; put.push({ x: t.x, y, w: t.w }); } }
   for (const o of L) if (o.k === 'me' || o.k === 'npc') {
-    if (o === ME && (ME.hold || ME.behindWall)) continue;   // (no name over the wall while you are behind it)
+    if (o === ME && (ME.hold || ME.behindWall)) continue;
+    if (o !== ME) { g.save(); g.translate(0, Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0)); }   // (another player's name rises with them: up a cliff, down in a pit)   // (no name over the wall while you are behind it)
     if (o === ME) { g.save(); g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)) + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(ME.elev || 0)); }
-    const nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy);   // just over the head (the hero's head is 36 pixels above his feet)
+    const nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy) - (o.nameUp || 0);   // just over the head (the hero's head is 36 pixels above his feet)
     g.globalAlpha = 0.9; g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(nm, x, y + 1); g.fillStyle = '#f5e9cf'; g.fillText(nm, x, y); g.globalAlpha = 1;   // a plain light name with a soft shadow under it
     if (o === ME && A && A.ph === 'nudge' && A.bit) {   // something stirs in the hole: a "!" pops up over your head
       const bx = x - 2, by = y - 17 - (Math.floor(now * 6) % 2); g.fillStyle = '#3a2a1e'; g.fillRect(bx - 1, by - 1, 4, 8); g.fillRect(bx - 1, by + 7, 4, 4);
@@ -514,7 +525,7 @@ function render(now) {
     if (o.bubble && ASSET.img['e_' + o.bubble]) { const im = ASSET.img['e_' + o.bubble], bw = im.width + 4, bh = im.height + 4, bx = Math.round(x - bw / 2), by = y - bh - 3;   // an emote: its picture in a little cream bubble with a tail
       g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh); g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.drawImage(im, bx + 2, by + 2); }
     else if (o.bubble) { const bw = Math.max(14, g.measureText(o.bubble).width + 8), by = y - 14; g.fillStyle = '#f5e9cf'; g.fillRect(Math.round(x - bw / 2), by, Math.round(bw), 11); g.fillStyle = '#2a1c1c'; g.fillRect(Math.round(x - bw / 2), by + 11, Math.round(bw), 1); g.fillRect(x - 1, by + 12, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + 11, 2, 2); g.fillStyle = '#2a1c1c'; g.fillText(o.bubble, x, by + 8); }
-    if (o === ME) g.restore();
+    g.restore();
   }
 
   g.font = 'bold 7px "Pixelify Sans", monospace';
@@ -554,7 +565,7 @@ function goArea(to, sx, sy, dir) { // fade out, load the other map, drop the pla
       FX.leaves = [];
       setTimeout(() => { f.classList.remove('on'); fading = false; }, 140);
     };
-    fetch('maps/' + to + '.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => done(validMap(m) ? m : defaultFor(to))).catch(() => done(defaultFor(to)));
+    fetchMap(to).then(m => done(validMap(m) ? m : defaultFor(to))).catch(() => done(defaultFor(to)));
   }, 200);
 }
 function loadMapData(cb) {
@@ -562,7 +573,12 @@ function loadMapData(cb) {
   const ok = m => validMap(m) ? m : null;
   let draft = null; try { if (qs.get('map') === 'draft' || EDIT) draft = ok(JSON.parse(localStorage.getItem(areaDraftKey(AREA)))); } catch (e) { }
   if (draft) return cb(draft, 'draft');
-  fetch('maps/' + AREA + '.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => ok(m) ? cb(m, 'file') : cb(defaultFor(AREA), 'default')).catch(() => cb(defaultFor(AREA), 'default'));
+  fetchMap(AREA).then(m => ok(m) ? cb(m, 'file') : cb(defaultFor(AREA), 'default')).catch(() => cb(defaultFor(AREA), 'default'));
+}
+const MAPTEXT = {};   // each place's map file, fetched once a session (going in and out of the museum doesn't download them again)
+function fetchMap(a) {   // the map, freshly parsed (loading changes it), tagged with what it was read from so the ground drawn for it can be kept (renderTerrain)
+  const got = MAPTEXT[a] ? Promise.resolve(MAPTEXT[a]) : fetch('maps/' + a + '.json', { cache: 'no-store' }).then(r => r.ok ? r.text() : null).then(t => { if (t) MAPTEXT[a] = t; return t; });
+  return got.then(t => { if (!t) return null; const m = JSON.parse(t); if (m && typeof m === 'object') { let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0; m.srcKey = a + ':' + t.length + ':' + h; } return m; });
 }
 const LOAD_MIN = 1600;   // the loading screen stays up at least this long (ms), so the title can be seen; add ?loadhold to the address to keep it up for design work
 function loadProgress(p) { const b = document.getElementById('lbar'); if (b) b.style.width = Math.round(p * 100) + '%'; }

@@ -142,7 +142,7 @@ function findTarget() {
 function faceTo(t) { if (t.dir) ME.dir = t.dir; }
 function endAct(msg) { if (A && A.k === 'dig' && !A.holed) NET.undig(A); A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
-const NUDGE = { wait: [0.4, 1.6], window: 1.1 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
+const NUDGE = { wait: [0.4, 1.6], window: 2 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
 const CATCH = { up: 2.4, down: 2.0, vmax: 1.2, bounce: 0.3, gain: 0.36, loss: 0.16, start: 0.3, zone: 0.3, fishK: 2.6, fishDamp: 3.6 };   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
 const streakMult = () => Math.min(5, 1 + Math.floor((S.stats.streak | 0) / 2));   // finds brought up in a row: every two raise the multiplier (on the XP), up to x5
 // The dig animation sheet (assets/chars/dig_sheet.png): 12 rows (one per animation frame), 20 columns of 32x48 cells: body, hair, brush, the find, mattock, each with 4 directions (down, right, up, left).
@@ -279,7 +279,7 @@ function actState() {
   if (!A) return null;
   if (A.k === 'dig') {
     if (A.ph === 'nudge') return { icon: 'beach', prog: 0, alert: !!A.bit, hint: A.bit ? 'Something is there! Tap!' : 'Digging...' };
-    if (A.ph === 'catch') return { icon: 'brush' + S.gear.brush, prog: 0, alert: false, hint: 'Hold to lift the green. Keep the find inside it' };
+    if (A.ph === 'catch') return { icon: 'brush' + S.gear.brush, prog: 0, alert: false, hint: 'Hold to raise your brush (the green). Keep the find in it to fill the gold bar' };
     return { icon: A.ph ? 'brush' + S.gear.brush : 'beach', prog: A.ph === 'reward' ? 1 : (A.d || 0) / A.dur, alert: false, hint: A.ph ? 'Nice!' : 'Digging...' };
   }
 }

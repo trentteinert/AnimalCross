@@ -77,7 +77,9 @@ HUD.fit = function () {
   const vw = HUD.vw(), vh = HUD.vh();
   HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
-  for (const v of ['--ui', '--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.px + 'px');
+  document.documentElement.style.setProperty('--ui', HUD.px + 'px');
+  { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD
+  for (const v of ['--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.wpx + 'px');
   document.documentElement.style.setProperty('--sb', Math.max(1, Math.round(HUD.px * 1.25 * dpr)) / dpr + 'px');   // the side buttons: a quarter bigger
   document.documentElement.style.setProperty('--th', Math.max(1, Math.round(HUD.px * 0.75 * dpr)) / dpr + 'px');   // the pointing hand: a little smaller than the rest
   document.documentElement.style.setProperty('--ab', Math.max(1, Math.round(HUD.px * 1.5 * dpr)) / dpr + 'px');   // the action button: half as big again, still on whole screen pixels HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
@@ -147,8 +149,8 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
   return `<img class="pic" src="${dataURL(c, ck)}" alt="" style="width:calc(var(--cu)*${n});height:calc(var(--cu)*${n})">`;
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
-HUD.clogSize = function () {   // the collection log fills up to about two thirds of the screen at the HUD's pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
-  const u = HUD.px, aw = Math.floor(Math.max(HUD.vw() * 2 / 3, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 2 / 3, 155 * u) / u);
+HUD.clogSize = function () {   // the collection log fills most of the screen at the menus' pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
+  const u = HUD.wpx, aw = Math.floor(Math.max(HUD.vw() * 0.92, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 0.8, 155 * u) / u);
   const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.vw() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18), 3, 14);
   const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 };
 };
@@ -231,7 +233,7 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
   if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= 15; y++) { const [o, t] = BAR_EDGE[y - 1], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
   return iconCache[ck] = c;
 }
-HUD.comSize = function () { const u = HUD.px, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 2 / 3 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 2 / 3 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
+HUD.comSize = function () { const u = HUD.wpx, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 0.92 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 0.8 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
   const { W, H: H0 } = HUD.comSize(), H = H0 - 24, tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, bw = W - 13, sel0 = clamp(HP.cex | 0, 0, EXHIBIT_SETS.length - 1), np0 = EXHIBITS.filter(e => e.set === EXHIBIT_SETS[sel0][0]).length,
     textH = tab === 'perm' ? 9 + Math.max(...EXHIBIT_SETS.map(([st]) => { const q = EXHIBITS.filter(e => e.set === st).length; return Math.ceil(q / (q > 3 ? 2 : 1)); })) * 4.6 : 0,   /* (room for the longest list, so the box keeps its size from exhibit to exhibit) */ PB = tab === 'perm' ? H - 9 - textH : H - 57, ph = tab === 'perm' ? PB - 30 : PB - 30;   // (Permanent: no bar; the exhibit's name and pieces go under its box, the four info lines under them)
@@ -248,7 +250,7 @@ HUD.p_com = function () {
     let ty = 34; EXHIBIT_SETS.forEach(([set, label], k) => { const th = k === sel ? hs : hn, tp = exhibitPic(set), tk = tp ? Math.min((tw - 5) / tp.width, (th - 5) / tp.height) : 1;   // (each thumbnail's picture sized to sit inside its frame)
       h += `<button class="cthumb${k === sel ? ' on' : ''}" data-act="hcomex:${k}" aria-label="${esc(label)}" style="${cp(tx, ty, tw, th)}">${tp ? picOf(set, `width:calc(var(--cu)*${(tp.width * tk).toFixed(3)});height:calc(var(--cu)*${(tp.height * tk).toFixed(3)});max-width:none;max-height:none`) : ''}</button>`; ty += th + gap; });
     const [set, label] = EXHIBIT_SETS[sel], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, lw = tx - 3 - 10, rest = q => q.replace(/^(Statue|Monument|Ritual) /i, '').replace(/Ceremonial /i, '');
-    const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 6) / bp.width, (avail - 6) / bp.height) : 1, dp = HUD.px * (window.devicePixelRatio || 1), ks = k0 * dp >= 1 ? Math.floor(k0 * dp) / dp : k0;   // (as big as fits, in steps of whole screen pixels so its pixels stay even)
+    const bp = exhibitPic(set), k0 = bp ? Math.min((lw - 6) / bp.width, (avail - 6) / bp.height) : 1, dp = HUD.wpx * (window.devicePixelRatio || 1), ks = k0 * dp >= 1 ? Math.floor(k0 * dp) / dp : k0;   // (as big as fits, in steps of whole screen pixels so its pixels stay even)
     h += `<div class="cexh big" style="${cp(10, 34, lw, avail)}">${bp ? picOf(set, `width:calc(var(--cu)*${(bp.width * ks).toFixed(3)});height:calc(var(--cu)*${(bp.height * ks).toFixed(3)});max-width:none;max-height:none`) : ''}</div>`;
     const cols = pieces.length > 3 ? 2 : 1;
     h += `<div class="cexd" style="${cp(9, 30 + ph + 3, W - 18, textH)}"><b>${have === pieces.length ? esc(label.charAt(0) + label.slice(1).toLowerCase()) : '???'} <span class="cexn">${have} of ${pieces.length}</span></b><div class="cexl" style="grid-template-columns:repeat(${cols},1fr)">`
@@ -268,7 +270,7 @@ HUD.sheet = function (type, o) {
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${esc(o.title)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), ty, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, py, W - 14, ph)}"></i>`;
-  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.range ? Math.min(70, W - 70) : r.btn.w || 23;
+  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.range ? Math.min(70, W - 70) : r.btn.w || 27;
     h += `<div class="stx" style="${cp(12, y + 1, W - 26 - bw, 11)}"><b>${r.name}</b>${r.sub ? `<small${r.range ? ` id="${r.range.id}v"` : ''}>${r.sub}</small>` : ''}</div>`
       + (r.range ? `<input type="range" class="crange" id="${r.range.id}" min="0" max="${r.range.n - 1}" step="1" value="${r.range.v}" style="${cp(W - 12 - bw, y + 1, bw, 11)}">` : `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`)
       + (k < rows.length - 1 ? `<i class="sline" style="${cp(12, y + 14, W - 24, 1)}"></i>` : ''); });
@@ -392,6 +394,8 @@ UI.catchBar = function (c) {
   const z = document.getElementById('czone'), f = document.getElementById('cfish'), p = document.getElementById('cprog');
   z.style.bottom = (c.z * 100).toFixed(2) + '%'; z.style.height = (c.zs * 100).toFixed(2) + '%';
   f.style.bottom = (c.f * 100).toFixed(2) + '%'; p.style.height = (c.pr * 100).toFixed(1) + '%';
+  const br = document.getElementById('cbrush'); if (br) { const k = 'brush' + S.gear.brush; if (br.dataset.k !== k) { br.dataset.k = k; br.src = itemURL(k); } br.style.bottom = `calc(var(--ui)*${(1 + 72 * (c.z + c.zs / 2) - 6).toFixed(2)})`; }   // your brush rides beside the green
+  el.classList.toggle('up', typeof held !== 'undefined' && held && !UI.isOpen);
 };
 
 // ---- the character window (your look), in the same pieces as the other windows: offered once the walkthrough is done, and from Settings any time ----
@@ -399,7 +403,7 @@ UI.openMe = function (first) {
   if (typeof WIN !== 'undefined') WIN.redraw = null;   // (not redrawn on a resize: the phone's keyboard opening for the name would otherwise redraw it, or the window before it, and take the keyboard away)
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
   const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
-  const W = clamp(Math.floor((HUD.vw() - 24) / HUD.px), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
+  const W = clamp(Math.floor((HUD.vw() - 16) / HUD.wpx), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
   const ncol = Math.max(...roles.map(([r]) => PALETTE[r].length)), sx = 38, pitch = clamp(Math.floor((W - 11 - sx) / ncol), 10, 13), sw = pitch - 3, rp = sw + 5, y0 = 84;
   const pEnd = y0 + roles.length * rp + 1, H = pEnd + 21;
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${first ? 'Make it yours' : 'Your look'}</b>${first ? '' : `<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`}`

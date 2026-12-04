@@ -48,8 +48,8 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   WATER.shade = new Uint8Array(PW * PH).fill(255);
   if (cliffM) {   // the cliffs' shadow: below them, and a pixel to the right (the light comes from above, a little from the left)
     const md = cliffM.g.getImageData(0, 0, PW, PH).data, N = CLIFF_SHADOW.length;
-    for (let y = 0; y < PH; y++) for (let x = 1; x < PW; x++) {
-      if (!isOpenWater(GRID[(y >> 4) * MW + (x >> 4)]) || md[(y * PW + x) * 4 + 3]) continue;
+    for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (isOpenWater(GRID[ty * MW + tx])) for (let y = ty * 16; y < ty * 16 + 16; y++) for (let x = Math.max(1, tx * 16); x < tx * 16 + 16; x++) {   // (water tiles only: most of the map is land)
+      if (md[(y * PW + x) * 4 + 3]) continue;
       for (let k = 0; k <= N && k <= y; k++) if (md[((y - k) * PW + x - 1) * 4 + 3]) { WATER.shade[y * PW + x] = Math.round(CLIFF_SHADOW[Math.max(0, k - 1)] * 255); break; }
     }
   }
