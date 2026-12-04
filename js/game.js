@@ -113,7 +113,8 @@ inp.addEventListener('pointermove', function joyMove(e) {
   { const q = Math.hypot(joy.kx, joy.ky); if (q > R) { joy.kx *= R / q; joy.ky *= R / q; } }
   const dx = joy.kx, dy = joy.ky, d = Math.hypot(dx, dy);
   if (d > 12 && !joy.moved) { joy.moved = true; joyEl.style.left = joy.sx + 'px'; joyEl.style.top = joy.sy + 'px'; joyEl.classList.add('on'); }
-  if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = d < 8 ? 0 : Math.min(1, (d - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
+  const far = Math.hypot(e.clientX - joy.sx, e.clientY - joy.sy), dm = Math.max(d, Math.min(far, R));   // how hard you push: the stick, or your finger's distance from where it came down if that is more (a thumb that drifts back a little after pushing past the rim used to slow you down)
+  if (joy.moved) { joy.vx = dx / (d || 1); joy.vy = dy / (d || 1); joy.mag = dm < 8 ? 0 : Math.min(1, (dm - 6) / (R - 6)); const k = Math.min(d, R) / R * 6, qx = Math.round(joy.vx * k) * 3, qy = Math.round(joy.vy * k) * 3; knob.style.transform = `translate(${qx}px,${qy}px)`;  }
 });
 function tapBar(e) {   // tapping the finished bar on the belt picks it up (if you are close enough)   (the furnace is only scenery now)
   return false; if (typeof furnaceInfo !== 'function' || furnaceInfo().st !== 'ready') return false; const o = W.objs.find(q => q.k === 'furnace'); if (!o) return;
@@ -302,6 +303,13 @@ function drawWake(cx, cy) {   // a U round the front of you opening into a V beh
     }
   }
 }
+function bodyRuns(c, row) {   // where a sprite has something on a row: [first, last] columns of each piece (pieces a pixel or two apart count as one), worked out once per sprite
+  if (row < 0 || row >= c.height) return null; const R = c._runs || (c._runs = []); if (R[row]) return R[row];
+  const d = c._alpha || (c._alpha = c.getContext('2d').getImageData(0, 0, c.width, c.height).data), out = []; let a = -1, gap = 0;
+  for (let x = 0; x <= c.width; x++) { const on = x < c.width && d[(row * c.width + x) * 4 + 3] > 40;
+    if (on) { if (a < 0) a = x; else if (gap) gap = 0; out.last = x; } else if (a >= 0 && ++gap > 2) { out.push([a, out.last]); a = -1; gap = 0; } }
+  if (a >= 0) out.push([a, out.last]); return R[row] = out;
+}
 function wetOf(c, lv, hg) {   // the same sprite with the part that was in the water darker and bluer: the bottom `hg` rows (the water reached your knees), darker the wetter you are
   const m = c._wet || (c._wet = {}), key = lv * 64 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot = 0;
   for (let y = h - 1; y >= 0 && !bot; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { bot = y; break; }
@@ -316,7 +324,7 @@ function drawChar(e, cx, cy, now) {
   const rem = e !== ME && e.ac ? e.ac.split('.') : null, rdig = rem && rem[0] === 'd' && digAnim(rem[1]) ? rem : null;   // another player digging: 'd.<dir>.<frame>' (js/net.js)
   const digging = e === ME && A && A.k === 'dig', holding = e === ME ? ME.hold : e.hold;
   const bob = digging ? -Math.round(Math.max(0, Math.sin(A.t * 15))) : e === ME && ME.wave ? -(Math.floor(ME.wave.t * 8) % 2) : 0;
-  const spr0 = heroSprite(faceIdx(e), digging || holding || rdig ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry
+  const spr0 = heroSprite(faceIdx(e), digging || holding || rdig ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1)), ME.sub > 0.03 ? Math.round(WADE_MAX * ME.sub) + 2 : 0) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry; while you are in the water, wet right up to the waterline (and a little above it: the water creeps up)
   const esub = e === ME ? ME.sub : e.sub || 0, wy = esub > 0.03 ? Math.round(e.y - cy - WADE_MAX * esub) : null;   // the water line on your legs (and on other people's)
   if (!(wy != null && esub > 0.5) && !(e === ME && ME.behindWall)) {
     const up = e === ME && (ME.elev || 0) > 0.5, SG = up ? g : G0, same = g === G0 || up,   /* (up on a cliff or a stair: your shadow is drawn in order with you, on your own layer; on the ground layer it would lie under the cliff's tiles whenever a light is on screen) */ pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
@@ -347,7 +355,10 @@ function drawChar(e, cx, cy, now) {
   if (wy != null) {
     g.restore(); const im = e._last;
     if (im) { g.save(); g.beginPath(); g.rect(im[1] - 2, wy, im[0].width + 4, 60); g.clip(); g.globalAlpha = 0.4; g.drawImage(waterTint(im[0]), im[1], im[2]); g.restore(); }   // under the surface you are only a dark, bluish shape
-    const hw = 7 + Math.round(Math.sin(now * 5) * 1.5), fx = Math.round(e.x - cx); g.fillStyle = 'rgba(228,246,252,0.75)'; g.fillRect(fx - hw, wy, hw * 2, 1); g.fillStyle = 'rgba(30,76,110,0.5)'; g.fillRect(fx - hw + 2, wy + 1, hw * 2 - 4, 1);   // the waterline
+    // the waterline: round whatever of you the water reaches, as wide as you are there (each leg at the shins, one ring at the hips), a pixel out each side, rippling
+    const runs = im ? bodyRuns(im[0], wy - im[2]) : null, wob = Math.round(Math.sin(now * 5) * 0.8);
+    if (runs && runs.length) for (const [a, b] of runs) { const x0 = im[1] + a - 1 - (wob > 0 ? 1 : 0), w = b - a + 3 + (wob > 0 ? 2 : 0); g.fillStyle = 'rgba(228,246,252,0.75)'; g.fillRect(x0, wy, w, 1); g.fillStyle = 'rgba(30,76,110,0.5)'; g.fillRect(x0 + 1, wy + 1, Math.max(1, w - 2), 1); }
+    else { const hw = 7 + Math.round(Math.sin(now * 5) * 1.5), fx = Math.round(e.x - cx); g.fillStyle = 'rgba(228,246,252,0.75)'; g.fillRect(fx - hw, wy, hw * 2, 1); g.fillStyle = 'rgba(30,76,110,0.5)'; g.fillRect(fx - hw + 2, wy + 1, hw * 2 - 4, 1); }
   }
   if (digging && !anim) drawMattock(e, cx, cy, now);
   if (holding) drawHoldIcon(e, cx, cy, now);
