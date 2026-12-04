@@ -505,6 +505,10 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
   const sandT = (tx, ty) => tx >= 0 && ty >= 0 && tx < MW && ty < MH && GRID[ty * MW + tx] === 2;   // a pit dug into sand
   const wallRGB = f => 'rgb(' + (PA && PA.wall ? PA.wall : [121, 90, 70]).map(q => Math.round(q * f)).join(',') + ')';
   const dark = d => Math.pow(DEPTH_DARK, Math.max(0, d - 1));
+  const wallBands = (x, oy, w, top, d, off) => {   // a wall from level `top` down to level d (off: its foot, in pixels below the ground line): one band per level, each the darkness of its level, so a wall
+    // straight down from the ground to the third floor ends as dark as the step into that floor beside it (it used to be all the lightest)
+    for (let a = top; a < d - 0.001;) { const b = Math.min(d, Math.floor(a + 1e-6) + 1), y0 = Math.round(a * U), y1 = b >= d ? off : Math.round(b * U); if (y1 > y0) { c.g.fillStyle = wallRGB(dark(Math.floor(a + 1e-6) + 1)); c.g.fillRect(x, oy + y0, w, y1 - y0); } a = b; }
+  };
   const floorCol = d => { const F = PA ? PA.floors : [[151, 113, 88], [137, 102, 80]], b = F[Math.min(F.length - 1, Math.max(0, Math.ceil(d) - 1))], k = d > F.length ? Math.pow(DEPTH_DARK, d - F.length) : 1; return 'rgb(' + b.map(v => Math.round(v * k)).join(',') + ')'; };
   const piece = (name, d, flipX, flipY) => {   // a piece darkened for a depth (cached)
     const key = SS + name + '|' + d + '|' + (flipX ? 1 : 0) + (flipY ? 1 : 0); drawPits.cache = drawPits.cache || {}; if (drawPits.cache[key]) return drawPits.cache[key];
@@ -519,7 +523,7 @@ function drawPits(c) {   // sunken ground at the dig sites, from the pieces in t
       const d = v / 2, off = Math.round(d * U), va = pitV(tx, ty - 1), ra = (va & 1) && rampDir(tx, ty - 1); let dn = ra && ra[1] ? (va - 1) / 2 : pitZ(ox + 8, oy - 0.5);   // (under a north/south flight: the wall starts at the ground the flight's tile stands for)
       c.g.fillStyle = floorCol(d); c.g.fillRect(ox, oy + Math.min(off, Math.round(dn * U)), TS, TS + off - Math.min(off, Math.round(dn * U)));   // (from the top of the opening: the wall's ragged bottom shows floor, not the ground that was there)
       if (dn < d - 0.25) {   // the wall on the north side: one or two levels of strata (more: the deepest one repeated), drawn from the edge above down onto the floor
-        { const f = dark(dn + 1); c.g.fillStyle = wallRGB(f); c.g.fillRect(ox, oy + Math.round(dn * U), TS, off - Math.round(dn * U)); }   // the back wall: plain dark earth for now (the ground's soft edge is laid over its top)
+        wallBands(ox, oy, TS, dn, d, off);   // the back wall: plain earth, darker a level at a time going down (the ground's soft edge is laid over its top)
       }
       if (pitZ(ox + 8, oy + TS + 0.5) === 0) keep.push([ox, oy + TS, TS, off]);        // the ground to the south hides the bottom of the pit
     } else {

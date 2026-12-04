@@ -104,7 +104,7 @@ const inp = $('#inp'), joyEl = $('#joy'), knob = $('#knob');
 inp.addEventListener('pointerdown', e => {
   if (EDIT || joy.id !== null || UI.isOpen || !$('#loading').classList.contains('hidden')) return; audioInit();   // (not while loading)
   joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.kx = joy.ky = 0; joy.lx = joy.ly = null; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
-  if (A && actEl.classList.contains('show')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
+  if (A && actEl.classList.contains('show') && !actEl.classList.contains('idle')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
   try { inp.setPointerCapture(e.pointerId); } catch (_) { }
 });
 inp.addEventListener('pointermove', function joyMove(e) {
@@ -128,7 +128,7 @@ function nearHud(x, y) {   // a tap just beside the side buttons, the action but
 function joyEnd(e) {
   if (EDIT || e.pointerId !== joy.id) return;
   if (joy.act) actUp();
-  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && !(typeof tapCase === 'function' && tapCase(e)) && actEl.classList.contains('show')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
+  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && !(typeof tapCase === 'function' && tapCase(e)) && actEl.classList.contains('show') && !actEl.classList.contains('idle')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);
@@ -175,7 +175,13 @@ function stepToward(e, tx, ty, sp, dt) {
 const SHK = { a: 0, t: 0, d: 0.12 };
 function shake(a, d) { if (a >= SHK.a * SHK.t / SHK.d || SHK.t <= 0) { SHK.a = a; SHK.d = d || 0.12; SHK.t = SHK.d; } }   // a short screen thump: whole pixels, fading out
 function burst(x, y, col, n, sp, life, grav, sz, behind) {   // behind: drawn on the ground, under everything (the dust of your footsteps)
+  y += burstLift(x, y);   // (down in a pit or up on a cliff, drawn where the ground there is drawn: it used to float above your head in a deep pit)
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = rnd(0.3, 1) * sp; PT.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.4, g: grav == null ? 60 : grav, life: rnd(0.5, 1) * life, max: life, col, sz: sz || 1, behind: !!behind }); }
+}
+function burstLift(x, y) {   // how far a spot is drawn from where it is: down a pit, up a cliff. A puff on or over you (your feet up to above your head) goes with you
+  if (AREA === 'museum') return 0;
+  if (Math.abs(x - ME.x) <= 8 && y <= ME.y + 4 && y >= ME.y - 48) return Math.round(pitZ(ME.x, ME.y) * PIT_U) - Math.round(ME.elev || 0);
+  const lv = CLIFF_GH ? cliffLevelAt(x, y) : 0; return Math.round(pitZ(x, y) * PIT_U) - (lv > 0 ? CLIFF_HT[lv] : 0);
 }
 function floater(x, y, txt, col) { FL.push({ x, y, txt, col: col || '#fff', t: 0 }); }
 function ripple(x, y, big) { RP.push({ x, y, t: 0, max: big ? 1.1 : 0.9, big }); }

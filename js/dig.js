@@ -22,10 +22,24 @@ function rollTier(site, depth, wild) {
 }
 const zoneSite = (x, y) => { const z = digZoneAt(x, y); return z ? z.tier : 0; };   // a painted dig zone counts as a marked dig site of its tier (SITES 1-3): its better odds, and its lock
 const spotName = t => { const z = digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)); return z ? z.n : SITES[t.zone].n; };
-const ZW = { last: undefined };
-function zoneWatch() {   // the zones aren't drawn: walking into one says so (its name, and what it needs if you can't dig there yet)
-  if (!ME || EDIT || W.theme === 'museum') return; const z = digZoneAt(ME.x, ME.y - (ME.elevZ || 0)), id = z ? z.id : null;
-  if (id === ZW.last) return; const first = ZW.last === undefined; ZW.last = id; if (!z || first || (TUT.on && TUT.on())) return;
+const ZW = { last: undefined, t: -1e9, said: {}, near: null, nearOf: null, R: 6, GAP: 12, AGAIN: 60 };   // GAP: seconds between zone messages; AGAIN: before the same zone is named again
+function nearZoneAt(x, y) {   // the zone a spot reads as: its own, or on a path or patch between zones, the nearest one within ZW.R tiles (for the message only: digging there still counts as no zone)
+  if (ZW.nearOf !== ZONE) {   // (worked out once per map: spreading out from every zone tile, a tile at a time)
+    ZW.nearOf = ZONE; const N = MW * MH, near = new Uint8Array(N), dist = new Uint8Array(N).fill(255), q = [];
+    for (let i = 0; i < N; i++) if (ZONE[i]) { near[i] = ZONE[i]; dist[i] = 0; q.push(i); }
+    for (let h = 0; h < q.length; h++) { const i = q[h], d = dist[i]; if (d >= ZW.R) continue; const x0 = i % MW, y0 = (i / MW) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x0 + dx, ny = y0 + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const j = ny * MW + nx; if (dist[j] <= d + 1) continue; dist[j] = d + 1; near[j] = near[i]; q.push(j); } }
+    ZW.near = near;
+  }
+  const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx < 0 || ty < 0 || tx >= MW || ty >= MH ? null : ZONES[ZW.near[ty * MW + tx] - 1] || null;
+}
+function zoneWatch() {   // the zones aren't drawn: walking into one says so (its name, and what it needs if you can't dig there yet). Not too often: at most one message every ZW.GAP
+  // seconds (a change meanwhile is said when the wait is over, if you are still there), and the same zone not again for ZW.AGAIN seconds
+  if (!ME || EDIT || W.theme === 'museum') return; const z = nearZoneAt(ME.x, ME.y - (ME.elevZ || 0)), id = z ? z.id : null, now = performance.now() / 1000;
+  if (ZW.last === undefined) { ZW.last = id; if (id != null) ZW.said[id] = now; return; }   // (where you start: not announced)
+  if (id === ZW.last) return; if (now - ZW.t < ZW.GAP) return;   // (changed, but too soon after the last message: looked at again next frame, so it is said once the wait is over)
+  ZW.last = id; if (!z || (TUT.on && TUT.on())) return; if (now - (ZW.said[id] || -1e9) < ZW.AGAIN) return;
+  ZW.t = now; ZW.said[id] = now;
   UI.toast(siteOpen(z.tier) ? z.n + ': good digging here' : z.n + ': needs ' + toolFor(z.tier), 'info');
 }
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)

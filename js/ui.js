@@ -3,7 +3,8 @@ const UI = { isOpen: false, cur: null, cr: null, crTimer: 0, hintTxt: '', actIco
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 UI.init = function () {
-  $('#act').insertAdjacentHTML('afterbegin', '<img id="acticon" alt="">'); $('#act').classList.add('round');   // (always the round button: the old square panel never shows)
+  $('#act').insertAdjacentHTML('afterbegin', '<img id="acticon" alt="">'); $('#act').classList.add('round');
+  $('#acticon').addEventListener('error', () => { const im = $('#acticon'), n = UI.actPic || 'rdig'; if (!im.dataset.fb) { im.dataset.fb = 1; im.src = actIcon(n).toDataURL(); } });   // (its picture failed: the stand-in drawn here instead, so the button never shows empty)   // (always the round button: the old square panel never shows)
   HUD.init();   // the level box, clock, tip and side buttons (js/hud.js)
   if (UI.refreshPortrait) UI.refreshPortrait(); if (typeof JR !== 'undefined') JR.load();
   document.addEventListener('click', UI.onClick);
@@ -48,9 +49,9 @@ UI.gauge = function (pg) {   // the careful-brushing meter: a tall bar next to t
 UI.setAct = function (icon, prog, alert) {
   const a = $('#act');
   if (icon !== UI.actIcon) {
-    UI.actIcon = icon; const rd = icon && (icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse');   // the round buttons: dig, brush, and the hand for everything else
+    UI.actIcon = icon; const rd = !icon ? (UI.actPic || 'rdig') : icon === 'beach' ? 'rdig' : /^brush\d$/.test(icon) ? 'rbrush' : 'ruse';   // (nothing to do here: the last picture, faded)   // the round buttons: dig, brush, and the hand for everything else
     if (rd && UI.actPic !== rd) { UI.actPic = rd; $('#acticon').src = actURL(rd); if (!ASSET.img['btn_' + rd.slice(1)]) { const again = () => { if (UI.actPic !== rd) return; if (ASSET.img['btn_' + rd.slice(1)]) $('#acticon').src = actURL(rd); else setTimeout(again, 500); }; setTimeout(again, 500); } }   // (a stand-in until its picture is in: swapped as soon as it is)   // (only a different picture is swapped in; going away keeps the last one while it fades)
-    document.body.dataset.cur = rd || ''; a.classList.add('round'); a.classList.toggle('show', !!icon);   // (the pointer over the world shows what a click does)
+    document.body.dataset.cur = icon ? rd : ''; a.classList.add('round', 'show'); a.classList.toggle('idle', !icon);   // the round button is always there (it went missing on some phones), faded when there is nothing to do where you stand   // (the pointer over the world shows what a click does)
   }
   $('#actbar').style.width = clamp(prog || 0, 0, 1) * 100 + '%'; a.classList.toggle('prog', prog != null && prog > 0); a.classList.toggle('alert', !!alert);
 };
