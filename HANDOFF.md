@@ -46,7 +46,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Two Playwright contexts = two players. Useful in `page.evaluate`: `ME`, `NPCS`, `NET`, `findTarget()`, `DAILY.state().last = DAILY.today()` to skip the daily reward, `S.tut = 99` to skip the walkthrough, and `UI.close()`.
 
 ## Known issues / next ideas
-- Other players' hair colour may not follow their look: two test players with different hair colours both showed orange hair. Not investigated.
+- Other players' names and looks were being wiped to "Digger" and the default look, because a swallowed `return` sent every movement update into the look update. Fixed in 50f5828; the orange-hair issue was probably the same bug, so check it on the live site.
 - Names overlap when players stand close together.
 - Other players on cliff tops are not sorted against cliff rows the way the local player is (`ME.sy` / `pull` in `game.js`).
 - Chat is emotes and show-offs only; text chat isn't built. The Chat panel still says "coming soon".
