@@ -46,8 +46,9 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Two Playwright contexts = two players. Useful in `page.evaluate`: `ME`, `NPCS`, `NET`, `findTarget()`, `DAILY.state().last = DAILY.today()` to skip the daily reward, `S.tut = 99` to skip the walkthrough, and `UI.close()`.
 
 ## Known issues / next ideas
-- Other players' names and looks were being wiped to "Digger" and the default look, because a swallowed `return` sent every movement update into the look update. Fixed in 50f5828; the orange-hair issue was probably the same bug, so check it on the live site.
-- Names overlap when players stand close together.
-- Other players on cliff tops are not sorted against cliff rows the way the local player is (`ME.sy` / `pull` in `game.js`).
+- Fixed (b440d8d), checked with two local players: hair colours follow each look; close names stack; other players on cliff tops draw over the cliff edge (`n.sy` just before the sort in `render`), and their names rise with them.
+- Loading (b440d8d): `TERRAIN_MEMO` / `DIST_MEMO` (world.js) keep the island's ground, water and depth grids while you are in the museum, keyed by `MAPDATA.srcKey` (set by `fetchMap` in game.js, which fetches each map once a session). Both are off in the editor. Never read pixels one at a time from a full-map canvas, or draw it onto itself: both stall phones. Still slowest on first load: `waterBuild`, `groundPatches`, `cliffBuild`, `buildDepth`.
+- Menus have their own pixel size `HUD.wpx` (CSS `--wu`/`--bu`/`--cu`), separate from the HUD's `HUD.px` (`--ui`). Menu text is scaled by `--tx` (1.18) with an 11px floor.
+- Dig: `NUDGE.window` is 2 s. Brush bar: gold progress, `#cbrush` beside the green, `#cgame.up` while holding.
 - Chat is emotes and show-offs only; text chat isn't built. The Chat panel still says "coming soon".
 - Ideas not started: a moderation or profanity filter for names, using `p.uid` on the server (account-bound names, find credit), rooms/invite codes, server-side checks of finds.
