@@ -311,12 +311,12 @@ function bodyRuns(c, row) {   // where a sprite has something on a row: [first, 
   if (a >= 0) out.push([a, out.last]); return R[row] = out;
 }
 function wetOf(c, lv, hg) {   // the same sprite with the part that was in the water darker and bluer: the bottom `hg` rows (the water reached your knees), darker the wetter you are
-  const m = c._wet || (c._wet = {}), key = lv * 64 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot = 0;
-  for (let y = h - 1; y >= 0 && !bot; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { bot = y; break; }
+  const m = c._wet || (c._wet = {}), key = lv * 64 + hg; if (m[key]) return m[key]; const w = c.width, h = c.height, o = mk(w, h); o.g.drawImage(c, 0, 0); const id = o.g.getImageData(0, 0, w, h), d = id.data; let bot;
+  bot = c.ay != null ? Math.round(c.ay) - 1 : h - 1;   // measured up from your feet (the anchor), not from the frame's lowest pixel: a raised foot or a side step would move the band up and down every frame
   let top = -1; for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { top = y; break; }
   const f = 1 - 0.42 * lv / 4;
   // (never your head and neck: the top 13 rows, however a frame sits)
-  for (let y = Math.max(0, bot - hg + 1, top + 13); y <= bot; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3]) { d[i] = Math.round(d[i] * f * 0.9); d[i + 1] = Math.round(d[i + 1] * f * 0.97); d[i + 2] = Math.min(255, Math.round(d[i + 2] * f * 1.06)); } }
+  for (let y = Math.max(0, bot - hg + 1, top + 13); y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3]) { d[i] = Math.round(d[i] * f * 0.9); d[i + 1] = Math.round(d[i + 1] * f * 0.97); d[i + 2] = Math.min(255, Math.round(d[i + 2] * f * 1.06)); } }
   o.g.putImageData(id, 0, 0); o.ax = c.ax; o.ay = c.ay; return m[key] = o;
 }
 function waterTint(im) { if (im._wt) return im._wt; const t = mk(im.width, im.height); t.g.drawImage(im, 0, 0); t.g.globalCompositeOperation = 'source-atop'; t.g.fillStyle = 'rgba(26,70,104,0.65)'; t.g.fillRect(0, 0, im.width, im.height); return im._wt = t; }
