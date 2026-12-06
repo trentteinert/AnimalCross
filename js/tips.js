@@ -3,23 +3,13 @@
 // Unread notes catch the light now and then. A note you have read is gone from the ground for good (S.tipsRead).
 // A note's `id` picks its text from TIPS below. A note placed in the editor with no id gets the first tip not already lying somewhere.
 const TIPS = {
-  nudge: 'See a ! over your head? Tap fast!',
-  brush: 'Hold to lift the green bar. Keep the find inside it.',
-  keep: 'More time in the green means a better find.',
-  sites: 'Marked dig sites hold better finds.',
-  curator: 'Give finds to the curator to earn kudos.',
-  gear: 'Better brushes make brushing easier.',
-  pits: 'Deeper pits hold rarer finds.',
-  shallows: 'You can dig in knee-deep water.',
-  streak: 'Finds in a row build an XP streak.',
-  bag: 'Full bag? New finds get left behind.',
-  refill: 'Dug holes fill back in after a while.'
+  offpath: 'Dig off the beaten path for better odds of a find.'
 };
 const TIP = { pages: null, page: 0, k: 2, img: null };
 const tipText = o => TIPS[o.tid] || '';
 function tipAssign() {   // notes with no id (fresh from the editor): the tips not lying anywhere yet, in order
   const used = new Set(W.objs.filter(o => o.k === 'tip' && o.src && o.src.id).map(o => o.src.id)), free = Object.keys(TIPS).filter(k => !used.has(k));
-  for (const o of W.objs) if (o.k === 'tip') o.tid = o.src && o.src.id ? o.src.id : free.shift() || 'nudge';
+  for (const o of W.objs) if (o.k === 'tip') o.tid = o.src && o.src.id ? o.src.id : free.shift() || 'offpath';
 }
 function tipSpr() {
   if (SPR.tip) return SPR.tip; const im = ASSET.img.tip_floor; if (!im) return null;
