@@ -1,19 +1,19 @@
 // Tip notes: scraps of paper lying around the island (map objects k:'tip', placed in maps/island.json or with the editor).
 // Walk up to one and press the action button: the note opens big, with a hint written on its lines. Tap it for the next page (or to close).
-// Unread notes catch the light now and then; S.tipsRead remembers which you have read.
+// Unread notes catch the light now and then. A note you have read is gone from the ground for good (S.tipsRead).
 // A note's `id` picks its text from TIPS below. A note placed in the editor with no id gets the first tip not already lying somewhere.
 const TIPS = {
-  nudge: 'When a ! pops up over your head, tap fast. Wait too long and the find slips away.',
-  brush: 'Brushing: hold the button to lift the green bar. Keep the find inside it.',
-  keep: 'Keep the find in the green as long as you can. Better shape sells for more.',
-  sites: 'The marked dig sites hide much better finds than open ground.',
-  curator: 'Give your finds to the curator inside. The kudos you earn opens new dig sites.',
-  gear: 'A better brush widens the green bar. A better mattock opens new dig sites.',
-  pits: 'Deeper pits hold rarer, better kept finds, but the brushing gets trickier.',
-  shallows: 'You can dig in the shallows, as long as the water stays below your knees.',
-  streak: 'Finds in a row build a streak, up to x5 XP. Miss one and it starts over.',
-  bag: 'Keep room in your bag. If it is full, a new find gets left behind.',
-  refill: 'Dug holes fill back in after a while, so a good spot is never used up for long.'
+  nudge: 'See a ! over your head? Tap fast!',
+  brush: 'Hold to lift the green bar. Keep the find inside it.',
+  keep: 'More time in the green means a better find.',
+  sites: 'Marked dig sites hold better finds.',
+  curator: 'Give finds to the curator to earn kudos.',
+  gear: 'Better brushes make brushing easier.',
+  pits: 'Deeper pits hold rarer finds.',
+  shallows: 'You can dig in knee-deep water.',
+  streak: 'Finds in a row build an XP streak.',
+  bag: 'Full bag? New finds get left behind.',
+  refill: 'Dug holes fill back in after a while.'
 };
 const TIP = { pages: null, page: 0, k: 2, img: null };
 const tipText = o => TIPS[o.tid] || '';
@@ -26,14 +26,16 @@ function tipSpr() {
   const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1; return SPR.tip = c;
 }
 function drawTip(o, cx, cy, now) {   // flat on the ground (drawn before people: see instantiate), and an unread one glints every few seconds
+  if (o.gone) return; const read = S.tipsRead && S.tipsRead[o.tid];
+  if (read && !(UI.isOpen && UI.cur === 'tip')) { o.gone = true; burst(o.x, o.y - 3, '#d3c5b5', 8, 26, 0.5, 60, 1); return; }   // read: once the note is closed it is gone from the ground, with a little puff of paper
   const s = tipSpr(); if (!s) return; const x = Math.round(o.x - s.ax - cx), y = Math.round(o.y - s.ay - cy); g.drawImage(s, x, y);
-  if (S.tipsRead && S.tipsRead[o.tid]) return;
+  if (read) return;
   const t = (now + (o.ph || 0)) % 3.2; if (t > 0.5) return; const f = t < 0.12 || t > 0.38 ? 0 : 1, gx = x + 10, gy = y + 1;
   g.fillStyle = 'rgba(255,250,228,0.95)'; g.fillRect(gx, gy, 1, 1);
   if (f) { g.fillStyle = 'rgba(255,250,228,0.7)'; g.fillRect(gx - 1, gy, 3, 1); g.fillRect(gx, gy - 1, 1, 3); }
 }
 function tipTargets(px, py, consider) {   // called from findTarget: a note at your feet or just in front of you
-  for (const o of W.objs) if (o.k === 'tip') { const d = Math.hypot(o.x - px, o.y - 3 - py); if (d < 26) consider('tip', o, o.x, o.y - 3, d, 22, -8); }
+  for (const o of W.objs) if (o.k === 'tip' && !o.gone && !(S.tipsRead && S.tipsRead[o.tid])) { const d = Math.hypot(o.x - px, o.y - 3 - py); if (d < 26) consider('tip', o, o.x, o.y - 3, d, 22, -8); }
 }
 // The note's ruled lines (in the art, assets/ui/tip_note.png): where each starts and ends (x, y at that end); they slope up to the right
 TIP.LINES = [[13, 15, 119, 11], [15, 25, 119, 20], [16, 35, 120, 29]];
@@ -56,6 +58,7 @@ UI.openTip = function (o) {
   const vw = innerWidth, vh = innerHeight, k = Math.max(1.5, Math.min(6, Math.floor(Math.min(vw * 0.94 / 128, vh * 0.42 / 44) * 2) / 2)); TIP.k = k;
   let fs = Math.round(7.6 * k), pages; const maxW = 101 * k;
   for (;;) { pages = tipWrap(text, fs, maxW); if (pages.length <= 1 || fs <= 6.6 * k) break; fs--; }   // (a long tip: a little smaller before it needs a second page)
+  if (pages.length === 1 && pages[0].length > 1) { const n = pages[0].length; let w = maxW; while (w > 30 * k) { const p2 = tipWrap(text, fs, w - 4 * k); if (p2.length > 1 || p2[0].length > n) break; w -= 4 * k; pages = p2; } }   // (lines of even length: no lonely last word)
   TIP.fs = fs; TIP.pages = pages; TIP.page = 0; TIP.obj = o;
   if (typeof joyReset === 'function') joyReset(); UI.cur = 'tip'; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="tipwrap">${tipRender()}</div>`; m.classList.remove('hidden');
   if (!S.tipsRead) S.tipsRead = {}; S.tipsRead[o.tid] = 1; sfx('pop');
