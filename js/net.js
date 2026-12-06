@@ -30,7 +30,8 @@ NET.enterArea = function () {   // back in a place: the holes dug there while yo
 NET.handle = function (m) {
   const p = m.id && NET.peers.get(m.id);
   switch (m.t) {
-    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); return;
+    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof LB !== 'undefined') LB.push(true); return;
+    case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;   // the leaderboard (js/boards.js)
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)

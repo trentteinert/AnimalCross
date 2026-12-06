@@ -1,13 +1,14 @@
 // The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
 // The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
 // Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
-//   client -> server: hello {name, look, x, y, d, a}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
-//   server -> client: welcome {id, players, holes, locks}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
+//   client -> server: hello {name, look, x, y, d, a}, stat {pid, xp, ku, fi}, lb, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
 import { DurableObject } from 'cloudflare:workers';
 
 const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
 const LOCK_LIFE = 60000;   // ms a dig spot stays taken if its digger vanishes without saying so
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
+const LB_MAX = 2000;   // leaderboard entries kept (one a player)
 const EMOTES = new Set(['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart']);
 
 export default {
@@ -67,6 +68,8 @@ export class Island extends DurableObject {
     for (const k in this.locks) if (this.locks[k].until <= now) { delete this.locks[k]; ch = true; }
     return ch;
   }
+  async lbLoad() { if (!this.lb) this.lb = (await this.ctx.storage.get('lb')) || {}; }
+  lbSave() { if (!this.lb || !this.lbDirty) return; this.lbDirty = false; this.lbSaved = Date.now(); this.ctx.storage.put('lb', this.lb); }
   save() { this.ctx.storage.put('holes', this.holes); this.ctx.storage.put('locks', this.locks); }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
@@ -98,6 +101,18 @@ export class Island extends DurableObject {
         this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac }); return;   // (ac: what they are doing: digging and its frame, or the find they hold up)
       }
       case 'look': { p.name = cleanName(m.name); p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
+      case 'stat': {   // a player's totals for the leaderboard: one entry an account (or a guest's device)
+        const key = p.uid ? 'u:' + p.uid : (word(m.pid, 40) ? 'g:' + m.pid : null); if (!key) return;
+        const xp = int(m.xp, 0, 1e9), ku = int(m.ku, 0, 1e9), fi = int(m.fi, 0, 10000); if (xp == null || ku == null || fi == null) return;
+        await this.lbLoad(); this.lb[key] = { n: p.name, xp, ku, fi, t: Date.now() }; p.lbk = key; ws.serializeAttachment(p);
+        const keys = Object.keys(this.lb); if (keys.length > LB_MAX) { keys.sort((a, b) => this.lb[a].t - this.lb[b].t); for (const k of keys.slice(0, keys.length - LB_MAX)) delete this.lb[k]; }   // (the ones not seen for longest drop off first)
+        this.lbDirty = true; if (Date.now() - (this.lbSaved || 0) > 15000) this.lbSave(); return;
+      }
+      case 'lb': {   // the top ten of each ranking, and where the asker stands in each
+        await this.lbLoad(); const all = Object.entries(this.lb), out = { t: 'lb', n: all.length, top: {}, me: {} };
+        for (const f of ['xp', 'ku', 'fi']) { all.sort((a, b) => b[1][f] - a[1][f] || a[1].t - b[1].t); out.top[f] = all.slice(0, 10).map(([k, e]) => ({ n: e.n, v: e[f], me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; }
+        this.send(ws, out); return;
+      }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
       case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }
       case 'dig': case 'dug': case 'undig': {
@@ -125,6 +140,6 @@ export class Island extends DurableObject {
   gone(ws) {
     const p = ws.deserializeAttachment(); if (!p || !p.id) return; this.rate.delete(p.id);
     try { ws.close(1000, 'bye'); } catch (e) { }
-    if (p.ready) { this.cast(ws, { t: 'leave', id: p.id }); this.release(p.id); }
+    if (p.ready) { this.cast(ws, { t: 'leave', id: p.id }); this.release(p.id); } this.lbSave();
   }
 }

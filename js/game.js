@@ -409,6 +409,7 @@ function drawEnt(o, cx, cy, now) {
       let spr = o.spr; if (!spr) return; if (o.k === 'mprop') { spr = museumSpr(o); if (!spr) return; }
       if (STALL_KINDS.includes(o.k)) { drawShop(o, cx, cy, now); return; }
       if (o.k === 'furnace') { drawFurnace(o, cx, cy, now); return; }
+      if (o.k === 'board') { drawBoard(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }

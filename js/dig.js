@@ -96,6 +96,7 @@ function targetInfo(t) {
   if (t.kind === 'museum') return { icon: 'camp', hint: 'Press to enter the museum' };
   if (t.kind === 'case') return { icon: 'book', hint: 'Press to look in the case' };
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
+  if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
   if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
@@ -128,6 +129,7 @@ function findTarget() {
     if (SHOPK.includes(o.k)) { const bd = distToBox(px, py, o), bx = o.x - px, by = o.y - 4 - py, bl = Math.hypot(bx, by) || 1; if (bd < 6 || (bx / bl * fv[0] + by / bl * fv[1]) > 0.1) consider(o.k, o, o.x, o.y, bd, o.ia, -14); }   // a station you are close to and facing wins over the ground beside it
   }
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);
+  if (typeof boardTargets === 'function') boardTargets(px, py, consider);   // the task board and the leaderboard (js/boards.js)
   if (typeof tipTargets === 'function') tipTargets(px, py, consider);   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
@@ -220,6 +222,7 @@ function startAction() {
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
   if (t.kind === 'case') { held = false; UI.openCase(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
+  if (t.kind === 'board') { held = false; boardUse(t.ref); return; }
   if (t.kind === 'tip') { held = false; UI.openTip(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
