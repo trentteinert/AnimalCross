@@ -1,0 +1,66 @@
+// Tip notes: scraps of paper lying around the island (map objects k:'tip', placed in maps/island.json or with the editor).
+// Walk up to one and press the action button: the note opens big, with a hint written on its lines. Tap it for the next page (or to close).
+// Unread notes catch the light now and then; S.tipsRead remembers which you have read.
+// A note's `id` picks its text from TIPS below. A note placed in the editor with no id gets the first tip not already lying somewhere.
+const TIPS = {
+  nudge: 'When a ! pops up over your head, tap fast. Wait too long and the find slips away.',
+  brush: 'Brushing: hold the button to lift the green bar. Keep the find inside it.',
+  keep: 'Keep the find in the green as long as you can. Better shape sells for more.',
+  sites: 'The marked dig sites hide much better finds than open ground.',
+  curator: 'Give your finds to the curator inside. The kudos you earn opens new dig sites.',
+  gear: 'A better brush widens the green bar. A better mattock opens new dig sites.',
+  pits: 'Deeper pits hold rarer, better kept finds, but the brushing gets trickier.',
+  shallows: 'You can dig in the shallows, as long as the water stays below your knees.',
+  streak: 'Finds in a row build a streak, up to x5 XP. Miss one and it starts over.',
+  bag: 'Keep room in your bag. If it is full, a new find gets left behind.',
+  refill: 'Dug holes fill back in after a while, so a good spot is never used up for long.'
+};
+const TIP = { pages: null, page: 0, k: 2, img: null };
+const tipText = o => TIPS[o.tid] || '';
+function tipAssign() {   // notes with no id (fresh from the editor): the tips not lying anywhere yet, in order
+  const used = new Set(W.objs.filter(o => o.k === 'tip' && o.src && o.src.id).map(o => o.src.id)), free = Object.keys(TIPS).filter(k => !used.has(k));
+  for (const o of W.objs) if (o.k === 'tip') o.tid = o.src && o.src.id ? o.src.id : free.shift() || 'nudge';
+}
+function tipSpr() {
+  if (SPR.tip) return SPR.tip; const im = ASSET.img.tip_floor; if (!im) return null;
+  const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1; return SPR.tip = c;
+}
+function drawTip(o, cx, cy, now) {   // flat on the ground (drawn before people: see instantiate), and an unread one glints every few seconds
+  const s = tipSpr(); if (!s) return; const x = Math.round(o.x - s.ax - cx), y = Math.round(o.y - s.ay - cy); g.drawImage(s, x, y);
+  if (S.tipsRead && S.tipsRead[o.tid]) return;
+  const t = (now + (o.ph || 0)) % 3.2; if (t > 0.5) return; const f = t < 0.12 || t > 0.38 ? 0 : 1, gx = x + 10, gy = y + 1;
+  g.fillStyle = 'rgba(255,250,228,0.95)'; g.fillRect(gx, gy, 1, 1);
+  if (f) { g.fillStyle = 'rgba(255,250,228,0.7)'; g.fillRect(gx - 1, gy, 3, 1); g.fillRect(gx, gy - 1, 1, 3); }
+}
+function tipTargets(px, py, consider) {   // called from findTarget: a note at your feet or just in front of you
+  for (const o of W.objs) if (o.k === 'tip') { const d = Math.hypot(o.x - px, o.y - 3 - py); if (d < 26) consider('tip', o, o.x, o.y - 3, d, 22, -8); }
+}
+// The note's ruled lines (in the art, assets/ui/tip_note.png): where each starts and ends (x, y at that end); they slope up to the right
+TIP.LINES = [[13, 15, 119, 11], [15, 25, 119, 20], [16, 35, 120, 29]];
+function tipWrap(text, font, maxW) {   // the text as pages of three lines that fit the ruled lines
+  const sp = document.createElement('span'); sp.className = 'tipl'; sp.style.cssText = `position:fixed;left:-9999px;top:0;transform:none;font-size:${font}px`; document.body.appendChild(sp);   // measured with the real font as the page has it (on a phone the pixel font; here, whatever stands in)
+  const wid = t => { sp.textContent = t; return sp.getBoundingClientRect().width; };
+  const words = text.split(/\s+/), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cur && wid(t) > maxW) { lines.push(cur); cur = w; } else cur = t; }
+  sp.remove();
+  if (cur) lines.push(cur); const pages = []; for (let i = 0; i < lines.length; i += 3) pages.push(lines.slice(i, i + 3)); return pages;
+}
+function tipRender() {
+  const k = TIP.k, page = TIP.pages[TIP.page] || [], more = TIP.page < TIP.pages.length - 1;
+  const ls = TIP.LINES.map((L, i) => { const ang = Math.atan2(L[3] - L[1], L[2] - L[0]) * 180 / Math.PI, t = page[i] || '';
+    return `<div class="tipl" style="left:${(L[0] + 2) * k}px;top:${Math.round(L[1] * k - TIP.fs * 0.95)}px;transform:rotate(${ang.toFixed(2)}deg);font-size:${TIP.fs}px">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`; }).join('');
+  return `<div id="tipnote" data-act="tip:next" style="width:${128 * k}px;height:${44 * k}px">${ls}</div><div class="tipfoot">${more ? 'Tap for more' : 'Tap to close'}</div>`;
+}
+UI.openTip = function (o) {
+  const text = tipText(o); if (!text) return;
+  const vw = innerWidth, vh = innerHeight, k = Math.max(1.5, Math.min(6, Math.floor(Math.min(vw * 0.94 / 128, vh * 0.42 / 44) * 2) / 2)); TIP.k = k;
+  let fs = Math.round(7.6 * k), pages; const maxW = 101 * k;
+  for (;;) { pages = tipWrap(text, fs, maxW); if (pages.length <= 1 || fs <= 6.6 * k) break; fs--; }   // (a long tip: a little smaller before it needs a second page)
+  TIP.fs = fs; TIP.pages = pages; TIP.page = 0; TIP.obj = o;
+  if (typeof joyReset === 'function') joyReset(); UI.cur = 'tip'; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="tipwrap">${tipRender()}</div>`; m.classList.remove('hidden');
+  if (!S.tipsRead) S.tipsRead = {}; S.tipsRead[o.tid] = 1; sfx('pop');
+};
+UI.tipClick = function (p) {
+  if (p !== 'next') return false; if (TIP.page < TIP.pages.length - 1) { TIP.page++; const w = document.querySelector('#modal .tipwrap'); if (w) w.innerHTML = tipRender(); sfx('ui'); } else UI.close(); return true;
+};
+(() => { const im = new Image(); im.src = 'assets/ui/tip_note.png'; TIP.img = im; })();   // (fetched early, so the note opens at once)

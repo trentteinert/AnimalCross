@@ -412,6 +412,7 @@ function instantiate(s) {
     case 'mexit': o = { k: 'mexit', to: s.to, sx: s.sx, sy: s.sy }; break;
     case 'bench': if (!SPR.bench) return; o = { k: 'bench', spr: SPR.bench }; break;
     case 'decor': if (!SPR.decor[s.d]) return; o = { k: 'decor', spr: SPR.decor[s.d] }; break;
+    case 'tip': o = { k: 'tip', spr: tipSpr() || mk(1, 1), sy: s.y - 60, ph: hash2(s.x | 0, s.y | 0, 7) * 3.2 }; break;   // a tip note on the ground (js/tips.js): flat, so it is drawn under anyone standing on it
     default: return;
   }
   let sd = SOLIDS[s.k];
@@ -434,7 +435,7 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
-  cliffBuild();
+  cliffBuild(); if (typeof tipAssign === 'function') tipAssign();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
 function computeStairs() {   // a stairs arch with no rope across it can be walked up: you climb from the floor into the doorway and on into the corridor beyond

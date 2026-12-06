@@ -9,7 +9,7 @@ const ED = {
 const TILE_NAMES = ['Deep water', 'Shallow water', 'Sand', 'Grass', 'Dirt path', 'Cobble', 'Pond'];
 const TILE_COL = ['#2e6294', '#5fa8c0', '#f1d8a6', '#abb488', '#c89676', '#c9b790', '#54a0b8'];
 const PAL = [
-  { k: 'camp', n: 'Camp (process and craft)' }, { k: 'shop', n: 'Merchant stall' }, { k: 'gear', n: 'Equipment stall' }, { k: 'ward', n: 'Wardrobe stall' }, { k: 'bench', n: 'Workbench' }, { k: 'campfire', n: 'Campfire' }, { k: 'cliff', n: 'Cliff (test, 6 x 4)' }, { k: 'cliffpair', n: 'Cliff, two steps with stairs' }, { k: 'cstair', n: 'Cliff stair (its top left on the east or west edge of a painted cliff, where the top step goes)' }, { k: 'rope', v: 'tl', n: 'Rope barrier: top left' }, { k: 'rope', v: 't', n: 'Rope barrier: top' }, { k: 'rope', v: 'tr', n: 'Rope barrier: top right' }, { k: 'rope', v: 'l', n: 'Rope barrier: left' }, { k: 'rope', v: 'r', n: 'Rope barrier: right' }, { k: 'rope', v: 'bl', n: 'Rope barrier: bottom left' }, { k: 'rope', v: 'b', n: 'Rope barrier: bottom' }, { k: 'rope', v: 'br', n: 'Rope barrier: bottom right' }, { k: 'rope', v: 'short', n: 'Rope barrier: short (16 px)' }, { k: 'anvil', n: 'Anvil' }, { k: 'hammer', n: 'Decorative hammer' }, { k: 'furnace', n: 'Furnace' }, { k: 'tree', v: 0, n: 'Tree' }, { k: 'tree', v: 1, n: 'Bare tree' },
+  { k: 'camp', n: 'Camp (process and craft)' }, { k: 'shop', n: 'Merchant stall' }, { k: 'gear', n: 'Equipment stall' }, { k: 'ward', n: 'Wardrobe stall' }, { k: 'bench', n: 'Workbench' }, { k: 'campfire', n: 'Campfire' }, { k: 'tip', n: 'Tip note (its text: the next unused tip in js/tips.js, or set id)' }, { k: 'cliff', n: 'Cliff (test, 6 x 4)' }, { k: 'cliffpair', n: 'Cliff, two steps with stairs' }, { k: 'cstair', n: 'Cliff stair (its top left on the east or west edge of a painted cliff, where the top step goes)' }, { k: 'rope', v: 'tl', n: 'Rope barrier: top left' }, { k: 'rope', v: 't', n: 'Rope barrier: top' }, { k: 'rope', v: 'tr', n: 'Rope barrier: top right' }, { k: 'rope', v: 'l', n: 'Rope barrier: left' }, { k: 'rope', v: 'r', n: 'Rope barrier: right' }, { k: 'rope', v: 'bl', n: 'Rope barrier: bottom left' }, { k: 'rope', v: 'b', n: 'Rope barrier: bottom' }, { k: 'rope', v: 'br', n: 'Rope barrier: bottom right' }, { k: 'rope', v: 'short', n: 'Rope barrier: short (16 px)' }, { k: 'anvil', n: 'Anvil' }, { k: 'hammer', n: 'Decorative hammer' }, { k: 'furnace', n: 'Furnace' }, { k: 'tree', v: 0, n: 'Tree' }, { k: 'tree', v: 1, n: 'Bare tree' },
   { k: 'decor', d: 'flower0', n: 'Flower: red' }, { k: 'decor', d: 'flower1', n: 'Flower: purple' }, { k: 'decor', d: 'flower2', n: 'Flower: gold' }, { k: 'decor', d: 'flower3', n: 'Flower: small red' }, { k: 'decor', d: 'flower4', n: 'Flower: small white' }, { k: 'decor', d: 'flower5', n: 'Flower: poppy' }, { k: 'decor', d: 'flower6', n: 'Flower: blue' }, { k: 'decor', d: 'flower7', n: 'Flower: pink' },
   { k: 'decor', d: 'bush0', n: 'Bush 1' }, { k: 'decor', d: 'bush1', n: 'Bush 2' }, { k: 'decor', d: 'bush2', n: 'Bush 3' }, { k: 'decor', d: 'bush3', n: 'Bush 4' }, { k: 'decor', d: 'bush4', n: 'Bush 1 (olive)' }, { k: 'decor', d: 'bush5', n: 'Bush 2 (olive)' }, { k: 'decor', d: 'bush6', n: 'Bush 3 (olive)' }, { k: 'decor', d: 'bush7', n: 'Bush 4 (olive)' },
   { k: 'decor', d: 'rock0', n: 'Rock' }, { k: 'decor', d: 'rock1', n: 'Big rock' }, { k: 'decor', d: 'pebble0', n: 'Pebble 1' }, { k: 'decor', d: 'pebble1', n: 'Pebble 2' }, { k: 'decor', d: 'pebble2', n: 'Pebble 3' }
@@ -35,7 +35,7 @@ function mpropPic(pn, item, st) {   // a museum prop as one picture (case + what
   if (s.over && MUSEUM_GLASS) { c.g.globalAlpha = s.overA; if (s.overB) { c.g.drawImage(s.overG, 0, -top); c.g.globalCompositeOperation = 'multiply'; c.g.drawImage(s.overB, 0, -top); c.g.globalCompositeOperation = 'source-over'; } else c.g.drawImage(s.over, 0, -top); c.g.globalAlpha = 1; }
   c.ax = s.ax; c.ay = s.ay - top; return mpCache[key] = c;
 }
-const LABELS = { mprop: 'Museum', camp: 'Camp', shop: 'Stall', bench: 'Workbench', campfire: 'Campfire', anvil: 'Anvil', hammer: 'Hammer', furnace: 'Furnace', tree: 'Tree', decor: 'Scenery' };
+const LABELS = { mprop: 'Museum', camp: 'Camp', shop: 'Stall', bench: 'Workbench', campfire: 'Campfire', tip: 'Tip note', anvil: 'Anvil', hammer: 'Hammer', furnace: 'Furnace', tree: 'Tree', decor: 'Scenery' };
 
 function entrySpr(e) {
   switch (e.k) {
@@ -43,6 +43,7 @@ function entrySpr(e) {
     case 'shop': case 'gear': case 'ward': return SPR[e.k];
     case 'bench': return SPR.bench;
     case 'campfire': return SPR.campfire && SPR.campfire[0];
+    case 'tip': return tipSpr();
     case 'cliff': return cliffSprite(e.w || 6, e.h || 4);
     case 'cliffpair': return cliffPairSprite();
     case 'cstair': return cliffStairArt();

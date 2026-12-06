@@ -638,3 +638,10 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 
 .acin{position:absolute;font:inherit;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none;box-sizing:border-box;user-select:text;-webkit-user-select:text;touch-action:auto}
 .acerr{position:absolute;margin:0;font-size:max(11px,calc(var(--cu)*3.6*var(--tx,1)));color:#8a3a2a;line-height:1.2}
+/* tip notes (js/tips.js): the paper scrap opened big, the tip written along its ruled lines */
+#modal:has(.tipwrap){align-items:center;justify-content:center;background:rgba(10,14,24,.45)}
+.tipwrap{display:flex;flex-direction:column;align-items:center;gap:10px;animation:tipin .22s ease-out}
+#tipnote{position:relative;background:url(assets/ui/tip_note.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(20,16,24,.35));cursor:pointer}
+.tipl{position:absolute;white-space:nowrap;transform-origin:0 100%;color:#43394c;font-family:"Pixelify Sans","Courier New",monospace;line-height:1;pointer-events:none;height:1em;display:flex;align-items:flex-end}
+.tipfoot{color:var(--cream);font-size:15px;text-shadow:0 2px 0 #1e1a24;pointer-events:none}
+@keyframes tipin{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
