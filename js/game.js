@@ -386,7 +386,8 @@ function wallClip(cx, cy) {   // rectangles (on screen) where the wall of an ope
 const PIT_DIM = 0.9;   // down in a dig site you are in its shade: each level this much darker (like the floor)
 function pitDim(z) { if ('filter' in g) g.filter = 'brightness(' + Math.pow(PIT_DIM, z).toFixed(3) + ')'; }   // (on the context's state: the caller's save/restore clears it)
 const NAME_Y = 39;   // the name's baseline above your feet
-const nameTitle = o => { if (typeof RANKS === 'undefined') return ''; const i = o === ME ? (S.ach ? rankOf(rankPts()) : 0) : (+o.rk | 0); return i > 0 ? rankTitle(i) : ''; };   // a rank title over a name (none for the first rank)
+const nameRank = o => typeof RANKS === 'undefined' ? -1 : o === ME ? (S.ach ? rankOf(rankPts()) : 0) : (+o.rk | 0);   // the rank (js/tasks.js) shown as a coloured square by a name
+const nameLv = o => o === ME ? levelOf(S.xp).L : (+o.lv | 0);   // the level shown after a name (0: not known, an older game)
 function bankOver(o, cx, cy) {   // wading up to a grass bank to your south: its edge is drawn over your legs
   const ty = Math.floor((o.y + 3) / TS), tx = Math.floor(o.x / TS); if (ty < 0 || ty >= MH || GRID[ty * MW + tx] !== 3 && GRID[ty * MW + Math.floor((o.x - 6) / TS)] !== 3 && GRID[ty * MW + Math.floor((o.x + 6) / TS)] !== 3) return;
   const y0 = ty * TS - 4, x0 = Math.round(o.x) - 14, h = Math.round(o.y) + 3 - y0; if (h <= 0) return;
@@ -541,7 +542,7 @@ function render(now) {
   drawHoldText(cx, cy);
   { const tags = [];   // names close together would print over each other: the one further back moves up a line
     for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; if (o === ME && (ME.hold || ME.behindWall)) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
-      o.title = nameTitle(o); tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: Math.max(g.measureText(nm).width, o.title ? g.measureText(o.title).width : 0) + 4, h: o.title ? 15 : 8 }); }
+      o.lvTxt = nameLv(o) ? ' Lv.' + nameLv(o) : ''; tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: g.measureText(nm + o.lvTxt).width + 10, h: 8 }); }
     tags.sort((a, b) => b.o.y - a.o.y); const put = [];
     for (const t of tags) { let y = t.y; for (let tries = 0; tries < 6; tries++) { const hit = put.find(p => Math.abs(p.x - t.x) < (p.w + t.w) / 2 && y - t.h < p.y && p.y - p.h < y); if (!hit) break; y = hit.y - hit.h; } t.o.nameUp = t.y - y; put.push({ x: t.x, y, w: t.w, h: t.h }); } }   // (h: a name with a rank title over it is two lines tall)
   for (const o of L) if (o.k === 'me' || o.k === 'npc') {
@@ -549,8 +550,12 @@ function render(now) {
     if (o !== ME) { g.save(); g.translate(0, Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0)); }   // (another player's name rises with them: up a cliff, down in a pit)   // (no name over the wall while you are behind it)
     if (o === ME) { g.save(); g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)) + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(ME.elev || 0)); }
     const nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy) - (o.nameUp || 0);   // just over the head (the hero's head is 36 pixels above his feet)
-    g.globalAlpha = 0.9; g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(nm, x, y + 1); g.fillStyle = '#f5e9cf'; g.fillText(nm, x, y); g.globalAlpha = 1;   // a plain light name with a soft shadow under it
-    if (o.title) { g.globalAlpha = 0.95; g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(o.title, x, y - 6); g.fillStyle = '#f2c14e'; g.fillText(o.title, x, y - 7); g.globalAlpha = 1; }   // the rank title from achievements, in gold over the name (js/tasks.js)
+    { const lv = o.lvTxt || '', wn = g.measureText(nm).width, wl = lv ? g.measureText(lv).width : 0, rk = nameRank(o), sq = rk >= 0 ? 6 : 0, x0 = Math.round(x - (wn + wl + sq) / 2);   // [square] name Lv.N, centred over the head
+      g.textAlign = 'left'; g.globalAlpha = 0.9;
+      if (sq) { g.fillStyle = 'rgba(20,16,24,0.75)'; g.fillRect(x0, y - 5, 5, 5); g.fillStyle = rankCol(rk); g.fillRect(x0 + 1, y - 4, 3, 3); }   // the rank's colour, in a dark frame
+      g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(nm, x0 + sq, y + 1); if (lv) g.fillText(lv, x0 + sq + wn, y + 1);
+      g.fillStyle = '#f5e9cf'; g.fillText(nm, x0 + sq, y); if (lv) { g.fillStyle = '#c9c0a8'; g.fillText(lv, x0 + sq + wn, y); }
+      g.globalAlpha = 1; g.textAlign = 'center'; }
     if (o === ME && A && A.ph === 'nudge' && A.bit) {   // something stirs in the hole: a "!" pops up over your head
       const bx = x - 2, by = y - 17 - (Math.floor(now * 6) % 2); g.fillStyle = '#3a2a1e'; g.fillRect(bx - 1, by - 1, 4, 8); g.fillRect(bx - 1, by + 7, 4, 4);
       g.fillStyle = '#f2c14e'; g.fillRect(bx, by, 2, 6); g.fillRect(bx, by + 8, 2, 2); g.fillStyle = '#fff3c4'; g.fillRect(bx, by, 1, 3);

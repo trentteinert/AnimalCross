@@ -2,7 +2,7 @@
 //   Daily tasks: three a day. Weekly tasks: five a week, one of them digging in this week's zone (the same zone for everyone).
 //   They count by themselves (no accepting), pay coins and as much XP once done, and finishing the whole set pays a bonus.
 //   New tasks at midnight in Texas (America/Chicago), Mondays for the weekly ones.
-//   Achievements never reset. Each is worth rank points (harder ones more); your rank's title shows over your name.
+//   Achievements never reset. Each is worth rank points (harder ones more); your rank shows as a coloured square by your name.
 // Counting: TASKS.ev(type, e) is called where the game already counts things: 'dig' (a dig finished, found or not; e.zone),
 //   'find' (an artifact kept, after brushing: e.tier, e.pct), 'brush' (the brushing meter filled), 'sell' (e.n finds sold), 'donate' (the curator took a piece).
 // All numbers here are first guesses to tune.
@@ -94,8 +94,9 @@ const ACH = [
   ['br100', 'brush', 'Brush Expert', 'Brush 100 finds', 100, () => S.stats.brushed | 0, 120, 3, 'Gloves (coming soon)'],
   ['br500', 'brush', 'Master of the Brush', 'Brush 500 finds', 500, () => S.stats.brushed | 0, 300, 8]
 ].map(([id, cat, n, d, goal, val, c, pts, extra]) => ({ id, cat, n, d, goal, val, c, pts, extra }));
-// Ranks: a title for the rank points from achievements done (harder achievements give more). The title shows over your name.
-const RANKS = [[0, 'Greenhorn'], [6, 'Sand Sifter'], [15, 'Trowel Hand'], [30, 'Field Digger'], [50, 'Excavator'], [80, 'Archaeologist'], [120, 'Senior Archaeologist'], [170, 'Master Archaeologist'], [220, 'Legend of the Dig']];
+// Ranks: from the rank points of achievements done (harder achievements give more). Over your name: a square in the rank's colour, then your name and level.
+const RANKS = [[0, 'Beginner'], [6, 'Novice'], [15, 'Apprentice'], [30, 'Journeyman'], [50, 'Adept'], [80, 'Expert'], [120, 'Veteran'], [170, 'Master'], [220, 'Grandmaster']];
+const rankCol = i => `hsl(${Math.round(120 - 120 * clamp(i, 0, RANKS.length - 1) / (RANKS.length - 1))},70%,52%)`;   // the rank's colour: green for the first, through yellow and orange, to red for the top
 const rankPts = () => ACH.reduce((t, a) => t + (S.ach && S.ach[a.id] ? a.pts : 0), 0);
 const rankOf = p => { let i = 0; RANKS.forEach((r, k) => { if (p >= r[0]) i = k; }); return i; };
 const rankTitle = i => (RANKS[i] || RANKS[0])[1];

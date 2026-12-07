@@ -12,10 +12,10 @@ NET.connect = function () {
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
-const netLook = () => { const rk = typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0; return rk ? Object.assign({}, HERO.tint, { rk: String(rk) }) : HERO.tint; };   // your look, and your rank (js/tasks.js) so others see your title
+const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L) });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
-  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, a: p.a || 'island' });
+  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
   if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
@@ -36,7 +36,7 @@ NET.handle = function (m) {
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
-    case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; } return;
+    case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
     case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
       const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
