@@ -132,7 +132,7 @@ const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat 
 HUD.panel = function (k) { if (k === 'emoji') { if (UI.isOpen) UI.close(); HUD.emojiPop(); sfx('pop'); return; } HUD.emojiPop(false); const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
 // The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
 // the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
-const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];
+const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep'], ['ach', 'Awards']];   // (Awards: the achievements window, js/tasks.js)
 const cp = (x, y, w, h) => `left:calc(var(--cu)*${x});top:calc(var(--cu)*${y});width:calc(var(--cu)*${w});height:calc(var(--cu)*${h})`;
 const bestOdds = r => { let b = 1; for (let t = 2; t <= 3; t++) if ((ART_W[t][r] / ART_W[t].reduce((a, v) => a + v, 0)) > (ART_W[b][r] / ART_W[b].reduce((a, v) => a + v, 0))) b = t; return SITES.find(z => z.tier === b); };   // the site where a rarity turns up most often
 function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pixel clear of the slot's edge): small art is blown up by whole steps, big art shrunk with crisp edges; pale art gets a soft outline so it shows on the cream
@@ -332,7 +332,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hcomex': HP.cex = +p1; HUD.p_com(); sfx('pop'); return true;
-    case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
+    case 'hlogtab': if (p1 === 'ach') { UI.openAch(); return true; } HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
     case 'hshow': UI.close(); showOff(p1, +p2); return true;
     case 'hlogsel': HP.detail = p1; HP.tier = 0; if (S.logNew && S.logNew[p1]) { delete S.logNew[p1]; saveState(); HUD.drawLogBadge(); } HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;

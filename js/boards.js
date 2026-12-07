@@ -1,5 +1,5 @@
 // The boards by the spawn (art: tools/src/Boards.aseprite): map objects {k:'board', v:'task' | 'lead' | 'chalk'}.
-//   task:  the task board. Press at it: today's and this week's tasks.
+//   task:  the task board. Press at it: today's and this week's tasks (js/tasks.js).
 //   lead:  the leaderboard. Press at it: where you rank against everyone who has played, by level, kudos and finds (from the island server).
 //   chalk: a chalkboard, only scenery for now.
 // The leaderboard: every player's game sends its totals to the server now and then ('stat'); the server keeps one entry a player
@@ -19,17 +19,7 @@ function boardTargets(px, py, consider) {   // called from findTarget: in front 
 const boardInfo = o => o.v === 'lead' ? { icon: 'book', hint: 'Press to see the leaderboard' } : { icon: 'book', hint: 'Press to see your tasks' };
 function boardUse(o) { if (o.v === 'lead') UI.openLeaders(); else UI.openTasks(); }
 
-// ---- the task board: today's and this week's tasks (the same tasks and counting as the old journal's tasks page: JR_TASKS, jrTrack in js/journal.js) ----
-const TB = { tab: 'day' };
-const taskName = t => t.charAt(0) + t.slice(1).toLowerCase().replace(/ 80%/, ' 80%');
-UI.openTasks = function (again) {
-  const tr = jrTrack(), k = TB.tab, list = JR_TASKS[k].filter(t => SALVAGE_ON || t[1] !== 'salv');   // (no salvage tasks while salvage is out of the game)
-  const rows = list.map(t => { const v = Math.max(0, Math.min(t[2], tr.cur[t[1]] - tr[k][t[1]])), done = v >= t[2];
-    return { pic: `<span class="lbr${done ? ' t1' : ''}">${done ? '✓' : '·'}</span>`, name: taskName(t[0]), sub: done ? 'Done!' : `${t[2] - v} to go`, btn: { label: done ? 'Done' : v + '/' + t[2], act: 'lbnop', w: 30, cls: done ? 'go' : '' } }; });
-  const left = list.filter(t => tr.cur[t[1]] - tr[k][t[1]] < t[2]).length;
-  UI.listWin('tasks', { title: 'Task Board', count: left ? left + ' left' : 'All done!', tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5, note: k === 'day' ? 'New tasks every day at midnight.' : 'New tasks every Monday.', pk: 'tasks/' + k });
-  if (!again) sfx('pop');
-};
+// (the task board's window: UI.openTasks in js/tasks.js)
 
 // ---- the leaderboard ----
 const LB = { data: null, tab: 'xp', sent: '', t: 0, wait: false };
@@ -59,4 +49,4 @@ UI.openLeaders = function (again) {
   UI.listWin('lead', { title: 'Leaderboard', count: d && NET.on && !LB.wait ? d.n + ' diggers' : null, tabs: LB_TABS, tab: k, tabAct: 'lbtab', rows, fit: 6, footSpace: true, note, empty: ' ', pk: 'lead/' + k });
   if (!again) sfx('pop');
 };
-UI.lbClick = function (a, p) { if (a === 'lbnop') return true; if (a === 'tbtab') { TB.tab = p; UI.openTasks(true); return true; } if (a !== 'lbtab') return false; LB.tab = p; UI.openLeaders(true); return true; };
+UI.lbClick = function (a, p) { if (a === 'lbnop') return true; if (a !== 'lbtab') return false; LB.tab = p; UI.openLeaders(true); return true; };

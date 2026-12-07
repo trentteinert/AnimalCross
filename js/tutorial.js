@@ -42,7 +42,7 @@ function donate(i) {
   S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);
   if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)
   S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
-  S.season = S.season || {}; S.season.dons = (S.season.dons | 0) + 1; S.season.kudos = (S.season.kudos | 0) + gain;   // (this season's part in the community window)
+  if (typeof TASKS !== 'undefined') TASKS.ev('donate'); S.season = S.season || {}; S.season.dons = (S.season.dons | 0) + 1; S.season.kudos = (S.season.kudos | 0) + gain;   // (this season's part in the community window)
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => { UI.note('New dig site open', z.n); HUD.tipFlash(`${z.n} is open: look for its marked ground`); }, 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   (UI.newShow = UI.newShow || []).push(a.id);   // (its case sparkles once the window is closed: js/museum.js)
   if (UI.donQuiet) return;

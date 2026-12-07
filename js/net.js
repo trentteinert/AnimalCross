@@ -8,13 +8,14 @@ NET.connect = function () {
   if (!NET_URL || NET.ws || !ME) return;
   let ws; try { ws = new WebSocket(NET_URL); } catch (e) { return; }
   NET.ws = ws;
-  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, HERO.tint]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; NET.send({ t: 'hello', name: S.name, look: HERO.tint, x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
+  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; NET.send({ t: 'hello', name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
+const netLook = () => { const rk = typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0; return rk ? Object.assign({}, HERO.tint, { rk: String(rk) }) : HERO.tint; };   // your look, and your rank (js/tasks.js) so others see your title
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
-  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), a: p.a || 'island' });
+  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, a: p.a || 'island' });
   if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
@@ -35,7 +36,7 @@ NET.handle = function (m) {
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
-    case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); } return;
+    case 'look': if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; } return;
     case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
       const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
@@ -72,7 +73,7 @@ NET.tick = function (dt) {
   if (NET.on) {
     NET.mvT -= dt; const st = [Math.round(ME.x * 2) / 2, Math.round(ME.y * 2) / 2, ME.dir, !!ME.moving, AREA, Math.round(ME.elev || 0), netAct()], key = st.join();
     if (NET.mvT <= 0 && key !== NET.last) { NET.mvT = 0.1; NET.last = key; NET.send({ t: 'mv', x: st[0], y: st[1], d: st[2], m: st[3], a: st[4], e: st[5], ac: st[6] }); }   // ten times a second at most, and only when something changed
-    NET.lookT -= dt; if (NET.lookT <= 0) { NET.lookT = 1; const lk = JSON.stringify([S.name, HERO.tint]); if (lk !== NET.look) { NET.look = lk; NET.send({ t: 'look', name: S.name, look: HERO.tint }); } }
+    NET.lookT -= dt; if (NET.lookT <= 0) { NET.lookT = 1; const lk = JSON.stringify([S.name, netLook()]); if (lk !== NET.look) { NET.look = lk; NET.send({ t: 'look', name: S.name, look: netLook() }); } }
   }
   NPCS.length = 0;
   for (const p of NET.peers.values()) {

@@ -28,8 +28,8 @@ UI.renderShop = function (tab) {
 // A list window in the shop's pieces: title (with a count beside it), tabs, rows of slot + name + pill button, a wide button along the bottom and page arrows.
 UI.listWin = function (type, o) {
   const rows = o.rows, foot = o.foot, tabs = o.tabs || [], top = tabs.length ? 30 : 20;
-  const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), ph = Math.min(sz.H - 7 - top, 4 + fit * 22 + (foot || o.footSpace ? 15 : 0) + 1), H = top + ph + 7, pw = W - 14,   // (as tall as its fullest tab needs, up to two thirds of the screen)
-    per = Math.max(2, Math.floor((ph - 4 - (foot || o.footSpace ? 15 : 0)) / 22)), n = Math.max(1, Math.ceil(rows.length / per)), pk = o.pk, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+  const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), ph = Math.min(sz.H - 7 - top, 4 + fit * 22 + (foot || o.footSpace ? 15 : 0) + 1 + (o.noteH || 0)), H = top + ph + 7, pw = W - 14,   // (as tall as its fullest tab needs, up to two thirds of the screen)
+    per = Math.max(2, Math.floor((ph - 4 - (foot || o.footSpace ? 15 : 0) - (o.noteH || 0)) / 22))   /* noteH: room kept for the note under the rows */, n = Math.max(1, Math.ceil(rows.length / per)), pk = o.pk, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   const tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
@@ -44,7 +44,7 @@ UI.listWin = function (type, o) {
   if (n > 1) h += `<button class="carr" data-act="wpg:${pk}:-1" style="${cp(W - 49, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_l.png" alt=""></button><span class="cpg" style="${cp(W - 38, fy + 1, 16, 9)}">${pg + 1}/${n}</span><button class="carr" data-act="wpg:${pk}:1" style="${cp(W - 21, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_r.png" alt=""></button>`;
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
 };
-function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); UI.refresh(); }
+function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: sp.length }); UI.refresh(); }
 function shopBuy(what) {
   if (what === 'bag') {
     const b = BAGS[S.bag | 0]; if (!b || S.coins < b.cost) { sfx('no'); return; }
@@ -57,7 +57,7 @@ function shopBuy(what) {
 }
 function shopSell(what) {
   let gain = 0;
-  if (what[0] === 'a') { const i = +what.slice(1), a = S.arts[i]; if (!a) { sfx('no'); return; } gain = sellArt(a); S.arts.splice(i, 1); }
+  if (what[0] === 'a') { const i = +what.slice(1), a = S.arts[i]; if (!a) { sfx('no'); return; } gain = sellArt(a); S.arts.splice(i, 1); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: 1 }); }
   else { const id = what.slice(1); if (!(S.mats[id] > 0)) { sfx('no'); return; } gain = SELL_MAT[id]; S.mats[id]--; }
   S.coins += gain; sfx('coin'); UI.toast('+' + gain + ' coins', 'gold'); UI.refresh();
 }

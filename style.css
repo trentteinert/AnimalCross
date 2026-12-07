@@ -648,3 +648,7 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 /* the boards' windows (js/boards.js): a rank / tick in the row's slot */
 .lbr{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:600;color:#5a4a42;font-size:max(11px,calc(var(--cu,3px)*7))}
 .lbr.t1{color:#c8932a}.lbr.t2{color:#8d97a3}.lbr.t3{color:#b06a3c}
+/* tasks and achievements (js/tasks.js): a thin progress bar before a row's progress text */
+.tkbar{display:inline-block;vertical-align:middle;width:calc(var(--cu,3px)*14);height:calc(var(--cu,3px)*2);margin-right:calc(var(--cu,3px)*1.5);background:#d6cdb4;border:1px solid #8a6f5c;border-radius:1px;overflow:hidden}
+.tkbar b{display:block;height:100%;background:#7fb35a}
+.lbr.pc{font-size:max(9px,calc(var(--cu,3px)*4.6))}

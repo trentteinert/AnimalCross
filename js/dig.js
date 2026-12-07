@@ -80,6 +80,7 @@ function recordFind(res) {
   if (res.id && (res.isNew || res.isNewTier)) { S.logNew = S.logNew || {}; S.logNew[res.id] = 1; if (typeof HUD !== 'undefined') HUD.drawLogBadge(); }   // new in the collection log: it glows there (and the log button shows a "!") until you look at it
   if (res.id && S.col[res.id] && res.zone != null) { const c = S.col[res.id], k = SITES[res.zone].id; c.at = c.at || {}; c.at[k] = (c.at[k] | 0) + 1; }   // where it was found (the collection log's site tabs)
   gainXP(findXP(res) * (res.mult || 1));
+  if (typeof TASKS !== 'undefined') { TASKS.ev('dig', { zone: res.dzone }); if (res.kind === 'artifact' && !res.ex && !res.lost) TASKS.ev('find', { zone: res.dzone, tier: (res.tier | 0) || 1, pct: res.pct }); }   // daily and weekly tasks, achievements (js/tasks.js)
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
@@ -288,10 +289,10 @@ function winCatch() {   // caught: how long it spent in the green sets how intac
   const a = A, c = a.cg, r = a.res, P = clamp(c.inT / Math.max(0.5, a.bt), 0, 1); r.P = P; r.win = true; r.mult = c.mult;
   if (r.kind === 'artifact' && !r.ex && !r.fixed) r.pct = finalPct(r.potential, P);
   S.stats.streak = (S.stats.streak | 0) + 1; floater(a.x, a.y - 12, streakMult() > c.mult ? 'x' + streakMult() + ' streak!' : 'Got it!', '#8fe09a'); sfx('catch');
-  UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found();
+  UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found(); if (typeof TASKS !== 'undefined') TASKS.ev('brush');
 }
 function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and the streak starts again
-  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
+  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; if (typeof TASKS !== 'undefined') TASKS.ev('dig', { zone: a.res.dzone }); UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
   if (digAnim(a.dir)) { a.ph = null; a.res = null; a.rise = 0; } else endAct();
   UI.refresh();
 }
