@@ -95,7 +95,7 @@ const ACH = [
   ['br500', 'brush', 'Master of the Brush', 'Brush 500 finds', 500, () => S.stats.brushed | 0, 300, 8]
 ].map(([id, cat, n, d, goal, val, c, pts, extra]) => ({ id, cat, n, d, goal, val, c, pts, extra }));
 // Ranks: a title for the rank points from achievements done (harder achievements give more). The title shows over your name.
-const RANKS = [[0, 'Greenhorn'], [6, 'Sand Sifter'], [15, 'Trowel Hand'], [30, 'Field Digger'], [50, 'Excavator'], [80, 'Archaeologist'], [120, 'Senior Archaeologist'], [170, 'Master Archaeologist'], [240, 'Legend of the Dig']];
+const RANKS = [[0, 'Greenhorn'], [6, 'Sand Sifter'], [15, 'Trowel Hand'], [30, 'Field Digger'], [50, 'Excavator'], [80, 'Archaeologist'], [120, 'Senior Archaeologist'], [170, 'Master Archaeologist'], [220, 'Legend of the Dig']];
 const rankPts = () => ACH.reduce((t, a) => t + (S.ach && S.ach[a.id] ? a.pts : 0), 0);
 const rankOf = p => { let i = 0; RANKS.forEach((r, k) => { if (p >= r[0]) i = k; }); return i; };
 const rankTitle = i => (RANKS[i] || RANKS[0])[1];
