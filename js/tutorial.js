@@ -1,6 +1,6 @@
 'use strict';
 // The first five minutes: a scripted walk through the loop. Four digs that can't go wrong (two new finds, then a worse and a better copy of the first),
-// then donate the new ones to the curator, swap in the better copy, sell the spare one, and buy a better brush at the equipment stall. S.tut is the step:
+// then donate the new ones to the curator, swap in the better copy, sell the spare one, and upgrade the Stone Mattock to Bronze at the workbench. S.tut is the step:
 // 0-3 the four digs, 4 donate, 5 sell, 6 upgrade the Stone Mattock to Bronze at the workbench, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
 const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 86 }];   // two new finds, then a better copy of the first (swapped in at the museum, the curator hands the old one back to sell)
 const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
@@ -71,7 +71,7 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
   if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
   else if (t === 5 && !S.arts.length) { S.tut = 6; }
   else if (t === 6 && (S.gear.mattock | 0) > 0) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
-  if (S.tut !== t) { saveState(); sfx('pop'); }
+  if (S.tut !== t) { saveState(); sfx('pop'); if (S.tut >= 99 && UI.cur === 'bench') UI.openBench(null, true); }   // (the workbench's other tabs show once the walkthrough is done)
 };
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
 function tutUiTarget() {   // while a window is open during the walkthrough: the button to press next
