@@ -189,7 +189,7 @@ UI.openTasks = function (again) {
     return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, btn: { label: done ? 'Done' : coin(D.c), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
   const left = set.list.filter(t => !t.done).length, B = TASK_BONUS[k];
   UI.listWin('tasks', { title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,
-    note: (set.bonus ? `All done! Bonus paid: ${B} coins.` : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${B} coin bonus.`) + ` Tasks also pay as much XP. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k });
+    note: (set.bonus ? `All done! Bonus paid: ${B} coins.` : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${B} coin bonus.`) + ` Tasks also pay as much XP. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
   if (!again) sfx('pop');
 };
 
@@ -201,7 +201,7 @@ UI.openAch = function (again) {
     return { pic: `<span class="lbr${done ? ' t1' : ''}">${done ? '✓' : '·'}</span>`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) : ''}${esc(a.d)} · ${esc(rw)}`, btn: { label: done ? 'Done' : a.goal > 1 ? `${v}/${a.goal}` : '0/1', act: 'lbnop', w: 30, cls: done ? 'go' : '' } }; });
   const got = ACH.filter(a => S.ach && S.ach[a.id]).length;
   UI.listWin('ach', { title: 'Achievements', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
-    note: `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k });
+    note: `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
   if (!again) sfx('pop');
 };
 UI.taskClick = function (a, p) {

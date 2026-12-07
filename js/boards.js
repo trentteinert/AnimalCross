@@ -46,7 +46,7 @@ UI.openLeaders = function (again) {
     if (me && me > top.length) rows.push({ pic: badge(me), name: esc(S.name || 'You') + ' (you)', sub: `${me} of ${d.n}`, btn: { label: show(null, mine[k]), act: 'lbnop', w: 34, cls: 'go' } });
     if (!rows.length) note = 'No one is ranked yet. Go dig something up!';
   }
-  UI.listWin('lead', { title: 'Leaderboard', count: d && NET.on && !LB.wait ? d.n + ' diggers' : null, tabs: LB_TABS, tab: k, tabAct: 'lbtab', rows, fit: 6, footSpace: true, note, empty: ' ', pk: 'lead/' + k });
+  UI.listWin('lead', { title: 'Leaderboard', count: d && NET.on && !LB.wait ? d.n + ' diggers' : null, tabs: LB_TABS, tab: k, tabAct: 'lbtab', rows, fit: 6, footSpace: true, note, empty: ' ', pk: 'lead/' + k }); WIN.redraw = () => UI.openLeaders(true);
   if (!again) sfx('pop');
 };
 UI.lbClick = function (a, p) { if (a === 'lbnop') return true; if (a !== 'lbtab') return false; LB.tab = p; UI.openLeaders(true); return true; };
