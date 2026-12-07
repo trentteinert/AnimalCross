@@ -50,9 +50,9 @@ const zoneDigs = id => (S.stats.z && S.stats.z[id]) | 0;
 const groupDone = q => ART_CATS.some(([, , ids]) => ids.every(id => !ITEM[id] || q(id)));
 const exhibitDone = () => EXHIBIT_SETS.some(([set]) => { const ps = EXHIBITS.filter(e => e.set === set); return ps.length && ps.every(e => S.don && S.don[e.id]); });
 const ACH = [
-  ['dig1', 'dig', 'First Dig', 'Dig once', 1, () => S.stats.digs, 10, 1],
-  ['dig25', 'dig', 'Getting Started', 'Dig 25 times', 25, () => S.stats.digs, 25, 1],
-  ['dig100', 'dig', 'Digging In', 'Dig 100 times', 100, () => S.stats.digs, 50, 2],
+  ['dig1', 'dig', 'First Dig', 'Dig once', 1, () => S.stats.digs, [0, 10], 1],
+  ['dig25', 'dig', 'Getting Started', 'Dig 25 times', 25, () => S.stats.digs, [5, 25], 1],
+  ['dig100', 'dig', 'Digging In', 'Dig 100 times', 100, () => S.stats.digs, [20, 50], 2],
   ['dig500', 'dig', 'Seasoned Excavator', 'Dig 500 times', 500, () => S.stats.digs, 120, 4],
   ['dig1k', 'dig', 'Dedicated Archaeologist', 'Dig 1,000 times', 1000, () => S.stats.digs, 250, 6],
   ['dig5k', 'dig', 'Master Excavator', 'Dig 5,000 times', 5000, () => S.stats.digs, 500, 12],
@@ -66,37 +66,37 @@ const ACH = [
   ['m_steel', 'dig', 'Steel Yourself', 'Get the Steel Mattock', 1, () => (S.gear.mattock | 0) >= 2 ? 1 : 0, 100, 3],   // (the mattock and augment ones: js/gear.js)
   ['m_diamond', 'dig', 'Diamond Digger', 'Get the Diamond Mattock', 1, () => (S.gear.mattock | 0) >= 3 ? 1 : 0, 500, 8],
   ['aug3', 'dig', 'Fully Augmented', 'Use 3 augments at once', 3, () => (S.aug && S.aug.on ? S.aug.on.length : 0), 300, 6],
-  ['find1', 'finds', 'First Discovery', 'Find an artifact', 1, () => S.stats.afound | 0, 10, 1],
-  ['find25', 'finds', 'Curious Collector', 'Find 25 artifacts', 25, () => S.stats.afound | 0, 30, 1],
-  ['find100', 'finds', 'Artifact Enthusiast', 'Find 100 artifacts', 100, () => S.stats.afound | 0, 75, 2],
+  ['find1', 'finds', 'First Discovery', 'Find an artifact', 1, () => S.stats.afound | 0, [0, 10], 1],
+  ['find25', 'finds', 'Curious Collector', 'Find 25 artifacts', 25, () => S.stats.afound | 0, [10, 30], 1],
+  ['find100', 'finds', 'Artifact Enthusiast', 'Find 100 artifacts', 100, () => S.stats.afound | 0, [30, 75], 2],
   ['find500', 'finds', 'Relic Researcher', 'Find 500 artifacts', 500, () => S.stats.afound | 0, 200, 5],
   ['find1k', 'finds', 'Artifact Expert', 'Find 1,000 artifacts', 1000, () => S.stats.afound | 0, 400, 8],
   ['find2500', 'finds', 'Master Collector', 'Find 2,500 artifacts', 2500, () => S.stats.afound | 0, 600, 15],
-  ['q70', 'finds', 'Well Preserved', 'A find at 70%+ intact', 1, () => bestEver() >= 70 ? 1 : 0, 20, 1],
+  ['q70', 'finds', 'Well Preserved', 'A find at 70%+ intact', 1, () => bestEver() >= 70 ? 1 : 0, [0, 20], 1],
   ['q90', 'finds', 'Nearly Perfect', 'A find at 90%+ intact', 1, () => bestEver() >= 90 ? 1 : 0, 50, 3],
   ['q100', 'finds', 'Perfect Find', 'A find at 100% intact', 1, () => bestEver() >= 100 ? 1 : 0, 100, 6],
   ['q90x10', 'finds', 'Careful Keeper', '10 finds at 90%+ intact', 10, () => S.stats.q90 | 0, 100, 4],
   ['q90x50', 'finds', 'Preservation Expert', '50 finds at 90%+ intact', 50, () => S.stats.q90 | 0, 250, 10],
-  ['t2', 'finds', 'Something Special', 'Find a decorated artifact', 1, () => allTiers(2), 20, 1],
+  ['t2', 'finds', 'Something Special', 'Find a decorated artifact', 1, () => allTiers(2), [5, 20], 1],
   ['t2x25', 'finds', 'Decorated Collector', 'Find 25 decorated artifacts', 25, () => allTiers(2), 100, 3],
   ['t3', 'finds', 'Golden Discovery', 'Find a gilded artifact', 1, () => allTiers(3), 75, 3],
   ['t3x10', 'finds', 'Gilded Collector', 'Find 10 gilded artifacts', 10, () => allTiers(3), 200, 6],
   ['t3x50', 'finds', 'Gilded Expert', 'Find 50 gilded artifacts', 50, () => allTiers(3), 400, 12],
-  ['col10', 'museum', 'Starting a Collection', 'Find 10 different artifacts', 10, () => ARTIFACTS.filter(a => found(a.id)).length, 40, 1],
+  ['col10', 'museum', 'Starting a Collection', 'Find 10 different artifacts', 10, () => ARTIFACTS.filter(a => found(a.id)).length, [10, 40], 1],
   ['col25', 'museum', 'Growing Collection', 'Find 25 different artifacts', 25, () => ARTIFACTS.filter(a => found(a.id)).length, 120, 4],
   ['colgrp', 'museum', 'Group Complete', 'Every artifact in one Collection Log group', 1, () => groupDone(found) ? 1 : 0, 150, 5],
   ['colall', 'museum', 'Complete Collection', 'Find every artifact', ARTIFACTS.length, () => ARTIFACTS.filter(a => found(a.id)).length, 0, 20, 'Hat (coming soon)'],
   ['colperf', 'museum', 'Perfect Group', 'Every artifact in one group at 90%+ intact', 1, () => groupDone(id => S.col[id] && S.col[id].n > 0 && S.col[id].best >= 90) ? 1 : 0, 300, 12],
-  ['mus1', 'museum', 'Museum Supporter', 'Give the curator a piece', 1, () => Object.keys(S.don || {}).length, 15, 1],
-  ['mus10', 'museum', 'Generous Donor', '10 pieces in the museum', 10, () => Object.keys(S.don || {}).length, 60, 2],
+  ['mus1', 'museum', 'Museum Supporter', 'Give the curator a piece', 1, () => Object.keys(S.don || {}).length, [0, 15], 1],
+  ['mus10', 'museum', 'Generous Donor', '10 pieces in the museum', 10, () => Object.keys(S.don || {}).length, [25, 60], 2],
   ['mus25', 'museum', 'Museum Regular', '25 pieces in the museum', 25, () => Object.keys(S.don || {}).length, 150, 4],
   ['musex', 'museum', 'Exhibit Builder', 'Finish a permanent exhibit', 1, () => exhibitDone() ? 1 : 0, 150, 5],
   ['musall', 'museum', 'Museum Patron', 'Every artifact in the museum', ARTIFACTS.length, () => ARTIFACTS.filter(a => S.don && S.don[a.id]).length, 0, 20, 'Hat (coming soon)'],
-  ['br1', 'brush', 'Steady Hands', 'Brush a find without losing it', 1, () => S.stats.brushed | 0, 10, 1],
-  ['br25', 'brush', 'Careful Excavator', 'Brush 25 finds', 25, () => S.stats.brushed | 0, 40, 1],
+  ['br1', 'brush', 'Steady Hands', 'Brush a find without losing it', 1, () => S.stats.brushed | 0, [0, 10], 1],
+  ['br25', 'brush', 'Careful Excavator', 'Brush 25 finds', 25, () => S.stats.brushed | 0, [10, 40], 1],
   ['br100', 'brush', 'Brush Expert', 'Brush 100 finds', 100, () => S.stats.brushed | 0, 120, 3, 'Gloves (coming soon)'],
   ['br500', 'brush', 'Master of the Brush', 'Brush 500 finds', 500, () => S.stats.brushed | 0, 300, 8]
-].map(([id, cat, n, d, goal, val, c, pts, extra]) => ({ id, cat, n, d, goal, val, c, pts, extra }));
+].map(([id, cat, n, d, goal, val, c, pts, extra]) => ({ id, cat, n, d, goal, val, c: Array.isArray(c) ? c[0] : c, x: Array.isArray(c) ? c[1] : c, pts, extra }));   // (c: coins, and as much XP; or [coins, XP] for the easy ones: mostly XP, little gold)
 // Ranks: from the rank points of achievements done (harder achievements give more). Over your name: a square in the rank's colour, then your name and level.
 const RANKS = [[0, 'Beginner'], [6, 'Novice'], [15, 'Apprentice'], [30, 'Journeyman'], [50, 'Adept'], [80, 'Expert'], [120, 'Veteran'], [170, 'Master'], [240, 'Grandmaster']];
 const rankCol = i => `hsl(${Math.round(120 - 120 * clamp(i, 0, RANKS.length - 1) / (RANKS.length - 1))},70%,52%)`;   // the rank's colour: green for the first, through yellow and orange, to red for the top
@@ -144,6 +144,7 @@ const taskDesc = t => t.zone ? `Dig ${TASK_DEF[t.id].goal} times in ${ZONE_LABEL
 // ---- counting and paying ----
 const TASKS = { q: [], qt: 0, loaded: false };
 TASKS.ev = function (type, e) {
+  if ((S.tut | 0) < 99) return;   // (the walkthrough doesn't count toward tasks or achievements)
   e = e || {}; const st = S.stats;
   if (type === 'dig' && e.zone) { st.z = st.z || {}; st.z[e.zone] = (st.z[e.zone] | 0) + 1; }   // (lifetime counts the game didn't keep before)
   if (type === 'brush') st.brushed = (st.brushed | 0) + 1;
@@ -165,9 +166,10 @@ TASKS.ev = function (type, e) {
 };
 function taskPay(c, msg) { if (c) { S.coins = (S.coins | 0) + c; gainXP(c); } TASKS.q.push(msg + (c ? `: +${c} coins, +${c} XP` : '')); saveState(); }
 TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S.ach remembers them)
-  S.ach = S.ach || {}; const r0 = rankOf(rankPts()); let n = 0, coins = 0;
-  for (const a of ACH) if (!S.ach[a.id] && a.val() >= a.goal) { S.ach[a.id] = Date.now(); n++; coins += a.c; if (a.c) { S.coins = (S.coins | 0) + a.c; gainXP(a.c); } if (!quiet) TASKS.q.push(`Achievement: ${a.n}` + (a.c ? ` (+${a.c} coins)` : '') + (a.extra ? ` · ${a.extra}` : '')); }
-  if (quiet && n) TASKS.q.push(`${n} achievement${n > 1 ? 's' : ''} earned so far` + (coins ? `: +${coins} coins, +${coins} XP` : ''));
+  if ((S.tut | 0) < 99) return;   // (none during the walkthrough: they are credited, in one notice, when it ends)
+  S.ach = S.ach || {}; const r0 = rankOf(rankPts()); let n = 0, coins = 0, xp = 0;
+  for (const a of ACH) if (!S.ach[a.id] && a.val() >= a.goal) { S.ach[a.id] = Date.now(); n++; coins += a.c; xp += a.x; if (a.c) S.coins = (S.coins | 0) + a.c; if (a.x) gainXP(a.x); if (!quiet) TASKS.q.push(`Achievement: ${a.n}` + (a.c ? ` (+${a.c} coins)` : a.x ? ` (+${a.x} XP)` : '') + (a.extra ? ` · ${a.extra}` : '')); }
+  if (quiet && n) TASKS.q.push(`${n} achievement${n > 1 ? 's' : ''} earned so far` + (coins || xp ? `: ${coins ? `+${coins} coins, ` : ''}+${xp} XP` : ''));
   const r1 = rankOf(rankPts()); if (r1 > r0) TASKS.q.push(`New rank: ${rankTitle(r1)}!`);
   if (n) saveState();
 };
@@ -201,7 +203,7 @@ UI.openTasks = function (again) {
 const AW = { tab: 'dig' };
 UI.openAch = function (again) {
   TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
-  const rows = list.map(a => { const done = !!(S.ach && S.ach[a.id]), v = Math.min(a.goal, a.val() | 0), rw = [a.c ? a.c + ' coins' : '', a.extra || '', a.pts + ' rank pt' + (a.pts > 1 ? 's' : '')].filter(Boolean).join(' · ');
+  const rows = list.map(a => { const done = !!(S.ach && S.ach[a.id]), v = Math.min(a.goal, a.val() | 0), rw = [a.c ? a.c + ' coins' : a.x ? a.x + ' XP' : '', a.extra || '', a.pts + ' rank pt' + (a.pts > 1 ? 's' : '')].filter(Boolean).join(' · ');
     return { pic: `<span class="lbr${done ? ' t1' : ''}">${done ? '✓' : '·'}</span>`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) : ''}${esc(a.d)} · ${esc(rw)}`, btn: { label: done ? 'Done' : a.goal > 1 ? `${v}/${a.goal}` : '0/1', act: 'lbnop', w: 30, cls: done ? 'go' : '' } }; });
   const got = ACH.filter(a => S.ach && S.ach[a.id]).length;
   UI.listWin('ach', { title: 'Achievements', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },

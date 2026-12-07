@@ -71,7 +71,7 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
   if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
   else if (t === 5 && !S.arts.length) { S.tut = 6; }
   else if (t === 6 && (S.gear.mattock | 0) > 0) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
-  if (S.tut !== t) { saveState(); sfx('pop'); if (S.tut >= 99 && UI.cur === 'bench') UI.openBench(null, true); }   // (the workbench's other tabs show once the walkthrough is done)
+  if (S.tut !== t) { saveState(); sfx('pop'); if (S.tut >= 99 && UI.cur === 'bench') UI.openBench(null, true); if (S.tut >= 99 && typeof TASKS !== 'undefined') setTimeout(() => TASKS.achCheck(true), 4000); }   // (then the achievements the walkthrough earned, in one notice)   // (the workbench's other tabs show once the walkthrough is done)
 };
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
 function tutUiTarget() {   // while a window is open during the walkthrough: the button to press next
