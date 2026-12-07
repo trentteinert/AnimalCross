@@ -193,5 +193,6 @@ function badName(n) {
   if (!/^[A-Za-z0-9_.#-]{3,14}$/.test(n)) return 'Use 3-14 letters, numbers, . _ - or #';
   const l = n.toLowerCase();
   for (const w of ['fuck', 'shit', 'nazi', 'rape', 'bitch', 'admin', 'mod_']) if (l.includes(w)) return 'Please pick a different name';
+  if (/^mod[_.-]|moderator/.test(l) || (typeof wordCheck === 'function' && (w => w.hate || w.masked)(wordCheck(n.replace(/[_.#-]/g, ' '))))) return 'Please pick a different name';   // (the chat filter's words too: js/filter.js)
   return '';
 }

@@ -36,9 +36,9 @@ HUD.drawLogBadge = function () { const b = document.querySelector('#menu [data-a
 HUD.drawBag = function () {   // the bag button shows how full the bag is
   const e = HUD.el.bagn; if (!e) return; setTxt(e, bagUsed() + '/' + bagCap()); e.classList.toggle('full', bagUsed() >= bagCap());
 };
-HUD.chat = function (who, html) {   // a chat line in the bottom left: small, over the world, gone in a few seconds (the find's name in its rarity's colour)
+HUD.chat = function (who, html, ment) {   // a chat line in the bottom left: small, over the world, gone in a few seconds (the find's name in its rarity's colour)
   let box = document.getElementById('chatfeed'); if (!box) { box = document.createElement('div'); box.id = 'chatfeed'; document.getElementById('hud').appendChild(box); }
-  const d = document.createElement('div'); d.className = 'cl'; d.innerHTML = `<b>${esc(who)}</b> ${html}`; box.appendChild(d);
+  const d = document.createElement('div'); d.className = 'cl' + (ment ? ' ment' : ''); d.innerHTML = `<b>${esc(who)}</b> ${html}`; box.appendChild(d);
   setTimeout(() => d.classList.add('out'), 4000); setTimeout(() => d.remove(), 4600); while (box.children.length > 4) box.firstChild.remove();
 };
 HUD.tipFlash = function (t, secs) {   // a milestone tip: shows for a while whoever you are (a new dig site open...)
@@ -304,12 +304,7 @@ HUD.p_set = function () {
     : [...(DEV ? [tg('Unlimited coins', !!S.infCoins, 'hset:coins')] : []), { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
-HUD.p_chat = function () {
-  const log = CHAT_LOG.slice(-3).map(m => `<span class="cmsg"><b>${esc(m.who)}</b> ${esc(m.text)}</span>`).join('');
-  HUD.sheet('hchat', { title: 'Chat', ph: log ? 70 : 46, body: (W, py, ph) => `<p class="cempty" style="${cp(12, py + 5, W - 24, 20)}">Chat is coming soon, once there are other diggers on the island.</p>`
-    + (log ? `<div class="cmsgs" style="${cp(12, py + 27, W - 24, ph - 44)}">${log}</div>` : '')
-    + `<span class="spill dis chin" style="${cp(11, py + ph - 15, W - 46, 11)}">Say something…</span><span class="spill dis wide" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</span>` });
-};
+// (the chat window: HUD.p_chat in js/chat.js)
 const EMOTES = ['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart'];   // drawn in tools/src/Emoji_pop_out_art.aseprite (assets/ui/emoji/e_<name>.png)
 const emoImg = (e, cls) => `<img${cls ? ` class="${cls}"` : ''} src="assets/ui/emoji/e_${e}.png" alt="${e}">`;   // (four to a row: add more and the pop-out grows a row)
 HUD.emojiPop = function (show) {   // the emote pop-out (tools/src/Emoji_pop_out.aseprite): a thin-bordered box beside the emote button, touching it, one emote in each slot

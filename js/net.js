@@ -8,7 +8,7 @@ NET.connect = function () {
   if (!NET_URL || NET.ws || !ME) return;
   let ws; try { ws = new WebSocket(NET_URL); } catch (e) { return; }
   NET.ws = ws;
-  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; NET.send({ t: 'hello', name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
+  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
@@ -32,7 +32,11 @@ NET.handle = function (m) {
   const p = m.id && NET.peers.get(m.id);
   switch (m.t) {
     case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof LB !== 'undefined') LB.push(true); return;
-    case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;   // the leaderboard (js/boards.js)
+    case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;
+    case 'chat': if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // chat, and your name (js/chat.js)
+    case 'chat-no': if (typeof CHAT !== 'undefined') CHAT.no(m); return;
+    case 'namechk': if (typeof CHAT !== 'undefined') CHAT.nameAnswer(m); return;
+    case 'rename': if (typeof CHAT !== 'undefined') CHAT.renamed(m); return;   // the leaderboard (js/boards.js)
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)

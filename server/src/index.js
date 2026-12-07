@@ -1,13 +1,39 @@
 // The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
 // The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
 // Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
-//   client -> server: hello {name, look, x, y, d, a}, stat {pid, xp, ku, fi}, lb, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
-//   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
+//   client -> server: hello {name, look, x, y, d, a, pid}, stat {pid, xp, ku, fi}, lb, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, chat {id, name, text, a}, chat-no {why}, rename {name, was, why}, namechk {name, ok, why}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
 import { DurableObject } from 'cloudflare:workers';
 
 const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
 const LOCK_LIFE = 60000;   // ms a dig spot stays taken if its digger vanishes without saying so
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
+// Word filter for chat and names: a copy of js/filter.js (the game runs it too, to tell you at once). Keep the two in step.
+//   hate: slurs and degrading words. A message with one is not sent at all, and a name with one is refused.
+//   mask: swearing. In chat the word is starred out (****); a name with one is refused.
+// Matching ignores case, common look-alike spellings (sh1t, @ss, $) and stretched letters (fuuuck), and checks whole words
+// with their usual endings (fucking, shits), so ordinary words that contain one (class, cocktail, Scunthorpe) are left alone.
+// The worst slurs are also looked for with the spaces taken out (n i g g e r): WORD_FLAT.
+const WORDS = {
+  hate: ['nigger', 'nigga', 'faggot', 'fag', 'retard', 'retarded', 'tranny', 'chink', 'spic', 'kike', 'wetback', 'gook', 'beaner', 'towelhead', 'raghead', 'paki', 'dyke', 'coon', 'jigaboo', 'porchmonkey', 'sandnigger', 'heil', 'hitler', 'nazi', 'kys', 'killyourself', 'rape', 'rapist', 'molest', 'pedo', 'pedophile'],
+  mask: ['fuck', 'fck', 'fuk', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'whore', 'slut', 'bastard', 'asshole', 'ass', 'arse', 'piss', 'twat', 'wank', 'wanker', 'bollocks', 'jizz', 'cum', 'porn', 'tits', 'boobs', 'dildo', 'skank', 'douche', 'motherfucker']
+};
+const WORD_ENDS = ['', 's', 'es', 'ed', 'er', 'ers', 'ing', 'in', 'y', 'ty', 'head', 'heads', 'face', 'hole', 'holes', 'bag', 'wit', 'tard'];
+const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '|': 'i', '+': 't' };
+const leetOf = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|+]/g, c => LEET[c] || c);
+const squash = s => s.replace(/(.)\1+/g, '$1');   // fuuuck -> fuck (and shitt -> shit)
+const WORD_OK = new Set(['spicy', 'cumin', 'cocky', 'cockatoo', 'cocktail', 'dickens', 'bassy', 'classy', 'passy', 'cums']);   // ordinary words a list word plus an ending would catch
+const WORD_FLAT = ['nigger', 'nigga', 'faggot', 'killyourself', 'sandnigger', 'porchmonkey', 'towelhead', 'raghead', 'wetback'];   // looked for with spaces and dots taken out
+const WORD_SETS = {}, WORD_SQ = {}; for (const k in WORDS) { WORD_SETS[k] = new Set(); WORD_SQ[k] = new Set(); for (const w of WORDS[k]) for (const e of WORD_ENDS) { WORD_SETS[k].add(w + e); WORD_SQ[k].add(squash(w + e)); } }
+const hitIn = (k, tok) => tok.length > 1 && !WORD_OK.has(tok) && (WORD_SETS[k].has(tok) || (/(.)\1\1/.test(tok) && WORD_SQ[k].has(squash(tok))));   // (squashed only when letters are stretched: three or more in a row)
+function wordCheck(text) {   // { hate: true if it holds a slur, clean: the text with swearing starred out }
+  const s = String(text || ''); let hate = false;
+  const clean = s.replace(/[\p{L}\p{N}@$!|+]+/gu, w => { const t = leetOf(w).replace(/[^a-z]/g, ''); if (hitIn('hate', t)) { hate = true; return '*'.repeat(w.length); } return hitIn('mask', t) ? '*'.repeat(w.length) : w; });
+  if (!hate) { const flat = squash(leetOf(s).replace(/[^a-z]/g, '')); for (const w of WORD_FLAT) if (flat.includes(squash(w))) { hate = true; break; } }   // (spaced or dotted out)
+  return { hate, clean, masked: clean !== s };
+}
+const CHAT_MAX = 100;   // characters in a chat message
+const NAMES_MAX = 20000;   // names kept as taken
 const LB_MAX = 2000;   // leaderboard entries kept (one a player)
 const EMOTES = new Set(['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart']);
 
@@ -32,6 +58,8 @@ function cleanLook(l) {   // a look is a few short colour/style strings: anythin
   for (const k of Object.keys(l)) { if (n >= 16) break; const kk = word(k, 16), v = word(l[k], 24); if (kk && v != null) { o[kk] = v; n++; } }
   return o;
 }
+const nameKey = n => n.toLowerCase();   // names are the same whatever their case
+const nameBad = n => { if (!/^[A-Za-z0-9_.#-]{3,14}$/.test(n) || /admin|^mod[_.-]|moderator/i.test(n)) return 'bad'; const w = wordCheck(n.replace(/[_.#-]/g, ' ')); return w.hate || w.masked ? 'bad' : null; };   // the game's own name rules (js/data.js badName), and the word filter
 const AREAS = new Set(['island', 'museum']);
 // signed-in players send their Supabase access token with hello: checked against the project's public keys (JWKS), it says who they really are (p.uid)
 let JWKS = null, JWKS_T = 0;
@@ -53,7 +81,7 @@ const spot = (a, tx, ty) => `${a}:${tx}:${ty}`;
 
 export class Island extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map();
+    super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map(); this.chatT = new Map();
     ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; });   // (kept in storage: the island may sleep between visits)
   }
   async fetch(req) {
@@ -67,6 +95,18 @@ export class Island extends DurableObject {
     for (const k in this.holes) if (this.holes[k].until <= now) { delete this.holes[k]; ch = true; }
     for (const k in this.locks) if (this.locks[k].until <= now) { delete this.locks[k]; ch = true; }
     return ch;
+  }
+  async namesLoad() { if (!this.names) this.names = (await this.ctx.storage.get('names')) || {}; }
+  async nameOwner(name, p) {   // someone else's key, if this name is theirs
+    await this.namesLoad(); const e = this.names[nameKey(name)]; if (!e) return null; return e.k === p.key || e.k === p.gkey ? null : e.k;
+  }
+  async claimName(p, want) {   // take a name for this player: theirs if free (their old one is let go), otherwise a numbered one
+    let why = nameBad(want); if (!why && p.key && (await this.nameOwner(want, p))) why = 'taken';
+    let name = want; if (why) { await this.namesLoad(); for (let i = 0; i < 50; i++) { name = (why === 'taken' ? want.replace(/#.*$/, '').slice(0, 9) : 'Digger') + '#' + (1000 + Math.floor(Math.random() * 9000)); if (!this.names[nameKey(name)]) break; } }
+    if (p.key) { await this.namesLoad(); for (const k in this.names) if (this.names[k].k === p.key || (p.gkey && this.names[k].k === p.gkey)) delete this.names[k];
+      this.names[nameKey(name)] = { k: p.key, t: Date.now() }; const ks = Object.keys(this.names); if (ks.length > NAMES_MAX) { ks.sort((a, b) => this.names[a].t - this.names[b].t); for (const k of ks.slice(0, ks.length - NAMES_MAX)) delete this.names[k]; }
+      this.ctx.storage.put('names', this.names); }
+    return { name, why };
   }
   async lbLoad() { if (!this.lb) this.lb = (await this.ctx.storage.get('lb')) || {}; }
   lbSave() { if (!this.lb || !this.lbDirty) return; this.lbDirty = false; this.lbSaved = Date.now(); this.ctx.storage.put('lb', this.lb); }
@@ -89,6 +129,8 @@ export class Island extends DurableObject {
     if (m.t === 'hello') {
       p.uid = m.tok ? await verifyToken(m.tok, this.env) : null;   // (a guest, or a checked account)
       Object.assign(p, { ready: true, name: cleanName(m.name), look: cleanLook(m.look), x: num(m.x, 0, 1e5) || 0, y: num(m.y, 0, 1e5) || 0, d: word(m.d, 1) || 'd', m: false, a: AREAS.has(m.a) ? m.a : 'island', e: num(m.e, 0, 200) || 0 });
+      p.key = p.uid ? 'u:' + p.uid : word(m.pid, 40) ? 'g:' + m.pid : null; p.gkey = word(m.pid, 40) ? 'g:' + m.pid : null;
+      const nm = await this.claimName(p, p.name); if (nm.name !== p.name) { this.send(ws, { t: 'rename', name: nm.name, was: p.name, why: nm.why }); p.name = nm.name; }   // (a name someone else has, or one not allowed: a numbered one instead)
       ws.serializeAttachment(p); if (this.prune()) this.save();
       this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList() });
       this.cast(ws, { t: 'join', p: this.pub(p) }); return;
@@ -100,7 +142,7 @@ export class Island extends DurableObject {
         p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.ac = word(m.ac, 60) || ''; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
         this.cast(ws, { t: 'mv', id: p.id, x, y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac }); return;   // (ac: what they are doing: digging and its frame, or the find they hold up)
       }
-      case 'look': { p.name = cleanName(m.name); p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
+      case 'look': { const want = cleanName(m.name); if (want !== p.name) { const nm = await this.claimName(p, want); if (nm.name !== want) this.send(ws, { t: 'rename', name: nm.name, was: want, why: nm.why }); p.name = nm.name; } p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
       case 'stat': {   // a player's totals for the leaderboard: one entry an account (or a guest's device)
         const key = p.uid ? 'u:' + p.uid : (word(m.pid, 40) ? 'g:' + m.pid : null); if (!key) return;
         const xp = int(m.xp, 0, 1e9), ku = int(m.ku, 0, 1e9), fi = int(m.fi, 0, 10000); if (xp == null || ku == null || fi == null) return;
@@ -112,6 +154,16 @@ export class Island extends DurableObject {
         await this.lbLoad(); const all = Object.entries(this.lb), out = { t: 'lb', n: all.length, top: {}, me: {} };
         for (const f of ['xp', 'ku', 'fi']) { all.sort((a, b) => b[1][f] - a[1][f] || a[1].t - b[1].t); out.top[f] = all.slice(0, 10).map(([k, e]) => ({ n: e.n, v: e[f], me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; }
         this.send(ws, out); return;
+      }
+      case 'namechk': {   // is this name free (and allowed)? asked before a player takes it
+        const want = cleanName(m.name), why = nameBad(want) || ((await this.nameOwner(want, p)) ? 'taken' : null); this.send(ws, { t: 'namechk', name: want, ok: !why, why }); return;
+      }
+      case 'chat': {   // a chat message: rate limited and filtered, then to everyone on the island (the sender too, so they see it as sent)
+        if (typeof m.text !== 'string') return; const text = m.text.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX); if (!text) return;
+        const c = this.chatT.get(p.id) || []; while (c.length && now - c[0] > 10000) c.shift();
+        if (c.length >= 4 || (c.length && now - c[c.length - 1] < 1200)) { this.send(ws, { t: 'chat-no', why: 'slow' }); return; } c.push(now); this.chatT.set(p.id, c);
+        const w = wordCheck(text); if (w.hate) { this.send(ws, { t: 'chat-no', why: 'words' }); return; }
+        const out = JSON.stringify({ t: 'chat', id: p.id, name: p.name, text: w.clean, a: p.a }); for (const s2 of this.ctx.getWebSockets()) if (s2.deserializeAttachment().ready) try { s2.send(out); } catch (e) { } return;
       }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
       case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }

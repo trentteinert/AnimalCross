@@ -89,7 +89,7 @@ const head = (t, x) => `<div class="mh"><h2>${t}</h2>${x === false ? '' : '<butt
 UI.onClick = function (e) {
   if (!e.target.closest('#emopop') && !e.target.closest('[data-act="hpanel:emoji"]') && typeof HUD !== 'undefined') HUD.emojiPop(false);   // (a tap anywhere else closes the emote pop-out)
   const b = e.target.closest('[data-act]'); if (!b) { if ((e.target.id === 'modal' || e.target.id === 'jr') && UI.cur !== 'creator' && UI.cur !== 'daily') UI.close(); return; }
-  const [a, p1, p2, p3] = b.dataset.act.split(':'); sfx('ui'); if (HUD.click(a, p1, p2)) return; if (UI.journalClick && UI.journalClick(a, p1, p2)) return; if (a === 'tip' && UI.tipClick && UI.tipClick(p1)) return; if (UI.lbClick && UI.lbClick(a, p1)) return; if (UI.taskClick && UI.taskClick(a, p1)) return;
+  const [a, p1, p2, p3] = b.dataset.act.split(':'); sfx('ui'); if (HUD.click(a, p1, p2)) return; if (UI.journalClick && UI.journalClick(a, p1, p2)) return; if (a === 'tip' && UI.tipClick && UI.tipClick(p1)) return; if (UI.lbClick && UI.lbClick(a, p1)) return; if (UI.taskClick && UI.taskClick(a, p1)) return; if (UI.chatClick && UI.chatClick(a)) return;
   switch (a) {
     case 'close': UI.close(); break;
     case 'open': UI['open' + p1[0].toUpperCase() + p1.slice(1)](p1 === 'me' ? false : undefined); break;
@@ -125,5 +125,8 @@ UI.meDraw = function () {
 UI.meSync = function () { const n = $('#mename').value; UI.openMe(UI.me.first); $('#mename').value = n; };
 UI.meDone = function () {
   const n = $('#mename').value.trim(), err = badName(n); if (err) { $('#meerr').textContent = err; sfx('no'); return; }
+  if (n !== S.name && typeof CHAT !== 'undefined' && NET.on && !UI.meChecked) {   // a new name: asked of the island first (no one else may have it)
+    $('#meerr').textContent = 'Checking the name…'; CHAT.checkName(n).then(why => { if (!$('#mename')) return; if (why) { $('#meerr').textContent = why === 'taken' ? 'Someone already has that name' : 'Please pick a different name'; sfx('no'); return; } UI.meChecked = true; UI.meDone(); UI.meChecked = false; }); return;
+  }
   S.name = n; S.created = true; UI.close(); sfx('level'); UI.toast('Welcome, ' + n + '!', 'gold'); UI.refresh();
 };

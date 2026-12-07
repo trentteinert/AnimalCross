@@ -542,7 +542,7 @@ function render(now) {
   drawHoldText(cx, cy);
   { const tags = [];   // names close together would print over each other: the one further back moves up a line
     for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; if (o === ME && (ME.hold || ME.behindWall)) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
-      o.lvTxt = nameLv(o) ? ' Lv.' + nameLv(o) : ''; tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: g.measureText(nm + o.lvTxt).width + 10, h: 8 }); }
+      o.lvTxt = nameLv(o) ? ' Lv.' + nameLv(o) : ''; o.sayOn = o.say && performance.now() < (o.sayUntil || 0); tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: Math.max(g.measureText(nm + o.lvTxt).width + 10, o.sayOn ? g.measureText(o.say).width + 6 : 0), h: o.sayOn ? 18 : 8 }); }
     tags.sort((a, b) => b.o.y - a.o.y); const put = [];
     for (const t of tags) { let y = t.y; for (let tries = 0; tries < 6; tries++) { const hit = put.find(p => Math.abs(p.x - t.x) < (p.w + t.w) / 2 && y - t.h < p.y && p.y - p.h < y); if (!hit) break; y = hit.y - hit.h; } t.o.nameUp = t.y - y; put.push({ x: t.x, y, w: t.w, h: t.h }); } }   // (h: a name with a rank title over it is two lines tall)
   for (const o of L) if (o.k === 'me' || o.k === 'npc') {
@@ -555,7 +555,9 @@ function render(now) {
       if (sq) { g.fillStyle = 'rgba(20,16,24,0.75)'; g.fillRect(x0, y - 5, 5, 5); g.fillStyle = rankCol(rk); g.fillRect(x0 + 1, y - 4, 3, 3); }   // the rank's colour, in a dark frame
       g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(nm, x0 + sq, y + 1); if (lv) g.fillText(lv, x0 + sq + wn, y + 1);
       g.fillStyle = '#f5e9cf'; g.fillText(nm, x0 + sq, y); if (lv) { g.fillStyle = '#c9c0a8'; g.fillText(lv, x0 + sq + wn, y); }
-      g.globalAlpha = 1; g.textAlign = 'center'; }
+      g.globalAlpha = 1; g.textAlign = 'center';
+      if (o.sayOn) { const sw = Math.ceil(g.measureText(o.say).width) + 6, bx = Math.round(x - sw / 2), by = y - 17;   // what they just said in chat: a little cream box over the name (js/chat.js)
+        g.fillStyle = 'rgba(30,24,32,0.8)'; g.fillRect(bx - 1, by - 1, sw + 2, 11); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, sw, 9); g.fillStyle = '#2a2230'; g.fillText(o.say, x, by + 7); } }
     if (o === ME && A && A.ph === 'nudge' && A.bit) {   // something stirs in the hole: a "!" pops up over your head
       const bx = x - 2, by = y - 17 - (Math.floor(now * 6) % 2); g.fillStyle = '#3a2a1e'; g.fillRect(bx - 1, by - 1, 4, 8); g.fillRect(bx - 1, by + 7, 4, 4);
       g.fillStyle = '#f2c14e'; g.fillRect(bx, by, 2, 6); g.fillRect(bx, by + 8, 2, 2); g.fillStyle = '#fff3c4'; g.fillRect(bx, by, 1, 3);

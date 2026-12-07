@@ -1,0 +1,53 @@
+// Chat: type to everyone on the island (the Chat button). The island server filters every message (js/filter.js has the same lists):
+// a slur stops the message, swearing is starred out. Your own message comes back from the server, so you see it as others do.
+// A message that says your name is highlighted for you (and the chat button gets a "!" until you open it).
+const CHAT = { unread: false, max: 50 };
+const chatEsc = t => esc(t);
+function chatMentions(text) {   // does this message say my name? ("Digby#4821" also answers to "Digby")
+  const full = S.name || '', base = full.replace(/#\d+$/, ''), re = n => new RegExp('(^|[^A-Za-z0-9_])@?' + n.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&') + '(?![A-Za-z0-9_])', 'i');
+  return (base.length >= 3 && re(base).test(text)) || (full.length >= 3 && re(full).test(text));
+}
+function chatHi(text) {   // the message with my name picked out
+  const base = (S.name || '').replace(/#\d+$/, ''); let h = chatEsc(text); if (base.length < 3) return h;
+  return h.replace(new RegExp('(^|[^A-Za-z0-9_])(@?' + esc(base).replace(/[.*+?^${}()|[\]\\#]/g, '\\$&') + '(?:#\\d+)?)(?![A-Za-z0-9_])', 'gi'), '$1<mark>$2</mark>');
+}
+function chatLine(m) { return `<span class="cmsg${m.ment ? ' ment' : ''}${m.sys ? ' sys' : ''}"><b>${chatEsc(m.who)}</b> ${m.sys ? chatEsc(m.text) : chatHi(m.text)}</span>`; }
+CHAT.got = function (m) {   // a message from the server
+  const mine = m.id === NET.id, ment = !mine && chatMentions(m.text), e = { who: m.name, text: m.text, ment, mine };
+  CHAT_LOG.push(e); while (CHAT_LOG.length > CHAT.max) CHAT_LOG.shift();
+  const log = document.getElementById('chatlog');
+  if (log) { log.insertAdjacentHTML('beforeend', chatLine(e)); log.scrollTop = log.scrollHeight; }
+  else { HUD.chat(m.name, chatHi(m.text), ment); if (ment) { CHAT.unread = true; CHAT.badge(); } }
+  if (ment) { sfx('pop'); vib && vib(20); }
+  const who = mine ? ME : NET.peers.get(m.id); if (who) { who.say = m.text.length > 34 ? m.text.slice(0, 32) + '…' : m.text; who.sayUntil = performance.now() + 4500; }   // (what they said, over their head for a few seconds)
+};
+CHAT.no = function (m) { const t = m.why === 'slow' ? 'Slow down a little' : 'That message has words that aren\'t allowed'; UI.toast(t, 'info'); sfx('no'); const i = document.getElementById('chatin'); if (i && m.why === 'words') i.select(); };
+CHAT.badge = function () { const b = document.querySelector('#menu [data-act="hpanel:chat"]'); if (b) b.classList.toggle('badge', !!CHAT.unread); };
+CHAT.send = function () {
+  const i = document.getElementById('chatin'); if (!i) return; const t = i.value.replace(/\s+/g, ' ').trim(); if (!t) return;
+  if (!NET.on) { UI.toast('Chat needs a connection to the island', 'info'); sfx('no'); return; }
+  const w = wordCheck(t); if (w.hate) { CHAT.no({ why: 'words' }); return; }   // (told at once; the server checks again either way)
+  NET.send({ t: 'chat', text: t.slice(0, 100) }); i.value = ''; i.focus();
+};
+HUD.p_chat = function () {
+  CHAT.unread = false; CHAT.badge();
+  HUD.sheet('hchat', { title: 'Chat', ph: 108, body: (W, py, ph) =>
+    `<div class="cmsgs chatlog" id="chatlog" style="${cp(12, py + 4, W - 24, ph - 23)}">${CHAT_LOG.length ? CHAT_LOG.map(chatLine).join('') : `<span class="cmsg sys">${NET.on ? 'Say hello to the island!' : 'Chat needs a connection to the island.'}</span>`}</div>`
+    + `<input id="chatin" class="chin" maxlength="100" placeholder="Say something…" autocomplete="off" spellcheck="true" enterkeyhint="send" style="${cp(11, py + ph - 15, W - 46, 11)}">`
+    + `<button class="spill wide" data-act="chatsend" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</button>` });
+  const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight;
+  const i = document.getElementById('chatin'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
+};
+UI.chatClick = function (a) { if (a === 'chatsend') { CHAT.send(); return true; } return false; };
+
+// ---- names: checked with the island before you take one; the island renames you if yours is someone else's ----
+CHAT.nameAsk = null;
+CHAT.checkName = function (n) {   // resolves to null (free) or why not ('taken', 'bad'); offline: free (the island checks again when you join)
+  if (!NET.on) return Promise.resolve(null);
+  return new Promise(res => { CHAT.nameAsk = { n: n.toLowerCase(), res }; NET.send({ t: 'namechk', name: n }); setTimeout(() => { if (CHAT.nameAsk && CHAT.nameAsk.res === res) { CHAT.nameAsk = null; res(null); } }, 4000); });
+};
+CHAT.nameAnswer = function (m) { const q = CHAT.nameAsk; if (q && q.n === String(m.name || '').toLowerCase()) { CHAT.nameAsk = null; q.res(m.ok ? null : m.why || 'taken'); } };
+CHAT.renamed = function (m) {   // the island gave you another name (yours is taken, or not allowed)
+  S.name = m.name; saveState(); NET.look = JSON.stringify([S.name, netLook()]);
+  UI.toast(m.why === 'taken' ? `"${m.was}" is already someone's name. You're ${m.name} for now: pick another in Settings > Character.` : `That name isn't allowed. You're ${m.name} for now: pick another in Settings > Character.`, 'info');
+};

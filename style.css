@@ -652,3 +652,11 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 .tkbar{display:inline-block;vertical-align:middle;width:calc(var(--cu,3px)*14);height:calc(var(--cu,3px)*2);margin-right:calc(var(--cu,3px)*1.5);background:#d6cdb4;border:1px solid #8a6f5c;border-radius:1px;overflow:hidden}
 .tkbar b{display:block;height:100%;background:#7fb35a}
 .lbr.pc{font-size:max(9px,calc(var(--cu,3px)*4.6))}
+/* chat (js/chat.js): the message list, the box you type in, and your name picked out */
+.chatlog{overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px}
+.chatlog .cmsg{display:block;line-height:1.25;word-break:break-word}
+.chatlog .cmsg.sys{opacity:.7;font-style:italic}
+.cmsg.ment,.cl.ment{background:rgba(242,193,78,.28);border-radius:2px;box-shadow:0 0 0 2px rgba(242,193,78,.28)}
+.cmsg mark,.cl mark{background:#f2c14e;color:#2a1e16;border-radius:2px;padding:0 1px}
+input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;border-radius:3px;background:#fbf6e8;color:#2a2230;font:inherit;padding:0 4px}
+.set2 .cmsgs.chatlog{overflow-y:auto;justify-content:flex-start}
