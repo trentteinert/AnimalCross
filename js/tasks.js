@@ -12,32 +12,32 @@ const ZONE_LABEL = { shores: 'Shores', meadows: 'Meadows', cliffside: 'Cliffside
 const ZONE_ROT = ['meadows', 'shores', 'cliffside', 'wetlands', 'deep'];   // the zone of the week, in turn
 const TASK_DEFS = {
   day: [
-    { id: 'd_dig25', kind: 'dig', n: 'Getting Dirty', d: 'Dig 25 times', ev: 'dig', goal: 25, c: 30, easy: 1 },
-    { id: 'd_dig50', kind: 'dig', n: 'Busy Hands', d: 'Dig 50 times', ev: 'dig', goal: 50, c: 55, easy: 1 },
-    { id: 'd_find8', kind: 'find', n: 'First Finds', d: 'Find 8 artifacts', ev: 'find', goal: 8, c: 35, easy: 1 },
-    { id: 'd_find15', kind: 'find', n: 'Treasure Hunter', d: 'Find 15 artifacts', ev: 'find', goal: 15, c: 60, easy: 1 },
+    { id: 'd_dig25', kind: 'dig', n: 'Getting Dirty', d: 'Dig 20 times', ev: 'dig', goal: 20, c: 30, easy: 1 },
+    { id: 'd_dig50', kind: 'dig', n: 'Busy Hands', d: 'Dig 40 times', ev: 'dig', goal: 40, c: 55, easy: 1 },
+    { id: 'd_find8', kind: 'find', n: 'First Finds', d: 'Find 6 artifacts', ev: 'find', goal: 6, c: 35, easy: 1 },
+    { id: 'd_find15', kind: 'find', n: 'Treasure Hunter', d: 'Find 12 artifacts', ev: 'find', goal: 12, c: 60, easy: 1 },
     { id: 'd_brush5', kind: 'brush', n: 'Careful Hands', d: 'Brush 5 finds without losing them', ev: 'brush', goal: 5, c: 30 },
-    { id: 'd_brush12', kind: 'brush', n: 'Steady Brush', d: 'Brush 12 finds without losing them', ev: 'brush', goal: 12, c: 50 },
-    { id: 'd_shores', kind: 'zone', n: 'Shore Thing', d: 'Dig 30 times in Shores', ev: 'dig', zone: 'shores', goal: 30, c: 45 },
-    { id: 'd_meadows', kind: 'zone', n: 'Meadow Wanderer', d: 'Dig 30 times in Meadows', ev: 'dig', zone: 'meadows', goal: 30, c: 45 },
-    { id: 'd_cliffside', kind: 'zone', n: 'Cliffside Explorer', d: 'Dig 30 times in Cliffside', ev: 'dig', zone: 'cliffside', goal: 30, c: 55 },
-    { id: 'd_wetlands', kind: 'zone', n: 'Wetlands Wanderer', d: 'Dig 30 times in Wetlands', ev: 'dig', zone: 'wetlands', goal: 30, c: 55 },
-    { id: 'd_deep', kind: 'zone', n: 'Deep Digger', d: 'Dig 25 times in the Deep Dig', ev: 'dig', zone: 'deep', goal: 25, c: 65 },
-    { id: 'd_travel', kind: 'zone', n: 'World Traveler', d: 'Dig 10 times in each of 2 zones', ev: 'dig', spread: 10, goal: 2, c: 50, need: () => zonesOpen().length >= 2 },
+    { id: 'd_brush12', kind: 'brush', n: 'Steady Brush', d: 'Brush 10 finds without losing them', ev: 'brush', goal: 10, c: 50 },
+    { id: 'd_shores', kind: 'zone', n: 'Shore Thing', d: 'Dig 25 times in Shores', ev: 'dig', zone: 'shores', goal: 25, c: 45 },
+    { id: 'd_meadows', kind: 'zone', n: 'Meadow Wanderer', d: 'Dig 25 times in Meadows', ev: 'dig', zone: 'meadows', goal: 25, c: 45 },
+    { id: 'd_cliffside', kind: 'zone', n: 'Cliffside Explorer', d: 'Dig 25 times in Cliffside', ev: 'dig', zone: 'cliffside', goal: 25, c: 60 },
+    { id: 'd_wetlands', kind: 'zone', n: 'Wetlands Wanderer', d: 'Dig 25 times in Wetlands', ev: 'dig', zone: 'wetlands', goal: 25, c: 60 },
+    { id: 'd_deep', kind: 'zone', n: 'Deep Digger', d: 'Dig 20 times in the Deep Dig', ev: 'dig', zone: 'deep', goal: 20, c: 75 },
+    { id: 'd_travel', kind: 'zone', n: 'World Traveler', d: 'Dig 8 times in each of 2 zones', ev: 'dig', spread: 8, goal: 2, c: 50, need: () => zonesOpen().length >= 2 },
     { id: 'd_deco', kind: 'tier', n: 'Decorated Discovery', d: 'Find a decorated artifact', ev: 'find', test: e => (e.tier | 0) >= 2, goal: 1, c: 40 },
     { id: 'd_q75', kind: 'quality', n: 'Careful Discovery', d: 'Find an artifact at 75%+ intact', ev: 'find', test: e => e.pct >= 75, goal: 1, c: 40 },
-    { id: 'd_sell10', kind: 'sell', n: 'General Store Regular', d: 'Sell 10 finds to the merchant', ev: 'sell', goal: 10, c: 35 },
+    { id: 'd_sell10', kind: 'sell', n: 'General Store Regular', d: 'Sell 8 finds to the merchant', ev: 'sell', goal: 8, c: 35 },
     { id: 'd_don1', kind: 'museum', n: 'Museum Delivery', d: 'Give the curator a new or better piece', ev: 'donate', goal: 1, c: 40, need: () => piecesLeft() >= 1 }],
   week: [
-    { id: 'w_dig400', kind: 'dig', n: 'Dedicated Digger', d: 'Dig 400 times', ev: 'dig', goal: 400, c: 250 },
-    { id: 'w_zone', kind: 'zone', n: 'Zone of the Week', ev: 'dig', goal: 150, c: 200 },   // (its zone is picked each week: see taskZoneOfWeek)
-    { id: 'w_find120', kind: 'find', n: 'Artifact Collector', d: 'Find 120 artifacts', ev: 'find', goal: 120, c: 220 },
-    { id: 'w_brush80', kind: 'brush', n: 'Expert Brushing', d: 'Brush 80 finds without losing them', ev: 'brush', goal: 80, c: 200 },
-    { id: 'w_deco12', kind: 'tier', n: 'Decorated Collection', d: 'Find 12 decorated or gilded artifacts', ev: 'find', test: e => (e.tier | 0) >= 2, goal: 12, c: 200 },
+    { id: 'w_dig400', kind: 'dig', n: 'Dedicated Digger', d: 'Dig 300 times', ev: 'dig', goal: 300, c: 250 },
+    { id: 'w_zone', kind: 'zone', n: 'Zone of the Week', ev: 'dig', goal: 120, c: 200 },   // (its zone is picked each week: see taskZoneOfWeek)
+    { id: 'w_find120', kind: 'find', n: 'Artifact Collector', d: 'Find 90 artifacts', ev: 'find', goal: 90, c: 220 },
+    { id: 'w_brush80', kind: 'brush', n: 'Expert Brushing', d: 'Brush 60 finds without losing them', ev: 'brush', goal: 60, c: 200 },
+    { id: 'w_deco12', kind: 'tier', n: 'Decorated Collection', d: 'Find 10 decorated or gilded artifacts', ev: 'find', test: e => (e.tier | 0) >= 2, goal: 10, c: 200 },
     { id: 'w_gild1', kind: 'gild', n: 'Gilded Discovery', d: 'Find a gilded artifact', ev: 'find', test: e => (e.tier | 0) >= 3, goal: 1, c: 180 },
-    { id: 'w_explore', kind: 'explore', n: 'World Explorer', d: 'Dig 20 times in every zone open to you', ev: 'dig', spread: 20, goal: 3, c: 220, need: () => zonesOpen().length >= 3 },
-    { id: 'w_q75', kind: 'quality', n: 'Valuable Finds', d: 'Find 15 artifacts at 75%+ intact', ev: 'find', test: e => e.pct >= 75, goal: 15, c: 220 },
-    { id: 'w_sell60', kind: 'sell', n: "Merchant's Friend", d: 'Sell 60 finds to the merchant', ev: 'sell', goal: 60, c: 180 },
+    { id: 'w_explore', kind: 'explore', n: 'World Explorer', d: 'Dig 15 times in every zone open to you', ev: 'dig', spread: 15, goal: 3, c: 220, need: () => zonesOpen().length >= 3 },
+    { id: 'w_q75', kind: 'quality', n: 'Valuable Finds', d: 'Find 12 artifacts at 75%+ intact', ev: 'find', test: e => e.pct >= 75, goal: 12, c: 220 },
+    { id: 'w_sell60', kind: 'sell', n: "Merchant's Friend", d: 'Sell 45 finds to the merchant', ev: 'sell', goal: 45, c: 180 },
     { id: 'w_don5', kind: 'museum', n: 'Museum Regular', d: 'Give the curator 5 new or better pieces', ev: 'donate', goal: 5, c: 250, need: () => piecesLeft() >= 5 }]
 };
 const TASK_DEF = {}; TASK_DEFS.day.concat(TASK_DEFS.week).forEach(t => TASK_DEF[t.id] = t);
@@ -59,10 +59,13 @@ const ACH = [
   ['dig10k', 'dig', 'Keep Digging', 'Dig 10,000 times', 10000, () => S.stats.digs, 0, 20, 'Cape (coming soon)'],
   ['z_shores', 'dig', 'Shore Explorer', 'Dig 100 times in Shores', 100, () => zoneDigs('shores'), 60, 2],
   ['z_meadows', 'dig', 'Meadow Explorer', 'Dig 100 times in Meadows', 100, () => zoneDigs('meadows'), 60, 2],
-  ['z_cliffside', 'dig', 'Cliffside Explorer', 'Dig 100 times in Cliffside', 100, () => zoneDigs('cliffside'), 100, 3],
-  ['z_wetlands', 'dig', 'Wetlands Explorer', 'Dig 100 times in Wetlands', 100, () => zoneDigs('wetlands'), 100, 3],
-  ['z_deep', 'dig', 'Deep Explorer', 'Dig 100 times in the Deep Dig', 100, () => zoneDigs('deep'), 150, 5],
-  ['z_all', 'dig', 'World Traveler', 'Dig in all 5 zones', 5, () => ZONE_ROT.filter(z => zoneDigs(z) > 0).length, 100, 4],
+  ['z_cliffside', 'dig', 'Cliffside Explorer', 'Dig 100 times in Cliffside', 100, () => zoneDigs('cliffside'), 150, 4],
+  ['z_wetlands', 'dig', 'Wetlands Explorer', 'Dig 100 times in Wetlands', 100, () => zoneDigs('wetlands'), 150, 4],
+  ['z_deep', 'dig', 'Deep Explorer', 'Dig 100 times in the Deep Dig', 100, () => zoneDigs('deep'), 300, 8],
+  ['z_all', 'dig', 'World Traveler', 'Dig in all 5 zones', 5, () => ZONE_ROT.filter(z => zoneDigs(z) > 0).length, 300, 8],
+  ['m_steel', 'dig', 'Steel Yourself', 'Get the Steel Mattock', 1, () => (S.gear.mattock | 0) >= 2 ? 1 : 0, 100, 3],   // (the mattock and augment ones: js/gear.js)
+  ['m_diamond', 'dig', 'Diamond Digger', 'Get the Diamond Mattock', 1, () => (S.gear.mattock | 0) >= 3 ? 1 : 0, 500, 8],
+  ['aug3', 'dig', 'Fully Augmented', 'Use 3 augments at once', 3, () => (S.aug && S.aug.on ? S.aug.on.length : 0), 300, 6],
   ['find1', 'finds', 'First Discovery', 'Find an artifact', 1, () => S.stats.afound | 0, 10, 1],
   ['find25', 'finds', 'Curious Collector', 'Find 25 artifacts', 25, () => S.stats.afound | 0, 30, 1],
   ['find100', 'finds', 'Artifact Enthusiast', 'Find 100 artifacts', 100, () => S.stats.afound | 0, 75, 2],
@@ -95,7 +98,7 @@ const ACH = [
   ['br500', 'brush', 'Master of the Brush', 'Brush 500 finds', 500, () => S.stats.brushed | 0, 300, 8]
 ].map(([id, cat, n, d, goal, val, c, pts, extra]) => ({ id, cat, n, d, goal, val, c, pts, extra }));
 // Ranks: from the rank points of achievements done (harder achievements give more). Over your name: a square in the rank's colour, then your name and level.
-const RANKS = [[0, 'Beginner'], [6, 'Novice'], [15, 'Apprentice'], [30, 'Journeyman'], [50, 'Adept'], [80, 'Expert'], [120, 'Veteran'], [170, 'Master'], [220, 'Grandmaster']];
+const RANKS = [[0, 'Beginner'], [6, 'Novice'], [15, 'Apprentice'], [30, 'Journeyman'], [50, 'Adept'], [80, 'Expert'], [120, 'Veteran'], [170, 'Master'], [240, 'Grandmaster']];
 const rankCol = i => `hsl(${Math.round(120 - 120 * clamp(i, 0, RANKS.length - 1) / (RANKS.length - 1))},70%,52%)`;   // the rank's colour: green for the first, through yellow and orange, to red for the top
 const rankPts = () => ACH.reduce((t, a) => t + (S.ach && S.ach[a.id] ? a.pts : 0), 0);
 const rankOf = p => { let i = 0; RANKS.forEach((r, k) => { if (p >= r[0]) i = k; }); return i; };
