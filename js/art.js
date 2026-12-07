@@ -94,12 +94,12 @@ function itemIcon(id, tier) {   // icons of finds and salvage (painted 8x8) and 
   if (ITEM_CELLS[id] && ASSET.img.items) { const c = mk(8, 8); c.g.drawImage(ASSET.img.items, ITEM_CELLS[id][0] * 8, ITEM_CELLS[id][1] * 8, 8, 8, 0, 0, 8, 8); return iconCache['i' + id] = c; }
   if (/^brush\d$/.test(id) && ASSET.img.icon_brush) {   // your painted brush (tools/src/Mattock_and_brush.aseprite); the specialty one with its bristles recoloured
     const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_brush, 0, 0); const t = +id.slice(5);
-    if (t > 0) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(BRUSHES[t].col); for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 170 && P[i + 1] > 120 && P[i] > P[i + 2] + 30) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / 200; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
+    if (t > 0 && BRUSHES[t]) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(BRUSHES[t].col); for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 170 && P[i + 1] > 120 && P[i] > P[i + 2] + 30) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / 200; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
     return iconCache['i' + id] = k;
   }
   if (/^mattock\d$/.test(id) && ASSET.img.icon_mattock) {   // the painted mattock, with its head recoloured for iron and steel
     const k = mk(16, 16); k.g.drawImage(ASSET.img.icon_mattock, 0, 0); const t = +id.slice(7);
-    if (t > 0) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(MATTOCKS[t].col), ml = 200; for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 190 && P[i + 1] > 140 && P[i + 2] < 150) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / ml; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
+    if (t !== 1 && MATTOCKS[t]) { const d = k.g.getImageData(0, 0, 16, 16), P = d.data, tc = hexRGB(MATTOCKS[t].col), ml = 200; for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 190 && P[i + 1] > 140 && P[i + 2] < 150) { const f = (0.3 * P[i] + 0.59 * P[i + 1] + 0.11 * P[i + 2]) / ml; for (let q = 0; q < 3; q++) P[i + q] = Math.min(255, Math.round(tc[q] * f)); } k.g.putImageData(d, 0, 0); }
     return iconCache['i' + id] = k;
   }
   const c = mk(16, 16);
@@ -111,8 +111,8 @@ function itemIcon(id, tier) {   // icons of finds and salvage (painted 8x8) and 
     case 'boot': RC(c, 5, 2, 5, 9, '#8a6a4a'); RC(c, 5, 10, 9, 4, '#8a6a4a'); RC(c, 5, 13, 9, 1, '#4a3a2a'); RC(c, 5, 2, 5, 1, '#5a4a38'); PX(c, 7, 5, '#c8a878'); PX(c, 7, 7, '#c8a878'); break;
     case 'fabric': RC(c, 2, 3, 12, 10, '#c9b8a0'); for (let x = 2; x < 14; x += 3) RC(c, x, 3, 1, 10, '#a89880'); for (let i = 0; i < 6; i++) RC(c, 2 + i * 2, 13, 1, 1 + (i % 3), '#c9b8a0'); break;
     case 'scrap': RC(c, 2, 8, 6, 5, '#8a909a'); RC(c, 7, 4, 6, 6, '#a8afbb'); RC(c, 5, 10, 8, 3, '#6c7380'); PX(c, 9, 5, '#dfe5ee'); break;
-    case 'mattock0': case 'mattock1': case 'mattock2': { const col = MATTOCKS[+id.slice(7)].col; LN(c, 3, 14, 12, 4, '#8a5a30'); LN(c, 4, 14, 13, 4, '#a8743a'); RC(c, 9, 2, 6, 3, col); RC(c, 9, 2, 6, 1, shade(col, 40)); RC(c, 11, 5, 2, 2, '#6b4423'); break; }
-    case 'brush0': case 'brush1': { const col = BRUSHES[+id.slice(5)].col; LN(c, 3, 14, 10, 7, '#8a5a30'); LN(c, 4, 14, 11, 7, '#a8743a'); RC(c, 10, 2, 5, 5, col); RC(c, 10, 2, 5, 1, shade(col, 35)); RC(c, 10, 6, 5, 1, shade(col, -40)); if (id === 'brush1') { PX(c, 11, 3, '#fff3c4'); PX(c, 13, 4, '#fff3c4'); } break; }
+    case 'mattock0': case 'mattock1': case 'mattock2': case 'mattock3': { const col = MATTOCKS[+id.slice(7)].col; LN(c, 3, 14, 12, 4, '#8a5a30'); LN(c, 4, 14, 13, 4, '#a8743a'); RC(c, 9, 2, 6, 3, col); RC(c, 9, 2, 6, 1, shade(col, 40)); RC(c, 11, 5, 2, 2, '#6b4423'); break; }
+    case 'brush0': case 'brush1': case 'brush2': case 'brush3': { const col = BRUSHES[+id.slice(5)].col; LN(c, 3, 14, 10, 7, '#8a5a30'); LN(c, 4, 14, 11, 7, '#a8743a'); RC(c, 10, 2, 5, 5, col); RC(c, 10, 2, 5, 1, shade(col, 35)); RC(c, 10, 6, 5, 1, shade(col, -40)); if (id === 'brush1') { PX(c, 11, 3, '#fff3c4'); PX(c, 13, 4, '#fff3c4'); } break; }
   }
   return iconCache['i' + id] = OL(c);
 }

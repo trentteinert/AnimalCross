@@ -34,9 +34,9 @@ UI.listWin = function (type, o) {
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, top, pw, ph)}"></i>`;
-  rows.slice(pg * per, pg * per + per).forEach((r, k) => { const y = top + 4 + k * 22, bw = r.btn.w || 23;
-    h += `<span class="sslot" style="${cp(11, y, 16, 16)}">${r.pic}</span><div class="stx${r.dim ? ' dim' : ''}" style="${cp(30, y, W - 45 - bw, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}">${r.sub || ''}</small></div>`
-      + `<button class="spill${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 13 - bw, y + 2, bw, 11)}">${r.btn.label}</button><i class="sline" style="${cp(30, y + 18, W - 41, 1)}"></i>`; });
+  rows.slice(pg * per, pg * per + per).forEach((r, k) => { const y = top + 4 + k * 22, bw = r.btn ? r.btn.w || 23 : -2, tx = r.pic == null ? 11 : 30;   // (a row with no pic or no button: its text takes the room)
+    h += (r.pic == null ? '' : `<span class="sslot" style="${cp(11, y, 16, 16)}">${r.pic}</span>`) + `<div class="stx${r.dim ? ' dim' : ''}" style="${cp(tx, y, W - 15 - tx - bw, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}">${r.sub || ''}</small></div>`
+      + (!r.btn ? '' : `<button class="spill${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 13 - bw, y + 2, bw, 11)}">${r.btn.label}</button>`) + `<i class="sline" style="${cp(tx, y + 18, W - 11 - tx, 1)}"></i>`; });
   if (o.note) h += `<p class="cnote" style="${cp(12, top + 4 + Math.min(per, rows.length) * 22 + 1, pw - 10, ph - 8 - Math.min(per, rows.length) * 22 - (foot ? 15 : 0))}">${o.note}</p>`;
   if (!rows.length) h += `<p class="cempty" style="${cp(12, top + 6, pw - 10, 30)}">${o.empty || 'Nothing here yet'}</p>`;
   const fy = top + ph - 15;

@@ -107,13 +107,16 @@ const CAT_NAME = { exhibit: 'Exhibit Piece' }; ART_CATS.forEach(([k, n, ids]) =>
 EXHIBITS.forEach(e => e.cat = 'exhibit');
 ARTIFACTS.sort((a, b) => ART_CATS.findIndex(c => c[0] === a.cat) - ART_CATS.findIndex(c => c[0] === b.cat) || a.r - b.r);   // grouped, commons first within a group (a stable sort keeps the order above otherwise)
 const ITEM = {}; ARTIFACTS.concat(SALVAGE, EXHIBITS).forEach(i => ITEM[i.id] = i);
-const MATTOCKS = [   // spd: dig speed. tier: the deepest dig site tier it can work
-  { n: 'Bronze Mattock', tier: 1, spd: 1, col: '#c08a40' },
-  { n: 'Iron Mattock', tier: 2, spd: 1.4, col: '#8a919c' },
-  { n: 'Steel Mattock', tier: 3, spd: 1.9, col: '#cfd9e6' }];
-const BRUSHES = [    // pres: percentage points added to how intact finds are
-  { n: 'Brush', pres: 0, spd: 1, wide: 1, col: '#c9a46a' },
-  { n: 'Specialty Brush', pres: 14, spd: 1.7, wide: 1.25, col: '#e8d9a2' }];
+const MATTOCKS = [   // t: seconds a dig takes (before speed boosts). tier: the dig zones it opens (SITES / ZONES tier). bonus: % more likely (relative) that a find comes up decorated or gilded. cost: coins, at the workbench (js/gear.js)
+  { n: 'Stone Mattock', tier: 0, t: 6, bonus: 0, cost: 0, col: '#b3a184' },     // the tutorial's: open ground only
+  { n: 'Bronze Mattock', tier: 1, t: 4.2, bonus: 5, cost: 30, col: '#c08a40' },   // (cheap: the walkthrough ends with buying it)
+  { n: 'Steel Mattock', tier: 2, t: 3.6, bonus: 10, cost: 2500, col: '#8a919c' },
+  { n: 'Diamond Mattock', tier: 3, t: 3, bonus: 15, cost: 25000, col: '#8fe0e8' }];   // (dig times: between the old 3.5 / 2.5 / 1.8 s and the brief's 10 / 7 / 6 / 5 s, in the brief's proportions)
+const BRUSHES = [    // one in use at a time, bought once at the equipment stall. wide: size of the green zone. lo, hi: how intact a find comes up for the worst and the best brushing (times its potential). auto: brushes itself
+  { id: 'std', n: 'Brush', wide: 1, lo: 0.5, hi: 1, cost: 0, d: 'Plain brushing', col: '#c9a46a' },
+  { id: 'wide', n: 'Wide Brush', wide: 1.35, lo: 0.5, hi: 1, cost: 150, d: 'A wider green zone: easier brushing', col: '#e8d9a2' },
+  { id: 'prec', n: 'Precision Brush', wide: 0.72, lo: 0.45, hi: 1.12, cost: 300, d: 'A narrow green zone, but brushed well finds come up more intact', col: '#9ec8e0' },
+  { id: 'auto', n: 'Automatic Brush', wide: 1, lo: 0.5, hi: 1, auto: 0.55, cost: 1200, d: 'Brushes for you: no tapping, a fair result (less than brushing well)', col: '#c0a0e0' }];
 const STATUE_ORDER = ['ex_statue_left_leg', 'ex_statue_right_leg', 'ex_statue_torso', 'ex_statue_left_arm', 'ex_statue_right_arm', 'ex_statue_head'];   // the statue is found, and donated, from the feet up
 const MONUMENT_ORDER = ['ex_monument_base', 'ex_monument_middle', 'ex_monument_top'];   // the carving, from the bottom up
 const EX_CHAINS = [STATUE_ORDER, MONUMENT_ORDER], chainOf = id => EX_CHAINS.find(c => c.includes(id));   // exhibits built in order
@@ -127,16 +130,13 @@ const bagUsed = () => S.arts.length + Object.keys(S.mats).filter(k => (S.mats[k]
 const bagFits = id => bagUsed() < bagCap() || (id in S.mats && (S.mats[id] | 0) > 0);   // room for one more of this: a new artifact or a new kind of salvage needs a free slot; more of a salvage you already carry does not
 const SELL_ART = [6, 20, 50];   // what the merchant pays for an artifact by rarity, scaled by how intact it is
 const TIER_MULT = [1, 1.7, 3];   // a decorated find sells for more, a gilded one for much more
-const sellArt = a => Math.max(1, Math.round(SELL_ART[ITEM[a.id].r] * TIER_MULT[clamp((a.tier | 0) || 1, 1, 3) - 1] * (0.4 + 0.6 * a.pct / 100)));
+const sellArt = a => Math.max(1, Math.round(SELL_ART[ITEM[a.id].r] * TIER_MULT[clamp((a.tier | 0) || 1, 1, 3) - 1] * (0.4 + 0.6 * a.pct / 100) * (typeof EQ !== 'undefined' ? EQ.calc().sellMult : 1)));   // (the Haggler augment: js/gear.js)
 const BUY_MAT = { nails: 5, fabric: 6, boot: 10, scrap: 8 }, SELL_MAT = { nails: 2, fabric: 3, boot: 5, scrap: 4 };   // general supplies: what one costs, and what the merchant pays for one
-const RECIPES = [    // unlocked by finding the artifact named in `unlock` (first find of it)
-  { id: 'brush2', kind: 'brush', to: 1, name: 'Specialty Brush', d: 'Finds come up 14% more intact.', cost: { fabric: 3, scrap: 2 }, coins: 35, unlock: 'jug' },
-  { id: 'mattock2', kind: 'mattock', to: 1, name: 'Iron Mattock', d: 'Digs faster and opens tier 2 sites.', cost: { nails: 5, boot: 1, scrap: 3 }, coins: 120, unlock: 'bowl' },
-  { id: 'mattock3', kind: 'mattock', to: 2, name: 'Steel Mattock', d: 'Digs fastest and opens tier 3 sites.', cost: { nails: 8, boot: 2, fabric: 3, scrap: 5 }, coins: 300, unlock: 'coin' }];
+const RECIPES = [];   // (crafting tools from salvage is gone: mattocks are bought at the workbench, brushes at the equipment stall: js/gear.js)
 const SITES = [{ id: 'wild', n: 'Open ground', tier: 0 },   // 0 = ordinary ground: you can dig almost anywhere, but only the marked sites below (painted onto the map, SITE layer) have good odds; a site opens when your mattock tier reaches its tier
   { id: 'meadow', n: 'Meadow Dig', tier: 1, col: '#7a5a3a', kudos: 0 },
-  { id: 'hillside', n: 'Hillside Dig', tier: 2, col: '#6e5238', kudos: 40 },   // kudos: earned by donating to the museum (js/tutorial.js); a site also needs this many to open
-  { id: 'deep', n: 'Deep Dig', tier: 3, col: '#5e4632', kudos: 120 }];
+  { id: 'hillside', n: 'Hillside Dig', tier: 2, col: '#6e5238', kudos: 0 },   // (zones open with the mattock alone now: kudos count toward augment slots instead, js/gear.js)
+  { id: 'deep', n: 'Deep Dig', tier: 3, col: '#5e4632', kudos: 0 }];
 // The character creator only offers these colours: earthy, natural, and all readable against the cream panels and the green grass.
 const SKIN = ['#f6d3b3', '#e9b98f', '#d49a6a', '#b57a4a', '#8a5a36', '#5e3b24'];
 const HAIRC = ['#2b1d1a', '#4a3022', '#6e4a2c', '#a8512f', '#c2652f', '#d8a24a', '#9a968c', '#d9d2bc'];
@@ -158,7 +158,7 @@ function defaultState() {
     mats: { nails: 0, boot: 0, fabric: 0, scrap: 0 },   // salvage and scrap
     arts: [],                                            // artifacts you hold: { id, pct }
     col: {},                                             // collection record: id -> { n: found, best: best % intact }
-    gear: { mattock: 0, brush: 0 },                      // indexes into MATTOCKS / BRUSHES
+    gear: { mattock: 0, brush: 0 }, eqv: 2,              // indexes into MATTOCKS / BRUSHES (eqv: the equipment layout of this save: js/gear.js)
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
@@ -176,6 +176,7 @@ function loadState() {
     const o = JSON.parse(j), d = defaultState();
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
+    if (!o.eqv) { S.eqv = 2; const m = (o.gear && o.gear.mattock) | 0; S.gear.mattock = (o.tut | 0) >= 99 ? Math.min(3, m + 1) : 0; S.gear.brush = 0; S.brushes = ['std']; }   // (from before the Stone mattock: Bronze, Iron, Steel move up to Bronze, Steel, Diamond; the Specialty Brush is gone; mid-walkthrough: Stone)
     S.look = Object.assign(d.look, o.look || {});
     S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};
     if (!o.exBag) { S.exBag = 1; for (const e of EXHIBITS) if (S.col && S.col[e.id] && S.col[e.id].n > 0 && S.don[e.id] == null) { S.don[e.id] = 1; S.donP[e.id] = 100; S.donK[e.id] = KUDOS_R[e.r | 0]; S.kudos += KUDOS_R[e.r | 0]; } }   // (exhibit pieces found before they went through the bag were put on show straight away: they stay on show, and now count their kudos)   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);

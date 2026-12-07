@@ -87,16 +87,14 @@ function utilBuy(what, k) {
 }
 
 // ---- the equipment stall -------------------------------------------------------------------------------------------------------------------
-const EQUIP_TABS = [['brush', 'Brushes'], ['mattock', 'Mattocks'], ['head', 'Hats'], ['hands', 'Gloves'], ['feet', 'Boots']];
+const EQUIP_TABS = [['brush', 'Brushes'], ['head', 'Hats'], ['hands', 'Gloves'], ['feet', 'Boots']];   // (mattocks are upgraded at the workbench: js/gear.js)
 UI.openEquip = function (tab) { UI.etab = EQUIP_TABS.some(t => t[0] === tab) ? tab : (UI.etab || 'brush'); UI.renderEquip(); sfx('pop'); };
 UI.renderEquip = function () {
   const tab = UI.etab; let rows;
-  if (tab === 'mattock' || tab === 'brush') {
-    const list = tab === 'mattock' ? MATTOCKS : BRUSHES, cur = tab === 'mattock' ? S.gear.mattock : S.gear.brush;
-    rows = list.map((t, k) => { const r = RECIPES.find(q => q.kind === tab && q.to === k), rs = r ? recipeState(r) : 'done';
-      const sub = k === 0 ? 'Your first one' : rs === 'locked' ? 'Find a ' + esc(ITEM[r.unlock].name) + ' to unlock' : esc(r.d);
-      const btn = k <= cur ? { label: k === cur ? 'In use' : 'Owned', dis: true } : rs === 'later' ? { label: 'Later', dis: true } : rs === 'locked' ? { label: 'Locked', dis: true } : { label: SALVAGE_ON ? 'Craft' : coin(r.coins), act: 'craft:' + r.id, dis: rs !== 'ready' };
-      return { pic: clogPic(tab + k, 0, 12), name: esc(t.n), sub, dim: rs === 'locked' || rs === 'later', btn }; });
+  if (tab === 'brush') {   // one in use at a time, bought once, free to switch (js/gear.js)
+    eqState(); rows = BRUSHES.map((b, k) => { const has = S.brushes.includes(b.id), on = S.gear.brush === k;
+      return { pic: clogPic('brush' + k, 0, 12), name: esc(b.n), sub: esc(b.d), warn: on,
+        btn: on ? { label: 'In use', dis: true, cls: 'on', w: 27 } : has ? { label: 'Use', act: 'buse:' + b.id, cls: 'go', w: 27 } : { label: coin(b.cost), act: 'bbuy:' + b.id, dis: S.coins < b.cost, w: 27 } }; });
   } else {
     const wear = S.wear || {}, own = S.owned || [];
     rows = WEAR.filter(w => w.slot === tab).map(w => { const has = own.includes(w.id), on = wear[tab] === w.id;
@@ -104,7 +102,7 @@ UI.renderEquip = function () {
         btn: on ? { label: 'Take off', act: 'wear:' + w.id, w: 27 } : has ? { label: 'Wear', act: 'wear:' + w.id, cls: 'go', w: 27 } : { label: coin(w.cost), act: 'wbuy:' + w.id, dis: S.coins < w.cost, w: 27 } }; });
   }
   const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => BOOST_TXT[k](v)).join(', ') : 'No boosts yet', dis: true, cls: 'note' };
-  UI.listWin('equip', { title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, fit: Math.max(MATTOCKS.length, BRUSHES.length, ...WEAR_SLOTS.map(([k]) => WEAR.filter(w => w.slot === k).length)), pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
+  UI.listWin('equip', { title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, fit: Math.max(BRUSHES.length, ...WEAR_SLOTS.map(([k]) => WEAR.filter(w => w.slot === k).length)), pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
 };
 function wearBuy(id) {
   const w = WEARS[id]; if (!w || S.coins < w.cost || (S.owned || []).includes(id)) { sfx('no'); return; }

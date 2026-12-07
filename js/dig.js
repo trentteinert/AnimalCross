@@ -6,8 +6,8 @@
 const HOLES = [], HOLE_LIFE = 50;                 // dug spots: they refill after a while
 const holeAt = (tx, ty) => HOLES.find(h => h.tx === tx && h.ty === ty);
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
-const siteOpen = z => mattock().tier >= SITES[z].tier && (S.kudos | 0) >= (SITES[z].kudos | 0);   // a site needs a good enough mattock and enough kudos (from donating)
-const toolFor = z => mattock().tier < SITES[z].tier ? 'the ' + MATTOCKS.find(m => m.tier >= SITES[z].tier).n : SITES[z].kudos + ' kudos';   // what a locked site still needs
+const siteOpen = z => mattock().tier >= SITES[z].tier;   // a site needs a good enough mattock (kudos now open augment slots instead: js/gear.js)
+const toolFor = z => 'the ' + (MATTOCKS.find(m => m.tier >= SITES[z].tier) || MATTOCKS[MATTOCKS.length - 1]).n;   // what a locked site needs
 const found = id => !!(S.col[id] && S.col[id].n > 0);
 const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
 
@@ -18,7 +18,7 @@ const ART_W = { 1: [60, 28, 12], 2: [42, 36, 22], 3: [28, 40, 32] }, ART_WILD = 
 const SALV_IDS = ['nails', 'fabric', 'boot'], SALV_W = [45, 30, 25];
 const TIER_W = { 0: [90, 9.5, 0.5], 1: [72, 25, 3], 2: [64, 31, 5], 3: [56, 37, 7] };   // T1 / T2 / T3 by dig site tier: each tier is rarer than the one before it (T1 fairly common, T2 less so, T3 very rare); open ground is nearly all T1; digging deeper nudges it up a little
 function rollTier(site, depth, wild) {
-  const w = (TIER_W[wild ? 0 : site] || TIER_W[1]).slice(); w[0] *= Math.max(0.5, 1 - 0.1 * depth); w[1] *= 1 + 0.3 * depth; w[2] *= 1 + 0.5 * depth; return pickW(w) + 1;
+  const w = (TIER_W[wild ? 0 : site] || TIER_W[1]).slice(); w[0] *= Math.max(0.5, 1 - 0.1 * depth); w[1] *= 1 + 0.3 * depth; w[2] *= 1 + 0.5 * depth; const k = EQ.calc().tierMult; w[1] *= k; w[2] *= k; return pickW(w) + 1;   // (the mattock, attachments and augments scale the decorated and gilded odds: js/gear.js)
 }
 const zoneSite = (x, y) => { const z = digZoneAt(x, y); return z ? z.tier : 0; };   // a painted dig zone counts as a marked dig site of its tier (SITES 1-3): its better odds, and its lock
 const spotName = t => { const z = digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)); return z ? z.n : SITES[t.zone].n; };
@@ -57,14 +57,14 @@ function rollDig(tier, depth, wild, pool) {   // pool: only these artifacts (the
   }
   if (kind === 'artifact') {
     const w = (wild ? ART_WILD : ART_W[tier] || ART_W[1]).slice(); w[0] *= Math.max(0.2, 1 - 0.25 * depth); w[2] *= 1 + 0.8 * depth;
-    const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : pool && pool.length ? pool[pickW(pool.map(p => w[p.r] || 1))] : ART_BY_R[rar][Math.floor(Math.random() * ART_BY_R[rar].length)];   // (in a dig zone with its own list: one of those, the rarer ones less often)
-    const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + brush().pres + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
+    const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : pool && pool.length ? pool[pickW(pool.map(p => (w[p.r] || 1) * EQ.catW(p)))] : ART_BY_R[rar][pickW(ART_BY_R[rar].map(EQ.catW))];   // (in a dig zone with its own list: one of those, the rarer ones less often)
+    const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
     return { kind, id: a.id, pct: potential, potential, wild, tier: hasTiers(a.id) ? rollTier(tier, depth, wild) : 1 };
   }
   if (kind === 'salvage') return { kind, id: SALV_IDS[pickW(SALV_W)], n: 1 + (Math.random() < 0.4 ? 1 : 0), wild };
   return { kind, wild };
 }
-const finalPct = (potential, P) => clamp(Math.round(potential * (0.5 + 0.5 * P) + (P > 0.9 ? (P - 0.9) * 100 : 0)), 5, 100);   // careful brushing keeps the find intact (P is 0 to 1); a near perfect brush adds a little extra
+const finalPct = (potential, P) => { const e = EQ.calc(); return clamp(Math.round(potential * (e.lo + (e.hi - e.lo) * P) + (P > 0.9 ? (P - 0.9) * 100 : 0)), 5, 100); };   // (the brush sets lo and hi: js/gear.js) careful brushing keeps the find intact (P is 0 to 1); a near perfect brush adds a little extra
 function recordFind(res) {
   const st = S.stats; st.digs++; if (!res.wild) st.sdigs = (st.sdigs | 0) + 1;
   if (res.kind === 'artifact' && !res.ex) { st.afound = (st.afound | 0) + 1; if (res.pct >= 80) st.great = (st.great | 0) + 1; } else if (res.kind === 'salvage') st.salv = (st.salv | 0) + res.n;   // counters for the journal's tasks
@@ -84,7 +84,7 @@ function recordFind(res) {
 }
 
 // ---- targets and actions ----------------------------------------------------------------------------------------------------------------------
-const SHOPK = ['camp', 'shop', 'gear', 'ward', 'museum'];   // the things you press the action button at (the furnace, anvil and workbench are only scenery now)
+const SHOPK = ['camp', 'shop', 'gear', 'ward', 'museum', 'bench'];   // the things you press the action button at (the furnace and anvil are only scenery now; the workbench sells mattock upgrades, attachments and augments: js/gear.js)
 const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'camp' }, anvil: { title: 'Anvil', hint: 'Press to forge tools', icon: 'anvil' }, bench: { title: 'Workbench', hint: 'Press to craft tools', icon: 'brush0' } };   // furnace: melt spare finds into scrap. anvil: forge mattocks. workbench: make brushes
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
@@ -93,6 +93,7 @@ function targetInfo(t) {
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
+  if (t.kind === 'bench') return { icon: 'mattock' + (S.gear.mattock | 0), hint: 'Press to use the workbench' };
   if (STATION[t.kind]) return { icon: STATION[t.kind].icon, hint: STATION[t.kind].hint };
   if (t.kind === 'museum') return { icon: 'camp', hint: 'Press to enter the museum' };
   if (t.kind === 'case') return { icon: 'book', hint: 'Press to look in the case' };
@@ -226,6 +227,7 @@ function startAction() {
   if (t.kind === 'board') { held = false; boardUse(t.ref); return; }
   if (t.kind === 'tip') { held = false; UI.openTip(t.ref); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
+  if (t.kind === 'bench') { held = false; UI.openBench(); return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
     if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
@@ -233,7 +235,7 @@ function startAction() {
     if (NET.busy(t.tx, t.ty)) { UI.toast('Someone is already digging here', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
     const v = DV[t.dir];
-    A = { k: 'dig', t: 0, dur: DIG_TIME / (mattock().spd * (1 + boost('dig') / 100)), tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS - (t.e || 0), e: t.e || 0, fx: 0,   /* (y: where it is drawn: up on a cliff top that is higher) */ depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
+    A = { k: 'dig', t: 0, dur: EQ.calc().digTime, tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS - (t.e || 0), e: t.e || 0, fx: 0,   /* (y: where it is drawn: up on a cliff top that is higher) */ depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
     NET.digStart(A);   // (the server holds the spot for you, or says someone else has it: js/net.js)
   }
 }
@@ -245,12 +247,14 @@ function updateAct(dt) {
       A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
       if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
       if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
-      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * brush().wide, 0.15, 0.42), f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
+      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * EQ.calc().zone, 0.15, 0.42), auto: EQ.calc().auto, f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
       if (A.bit && A.nt - A.bt0 > NUDGE.window && !TUT.on()) failCatch('Too slow, it crumbled away');   // (while learning it waits for you)
       return;
     }
     if (A.ph === 'catch') {   // the catch bar: keep the find inside the green zone until the bar on the right is full
       const c = A.cg, hold = held && !UI.isOpen; A.bt += dt;
+      if (c.auto && !c.easy) { c.f += (c.ft - c.f) * 2 * dt; c.z = clamp(c.f - c.zs / 2, 0, 1 - c.zs); c.in = true; c.inT += dt; c.pr = Math.min(1, c.pr + (1 - CATCH.start) / EQ_CFG.autoSecs * dt); A.rv = c.pr;   // the Automatic Brush: it brushes itself, steadily, for a fair result
+        c.nt -= dt; if (c.nt <= 0) { c.nt = rnd(0.6, 1.6); c.ft = rnd(0.15, 0.85); } A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; burst(A.x + rnd(-4, 4), A.y + rnd(-3, 1), '#d8c8a8', 2, 20, 0.5, 60, 1); brushSfx(0.5); } UI.catchBar(c); if (c.pr >= 1) winCatch(); return; }
       c.zv = clamp(c.zv + (hold ? CATCH.up : -CATCH.down) * dt, -CATCH.vmax, CATCH.vmax); c.z += c.zv * dt;
       if (c.z < 0) { c.z = 0; c.zv = -c.zv * CATCH.bounce; } else if (c.z > 1 - c.zs) { c.z = 1 - c.zs; c.zv = -c.zv * CATCH.bounce; }
       c.nt -= dt; if (c.nt <= 0) {   // the find darts to a new spot now and then (rarer ones more often and further), at uneven times and by uneven amounts: now and then a second dart
@@ -286,7 +290,7 @@ function updateAct(dt) {
   }
 }
 function winCatch() {   // caught: how long it spent in the green sets how intact it is; then it is held up
-  const a = A, c = a.cg, r = a.res, P = clamp(c.inT / Math.max(0.5, a.bt), 0, 1); r.P = P; r.win = true; r.mult = c.mult;
+  const a = A, c = a.cg, r = a.res, P = c.auto && !c.easy ? c.auto : clamp(c.inT / Math.max(0.5, a.bt), 0, 1); r.P = P; r.win = true; r.mult = c.mult;
   if (r.kind === 'artifact' && !r.ex && !r.fixed) r.pct = finalPct(r.potential, P);
   S.stats.streak = (S.stats.streak | 0) + 1; floater(a.x, a.y - 12, streakMult() > c.mult ? 'x' + streakMult() + ' streak!' : 'Got it!', '#8fe09a'); sfx('catch');
   UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found(); if (typeof TASKS !== 'undefined') TASKS.ev('brush');
@@ -556,9 +560,9 @@ UI.openBook = function () {
 UI.openGear = function () {
   const m = mattock(), b = brush();
   const sites = SITES.slice(1).map((s, i) => `<div class="row"><div class="grow"><b>${esc(s.n)}</b><small>Tier ${s.tier}</small></div><span class="${siteOpen(i + 1) ? 'okt' : 'lockt'}">${siteOpen(i + 1) ? 'Open' : 'Needs ' + toolFor(i + 1)}</span></div>`).join('');
-  UI.open('gear', `${head('Gear')}<div class="list"><div class="row"><img src="${itemURL('mattock' + S.gear.mattock)}" alt=""><div class="grow"><b>${esc(m.n)}</b><small>Tier ${m.tier} · dig speed ×${m.spd}</small></div></div>
-    <div class="row"><img src="${itemURL('brush' + S.gear.brush)}" alt=""><div class="grow"><b>${esc(b.n)}</b><small>Finds are ${b.pres}% more intact${b.wide > 1 ? ' · wider sweet spot' : ''}</small></div></div></div>
-    <h3 class="sub">Dig sites</h3><p class="note">You can dig almost anywhere, but only these marked sites have good odds of real artifacts.</p><div class="list">${sites}</div><p class="note">Craft better tools at the camp tent.</p><div class="foot"><button class="btn small" data-act="snd">Sound: ${S.sound ? 'On' : 'Off'}</button><button class="btn small" data-act="testmenu">Test tools</button></div>`);
+  UI.open('gear', `${head('Gear')}<div class="list"><div class="row"><img src="${itemURL('mattock' + S.gear.mattock)}" alt=""><div class="grow"><b>${esc(m.n)}</b><small>${m.t} s digs</small></div></div>
+    <div class="row"><img src="${itemURL('brush' + S.gear.brush)}" alt=""><div class="grow"><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div></div></div>
+    <h3 class="sub">Dig sites</h3><p class="note">You can dig almost anywhere, but only these marked sites have good odds of real artifacts.</p><div class="list">${sites}</div><p class="note">Upgrade your mattock at the workbench.</p><div class="foot"><button class="btn small" data-act="snd">Sound: ${S.sound ? 'On' : 'Off'}</button><button class="btn small" data-act="testmenu">Test tools</button></div>`);
 };
 UI.openCamp = function (tab, station) { UI.cstation = station || null; UI.ctab = tab; UI.renderCamp(tab || 'process'); sfx('pop'); };   // station: 'furnace', 'anvil' or 'bench' show just their own job
 UI.renderCamp = function (tab) {   // the furnace (smelt spare commons) and the anvil and workbench (better tools), in the shared window layout

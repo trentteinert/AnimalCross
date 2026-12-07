@@ -1,7 +1,7 @@
 'use strict';
 // The first five minutes: a scripted walk through the loop. Four digs that can't go wrong (two new finds, then a worse and a better copy of the first),
 // then donate the new ones to the curator, swap in the better copy, sell the spare one, and buy a better brush at the equipment stall. S.tut is the step:
-// 0-3 the four digs, 4 donate, 5 sell, 6 buy a brush, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
+// 0-3 the four digs, 4 donate, 5 sell, 6 upgrade the Stone Mattock to Bronze at the workbench, 99 done. A hand shows where to tap (or hold), the tip box says what to do, and a pointer leads the way.
 const TUT_FINDS = [{ id: 'jug', pct: 63 }, { id: 'ancient_bowl', pct: 71 }, { id: 'jug', pct: 86 }];   // two new finds, then a better copy of the first (swapped in at the museum, the curator hands the old one back to sell)
 const DONATE_PAY = { fresh: 15, swap: 5 }, DONATE_XP = { fresh: 8, swap: 4 };   // what the curator gives for a new piece, and for swapping in a better copy
 // Kudos: the museum's thanks. Each piece on show is worth some (rarer, a better tier and more intact are worth more), and your kudos are the sum of what is on show:
@@ -43,6 +43,7 @@ function donate(i) {
   if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)
   S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
   if (typeof TASKS !== 'undefined') TASKS.ev('donate'); S.season = S.season || {}; S.season.dons = (S.season.dons | 0) + 1; S.season.kudos = (S.season.kudos | 0) + gain;   // (this season's part in the community window)
+  if (typeof AUG_SLOTS !== 'undefined') AUG_SLOTS.forEach((k, i) => { if (k > k0 && k <= S.kudos) setTimeout(() => { UI.note('Augment slot unlocked', `Slot ${i + 1} at the workbench`); sfx('level'); }, 1600); });   // (lifetime kudos open augment slots: js/gear.js)
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => { UI.note('New dig site open', z.n); HUD.tipFlash(`${z.n} is open: look for its marked ground`); }, 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   (UI.newShow = UI.newShow || []).push(a.id);   // (its case sparkles once the window is closed: js/museum.js)
   if (UI.donQuiet) return;
@@ -61,7 +62,7 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
     return { tip: 'Bag full! Take your finds to the museum', at: MDOOR && { x: MDOOR.x, y: MDOOR.y - 24 } };
   }
   if (t === 5) return { tip: 'Sell your spare Clay Jug to the merchant', at: inMuseum() ? exitPt() : objPt('shop') };
-  if (t === 6) return { tip: 'Buy a better brush at the equipment stall', at: inMuseum() ? exitPt() : objPt('gear') };
+  if (t === 6) return { tip: 'Upgrade your Stone Mattock to Bronze at the workbench', at: inMuseum() ? exitPt() : objPt('bench') };
   return null;
 }
 TUT.tip = () => { const g = tutGoal(); return g ? g.tip : null; };
@@ -69,7 +70,7 @@ TUT.step = function () {   // move on when a step is done (checked every frame; 
   const t = S.tut | 0; if (t >= 99) return;
   if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
   else if (t === 5 && !S.arts.length) { S.tut = 6; }
-  else if (t === 6 && ((S.gear.brush | 0) > 0 || (S.gear.mattock | 0) > 0)) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
+  else if (t === 6 && (S.gear.mattock | 0) > 0) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
   if (S.tut !== t) { saveState(); sfx('pop'); }
 };
 // ---- the hand and the pointer ---------------------------------------------------------------------------------------------------------------
@@ -77,8 +78,8 @@ function tutUiTarget() {   // while a window is open during the walkthrough: the
   const t = S.tut | 0, q = sel => document.querySelector('#modal ' + sel);
   if (t === 4 && UI.cur === 'donate') return q('.spill[data-act^="donate:"]');
   if (t === 5 && UI.cur === 'shop') return UI.stab === 'sell' ? q('.spill[data-act^="shopsell:"]') : q('[data-act="stab:sell"]');
-  if (t === 6 && UI.cur === 'equip') return UI.etab === 'brush' ? q('.spill[data-act^="craft:"]') : q('[data-act="etab:brush"]');
-  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== (t === 5 ? 'shop' : 'equip')) return q('[data-act="close"]');   // (some other window: close it first)
+  if (t === 6 && UI.cur === 'bench') return q('[data-act="mbuy"]');
+  if (t >= 5 && t <= 6 && UI.isOpen && UI.cur !== (t === 5 ? 'shop' : 'bench')) return q('[data-act="close"]');   // (some other window: close it first)
   return null;
 }
 TUT.tick = function () {
