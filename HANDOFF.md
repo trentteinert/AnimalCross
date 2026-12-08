@@ -91,3 +91,4 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
   - `{k:'fence', v:'h'|'h2'|'v'|'vopen'|'dd'|'ddopen'|'du'|'hgate'}`: ends snap to a nearby post when placed (fenceSnap); solid along the post-to-post line; 'hgate' swings open for anyone close (stand-in animation, no art for it open yet).
   - `{k:'sign', v:'one'|'two', text}`: press to read; text set in the editor's inspector.
   - Decking style 7 = "Bridge (new art)": two tiles deep, east-west. The three east-west bridges on the island use it; the north-south one keeps the old style.
+- Sky life (`js/sky.js`, art tools/src/Birds.aseprite -> assets/props/birds.png via tools/birds_export.py): every 18-45 s a small bird (blue/red/tan) flies over alone, or 3-6 ducks in a V; shadows on the ground below them. Cloud shadows drift across with the wind every 25-70 s. None indoors, in the editor or at night. Tuning in `SKY_CFG`.

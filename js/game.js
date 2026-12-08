@@ -214,7 +214,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -518,7 +518,7 @@ function render(now) {
   }
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
   drawMarker(cx, cy, now);
-  entEnd(cx, cy, now);   // tint that layer, add the light on props and people, lay it over the ground
+  entEnd(cx, cy, now); if (typeof skyDraw === 'function') skyDraw(cx, cy, now);   // (birds and clouds' shadows: js/sky.js)   // tint that layer, add the light on props and people, lay it over the ground
   { const tcn = FEATURES.light ? nightTint() : null; for (const p of PT) { if (p.behind) continue; g.globalAlpha = clamp(p.life / (p.max * 0.5), 0, 1); g.fillStyle = tcn ? tintHex(p.col, tcn) : p.col; g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.sz, p.sz); } g.globalAlpha = 1; }   // dust and leaves, drawn over the finished scene in the night's tint
   if (FEATURES.fx) {   // lighting and atmosphere (off for now, see FEATURES in data.js)
   // light
