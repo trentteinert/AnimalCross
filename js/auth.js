@@ -1,7 +1,10 @@
 // Accounts (Supabase Auth, spoken to directly over its REST API: no library) and the cloud save.
 // Sign up / log in with an email and password (Settings > Account). Signed in, your progress is kept in the `saves` table (supabase/schema.sql)
 // as well as on this device, and the island server is told who you are (the access token goes with "hello": server/src/index.js checks it).
-// Which save wins when you sign in: the one you have played longer (S.stats.time), so a fresh device picks up your progress and nothing is lost.
+// Which save wins (AUTH.sync, on signing in and on every start while signed in): S.uid says which account a save belongs to.
+//   Your own save on two devices: the one played longer (S.stats.time). A guest's progress on this device when you sign in: the account's, unless you choose to keep
+//   this device's. Another account's save on this device: yours from the cloud (or a fresh start for a new account). Nothing is pushed up before that check (AUTH.ready),
+//   and the page reloading onto the cloud save can't write the old one back (SAVE_LOCK).
 const AUTH = { s: null, busy: false, err: '', note: '', last: 0, sent: '', status: '' };
 const AUTH_KEY = 'littledig.auth';
 AUTH.on = () => !!(SB_URL && SB_KEY);
@@ -27,22 +30,33 @@ AUTH.signUp = async function (email, pw) {
   return 'confirm';   // (the project asks new accounts to confirm their email first)
 };
 AUTH.signIn = async function (email, pw) { AUTH.keep(authSession(await AUTH.req('/auth/v1/token?grant_type=password', { email, password: pw }))); await AUTH.afterLogin(); };
-AUTH.signOut = async function () { const t = AUTH.s && AUTH.s.at; await AUTH.push(true); AUTH.keep(null); try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { } NET.reconnect(); };
+AUTH.signOut = async function () { const t = AUTH.s && AUTH.s.at; await AUTH.push(true); AUTH.keep(null); AUTH.ready = false; try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { } NET.reconnect(); };
 AUTH.fromLink = function () {   // back from the confirmation email: the session comes in the address (#access_token=...)
   if (!/access_token=/.test(location.hash)) return false; const q = new URLSearchParams(location.hash.slice(1));
   AUTH.keep({ at: q.get('access_token'), rt: q.get('refresh_token'), exp: +q.get('expires_at') || Date.now() / 1000 + (+q.get('expires_in') || 3600), user: null });
   history.replaceState(null, '', location.pathname + location.search); return true;
 };
-AUTH.afterLogin = async function () {   // signed in: who you are, then which save to keep
+AUTH.afterLogin = async function () { AUTH.syncing = true; try { await AUTH.sync(true); } finally { AUTH.syncing = false; } };
+const playTime = d => (d && d.stats && d.stats.time) || 0, mins = d => Math.round(playTime(d) / 60);
+AUTH.adopt = function (data) {   // play from this save: written to the device, then the page starts again. Nothing may save over it on the way out (SAVE_LOCK), or push this device's old save to the cloud
+  SAVE_LOCK = true; AUTH.ready = false; clearTimeout(saveTimer);
+  try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else localStorage.removeItem(SAVE_KEY); } catch (e) { }
+  location.reload();
+};
+AUTH.sync = async function (login) {   // this device's save against the account's cloud save: on signing in, and every time the game starts signed in
   const t = await AUTH.token(); if (!t) return;
   if (!AUTH.s.user || !AUTH.s.user.id) { const u = await AUTH.req('/auth/v1/user', null, t, 'GET'); AUTH.s.user = { id: u.id, email: u.email }; AUTH.keep(AUTH.s); }
-  const rows = await AUTH.req('/rest/v1/saves?select=data,updated_at&user_id=eq.' + AUTH.s.user.id, null, t, 'GET'), cloud = rows && rows[0] && rows[0].data;
-  const mine = (S.stats && S.stats.time) || 0, theirs = (cloud && cloud.stats && cloud.stats.time) || 0;
-  if (cloud && theirs > mine) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloud)); } catch (e) { } location.reload(); return; }   // (the cloud has more: play from it)
-  await AUTH.push(true); NET.reconnect();
+  const uid = AUTH.s.user.id, rows = await AUTH.req('/rest/v1/saves?select=data,updated_at&user_id=eq.' + uid, null, t, 'GET'), cloud = rows && rows[0] && rows[0].data;
+  if (cloud) cloud.uid = uid; const mine = playTime(S), theirs = playTime(cloud);
+  if (cloud) {
+    if (S.uid && S.uid !== uid) return AUTH.adopt(cloud);   // this device holds another account's save: play from yours
+    if (S.uid === uid || !login) { if (theirs > mine + 5) return AUTH.adopt(cloud); }   // your own save on two devices: the one played longer wins (it was played on the other device since)
+    else if (theirs >= mine || !confirm(`This device has progress from before you signed in (${mins(S)} min played). Your account's save has ${mins(cloud)} min.\n\nOK: keep this device's progress (it replaces the account's).\nCancel: load your account's save.`)) return AUTH.adopt(cloud);   // (a guest's save here: the account's, unless you choose this one)
+  } else if (S.uid && S.uid !== uid) return AUTH.adopt(null);   // a new account, and this device holds someone else's save: start fresh
+  S.uid = uid; AUTH.ready = true; saveState(); await AUTH.push(true); NET.reconnect();
 };
-AUTH.push = async function (force) {   // the save, up to the cloud (at most every 30 seconds, and only when it changed)
-  if (!AUTH.s || !AUTH.s.user || !AUTH.s.user.id || AUTH.busy) return; const now = Date.now(); if (!force && now - AUTH.last < 30000) return;
+AUTH.push = async function (force) {   // the save, up to the cloud (at most every 30 seconds, and only when it changed). Only once this session's save has been checked against the cloud (AUTH.ready)
+  if (!AUTH.s || !AUTH.s.user || !AUTH.s.user.id || AUTH.busy || !AUTH.ready || SAVE_LOCK || S.uid !== AUTH.s.user.id) return; const now = Date.now(); if (!force && now - AUTH.last < 30000) return;
   const data = JSON.stringify(S); if (data === AUTH.sent && !force) return; AUTH.last = now; AUTH.busy = true;
   try { const t = await AUTH.token(); if (!t) return;
     const r = await fetch(SB_URL + '/rest/v1/saves', { method: 'POST', keepalive: data.length < 60000, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: AUTH.s.user.id, data: S, updated_at: new Date().toISOString() }) });
@@ -50,9 +64,10 @@ AUTH.push = async function (force) {   // the save, up to the cloud (at most eve
   } catch (e) { AUTH.status = 'Offline: will save later'; } finally { AUTH.busy = false; }
 };
 AUTH.start = function () {
-  if (!AUTH.on()) return; AUTH.load(); const back = AUTH.fromLink();
-  if (back) AUTH.afterLogin().then(() => UI.toast('Email confirmed: you are signed in', 'gold')).catch(() => { });
-  setInterval(() => AUTH.push(false), 10000); addEventListener('pagehide', () => AUTH.push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) AUTH.push(true); });
+  if (!AUTH.on()) return; AUTH.load(); let back = AUTH.fromLink();
+  const check = () => { if (AUTH.s && !AUTH.ready && !SAVE_LOCK && !AUTH.syncing) { AUTH.syncing = true; AUTH.sync(back).then(() => { if (back && AUTH.ready) UI.toast('Email confirmed: you are signed in', 'gold'); back = false; }).catch(() => { AUTH.status = 'Offline: will sync later'; }).finally(() => { AUTH.syncing = false; }); } };
+  check();   // (signed in already: maybe the other device has played since)
+  setInterval(() => { check(); AUTH.push(false); }, 10000); addEventListener('pagehide', () => AUTH.push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) AUTH.push(true); });
 };
 // Settings > Account: the sign-in form (or who you are signed in as)
 HUD.p_acct = function () {

@@ -185,10 +185,10 @@ function loadState() {
     S.furnace = null;   // (the furnace is only scenery now: an old smelting job is dropped)
   } catch (e) { }
 }
-let saveTimer = 0;
+let saveTimer = 0, SAVE_LOCK = false;   // SAVE_LOCK: a save from the cloud has just been written and the page is reloading: nothing may write over it
 function saveState() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 400);
+  clearTimeout(saveTimer); if (SAVE_LOCK) return;
+  saveTimer = setTimeout(() => { if (SAVE_LOCK) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 400);
 }
 function badName(n) {
   if (!/^[A-Za-z0-9_.#-]{3,14}$/.test(n)) return 'Use 3-14 letters, numbers, . _ - or #';

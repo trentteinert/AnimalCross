@@ -624,7 +624,7 @@ function fetchMap(a) {   // the map, freshly parsed (loading changes it), tagged
 }
 const LOAD_MIN = 1600;   // the loading screen stays up at least this long (ms), so the title can be seen; add ?loadhold to the address to keep it up for design work
 function loadProgress(p) { const b = document.getElementById('lbar'); if (b) b.style.width = Math.round(p * 100) + '%'; }
-function savePos() { if (!ME || fading || EDIT) return; S.pos = { area: AREA, x: Math.round(ME.x), y: Math.round(ME.y), dir: ME.dir }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }   // where you are, so a reload brings you back
+function savePos() { if (!ME || fading || EDIT || SAVE_LOCK) return; S.pos = { area: AREA, x: Math.round(ME.x), y: Math.round(ME.y), dir: ME.dir }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }   // where you are, so a reload brings you back
 function boot() {
   const t0 = performance.now(); loadState(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150)); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   loadAssets(failed => {
