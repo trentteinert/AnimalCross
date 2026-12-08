@@ -80,10 +80,11 @@ function addFence(s, o) {   // its rails are solid along the line from post to p
 }
 
 // ---- each frame ----
+let BLDG_OUT = 1;   // 1 outdoors, 0 inside a building (fades between): the sky hides indoors
 function bldgTick(dt) {   // inside a building: its roof and front wall fade; a gate opens for anyone close by
-  if (!ME) return;
+  if (!ME) return; BLDG_OUT = 1;
   for (const o of W.objs) {
-    if (o.k === 'bldg') { const inn = ME.x > o.X0 && ME.x < o.X1 && ME.y > o.Y0 - 2 && ME.y < o.Y1 - (o.spr.m.art ? 3 : -1.5); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); }
+    if (o.k === 'bldg') { const inn = ME.x > o.X0 && ME.x < o.X1 && ME.y > o.Y0 - 2 && ME.y < o.Y1 - (o.spr.m.art ? 3 : -1.5); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade); }
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
@@ -91,7 +92,7 @@ const BL_NEON = now => { const burst = hash2(Math.floor(now / 2.2), 5, 78) < 0.4
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
-  if (o.k === 'bldgfront' && o.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
+  if (o.k === 'bldgfront' && o.art) { const f = o.owner.fade; if (f < 1) { g.globalAlpha = 1 - f; g.drawImage(s, bx, by); g.globalAlpha = 1; } return; }   // fades in as the outside fades out (it is drawn over the outside's bottom edge)
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
   if (o.k === 'bkeeper') { const up = Math.sin(now * 1.6 + o.x) > 0.55 ? 1 : 0; g.drawImage(s, bx, by - up); return; }

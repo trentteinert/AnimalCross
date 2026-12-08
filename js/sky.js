@@ -53,7 +53,8 @@ function birdFrame(b) {   // the ducks flap all the way; a small bird flaps, the
   if (b.art === 'duck') return Math.floor(b.t * 10 + b.ph) % 7; const p = b.t % (b.glide + 0.9); return p < 0.9 ? Math.floor(p * 10) % 7 : 0;
 }
 function skyDraw(cx, cy, now) {   // over the finished scene: cloud shadows, birds' shadows on the ground, then the birds up high
-  if (!SKY.birds.length && !SKY.clouds.length) return; const sun = typeof SUN === 'number' ? SUN : 1, im = ASSET.img.birds;
+  const out = typeof BLDG_OUT === 'number' ? BLDG_OUT : 1;   // indoors: no clouds or birds over the room (they fade as you walk in)
+  if ((!SKY.birds.length && !SKY.clouds.length) || out <= 0.01) return; const sun = (typeof SUN === 'number' ? SUN : 1) * out, im = ASSET.img.birds;
   if (im && !SKY.dark) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = '#10141c'; c.g.fillRect(0, 0, im.width, im.height); SKY.dark = c; }   // the birds as dark shapes, for their shadows
   for (const c of SKY.clouds) { const fade = Math.min(1, c.t / 4); g.globalAlpha = SKY_CFG.cloudShade * sun * fade; g.drawImage(c.s, Math.round(c.x - cx), Math.round(c.y - cy)); }
   if (im) for (const b of SKY.birds) {   // the shadow: the bird's shape, dark and flattened, straight below it
@@ -63,6 +64,6 @@ function skyDraw(cx, cy, now) {   // over the finished scene: cloud shadows, bir
   g.globalAlpha = 1;
   if (im) for (const b of SKY.birds) {
     const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = Math.round(b.x - cx), sy = Math.round(b.y - b.alt - cy);
-    g.save(); g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(im, f * A.w, A.y, A.w, A.h, -Math.round(A.w / 2), -Math.round(A.h / 2), A.w, A.h); g.restore();
+    g.save(); g.globalAlpha = out; g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(im, f * A.w, A.y, A.w, A.h, -Math.round(A.w / 2), -Math.round(A.h / 2), A.w, A.h); g.restore();
   }
 }
