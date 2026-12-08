@@ -90,6 +90,7 @@ const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
   if (t.kind === 'shop') return { icon: 'bag', hint: 'Press to browse the shop' };
+  if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
@@ -132,6 +133,7 @@ function findTarget() {
   }
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);
   if (typeof boardTargets === 'function') boardTargets(px, py, consider);   // the task board and the leaderboard (js/boards.js)
+  if (typeof bldgTargets === 'function') bldgTargets(px, py, consider);   // the counters in the shops, signs (js/buildings.js)
   if (typeof tipTargets === 'function') tipTargets(px, py, consider);   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
@@ -218,7 +220,8 @@ function digFrameE(a) {
 function startAction() {
   if (A || UI.isOpen || !target) return; const t = target; faceTo(t); ME.face = FACE_OF_DIR[ME.dir]; ME.faceDir = ME.dir; ME.hold = null;
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
-  if (t.kind === 'shop') { held = false; UI.openShop('buy'); return; }
+  if (t.kind === 'shop') { held = false; UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }
+  if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'gear') { held = false; UI.openEquip(); return; }
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
@@ -495,7 +498,7 @@ function drawLeaf(l, cx, cy) {
 // ---- a dithered ghost of you over whatever hides you (objects in front of you, the rim of a pit) --------------------------------------------------
 const GHOST_MODE = new URLSearchParams(location.search).get('ghost') || 'outline';   // how you show through things in front of you: 'fade' (the object turns see-through), 'outline' (a thin outline of you), 'dither' (a sparse ghost of you)
 const GHOST = { sil: null, mask: null, checker: null, tmp: null };
-const GHOST_BIG = new Set(['shop', 'gear', 'ward', 'camp', 'museumback', 'museumcols', 'wallocc']);   // only walls and buildings show your outline when they hide you; benches, anvils, fires, plants and rocks do not
+const GHOST_BIG = new Set(['bldg', 'shop', 'gear', 'ward', 'camp', 'museumback', 'museumcols', 'wallocc']);   // only walls and buildings show your outline when they hide you; benches, anvils, fires, plants and rocks do not
 function behindAlpha(o) {   // 'fade' mode: an object drawn over you turns see-through while it covers you
   if (GHOST_MODE !== 'fade' || !o.spr || !ME || o.k === 'me' || o.k === 'tree' || o.k === 'decor' || o.nosel) return 1;   // (the top of a doorway arch stays solid: you walk under it)
   const s = o.spr, over = o.y > ME.y && ME.x + 9 > o.x - s.ax && ME.x - 9 < o.x - s.ax + s.width && ME.y > o.y - s.ay && ME.y - 46 < o.y;

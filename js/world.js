@@ -289,10 +289,11 @@ const STRUCT_STYLES = [
   { a: '#c9b890', b: '#d2c29c', hi: '#e6d8b4', lo: '#8e7e5a', beam: '#8a7a58', beamHi: '#a8987a', post: '#5a4e38', rail: '#a8987a' }];
 const deckAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 0 : DECK[y * MW + x];
 function nearDeck(x, y, r) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), n = Math.ceil(r / TS); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (deckAt(tx + dx, ty + dy)) return true; return false; }
-function drawDeck(c) { // tile-based decking: planks run along the walkway, open edges get a beam, rails and pilings appear by themselves
+function drawDeck(c) { drawDeckOld(c); if (typeof drawBridges === 'function') drawBridges(c); }   // (style 7: the new bridge art, js/buildings.js)
+function drawDeckOld(c) { // tile-based decking: planks run along the walkway, open edges get a beam, rails and pilings appear by themselves
   const wat = (x, y) => { if (deckAt(x, y)) return false; const t = tileAt(x, y); return t <= 1 || t === 6; };
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 1: shadow and pilings under the planks
-    const id = DECK[ty * MW + tx]; if (!id) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (!id || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     c.g.fillStyle = 'rgba(14,34,60,0.28)'; c.g.fillRect(ox + 2, oy + 3, TS, TS);
     if (!deckAt(tx, ty + 1)) { // the deck stands up off the ground: a front face with slats under its south edge, and a shadow below that
       c.g.fillStyle = 'rgba(14,34,60,0.3)'; c.g.fillRect(ox + 2, oy + TS + 5, TS, 4);
@@ -302,7 +303,7 @@ function drawDeck(c) { // tile-based decking: planks run along the walkway, open
     }
   }
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 2: planks and edge beams
-    const id = DECK[ty * MW + tx]; if (!id) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (!id || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     const L = deckAt(tx - 1, ty), R = deckAt(tx + 1, ty), U = deckAt(tx, ty - 1), D = deckAt(tx, ty + 1), horiz = (L || R) && !(U || D);
     if (!horiz) for (let y = 0; y < TS; y += 4) {
       const k = ty * 4 + (y >> 2); RC(c, ox, oy + y, TS, 4, k & 1 ? st.b : st.a); RC(c, ox, oy + y, TS, 1, st.hi); RC(c, ox, oy + y + 3, TS, 1, st.lo);
@@ -317,7 +318,7 @@ function drawDeck(c) { // tile-based decking: planks run along the walkway, open
     if (!R) { RC(c, ox + TS - 2, oy, 2, TS, st.beam); RC(c, ox + TS - 2, oy, 1, TS, st.beamHi); }
   }
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 3: rails along open edges that face water (so walkway ends stay open)
-    const id = DECK[ty * MW + tx]; if (id < 4) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (id < 4 || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     const H = 9; // railings stand up off the deck: tall capped posts with a top rail and a lower rail between them
     const post = (x, yb) => { RC(c, x, yb - H, 2, H + 1, st.post); RC(c, x - 1, yb - H - 1, 4, 2, st.beamHi); RC(c, x - 1, yb - H + 1, 4, 1, st.beam); };
     const hrail = (x0, x1, yb) => { RC(c, x0, yb - H + 2, x1 - x0, 2, st.hi); RC(c, x0, yb - H + 4, x1 - x0, 1, st.post); RC(c, x0, yb - 4, x1 - x0, 1, st.hi); RC(c, x0, yb - 3, x1 - x0, 1, st.post); };
@@ -413,6 +414,9 @@ function instantiate(s) {
     case 'bench': if (!SPR.bench) return; o = { k: 'bench', spr: SPR.bench }; break;
     case 'decor': if (!SPR.decor[s.d]) return; o = { k: 'decor', spr: SPR.decor[s.d] }; break;
     case 'board': { const sp = boardSpr(s.v || 'task'); if (!sp) return; o = { k: 'board', v: s.v || 'task', spr: sp }; break; }   // the boards by the spawn (js/boards.js)
+    case 'bldg': { const sp = bldgSpr(s.v || 'matt'); if (!sp) return; o = { k: 'bldg', v: s.v || 'matt', spr: sp }; break; }   // a shop you walk into (js/buildings.js)
+    case 'fence': { const sp = fenceSpr(s.v || 'h'); if (!sp) return; o = { k: 'fence', v: s.v || 'h', spr: sp }; break; }
+    case 'sign': { const sp = signSpr(s.v || 'one'); if (!sp) return; o = { k: 'sign', v: s.v || 'one', spr: sp, box: [-2, -2, 4, 2] }; break; }
     case 'tip': o = { k: 'tip', spr: tipSpr() || mk(1, 1), sy: s.y - 60, ph: hash2(s.x | 0, s.y | 0, 7) * 3.2 }; break;   // a tip note on the ground (js/tips.js): flat, so it is drawn under anyone standing on it
     default: return;
   }
@@ -421,6 +425,7 @@ function instantiate(s) {
   o.x = s.x; o.y = s.y; o.src = s;
   if (sd) { o.box = sd[0]; if (sd[1]) o.ia = sd[1]; }
   W.objs.push(o); if (o.box) W.solids.push(o);
+  if (o.k === 'bldg') addBuilding(s, o); if (o.k === 'fence') addFence(s, o);
   if (o.k === 'museum') for (const [part, sy] of [['ground', -400], ['back', -21], ['cols', -11]]) W.objs.push({ k: 'museum' + part, x: o.x, y: o.y, sy: o.y + sy, spr: o.spr[part] || o.spr, part, owner: o });   // the building is drawn in three pieces at their own depths: the ground, the wall and roof (in front of you when you are south of the wall), the columns
   if (o.k === 'furnace') W.solids.push({ k: 'furnace', x: o.x, y: o.y, box: [-39, -8, 20, 8] });   // the conveyor belt beside it is solid too
   if (o.k === 'mprop' && isArch(o.n) && SPR.mprop[o.n + '_tip']) W.objs.push({ k: 'mprop', x: o.x, y: o.y, sy: o.y - 6, spr: SPR.mprop[o.n + '_tip'], n: o.n + '_tip', nosel: true });   // the top of the arch is drawn over you when you are in the doorway: you walk under it
@@ -436,7 +441,7 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
-  cliffBuild(); if (typeof tipAssign === 'function') tipAssign();
+  cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof bridgeObjs === 'function') bridgeObjs();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
 function computeStairs() {   // a stairs arch with no rope across it can be walked up: you climb from the floor into the doorway and on into the corridor beyond
@@ -654,7 +659,7 @@ function loadMap(map) {
   MAPDATA = map; W.theme = map.theme || 'day';   // (the distances and wading depth are worked out once everything is read in: rebuildAll)
   if (!map.structs) map.structs = map.pier ? [{ t: 'pier', x0: map.pier.x0, y0: map.pier.y0, x1: map.pier.x1, y1: map.pier.y1, style: 0, rails: false, posts: true }] : [];
   map.pier = null;
-  if (Array.isArray(map.deck) && map.deck.length === MH && map.deck.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) DECK[y * MW + x] = Math.min(6, Math.max(0, map.deck[y].charCodeAt(x) - 48));
+  if (Array.isArray(map.deck) && map.deck.length === MH && map.deck.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) DECK[y * MW + x] = Math.min(7, Math.max(0, map.deck[y].charCodeAt(x) - 48));
   for (const q of map.structs) { const id = (q.style | 0) % 3 + 1 + (q.rails ? 3 : 0); for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (x >= 0 && y >= 0 && x < MW && y < MH) DECK[y * MW + x] = id; } // old pier / bridge rectangles become deck tiles
   map.structs = [];
   if (Array.isArray(map.site) && map.site.length === MH && map.site.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) SITE[y * MW + x] = FEATURES.sites || EDIT ? Math.min(4, Math.max(0, map.site[y].charCodeAt(x) - 48)) : 0;
@@ -693,6 +698,7 @@ function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk
   const x0 = x - hw, x1 = x + hw, y0 = y - hh, y1 = y;
   for (const o of W.solids) {
     const bx = o.x + o.box[0], by = o.y + o.box[1]; if (x < bx - 16 || x > bx + o.box[2] + 16 || y < by - 16 || y > by + o.box[3] + 16) continue;   // only the solids near you (judged by their own edges, so a wide building is not skipped)
+    if (o.owner && o.owner.gate && o.owner.open > 0.5) continue;   // (a fence gate standing open)
     if (x1 > bx && x0 < bx + o.box[2] && y1 > by && y0 < by + o.box[3]) return true;
   }
   return false;

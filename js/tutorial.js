@@ -56,7 +56,7 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
   const t = S.tut | 0;
   if (t < 4) return null;   // (the digs use the hand and the usual hints)
   const exitPt = () => { const o = W.objs.find(q => q.k === 'mexit'); return o && { x: o.x, y: o.y - 8 }; };
-  const objPt = k => { const o = W.objs.find(q => q.k === k); return o && { x: o.x, y: o.y - 20 }; };
+  const objPt = k => { const o = W.objs.find(q => q.k === k) || (typeof bldgFor === 'function' && bldgFor(k) || {}).counter; return o && { x: o.x, y: o.y - 20 }; };   // (a stall, or the counter in the shop that does its job: js/buildings.js)
   if (t === 4) {
     if (inMuseum()) { const c = W.objs.find(o => typeof isCuratorObj === 'function' && isCuratorObj(o)); return { tip: S.don && S.don.jug && S.don.ancient_bowl ? 'Swap in your better Clay Jug' : 'Donate your new finds to the curator', at: c && { x: c.x, y: c.y - 30 } }; }
     return { tip: 'Bag full! Take your finds to the museum', at: MDOOR && { x: MDOOR.x, y: MDOOR.y - 24 } };

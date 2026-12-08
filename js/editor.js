@@ -12,7 +12,11 @@ const PAL = [
   { k: 'camp', n: 'Camp (process and craft)' }, { k: 'shop', n: 'Merchant stall' }, { k: 'gear', n: 'Equipment stall' }, { k: 'ward', n: 'Wardrobe stall' }, { k: 'bench', n: 'Workbench' }, { k: 'campfire', n: 'Campfire' }, { k: 'board', v: 'task', n: 'Task board' }, { k: 'board', v: 'lead', n: 'Leaderboard' }, { k: 'board', v: 'chalk', n: 'Chalkboard' }, { k: 'tip', n: 'Tip note (its text: the next unused tip in js/tips.js, or set id)' }, { k: 'cliff', n: 'Cliff (test, 6 x 4)' }, { k: 'cliffpair', n: 'Cliff, two steps with stairs' }, { k: 'cstair', n: 'Cliff stair (its top left on the east or west edge of a painted cliff, where the top step goes)' }, { k: 'rope', v: 'tl', n: 'Rope barrier: top left' }, { k: 'rope', v: 't', n: 'Rope barrier: top' }, { k: 'rope', v: 'tr', n: 'Rope barrier: top right' }, { k: 'rope', v: 'l', n: 'Rope barrier: left' }, { k: 'rope', v: 'r', n: 'Rope barrier: right' }, { k: 'rope', v: 'bl', n: 'Rope barrier: bottom left' }, { k: 'rope', v: 'b', n: 'Rope barrier: bottom' }, { k: 'rope', v: 'br', n: 'Rope barrier: bottom right' }, { k: 'rope', v: 'short', n: 'Rope barrier: short (16 px)' }, { k: 'anvil', n: 'Anvil' }, { k: 'hammer', n: 'Decorative hammer' }, { k: 'furnace', n: 'Furnace' }, { k: 'tree', v: 0, n: 'Tree' }, { k: 'tree', v: 1, n: 'Bare tree' },
   { k: 'decor', d: 'flower0', n: 'Flower: red' }, { k: 'decor', d: 'flower1', n: 'Flower: purple' }, { k: 'decor', d: 'flower2', n: 'Flower: gold' }, { k: 'decor', d: 'flower3', n: 'Flower: small red' }, { k: 'decor', d: 'flower4', n: 'Flower: small white' }, { k: 'decor', d: 'flower5', n: 'Flower: poppy' }, { k: 'decor', d: 'flower6', n: 'Flower: blue' }, { k: 'decor', d: 'flower7', n: 'Flower: pink' },
   { k: 'decor', d: 'bush0', n: 'Bush 1' }, { k: 'decor', d: 'bush1', n: 'Bush 2' }, { k: 'decor', d: 'bush2', n: 'Bush 3' }, { k: 'decor', d: 'bush3', n: 'Bush 4' }, { k: 'decor', d: 'bush4', n: 'Bush 1 (olive)' }, { k: 'decor', d: 'bush5', n: 'Bush 2 (olive)' }, { k: 'decor', d: 'bush6', n: 'Bush 3 (olive)' }, { k: 'decor', d: 'bush7', n: 'Bush 4 (olive)' },
-  { k: 'decor', d: 'rock0', n: 'Rock' }, { k: 'decor', d: 'rock1', n: 'Big rock' }, { k: 'decor', d: 'pebble0', n: 'Pebble 1' }, { k: 'decor', d: 'pebble1', n: 'Pebble 2' }, { k: 'decor', d: 'pebble2', n: 'Pebble 3' }
+  { k: 'decor', d: 'rock0', n: 'Rock' }, { k: 'decor', d: 'rock1', n: 'Big rock' }, { k: 'decor', d: 'pebble0', n: 'Pebble 1' }, { k: 'decor', d: 'pebble1', n: 'Pebble 2' }, { k: 'decor', d: 'pebble2', n: 'Pebble 3' },
+  { k: 'bldg', v: 'matt', n: "Mattocks 'n More (equipment shop)" }, { k: 'bldg', v: 'bits', n: "Bits 'n Bobs (merchant)" }, { k: 'bldg', v: 'thrift', n: "Kudo's Thrift (clothes)" },
+  { k: 'fence', v: 'h', n: 'Fence: east-west' }, { k: 'fence', v: 'h2', n: 'Fence: east-west 2' }, { k: 'fence', v: 'v', n: 'Fence: north-south' }, { k: 'fence', v: 'vopen', n: 'Fence: north-south, open end' },
+  { k: 'fence', v: 'dd', n: 'Fence: diagonal down' }, { k: 'fence', v: 'ddopen', n: 'Fence: diagonal down, open end' }, { k: 'fence', v: 'du', n: 'Fence: diagonal up' }, { k: 'fence', v: 'hgate', n: 'Fence gate (opens as you walk up)' },
+  { k: 'sign', v: 'one', n: 'Signpost' }, { k: 'sign', v: 'two', n: 'Signpost, two arms' },
   // (the nature and decoration sprites were removed while they are remade: add new palette entries here)
 ];
 let EPAL = PAL;   // the palette in use: the museum has its own (cases with every item, wall panels, stage...)
@@ -35,7 +39,7 @@ function mpropPic(pn, item, st) {   // a museum prop as one picture (case + what
   if (s.over && MUSEUM_GLASS) { c.g.globalAlpha = s.overA; if (s.overB) { c.g.drawImage(s.overG, 0, -top); c.g.globalCompositeOperation = 'multiply'; c.g.drawImage(s.overB, 0, -top); c.g.globalCompositeOperation = 'source-over'; } else c.g.drawImage(s.over, 0, -top); c.g.globalAlpha = 1; }
   c.ax = s.ax; c.ay = s.ay - top; return mpCache[key] = c;
 }
-const LABELS = { mprop: 'Museum', camp: 'Camp', shop: 'Stall', bench: 'Workbench', campfire: 'Campfire', tip: 'Tip note', board: 'Board', anvil: 'Anvil', hammer: 'Hammer', furnace: 'Furnace', tree: 'Tree', decor: 'Scenery' };
+const LABELS = { bldg: 'Building', fence: 'Fence', sign: 'Signpost', mprop: 'Museum', camp: 'Camp', shop: 'Stall', bench: 'Workbench', campfire: 'Campfire', tip: 'Tip note', board: 'Board', anvil: 'Anvil', hammer: 'Hammer', furnace: 'Furnace', tree: 'Tree', decor: 'Scenery' };
 
 function entrySpr(e) {
   switch (e.k) {
@@ -45,6 +49,9 @@ function entrySpr(e) {
     case 'campfire': return SPR.campfire && SPR.campfire[0];
     case 'tip': return tipSpr();
     case 'board': return boardSpr(e.v || 'task');
+    case 'bldg': return bldgSpr(e.v || 'matt');
+    case 'fence': return fenceSpr(e.v || 'h');
+    case 'sign': return signSpr(e.v || 'one');
     case 'cliff': return cliffSprite(e.w || 6, e.h || 4);
     case 'cliffpair': return cliffPairSprite();
     case 'cstair': return cliffStairArt();
@@ -159,9 +166,17 @@ function lineTiles(x0, y0, x1, y1, fn) {
 function placeAt(wx, wy) {
   const e = ED.place; if (!e) { msg('Pick an object from the palette first.'); return; }
   const o = { k: e.k, x: snapv(wx), y: snapv(wy) }; if (e.kind) o.kind = e.kind; if (e.v != null) o.v = e.v; if (e.style) o.style = e.style; if (e.d) o.d = e.d; if (e.k === 'mprop') { o.n = e.pn; if (e.item) o.item = e.item; }
+  if (e.k === 'fence') fenceSnap(o);   // (its end lands on a fence post close by: pieces join up)
+  if (e.k === 'sign') o.text = '';
   if (e.k === 'portal') { o.to = e.style === 'exit' ? 'island' : 'cave'; o.sx = e.style === 'exit' ? 512 : 512; o.sy = e.style === 'exit' ? 224 : 912; } if (e.k === 'note') o.text = 'Write your tip here.';
   if (o.k === 'mprop') { const wy = wallY(o.n, o.x, o.y); if (wy != null) o.y = wy; }
   MAPDATA.objects.push(o); rebuildAndSelect(o); commit();
+}
+function fenceSnap(o) {   // a fence piece placed near another: one of its ends moves onto the nearest post end within 10 px
+  const me = BL.meta && BL.meta.fence[o.v]; if (!me) return; const ends = q => { const f = BL.meta.fence[q.v]; return f ? [[q.x, q.y], [q.x + f.b[0] - f.a[0], q.y + f.b[1] - f.a[1]]] : []; };
+  const mine = [[0, 0], [me.b[0] - me.a[0], me.b[1] - me.a[1]]]; let best = null;
+  for (const q of MAPDATA.objects) if (q.k === 'fence') for (const e of ends(q)) for (const m of mine) { const d = Math.hypot(o.x + m[0] - e[0], o.y + m[1] - e[1]); if (d < 10 && (!best || d < best.d)) best = { d, x: e[0] - m[0], y: e[1] - m[1] }; }
+  if (best) { o.x = best.x; o.y = best.y; }
 }
 function hitTest(wx, wy) {
   const objs = W.objs.slice().sort((a, b) => b.y - a.y);
@@ -280,6 +295,7 @@ function edChange(e) {
   else if (t.id === 'edNext') { if (!t.value) return; const [pn, item] = t.value.split('|'); ED.place = { k: 'mprop', pn, item: item || undefined, n: pn }; ED.tool = 'place'; updateBar(); }
   else if (ED.sel && t.id === 'edMItem') { const v = t.value || null; if (v) ED.sel.src.item = v; else delete ED.sel.src.item; delete ED.sel.src.st; rebuildAndSelect(ED.sel.src); commit(); }
   else if (ED.sel && t.id === 'edMSt') { const v = +t.value; if (v) ED.sel.src.st = v; else delete ED.sel.src.st; rebuildAndSelect(ED.sel.src); commit(); }
+  else if (ED.sel && t.id === 'edSignT') { ED.sel.src.text = t.value.slice(0, 140); commit(); }
   else if (ED.sel && t.id === 'edPTo') { ED.sel.src.to = t.value.trim().toLowerCase(); ED.sel.to = ED.sel.src.to; commit(); }
   else if (ED.sel && (t.id === 'edPSx' || t.id === 'edPSy')) { const k = t.id === 'edPSx' ? 'sx' : 'sy'; ED.sel.src[k] = Math.round(+t.value) || 0; ED.sel[k] = ED.sel.src[k]; commit(); }
   else if (t.id === 'edFile' && t.files[0]) {
@@ -402,7 +418,7 @@ function drawZones(cx, cy) {   // the painted zones, tinted in their colour with
 function buildEditorUI() {
   const el = document.createElement('div'); el.id = 'ed';
   const tiles = TILE_NAMES.map((n, i) => i === 5 ? '' : `<button class="edt" data-ed="tile:${i}" data-t="${i}"><span style="background:${TILE_COL[i]}"></span>${n}<kbd>${i + 1}</kbd></button>`).join('')
-    + `<h4>Decking (piers, bridges, boardwalks)</h4>` + ['Driftwood', 'Dark oak', 'Pale stone', 'Driftwood + rails', 'Dark oak + rails', 'Pale stone + rails'].map((n, i) => `<button class="edt" data-ed="tile:${101 + i}" data-t="${101 + i}"><span style="background:${STRUCT_STYLES[i % 3].a}"></span>${n}</button>`).join('')
+    + `<h4>Decking (piers, bridges, boardwalks)</h4>` + ['Driftwood', 'Dark oak', 'Pale stone', 'Driftwood + rails', 'Dark oak + rails', 'Pale stone + rails', 'Bridge (new art: 2 tiles deep, east-west)'].map((n, i) => `<button class="edt" data-ed="tile:${101 + i}" data-t="${101 + i}"><span style="background:${STRUCT_STYLES[i % 3].a}"></span>${n}</button>`).join('')
     + `<button class="edt" data-ed="tile:100" data-t="100"><span style="background:#1c4a6e"></span>Remove decking</button>`
     + `<h4>Dig sites (a better mattock opens each tier)</h4>` + [1, 2, 3].map(z => `<button class="edt" data-ed="tile:${200 + z}" data-t="${200 + z}"><span style="background:${SITES[z].col}"></span>${SITES[z].n} (tier ${SITES[z].tier})</button>`).join('')
     + `<button class="edt" data-ed="tile:200" data-t="200"><span style="background:#4a6a3a"></span>Remove dig site</button>`
@@ -471,6 +487,8 @@ function refreshInspector(quick) {
     if (/^case_/.test(n)) extra += `<label>On display<select id="edMItem"><option value="">(empty)</option>${Object.keys(I).filter(id => I[id].case === n).map(id => `<option value="${id}" ${id === src.item ? 'selected' : ''}>${esc2(I[id].label)}</option>`).join('')}</select></label>`;
     if (it && it.stages) extra += `<label>Built so far<select id="edMSt"><option value="0">Finished</option>${it.stages.map((_, i) => `<option value="${i + 1}" ${i + 1 === (src.st | 0) ? 'selected' : ''}>Stage ${i + 1} of ${it.stages.length + 1}</option>`).join('')}</select></label>`;
   }
+  if (k === 'sign') extra = `<label>What it says<textarea id="edSignT" rows="3" maxlength="140">${esc2(src.text || '')}</textarea></label>`;
+  if (k === 'bldg') extra = '<p class="mut">Placed by the middle of its door, on the ground line. You walk in through the door.</p>';
   if (k === 'patch') extra = '<p class="mut">Flowers are scattered on grass inside this circle.</p>';
   el.innerHTML = `<b>${LABELS[k] || k}</b><div id="edCoords" class="mut">x ${s.x}  y ${s.y}</div>${extra}<button data-ed="del" class="danger">Delete</button>`;
 }

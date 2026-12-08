@@ -214,7 +214,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -412,6 +412,8 @@ function drawEnt(o, cx, cy, now) {
       if (STALL_KINDS.includes(o.k)) { drawShop(o, cx, cy, now); return; }
       if (o.k === 'furnace') { drawFurnace(o, cx, cy, now); return; }
       if (o.k === 'board') { drawBoard(o, cx, cy); return; }
+      if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
+      if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }
