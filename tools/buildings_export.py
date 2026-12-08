@@ -18,7 +18,10 @@ GEO = {
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
                  counter=(60, 167, 34, 26), anim={}),
-  'thrift': dict(file='Kudos_thrifts', x0=11, x1=107, top=44, rb=125, bottom=207, d0=55, d1=72, floor=8, anim={}),
+  # Kudo's Thrift (8 Dec art): groups "Thrift" (outside; its frame 2 has the sign's R gone out: it flickers) and "Indoors" (frame 1)
+  'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, flick=1, front=197,
+                 solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
+                 counter=(25, 114, 14, 34), anim={}),
 }
 meta = {'b': {}, 'fence': {}, 'sign': {}}
 for bid, G in GEO.items():
@@ -44,9 +47,10 @@ for bid, G in GEO.items():
     body.crop(bb).save('%s/%s.png' % (OUT, bid))
     if inn is not None:
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
+    if 'flick' in G: comp(group(G['out']), G['flick']).crop(bb).save('%s/%s_flick.png' % (OUT, bid))
     for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     if 'floor' in G: fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
-    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']))
+    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []))
     if inn is not None:   # drawn inside: the art itself, its front wall drawn in front of you, solid boxes (picture coords)
         meta['b'][bid].update(art=True, front=G['front'] - oy, solid=[[x - ox, y - oy, w, h] for x, y, w, h in G['solid']], counter=[G['counter'][0] - ox, G['counter'][1] - oy, G['counter'][2], G['counter'][3]])
 
