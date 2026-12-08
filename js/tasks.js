@@ -50,6 +50,7 @@ const zoneDigs = id => (S.stats.z && S.stats.z[id]) | 0;
 const groupDone = q => ART_CATS.some(([, , ids]) => ids.every(id => !ITEM[id] || q(id)));
 const exhibitDone = () => EXHIBIT_SETS.some(([set]) => { const ps = EXHIBITS.filter(e => e.set === set); return ps.length && ps.every(e => S.don && S.don[e.id]); });
 const ACH = [
+  ['tut', 'dig', 'Learning the Ropes', 'Finish the walkthrough', 1, () => (S.tut | 0) >= 99 ? 1 : 0, [25, 25], 1],   // (the walkthrough's own reward, given as it ends)
   ['dig1', 'dig', 'First Dig', 'Dig once', 1, () => S.stats.digs, [0, 10], 1],
   ['dig25', 'dig', 'Getting Started', 'Dig 25 times', 25, () => S.stats.digs, [5, 25], 1],
   ['dig100', 'dig', 'Digging In', 'Dig 100 times', 100, () => S.stats.digs, [20, 50], 2],
@@ -168,7 +169,7 @@ function taskPay(c, msg) { if (c) { S.coins = (S.coins | 0) + c; gainXP(c); } TA
 TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S.ach remembers them)
   if ((S.tut | 0) < 99) return;   // (none during the walkthrough: they are credited, in one notice, when it ends)
   S.ach = S.ach || {}; const r0 = rankOf(rankPts()); let n = 0, coins = 0, xp = 0;
-  for (const a of ACH) if (!S.ach[a.id] && a.val() >= a.goal) { S.ach[a.id] = Date.now(); n++; coins += a.c; xp += a.x; if (a.c) S.coins = (S.coins | 0) + a.c; if (a.x) gainXP(a.x); if (!quiet) TASKS.q.push(`Achievement: ${a.n}` + (a.c ? ` (+${a.c} coins)` : a.x ? ` (+${a.x} XP)` : '') + (a.extra ? ` · ${a.extra}` : '')); }
+  for (const a of ACH) if (!S.ach[a.id] && a.val() >= a.goal) { S.ach[a.id] = Date.now(); if (!(quiet && a.id === 'tut')) { n++; coins += a.c; xp += a.x; } /* (the walkthrough's one gets its own notice) */ if (a.c) S.coins = (S.coins | 0) + a.c; if (a.x) gainXP(a.x); if (!quiet || a.id === 'tut') TASKS.q.push(`Achievement: ${a.n}` + (a.c ? ` (+${a.c} coins${a.x !== a.c ? `, +${a.x} XP` : ''})` : a.x ? ` (+${a.x} XP)` : '') + (a.extra ? ` · ${a.extra}` : '')); }
   if (quiet && n) TASKS.q.push(`${n} achievement${n > 1 ? 's' : ''} earned so far` + (coins || xp ? `: ${coins ? `+${coins} coins, ` : ''}+${xp} XP` : ''));
   const r1 = rankOf(rankPts()); if (r1 > r0) TASKS.q.push(`New rank: ${rankTitle(r1)}!`);
   if (n) saveState();
