@@ -56,14 +56,71 @@ function skyDraw(cx, cy, now) {   // over the finished scene: cloud shadows, bir
   const out = typeof BLDG_OUT === 'number' ? BLDG_OUT : 1;   // indoors: no clouds or birds over the room (they fade as you walk in)
   if ((!SKY.birds.length && !SKY.clouds.length) || out <= 0.01) return; const sun = (typeof SUN === 'number' ? SUN : 1) * out, im = ASSET.img.birds;
   if (im && !SKY.dark) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = '#10141c'; c.g.fillRect(0, 0, im.width, im.height); SKY.dark = c; }   // the birds as dark shapes, for their shadows
+  const sh = shadeOpen(cx, cy), g0 = g; if (sh) g = sh;   // the shadows are drawn on a layer of their own, so on buildings they can be moved to where they really fall (shadeClose)
   for (const c of SKY.clouds) { const fade = Math.min(1, c.t / 4); g.globalAlpha = SKY_CFG.cloudShade * sun * fade; g.drawImage(c.s, Math.round(c.x - cx), Math.round(c.y - cy)); }
   if (im) for (const b of SKY.birds) {   // the shadow: the bird's shape, dark and flattened, straight below it
     const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = Math.round(b.x - cx), sy = Math.round(b.y - cy);
     g.save(); g.globalAlpha = 0.22 * sun; g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(SKY.dark, f * A.w, A.y, A.w, A.h, -A.w / 2, -A.h / 4, A.w, A.h / 2); g.restore();
   }
-  g.globalAlpha = 1;
+  g.globalAlpha = 1; if (sh) { g = g0; shadeClose(); }
   if (im) for (const b of SKY.birds) {
     const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = Math.round(b.x - cx), sy = Math.round(b.y - b.alt - cy);
     g.save(); g.globalAlpha = out; g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(im, f * A.w, A.y, A.w, A.h, -Math.round(A.w / 2), -Math.round(A.h / 2), A.w, A.h); g.restore();
   }
+}
+
+// ---- shadows from the sky on buildings ----
+// A cloud's or a bird's shadow falls straight down. On flat ground it shows where it is drawn, but a roof is up in the air and a front wall stands upright:
+//   a roof shows the shadow on the ground it covers (that ground would be drawn lower down the screen, by the building's height),
+//   a front wall shows, all the way up, the shadow at its foot (so a cloud's edge sweeps across a wall as a straight vertical line).
+// SHADE_PROF: for each building, which row of its picture each row shows the shadow of (rows counted in the building's own picture).
+//   roof: the first row of the front wall (above it is the roof); foot: the ground line under the wall.
+const SHADE_PROF = {
+  matt: { roof: 72, foot: 180 }, bits: { roof: 69, foot: 178 }, thrift: { roof: 102, foot: 179 },
+  museum: r => r < 82 ? r + 64 : r < 134 ? 146 : r < 138 ? r + 12 : r < 167 ? (r + 117.9) / 1.7059 : r };   // the museum: roof, then the wall and columns (standing on the porch, 12 px up), the porch, the steps down, the ground
+const SHADE = { L: null, segs: {}, pool: [], list: [], sil: null, M: 120 };   // M: how far below the screen the shadows are drawn too (a roof can show the shadow of ground off the bottom of the screen)
+function shadeSegs(key, h) {   // a building's rows as runs drawn with one drawImage each: a run of rows showing a run of ground rows, evenly stretched (k: ground rows per row; 0 for a wall)
+  if (SHADE.segs[key]) return SHADE.segs[key]; const P = SHADE_PROF[key], f = typeof P === 'function' ? P : r => r < P.roof ? r + P.foot - P.roof : P.foot, segs = []; let cur = null;
+  for (let r = 0; r < h; r++) { const s = f(r);
+    if (cur && Math.abs(s - (cur.s0 + cur.k * (r - cur.r0))) < 0.01) { cur.n++; continue; }
+    if (cur && cur.n === 1) { cur.k = s - cur.s0; cur.n = 2; continue; }
+    cur = { r0: r, n: 1, s0: s, k: 0 }; segs.push(cur); }
+  return SHADE.segs[key] = segs;
+}
+function shadeMuseumSil(s) {   // the museum's outline: all its pieces together
+  if (SHADE.sil) return SHADE.sil; const c = mk(s.width, s.height); for (const p of [s.ground, s, s.door, s.cols]) if (p) c.g.drawImage(p, 0, 0); return SHADE.sil = c;
+}
+function shadeOpen(cx, cy) {   // the buildings on screen; if there are any, a fresh shadow layer (drawn on like the screen) to draw the shadows on
+  const list = SHADE.list; list.length = 0; if (!W || !W.objs || typeof G0 === 'undefined') return null;
+  for (const o of W.objs) {
+    let key, sil, a = 1;
+    if (o.k === 'bldg' && o.spr && o.spr.m && o.src) { key = o.src.v; sil = o.spr; a = o.fade == null ? 1 : o.fade; }
+    else if (o.k === 'museum' && o.spr && o.spr.ground) { key = 'museum'; sil = shadeMuseumSil(o.spr); }
+    else continue;
+    if (!SHADE_PROF[key] || a <= 0.01) continue;
+    const bx = Math.round(o.x - (o.spr.ax || 0) - cx), by = Math.round(o.y - (o.spr.ay || 0) - cy);
+    if (bx + sil.width < 0 || bx > VW || by + sil.height < 0 || by > VH) continue;
+    list.push({ key, sil, a, bx, by });
+  }
+  if (!list.length) return null;
+  const T = G0.getTransform(), w = cv.width, h = cv.height + Math.ceil(SHADE.M * T.a);
+  if (!SHADE.L || SHADE.L.width !== w || SHADE.L.height !== h) SHADE.L = mk(w, h);
+  const q = SHADE.L.g; q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.setTransform(T); q.imageSmoothingEnabled = false; SHADE.T = T;
+  return q;
+}
+function shadeClose() {   // move the shadow on each building to where it falls, then lay the layer over the screen
+  const L = SHADE.L, q = L.g, T = SHADE.T, K = T.a, list = SHADE.list; q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1;
+  list.forEach((b, i) => {   // first each building's own shadow, from the layer as drawn ...
+    const w = b.sil.width, h = b.sil.height, pw = Math.ceil(w * K), ph = Math.ceil(h * K), dx = b.bx * K + T.e, dy = b.by * K + T.f;
+    let P = SHADE.pool[i]; if (!P || P.width < pw || P.height < ph) P = SHADE.pool[i] = mk(Math.max(pw, P ? P.width : 0), Math.max(ph, P ? P.height : 0));
+    const pg = P.g; pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, P.width, P.height); pg.imageSmoothingEnabled = true;
+    for (const s of shadeSegs(b.key, h)) { const sh = s.k ? s.k * s.n * K : 1; pg.drawImage(L, dx, dy + s.s0 * K, w * K, sh, 0, s.r0 * K, w * K, s.n * K); }
+    pg.imageSmoothingEnabled = false; pg.globalCompositeOperation = 'destination-in'; pg.drawImage(b.sil, 0, 0, w * K, h * K); pg.globalCompositeOperation = 'source-over';   // only where the building is
+    b.P = P; b.dx = dx; b.dy = dy; b.pw = w * K; b.ph = h * K;
+  });
+  q.imageSmoothingEnabled = false;
+  for (const b of list) { q.globalAlpha = b.a; q.globalCompositeOperation = 'destination-out'; q.drawImage(b.sil, b.dx, b.dy, b.pw, b.ph); }   // ... then the shadow as drawn taken off the building ...
+  q.globalCompositeOperation = 'source-over';
+  for (const b of list) { q.globalAlpha = b.a; q.drawImage(b.P, 0, 0, b.pw, b.ph, b.dx, b.dy, b.pw, b.ph); }   // ... and the moved one put on instead
+  q.globalAlpha = 1; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height); g.restore();
 }
