@@ -147,7 +147,7 @@ function findTarget() {
         if (cliffH(cxp, cyp + 4, 6, 6) !== lv || cliffStairAt(cxp, cyp) || liftBlocked(cxp, cyp + 4, lv)) continue;
         const z = siteAt(sx, sy - CLIFF_HT[lv]) || zoneSite(sx, sy - CLIFF_HT[lv]), t = typeAt(sx, sy - CLIFF_HT[lv]); if (!z && (t < 2 || t > 5)) continue;
         const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, e: CLIFF_HT[lv], tx, ty }; break; } }
-    if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, e: sb.e, tx: sb.tx, ty: sb.ty };
+    if (sb && !best && !(typeof bldgAt === 'function' && bldgAt(px, py))) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, e: sb.e, tx: sb.tx, ty: sb.ty };
     return best;
   }
   for (const dn of ['u', 'd', 'l', 'r']) {
@@ -159,7 +159,7 @@ function findTarget() {
       if ((z || ok) && !(pitV(Math.floor(sx / TS), Math.floor(sy / TS)) & 1) && Math.abs(pitZ(sx, sy) - pitZ(px, py)) < 0.6) { const sc = dd * 0.8 - (dn === ME.dir ? 8 : 0); if (!sb || sc < sb.sc) sb = { dn, dd, sc, z, tx: Math.floor(sx / TS), ty: Math.floor(sy / TS) }; break; }
     }
   }
-  if (sb && !best) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, tx: sb.tx, ty: sb.ty };
+  if (sb && !best && !(typeof bldgAt === 'function' && bldgAt(px, py))) best = { kind: 'dig', ref: null, sc: sb.sc, dist: sb.dd, dir: sb.dn, zone: sb.z, tx: sb.tx, ty: sb.ty };
   return best;
 }
 function faceTo(t) { if (t.dir) ME.dir = t.dir; }

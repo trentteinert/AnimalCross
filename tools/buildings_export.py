@@ -14,7 +14,10 @@ OUT = 'assets/bldg'; os.makedirs(OUT, exist_ok=True)
 # the building's walls in the art (picture coords before cropping): x0..x1 the walls, top..rb the roof (its depth is how deep the room is), bottom the ground line, door d0..d1
 GEO = {
   'matt':   dict(file='Mattocks_and_more', x0=12, x1=106, top=10, rb=82, bottom=190, d0=23, d1=58, floor=9, anim={'neon': 22, 'mA': 23, 'mB': 24}),
-  'bits':   dict(file='Bits_nbobs', x0=10, x1=110, top=31, rb=107, bottom=208, d0=27, d1=44, floor=4, anim={}),
+  # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
+  'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
+                 solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
+                 counter=(60, 167, 34, 26), anim={}),
   'thrift': dict(file='Kudos_thrifts', x0=11, x1=107, top=44, rb=125, bottom=207, d0=55, d1=72, floor=8, anim={}),
 }
 meta = {'b': {}, 'fence': {}, 'sign': {}}
@@ -24,14 +27,28 @@ for bid, G in GEO.items():
         for fr in F:
             if fr.get(i) is not None: return fr[i]
     anim = set(G['anim'].values())
-    body = Image.new('RGBA', (W, H))
-    for i, l in enumerate(L):
-        if l['type'] == 0 and l['vis'] and i > 0 and i not in anim and F[0].get(i) is not None: body.alpha_composite(F[0][i])
-    bb = body.getbbox(); ox, oy = bb[0], bb[1]
+    def group(name):   # the layers inside a group
+        gi = next(i for i, l in enumerate(L) if l['name'] == name and l['type'] == 1); lv = L[gi]['lv']; out = []
+        for i in range(gi + 1, len(L)):
+            if L[i]['lv'] <= lv: break
+            out.append(i)
+        return out
+    def comp(idx, k):
+        im = Image.new('RGBA', (W, H))
+        for i in idx:
+            if L[i]['type'] == 0 and L[i]['vis'] and F[k].get(i) is not None: im.alpha_composite(F[k][i])
+        return im
+    if 'out' in G: body = comp(group(G['out']), 0); inn = comp(group(G['inn']), G['innf'])
+    else: body = comp([i for i in range(1, len(L)) if i not in anim], 0); inn = None
+    bb = body.getbbox() if inn is None else tuple(f(a, b) for f, a, b in zip((min, min, max, max), body.getbbox(), inn.getbbox())); ox, oy = bb[0], bb[1]
     body.crop(bb).save('%s/%s.png' % (OUT, bid))
+    if inn is not None:
+        inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
     for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
-    fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
+    if 'floor' in G: fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
     meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']))
+    if inn is not None:   # drawn inside: the art itself, its front wall drawn in front of you, solid boxes (picture coords)
+        meta['b'][bid].update(art=True, front=G['front'] - oy, solid=[[x - ox, y - oy, w, h] for x, y, w, h in G['solid']], counter=[G['counter'][0] - ox, G['counter'][1] - oy, G['counter'][2], G['counter'][3]])
 
 W, H, L, F, *_ = read_frames('tools/src/Outdoor_items.aseprite')
 def save(i, name):

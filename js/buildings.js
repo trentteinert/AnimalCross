@@ -12,7 +12,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_floor', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_floor', 'thrift', 'thrift_floor', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['matt', 'matt_floor', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_in', 'thrift', 'thrift_floor', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -21,6 +21,10 @@ function bldgSpr(v) {   // the building from outside, anchored at the middle of 
   const key = 'bl_' + v; if (SPR[key]) return SPR[key]; const im = blImg(v), m = BL.meta && BL.meta.b[v]; if (!im || !m) return null;
   const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.round((m.d0 + m.d1) / 2); c.ay = m.bottom; c.m = m;
   for (const a of m.anim) c[a] = blImg(v + '_' + a);
+  if (m.art) {   // drawn inside (Bits 'n Bobs): the inside art, and its front wall cut out to draw in front of you
+    const ii = blImg(v + '_in'); c.inside = mk(ii.width, ii.height); c.inside.g.drawImage(ii, 0, 0); c.front = mk(ii.width, ii.height - m.front); c.front.g.drawImage(ii, 0, -m.front);
+    c.inside.g.clearRect(0, m.front, ii.width, ii.height - m.front); return SPR[key] = c;
+  }
   const w = m.x1 - m.x0, dp = m.rb - m.top;
   c.floor = mk(w, dp); const fl = blImg(v + '_floor');   // the room's floor: the floor art laid edge to edge, the walls' shade along the sides and the back
   if (fl) for (let y = 0; y < dp; y += fl.height) for (let x = 0; x < w; x += fl.width) c.floor.g.drawImage(fl, x, y); else { c.floor.g.fillStyle = '#b9a988'; c.floor.g.fillRect(0, 0, w, dp); }
@@ -51,6 +55,7 @@ function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key];
 
 // ---- putting them in the world (called from addObject in js/world.js) ----
 function addBuilding(s, o) {   // o: the building's object, already in W.objs; its walls, its room and what stands in it
+  if (o.spr.m.art) return addArtBuilding(s, o);
   const sp = o.spr, m = sp.m, X0 = o.x - sp.ax + m.x0, X1 = o.x - sp.ax + m.x1, dp = m.rb - m.top, Y0 = o.y - dp, Y1 = o.y, D0 = o.x - sp.ax + m.d0, D1 = o.x - sp.ax + m.d1, B = BLDG[s.v] || {};
   Object.assign(o, { X0, X1, Y0, Y1, D0, D1, fade: 1, role: B.role, name: B.n });
   const wall = (x, y, w, h) => W.solids.push({ k: 'bwall', x: 0, y: 0, box: [x, y, w, h], owner: o });
@@ -60,6 +65,13 @@ function addBuilding(s, o) {   // o: the building's object, already in W.objs; i
   const keep = keeperSpr(B.role); if (keep) W.objs.push({ k: 'bkeeper', owner: o, x: cx, y: cy - 7, spr: keep, nosel: true });
   const ctr = { k: 'bcounter', owner: o, x: cx, y: cy, spr: counterSpr(), box: [-20, -6, 40, 6], nosel: true }; W.objs.push(ctr); W.solids.push(ctr); o.counter = ctr;
   if (B.bench && SPR.bench) { const b = { k: 'bench', spr: SPR.bench, x: Math.round(X0 + 26), y: Y0 + 30, nosel: true, inside: o }; const sd = SOLIDS.bench; b.box = sd[0]; b.ia = sd[1]; W.objs.push(b); W.solids.push(b); }
+}
+function addArtBuilding(s, o) {   // a building with its inside drawn: walls and furniture from its solid boxes, the counter where the art has it
+  const sp = o.spr, m = sp.m, B = BLDG[s.v] || {}, ox = o.x - sp.ax, oy = o.y - sp.ay;
+  Object.assign(o, { X0: ox + m.x0, X1: ox + m.x1, Y0: oy + m.top, Y1: o.y, fade: 1, role: B.role, name: B.n });
+  for (const [x, y, w, h] of m.solid) W.solids.push({ k: 'bwall', x: 0, y: 0, box: [ox + x, oy + y, w, h], owner: o });
+  W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: o.Y0 - 0.5, spr: sp.inside, nosel: true }, { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
+  const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
   const f = o.spr.f, ax = f.a[0], ay = f.a[1], dx = f.b[0] - ax, dy = f.b[1] - ay, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
@@ -71,13 +83,15 @@ function addFence(s, o) {   // its rails are solid along the line from post to p
 function bldgTick(dt) {   // inside a building: its roof and front wall fade; a gate opens for anyone close by
   if (!ME) return;
   for (const o of W.objs) {
-    if (o.k === 'bldg') { const inn = ME.x > o.X0 && ME.x < o.X1 && ME.y > o.Y0 - 2 && ME.y < o.Y1 + 1.5; o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); }
+    if (o.k === 'bldg') { const inn = ME.x > o.X0 && ME.x < o.X1 && ME.y > o.Y0 - 2 && ME.y < o.Y1 - (o.spr.m.art ? 3 : -1.5); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); }
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
 const BL_NEON = now => { const burst = hash2(Math.floor(now / 2.2), 5, 78) < 0.4, h = hash2(Math.floor(now * 14), 3, 77); return burst ? h > 0.5 : h > 0.03; };   // the 'S that flickers: mostly lit, now and then a sputtering spell
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
+  if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
+  if (o.k === 'bldgfront' && o.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
   if (o.k === 'bkeeper') { const up = Math.sin(now * 1.6 + o.x) > 0.55 ? 1 : 0; g.drawImage(s, bx, by - up); return; }
@@ -94,11 +108,13 @@ function drawFence(o, cx, cy) {
 }
 function bldgTargets(px, py, consider) {   // called from findTarget: the counter inside a shop, signs
   for (const o of W.objs) {
-    if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
+    if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14); }   // (art buildings: anywhere close to the counter)
+    else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
     else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }
+function bldgAt(x, y) { for (const o of W.objs) if (o.k === 'bldg' && x > o.X0 - 4 && x < o.X1 + 4 && y > o.Y0 - 12 && y < o.Y1 + 2) return o; return null; }   // (no digging in a building, or right against its walls)
 function bldgFor(role) { return W.objs.find(o => o.k === 'bldg' && o.role === role); }   // (the walkthrough points at the shop that sells what it needs)
 
 // ---- bridges: a run of decking style 7, two tiles deep, west to east ----
