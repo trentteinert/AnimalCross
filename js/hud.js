@@ -340,7 +340,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hstab': HP.stab = p1; HUD.p_set(); sfx('pop'); return true;
     case 'acctopen': if (AUTH.on()) { AUTH.err = ''; AUTH.note = ''; HUD.p_acct(); } return true;
     case 'acctin': case 'acctup': if (!AUTH.busy) AUTH.form(a === 'acctup' ? 'up' : 'in'); return true;
-    case 'acctout': AUTH.signOut().then(() => { UI.toast('Logged out', 'info'); if (UI.cur) HUD.p_set(); }); return true;
+    case 'acctout': AUTH.signOut(); return true;   // (the page starts over as a new game: js/auth.js)
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;

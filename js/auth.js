@@ -30,7 +30,13 @@ AUTH.signUp = async function (email, pw) {
   return 'confirm';   // (the project asks new accounts to confirm their email first)
 };
 AUTH.signIn = async function (email, pw) { AUTH.keep(authSession(await AUTH.req('/auth/v1/token?grant_type=password', { email, password: pw }))); await AUTH.afterLogin(); };
-AUTH.signOut = async function () { const t = AUTH.s && AUTH.s.at; await AUTH.push(true); AUTH.keep(null); AUTH.ready = false; try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { } NET.reconnect(); };
+AUTH.signOut = async function () {   // your progress goes up to your account, then this device starts over as a new player (so a logged-out game never plays as you: it used to keep your save, and the island renamed it)
+  if (!confirm('Log out?\n\nYour progress is saved to your account. This device goes back to a new game until you log in again.')) return false;
+  if (!AUTH.ready) { try { await AUTH.sync(false); } catch (e) { } if (SAVE_LOCK) return false; }   // (not checked with the cloud yet this time: do that first)
+  await AUTH.push(true); if (!AUTH.ready || AUTH.sent !== JSON.stringify(S)) { UI.toast("Couldn't save to your account: still logged in. Try again when you're online", 'info'); return false; }
+  const t = AUTH.s && AUTH.s.at; AUTH.keep(null); AUTH.ready = false; try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { }
+  AUTH.adopt(null); return true;
+};
 AUTH.fromLink = function () {   // back from the confirmation email: the session comes in the address (#access_token=...)
   if (!/access_token=/.test(location.hash)) return false; const q = new URLSearchParams(location.hash.slice(1));
   AUTH.keep({ at: q.get('access_token'), rt: q.get('refresh_token'), exp: +q.get('expires_at') || Date.now() / 1000 + (+q.get('expires_in') || 3600), user: null });
@@ -40,7 +46,7 @@ AUTH.afterLogin = async function () { AUTH.syncing = true; try { await AUTH.sync
 const playTime = d => (d && d.stats && d.stats.time) || 0, mins = d => Math.round(playTime(d) / 60);
 AUTH.adopt = function (data) {   // play from this save: written to the device, then the page starts again. Nothing may save over it on the way out (SAVE_LOCK), or push this device's old save to the cloud
   SAVE_LOCK = true; AUTH.ready = false; clearTimeout(saveTimer);
-  try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else localStorage.removeItem(SAVE_KEY); } catch (e) { }
+  try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } } catch (e) { }
   location.reload();
 };
 AUTH.sync = async function (login) {   // this device's save against the account's cloud save: on signing in, and every time the game starts signed in

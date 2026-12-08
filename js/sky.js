@@ -26,7 +26,10 @@ function skyFlight() {   // a flight across the screen, passing near you
     const n = Math.round(skr(SKY_CFG.ducks[0], SKY_CFG.ducks[1] + 0.99)), sp = skr(48, 60), alt = skr(SKY_CFG.alt[0], SKY_CFG.alt[1]);
     for (let i = 0; i < n; i++) { const row = Math.ceil(i / 2), side = i === 0 ? 0 : i % 2 ? 1 : -1;   // the V: a leader, then pairs behind it to each side
       SKY.birds.push({ art: 'duck', x: x0 - vx * row * 13 - vy * side * row * 11, y: y0 - vy * row * 13 + vx * side * row * 11, vx: vx * sp, vy: vy * sp, alt: alt + skr(-3, 3), ph: Math.random() * 7, t: 0 }); }
-  } else SKY.birds.push({ art: ['blue', 'red', 'tan'][Math.floor(Math.random() * 3)], x: x0, y: y0, vx: vx * skr(62, 80), vy: vy * skr(62, 80), alt: skr(SKY_CFG.alt[0], SKY_CFG.alt[1]), ph: 0, t: 0, glide: skr(0.8, 1.6) });
+  } else {   // a small bird: its art flies down to the south-west at 45 degrees; half of them go south-east instead (the art flipped)
+    const ux = Math.SQRT1_2 * (Math.random() < 0.5 ? -1 : 1), uy = Math.SQRT1_2, D = Math.max(VW, VH) / 2 + 60, side = skr(-VW * 0.3, VW * 0.3), sp = skr(62, 80);
+    SKY.birds.push({ art: ['blue', 'red', 'tan'][Math.floor(Math.random() * 3)], x: cx - ux * D + uy * side, y: cy - uy * D - ux * side, vx: ux * sp, vy: uy * sp, alt: skr(SKY_CFG.alt[0], SKY_CFG.alt[1]), ph: 0, t: 0, glide: skr(0.8, 1.6) });
+  }
 }
 function cloudShape(i) {   // a soft blob of shadow: overlapping circles, blurred
   const w = 220 + (i % 3) * 50, h = Math.round(w * 0.55), c = mk(w, h), q = c.g;
