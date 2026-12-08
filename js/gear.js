@@ -1,7 +1,8 @@
 // Equipment systems (prototype, from "Kudos Equipment Systems" brief, 7 Dec 2026): mattock upgrades, mattock attachments, augments, brushes.
 //   Mattocks (MATTOCKS in js/data.js): Stone (the walkthrough's) → Bronze → Steel → Diamond, bought with coins at the workbench. Each is faster,
 //     opens the next dig zones, and makes decorated and gilded finds a little more likely.
-//   Attachments: bought once, kept for good, free to swap at the workbench. One slot (two on the Diamond Mattock, two different ones).
+//   Attachments: only dug up (8 Dec): about 1 dig in ATT_DIG brings up a broken one, from those your mattock can find (ATTACH need). Matt at Mattocks 'n More fixes it
+//     for a fee (ATT_FIX) and it is yours for good, free to swap at the workbench. A second one of the same: Matt buys it (ATT_SELL). One slot (two on the Diamond Mattock).
 //   Augments: from crates (coins); one random augment. New: a random strength (Common 60%, Uncommon 30%, Rare 10%). One you already have: up one strength; at Rare, nothing.
 //     Slots open with lifetime kudos (AUG_SLOTS). Small boosts, no downsides.
 //   Brushes (BRUSHES in js/data.js): Standard, Wide, Precision, Automatic; bought at the equipment stall, one in use, free to switch.
@@ -24,6 +25,7 @@ const ATTACH = [   // cat: the artifact group it favours (ART_CATS), +25% relati
   { id: 'swift', n: 'Swift Attachment', speed: 15, tier: -15, d: 'Digs 15% faster, but decorated and gilded finds are 15% rarer', need: 2, cost: 900 },
   { id: 'precision', n: 'Precision Attachment', speed: -10, tier: 15, d: 'Decorated and gilded finds are 15% more likely, but digs are 10% slower', need: 2, cost: 900 }];
 const ATT = {}; ATTACH.forEach(a => ATT[a.id] = a);
+const ATT_DIG = 150, ATT_FIX = [0, 60, 180], ATT_SELL = [0, 80, 220];   // 1 in this many digs; Matt's fee and what he pays for a spare, by the attachment's need (Bronze 1, Steel 2)
 const CAT_BOOST = 25;   // % for a group attachment
 const AUGS = [
   { id: 'swift', n: 'Swift Hands', d: v => `Dig ${v}% faster` },
@@ -36,7 +38,7 @@ const AUG_STR = ['Common', 'Uncommon', 'Rare'];
 
 // ---- the save ----
 function eqState() {
-  S.att = S.att || { own: [], on: [] }; S.aug = S.aug || { best: {}, on: [] }; S.brushes = S.brushes || ['std'];
+  S.att = S.att || { own: [], on: [] }; S.att.broken = S.att.broken || []; S.aug = S.aug || { best: {}, on: [] }; S.brushes = S.brushes || ['std'];
   if (!S.brushes.includes('std')) S.brushes.unshift('std'); if (!BRUSHES[S.gear.brush] || !S.brushes.includes(BRUSHES[S.gear.brush].id)) S.gear.brush = 0;
   const slots = attSlots(); S.att.on = S.att.on.filter((id, i, a) => ATT[id] && S.att.own.includes(id) && a.indexOf(id) === i).slice(0, slots);
   S.aug.on = S.aug.on.filter((id, i, a) => AUG[id] && S.aug.best[id] != null && a.indexOf(id) === i).slice(0, augSlots());
@@ -65,6 +67,21 @@ EQ.catOdds = function (rar) {   // the share of each group among the finds of on
   const list = ART_BY_R[rar] || [], ws = list.map(a => EQ.catW(a)), t = ws.reduce((p, q) => p + q, 0) || 1, out = {};
   list.forEach((a, i) => out[a.cat] = (out[a.cat] || 0) + ws[i] / t); return out;
 };
+
+// ---- attachments from the ground ----
+function attDig() {   // after a dig: now and then a broken attachment, one your mattock can find
+  if ((S.tut | 0) < 99 || Math.random() * ATT_DIG >= 1) return; eqState(); const pool = ATTACH.filter(a => a.need <= (S.gear.mattock | 0)); if (!pool.length) return;
+  const a = pool[Math.floor(Math.random() * pool.length)]; S.att.broken.push(a.id); saveState(); sfx('rare');
+  setTimeout(() => UI.note('A broken ' + a.n + '!', `Take it to Matt at Mattocks 'n More to fix it up`), 900);
+}
+function attRepair() {   // at Matt's counter: he deals with one broken attachment you brought (fixes it for a fee, or buys a spare). true if he did something
+  eqState(); if (!S.att.broken.length) return false; const id = S.att.broken[0], a = ATT[id];
+  if (!a) { S.att.broken.shift(); saveState(); return false; }
+  if (S.att.own.includes(id)) { const pay = ATT_SELL[a.need] || 80; S.att.broken.shift(); S.coins = (S.coins | 0) + pay; sfx('coin'); saveState(); UI.note('Matt buys your spare ' + a.n, `You have one already: +${pay} coins`); UI.refresh(); return true; }
+  const fee = ATT_FIX[a.need] || 60; if ((S.coins | 0) < fee) { sfx('no'); UI.note(`Matt can fix your ${a.n}`, `It costs ${fee} coins: come back when you have them`); return true; }
+  S.coins -= fee; S.att.broken.shift(); S.att.own.push(id); S.att.on.push(id); if (S.att.on.length > attSlots()) S.att.on.shift(); sfx('dig'); setTimeout(() => sfx('dig'), 220); setTimeout(() => sfx('level'), 520);   // (a few hammer blows)
+  saveState(); UI.note(`Matt fixed your ${a.n}!`, `-${fee} coins · fitted on your mattock`); UI.refresh(); return true;
+}
 
 // ---- buying and switching ----
 function buyMattock() {
@@ -124,7 +141,7 @@ UI.openBench = function (tab, again) {
   } else if (k === 'att') {
     const on = S.att.on, own = S.att.own;
     rows = ATTACH.map(a => { const has = own.includes(a.id), act = on.includes(a.id), locked = cur < a.need;
-      const btn = locked ? { label: 'Needs ' + MATTOCKS[a.need].n.split(' ')[0], dis: true, w: 34 } : act ? { label: 'Fitted', act: 'atog:' + a.id, cls: 'on', w: 34 } : has ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go', w: 34 } : { label: coin(a.cost), act: 'abuy:' + a.id, dis: S.coins < a.cost, w: 34 };
+      const btn = locked ? { label: 'Needs ' + MATTOCKS[a.need].n.split(' ')[0], dis: true, w: 34 } : act ? { label: 'Fitted', act: 'atog:' + a.id, cls: 'on', w: 34 } : has ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go', w: 34 } : { label: S.att.broken.includes(a.id) ? 'To Matt' : 'Dig it up', dis: true, w: 34 };
       return { pic: glyph(a.n[0], act ? 't1' : ''), name: esc(a.n), sub: esc(a.d), dim: locked, warn: act, btn }; });
     note = `Slots: ${on.length} of ${attSlots()} used` + (attSlots() < 2 ? ' (two on the Diamond Mattock)' : '') + '. Swapping is free. Now: ' + esc(activeTxt()) + '.';
   } else {
@@ -155,7 +172,7 @@ UI.gearClick = function (a, p) {
   switch (a) {
     case 'btab': UI.openBench(p, true); sfx('pop'); return true;
     case 'mbuy': buyMattock(); return true;
-    case 'abuy': buyAttach(p); return true;
+    case 'abuy': return true;   // (attachments are dug up now, not bought)
     case 'atog': toggleAttach(p); return true;
     case 'gtog': toggleAug(p); return true;
     case 'crate': openCrate(); return true;

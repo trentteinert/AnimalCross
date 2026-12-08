@@ -80,6 +80,7 @@ function recordFind(res) {
   if (res.id && (res.isNew || res.isNewTier)) { S.logNew = S.logNew || {}; S.logNew[res.id] = 1; if (typeof HUD !== 'undefined') HUD.drawLogBadge(); }   // new in the collection log: it glows there (and the log button shows a "!") until you look at it
   if (res.id && S.col[res.id] && res.zone != null) { const c = S.col[res.id], k = SITES[res.zone].id; c.at = c.at || {}; c.at[k] = (c.at[k] | 0) + 1; }   // where it was found (the collection log's site tabs)
   gainXP(findXP(res) * (res.mult || 1));
+  if (typeof attDig === 'function') attDig();   // now and then a broken mattock attachment turns up too (js/gear.js)
   if (typeof TASKS !== 'undefined') { TASKS.ev('dig', { zone: res.dzone }); if (res.kind === 'artifact' && !res.ex && !res.lost) TASKS.ev('find', { zone: res.dzone, tier: (res.tier | 0) || 1, pct: res.pct }); }   // daily and weekly tasks, achievements (js/tasks.js)
 }
 
@@ -222,7 +223,7 @@ function startAction() {
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
   if (t.kind === 'shop') { held = false; UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
-  if (t.kind === 'gear') { held = false; UI.openEquip(); return; }
+  if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
   if (t.kind === 'case') { held = false; UI.openCase(t.ref); return; }
@@ -299,7 +300,7 @@ function winCatch() {   // caught: how long it spent in the green sets how intac
   UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found(); if (typeof TASKS !== 'undefined') TASKS.ev('brush');
 }
 function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and the streak starts again
-  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; if (typeof TASKS !== 'undefined') TASKS.ev('dig', { zone: a.res.dzone }); UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
+  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; if (typeof TASKS !== 'undefined') TASKS.ev('dig', { zone: a.res.dzone }); if (typeof attDig === 'function') attDig(); UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
   if (digAnim(a.dir)) { a.ph = null; a.res = null; a.rise = 0; } else endAct();
   UI.refresh();
 }
