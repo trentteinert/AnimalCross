@@ -89,7 +89,9 @@ function sfx(n) { if (!S.sound || !AC) return; if (NSFX[n]) { try { NSFX[n](); }
 const vib = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) { } };
 
 // ---- canvas ---------------------------------------------------------------
+const RSZ = { w: -1, h: -1 };
 function resize() {
+  RSZ.w = cv.clientWidth; RSZ.h = cv.clientHeight;
   DPR = Math.max(1, Math.min(2, Math.floor(window.devicePixelRatio || 1)));   // at most 2 drawn pixels per screen pixel: a 3x phone would draw 2.25 times as many for no gain (a world pixel is still a whole number of drawn pixels, so the art stays crisp)
   const r = cv.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight;   // the canvas fills the page by CSS; its size is read back from the page, so it matches exactly on phones with browser bars, notches and folding screens
   cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR);   // rounded up, and the world is drawn over the whole buffer, so no strip at the edge is left unpainted
@@ -589,6 +591,7 @@ function perfNote(upd, ren, dt) {
 let last = 0;
 function loop(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+  if (cv.clientWidth !== RSZ.w || cv.clientHeight !== RSZ.h) { resize(); if (typeof HUD !== 'undefined' && HUD.fit) HUD.fit(); }   // the page changed size without telling us (coming back to the app on a phone, rotating while away): the canvas is sized again, or it shows stretched
   if (S && S.stats && !EDIT && !document.hidden) S.stats.time = (S.stats.time || 0) + dt;   // play time, for the playtest stats (rAF pauses in a hidden tab, so time away isn't counted)
   const t0 = performance.now(); try { tick(dt); const t1 = performance.now(); render(ts / 1000); perfNote(t1 - t0, performance.now() - t1, dt); } catch (e) { console.error(e); }
   requestAnimationFrame(loop);
@@ -626,7 +629,7 @@ const LOAD_MIN = 1600;   // the loading screen stays up at least this long (ms),
 function loadProgress(p) { const b = document.getElementById('lbar'); if (b) b.style.width = Math.round(p * 100) + '%'; }
 function savePos() { if (!ME || fading || EDIT || SAVE_LOCK) return; S.pos = { area: AREA, x: Math.round(ME.x), y: Math.round(ME.y), dir: ME.dir }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }   // where you are, so a reload brings you back
 function boot() {
-  const t0 = performance.now(); loadState(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150)); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+  const t0 = performance.now(); loadState(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150)); for (const ev of ['pageshow', 'focus']) addEventListener(ev, () => { resize(); setTimeout(resize, 300); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { resize(); setTimeout(resize, 300); } });   // (back in the app: measured again) if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   loadAssets(failed => {
   if (failed.length) console.error('Missing assets:', failed.join(', '));
   loadProgress(0.8); buildSprites(); if (ASSET.ok) heroInit(); buildClouds(); FEATURES.light = S.light !== false; FEATURES.shadows = S.objShadow === true; FEATURES.rim = S.rim !== false; if (!EDIT) UI.init(); loadProgress(0.9);
