@@ -84,7 +84,7 @@ let BLDG_OUT = 1;   // 1 outdoors, 0 inside a building (fades between): the sky 
 function bldgTick(dt) {   // inside a building: its roof and front wall fade; a gate opens for anyone close by
   if (!ME) return; BLDG_OUT = 1;
   for (const o of W.objs) {
-    if (o.k === 'bldg') { const inn = ME.x > o.X0 && ME.x < o.X1 && ME.y > o.Y0 - 2 && ME.y < o.Y1 - (o.spr.m.art ? 3 : -1.5); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade); }
+    if (o.k === 'bldg') { const inn = bldgHas(o, ME.x, ME.y); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade); }
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
@@ -115,6 +115,9 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }
+function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > o.Y0 - 2 && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
+function bldgIn(x, y) { for (const o of W.objs) if (o.k === 'bldg' && o.X0 !== undefined && bldgHas(o, x, y)) return o; return null; }   // the building a spot is inside, or null outdoors
+function tagSeen(o) { return o === ME || !ME || typeof W === 'undefined' || bldgIn(o.x, o.y) === bldgIn(ME.x, ME.y); }   // a name, level, chat line or emote shows only if you are on the same side of a wall: both outdoors, or both in the same building
 function bldgAt(x, y) { for (const o of W.objs) if (o.k === 'bldg' && x > o.X0 - 4 && x < o.X1 + 4 && y > o.Y0 - 12 && y < o.Y1 + 2) return o; return null; }   // (no digging in a building, or right against its walls)
 function bldgFor(role) { return W.objs.find(o => o.k === 'bldg' && o.role === role); }   // (the walkthrough points at the shop that sells what it needs)
 

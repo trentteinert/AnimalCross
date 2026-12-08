@@ -545,12 +545,12 @@ function render(now) {
   g.textAlign = 'center'; g.font = '6px "Pixelify Sans", monospace'; g.lineJoin = 'round';
   drawHoldText(cx, cy);
   { const tags = [];   // names close together would print over each other: the one further back moves up a line
-    for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; if (o === ME && (ME.hold || ME.behindWall)) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
+    for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; o.tagOff = !tagSeen(o); if (o.tagOff || (o === ME && (ME.hold || ME.behindWall))) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
       o.lvTxt = nameLv(o) ? ' Lv.' + nameLv(o) : ''; o.sayOn = o.say && performance.now() < (o.sayUntil || 0); tags.push({ o, x: o.x, y: o.y - NAME_Y + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0), w: Math.max(g.measureText(nm + o.lvTxt).width + 10, o.sayOn ? g.measureText(o.say).width + 6 : 0), h: o.sayOn ? 18 : 8 }); }
     tags.sort((a, b) => b.o.y - a.o.y); const put = [];
     for (const t of tags) { let y = t.y; for (let tries = 0; tries < 6; tries++) { const hit = put.find(p => Math.abs(p.x - t.x) < (p.w + t.w) / 2 && y - t.h < p.y && p.y - p.h < y); if (!hit) break; y = hit.y - hit.h; } t.o.nameUp = t.y - y; put.push({ x: t.x, y, w: t.w, h: t.h }); } }   // (h: a name with a rank title over it is two lines tall)
   for (const o of L) if (o.k === 'me' || o.k === 'npc') {
-    if (o === ME && (ME.hold || ME.behindWall)) continue;
+    if (o.tagOff || (o === ME && (ME.hold || ME.behindWall))) continue;   // (no names through walls: see tagSeen)
     if (o !== ME) { g.save(); g.translate(0, Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0)); }   // (another player's name rises with them: up a cliff, down in a pit)   // (no name over the wall while you are behind it)
     if (o === ME) { g.save(); g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)) + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(ME.elev || 0)); }
     const nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy) - (o.nameUp || 0);   // just over the head (the hero's head is 36 pixels above his feet)
