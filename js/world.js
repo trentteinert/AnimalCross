@@ -441,6 +441,7 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
+  for (const b of W.objs.filter(o => o.k === 'bldg' && o.X0 != null)) { const out = o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > b.X0 - 3 && o.x < b.X1 + 3 && o.y > b.Y0 - 3 && o.y < b.Y1 + 3); W.objs = W.objs.filter(out); W.solids = W.solids.filter(out); }   // nor inside a building (they would show over its floor)
   cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof bridgeObjs === 'function') bridgeObjs();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
