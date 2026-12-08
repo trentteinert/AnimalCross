@@ -10,7 +10,13 @@ NET.connect = function () {
   NET.ws = ws;
   ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
-  ws.onclose = () => { NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
+  ws.onclose = () => { if (NET.kicked) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
+};
+NET.kickedOut = function () {   // this window stops: no more saving here (the other window has the save now), and it offers to take over again
+  NET.kicked = true; SAVE_LOCK = true; if (typeof AUTH !== 'undefined') AUTH.ready = false; try { NET.ws && NET.ws.close(); } catch (e) { }
+  if (document.getElementById('kicked')) return; const d = document.createElement('div'); d.id = 'kicked';
+  d.innerHTML = '<div class="kbox"><b>You are playing somewhere else</b><p>Kudos was opened in another window or on another device, so this one has stopped.</p><button>Play here instead</button></div>';
+  d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
 };
 const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L) });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
@@ -36,7 +42,8 @@ NET.handle = function (m) {
     case 'chat': if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // chat, and your name (js/chat.js)
     case 'chat-no': if (typeof CHAT !== 'undefined') CHAT.no(m); return;
     case 'namechk': if (typeof CHAT !== 'undefined') CHAT.nameAnswer(m); return;
-    case 'rename': if (typeof CHAT !== 'undefined') CHAT.renamed(m); return;   // the leaderboard (js/boards.js)
+    case 'rename': if (typeof CHAT !== 'undefined') CHAT.renamed(m); return;
+    case 'kicked': NET.kickedOut(); return;   // you opened the game somewhere else   // the leaderboard (js/boards.js)
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
