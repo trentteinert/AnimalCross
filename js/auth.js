@@ -33,7 +33,7 @@ AUTH.signIn = async function (email, pw) { AUTH.keep(authSession(await AUTH.req(
 AUTH.signOut = async function () {   // your progress goes up to your account, then this device starts over as a new player (so a logged-out game never plays as you: it used to keep your save, and the island renamed it)
   if (!confirm('Log out?\n\nYour progress is saved to your account. This device goes back to a new game until you log in again.')) return false;
   if (!AUTH.ready) { try { await AUTH.sync(false); } catch (e) { } if (SAVE_LOCK) return false; }   // (not checked with the cloud yet this time: do that first)
-  await AUTH.push(true); if (!AUTH.ready || AUTH.sent !== JSON.stringify(S)) { UI.toast("Couldn't save to your account: still logged in. Try again when you're online", 'info'); return false; }
+  while (AUTH.busy) await new Promise(r => setTimeout(r, 100)); const ok = await AUTH.push(true); if (SAVE_LOCK) return false; if (!ok) { UI.toast("Couldn't save to your account: still logged in. Try again when you're online", 'info'); return false; }
   const t = AUTH.s && AUTH.s.at; AUTH.keep(null); AUTH.ready = false; try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { }
   AUTH.adopt(null); return true;
 };
@@ -49,6 +49,7 @@ AUTH.adopt = function (data) {   // play from this save: written to the device, 
   try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } } catch (e) { }
   location.reload();
 };
+const revOf = d => (d && d.rev) | 0;   // S.rev: goes up by one with every save sent to the cloud, so the newest save is the one with the higher number
 AUTH.sync = async function (login) {   // this device's save against the account's cloud save: on signing in, and every time the game starts signed in
   const t = await AUTH.token(); if (!t) return;
   if (!AUTH.s.user || !AUTH.s.user.id) { const u = await AUTH.req('/auth/v1/user', null, t, 'GET'); AUTH.s.user = { id: u.id, email: u.email }; AUTH.keep(AUTH.s); }
@@ -56,29 +57,36 @@ AUTH.sync = async function (login) {   // this device's save against the account
   if (cloud) cloud.uid = uid; const mine = playTime(S), theirs = playTime(cloud);
   if (cloud) {
     if (S.uid && S.uid !== uid) return AUTH.adopt(cloud);   // this device holds another account's save: play from yours
-    if (S.uid === uid || !login) { if (theirs > mine + 5) return AUTH.adopt(cloud); }   // your own save on two devices: the one played longer wins (it was played on the other device since)
-    else if (theirs >= mine || !confirm(`This device has progress from before you signed in (${mins(S)} min played). Your account's save has ${mins(cloud)} min.\n\nOK: keep this device's progress (it replaces the account's).\nCancel: load your account's save.`)) return AUTH.adopt(cloud);   // (a guest's save here: the account's, unless you choose this one)
+    if (S.uid === uid || !login) {   // your own save on two devices: the newer one (saved later: rev; older saves without one: played longer)
+      const newer = revOf(cloud) || revOf(S) ? revOf(cloud) > revOf(S) : theirs > mine + 5; if (newer) return AUTH.adopt(cloud);
+    } else if (theirs >= mine || !confirm(`This device has progress from before you signed in (${mins(S)} min played). Your account's save has ${mins(cloud)} min.\n\nOK: keep this device's progress (it replaces the account's).\nCancel: load your account's save.`)) return AUTH.adopt(cloud);   // (a guest's save here: the account's, unless you choose this one)
   } else if (S.uid && S.uid !== uid) return AUTH.adopt(null);   // a new account, and this device holds someone else's save: start fresh
-  S.uid = uid; AUTH.ready = true; saveState(); await AUTH.push(true); NET.reconnect();
+  S.uid = uid; S.rev = Math.max(revOf(S), revOf(cloud)); AUTH.base = revOf(cloud); AUTH.ready = true; saveState(); await AUTH.push(true); NET.reconnect();
 };
-AUTH.push = async function (force) {   // the save, up to the cloud (at most every 30 seconds, and only when it changed). Only once this session's save has been checked against the cloud (AUTH.ready)
-  if (!AUTH.s || !AUTH.s.user || !AUTH.s.user.id || AUTH.busy || !AUTH.ready || SAVE_LOCK || S.uid !== AUTH.s.user.id) return; const now = Date.now(); if (!force && now - AUTH.last < 30000) return;
-  const data = JSON.stringify(S); if (data === AUTH.sent && !force) return; AUTH.last = now; AUTH.busy = true;
-  try { const t = await AUTH.token(); if (!t) return;
-    const r = await fetch(SB_URL + '/rest/v1/saves', { method: 'POST', keepalive: data.length < 60000, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: AUTH.s.user.id, data: S, updated_at: new Date().toISOString() }) });
-    if (r.ok) { AUTH.sent = data; AUTH.status = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } else AUTH.status = 'Could not save (' + r.status + ')';
-  } catch (e) { AUTH.status = 'Offline: will save later'; } finally { AUTH.busy = false; }
+AUTH.push = async function (force) {   // the save, up to the cloud (every 10 seconds when it changed). Only once this session's save has been checked against the cloud (AUTH.ready),
+  // and only if no other device has saved since: if one has, this device loads that save instead of writing over it (two devices playing at once: the one that saved last wins)
+  if (!AUTH.s || !AUTH.s.user || !AUTH.s.user.id || AUTH.busy || !AUTH.ready || SAVE_LOCK || S.uid !== AUTH.s.user.id) return false; const now = Date.now(); if (!force && now - AUTH.last < 9000) return false;
+  const was = JSON.stringify(S); if (was === AUTH.sent && !force) return true; AUTH.last = now; AUTH.busy = true;
+  try { const t = await AUTH.token(); if (!t) return false; const uid = AUTH.s.user.id;
+    const q = await AUTH.req('/rest/v1/saves?select=rev:data->rev&user_id=eq.' + uid, null, t, 'GET'), cr = (q && q[0] && q[0].rev) | 0;
+    if (cr > (AUTH.base | 0)) { const rows = await AUTH.req('/rest/v1/saves?select=data&user_id=eq.' + uid, null, t, 'GET'), d = rows && rows[0] && rows[0].data; if (d) { d.uid = uid; try { sessionStorage.setItem('littledig.synced', '1'); } catch (e) { } AUTH.adopt(d); return false; } }
+    S.rev = Math.max(cr, revOf(S)) + 1; const body = JSON.stringify({ user_id: uid, data: S, updated_at: new Date().toISOString() });
+    const r = await fetch(SB_URL + '/rest/v1/saves', { method: 'POST', keepalive: body.length < 60000, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body });
+    if (r.ok) { AUTH.base = S.rev; AUTH.sent = JSON.stringify(S); AUTH.okAt = Date.now(); AUTH.status = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); saveState(); return true; }
+    AUTH.status = 'Could not save (' + r.status + ')'; return false;
+  } catch (e) { AUTH.status = 'Offline: will save later'; return false; } finally { AUTH.busy = false; }
 };
 AUTH.start = function () {
   if (!AUTH.on()) return; AUTH.load(); let back = AUTH.fromLink();
   const check = () => { if (AUTH.s && !AUTH.ready && !SAVE_LOCK && !AUTH.syncing) { AUTH.syncing = true; AUTH.sync(back).then(() => { if (back && AUTH.ready) UI.toast('Email confirmed: you are signed in', 'gold'); back = false; }).catch(() => { AUTH.status = 'Offline: will sync later'; }).finally(() => { AUTH.syncing = false; }); } };
   check();   // (signed in already: maybe the other device has played since)
-  setInterval(() => { check(); AUTH.push(false); }, 10000); addEventListener('pagehide', () => AUTH.push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) AUTH.push(true); });
+  setInterval(() => { check(); AUTH.push(false); }, 10000); addEventListener('pagehide', () => AUTH.push(true)); addEventListener('blur', () => AUTH.push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) AUTH.push(true); });
+  try { if (sessionStorage.getItem('littledig.synced')) { sessionStorage.removeItem('littledig.synced'); setTimeout(() => UI.toast('Loaded your newer progress from another device', 'gold'), 1500); } } catch (e) { }
 };
 // Settings > Account: the sign-in form (or who you are signed in as)
 HUD.p_acct = function () {
   const u = AUTH.user();
-  if (u && u.email) { HUD.sheet('hacct', { title: 'Account', rows: [{ name: u.email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 30 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }] }); return; }
+  if (u && u.email) { HUD.sheet('hacct', { title: 'Account', rows: [{ name: u.email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }] }); return; }
   HUD.sheet('hacct', { title: 'Account', ph: 78, body: (W, py) => `<p class="cempty" style="${cp(12, py + 3, W - 24, 9)}">Sign in to keep your progress online and play on any device.</p>`
     + `<input id="acmail" class="acin" type="email" placeholder="Email" autocomplete="email" style="${cp(12, py + 14, W - 24, 11)}">`
     + `<input id="acpw" class="acin" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="${cp(12, py + 28, W - 24, 11)}">`
