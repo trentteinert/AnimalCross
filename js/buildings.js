@@ -12,7 +12,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_floor', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_in', 'thrift', 'thrift_in', 'thrift_flick', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_in', 'thrift', 'thrift_in', 'thrift_flick', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -74,6 +74,11 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
   for (const [x, y, w, h] of m.solid) W.solids.push({ k: 'bwall', x: 0, y: 0, box: [ox + x, oy + y, w, h], owner: o });
   W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: o.Y0 - 0.5, spr: sp.inside, nosel: true }, { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
   const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
+  if (m.standin) {   // a mock room (Mattocks 'n More): the counter, the shopkeeper and the workbench are the game's own stand-ins until the art has them
+    const ctr = o.counter, keep = keeperSpr(B.role); ctr.spr = counterSpr(); ctr.box = [-Math.round(cw / 2), -6, cw, 6]; W.solids.push(ctr);
+    if (keep) W.objs.push({ k: 'bkeeper', owner: o, x: ctr.x, y: ctr.y - 7, spr: keep, nosel: true });
+    if (B.bench && SPR.bench) { const b = { k: 'bench', spr: SPR.bench, x: Math.round(o.X0 + 24), y: o.Y0 + 30, nosel: true, inside: o }; const sd = SOLIDS.bench; b.box = sd[0]; b.ia = sd[1]; W.objs.push(b); W.solids.push(b); }
+  }
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
   const f = o.spr.f, ax = f.a[0], ay = f.a[1], dx = f.b[0] - ax, dy = f.b[1] - ay, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
