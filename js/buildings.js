@@ -23,7 +23,9 @@ function bldgSpr(v) {   // the building from outside, anchored at the middle of 
   for (const a of m.anim) c[a] = blImg(v + '_' + a);
   if (m.art) {   // drawn inside (Bits 'n Bobs): the inside art, and its front wall cut out to draw in front of you
     const ii = blImg(v + '_in'); c.inside = mk(ii.width, ii.height); c.inside.g.drawImage(ii, 0, 0); c.front = mk(ii.width, ii.height - m.front); c.front.g.drawImage(ii, 0, -m.front);
-    c.inside.g.clearRect(0, m.front, ii.width, ii.height - m.front); return SPR[key] = c;
+    c.inside.g.clearRect(0, m.front, ii.width, ii.height - m.front);
+    c.inside.g.drawImage(ii, m.d0, m.front, m.d1 - m.d0, ii.height - m.front, m.d0, m.front, m.d1 - m.d0, ii.height - m.front); c.front.g.clearRect(m.d0, 0, m.d1 - m.d0, c.front.height);   // the doorway's floor and threshold stay underfoot: under you, not over your feet
+    return SPR[key] = c;
   }
   const w = m.x1 - m.x0, dp = m.rb - m.top;
   c.floor = mk(w, dp); const fl = blImg(v + '_floor');   // the room's floor: the floor art laid edge to edge, the walls' shade along the sides and the back
