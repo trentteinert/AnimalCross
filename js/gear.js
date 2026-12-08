@@ -2,7 +2,7 @@
 //   Mattocks (MATTOCKS in js/data.js): Stone (the walkthrough's) → Bronze → Steel → Diamond, bought with coins at the workbench. Each is faster,
 //     opens the next dig zones, and makes decorated and gilded finds a little more likely.
 //   Attachments: bought once, kept for good, free to swap at the workbench. One slot (two on the Diamond Mattock, two different ones).
-//   Augments: from crates (coins); one random augment at one of three strengths. Only your strongest copy of each is kept.
+//   Augments: from crates (coins); one random augment. New: a random strength (Common 60%, Uncommon 30%, Rare 10%). One you already have: up one strength; at Rare, nothing.
 //     Slots open with lifetime kudos (AUG_SLOTS). Small boosts, no downsides.
 //   Brushes (BRUSHES in js/data.js): Standard, Wide, Precision, Automatic; bought at the equipment stall, one in use, free to switch.
 // EQ.calc() is the one place every number is worked out (dig time, category odds, tier odds, brushing); the debug window shows it (Settings).
@@ -86,9 +86,9 @@ function toggleAttach(id) {
 function openCrate() {
   eqState(); if (S.coins < EQ_CFG.crate) { sfx('no'); return; }
   S.coins -= EQ_CFG.crate; const a = AUGS[Math.floor(Math.random() * AUGS.length)], s = pickW(EQ_CFG.crateOdds), had = S.aug.best[a.id];
-  let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); } else if (s > had) { S.aug.best[a.id] = s; res = 'better'; } else res = 'dup';
-  EQ.last = { id: a.id, s, res, had };
-  UI.toast(`${AUG_STR[s]} ${a.n} (${EQ_CFG.augPct[s]}%)` + (res === 'new' ? ': new!' : res === 'better' ? `: upgraded from ${EQ_CFG.augPct[had]}%!` : `: you already have a ${EQ_CFG.augPct[had]}% one`), res === 'dup' ? 'info' : 'gold');
+  let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); } else if (had < 2) { S.aug.best[a.id] = had + 1; res = 'better'; } else res = 'dup';   // a new augment: a random strength (60/30/10); one you have again: up one strength, to Rare; one already Rare: nothing
+  const got = S.aug.best[a.id]; EQ.last = { id: a.id, s: got, res, had };
+  UI.toast(res === 'new' ? `${AUG_STR[got]} ${a.n} (${EQ_CFG.augPct[got]}%): new!` : res === 'better' ? `${a.n} again: up to ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%)!` : `${a.n} again: yours is already Rare (${EQ_CFG.augPct[2]}%)`, res === 'dup' ? 'info' : 'gold');
   sfx(res === 'dup' ? 'pop' : 'rare'); saveState(); UI.refresh();
 }
 function toggleAug(id) {
@@ -132,7 +132,7 @@ UI.openBench = function (tab, again) {
     rows = AUGS.filter(a => S.aug.best[a.id] != null).map(a => { const s = S.aug.best[a.id], v = EQ_CFG.augPct[s], act = S.aug.on.includes(a.id), fresh = EQ.last && EQ.last.id === a.id && EQ.last.res !== 'dup';
       return { pic: glyph(a.n[0], act ? 't1' : ''), name: esc(a.n) + (fresh ? ' <i class="newtag">new</i>' : ''), sub: `${AUG_STR[s]}: ${esc(a.d(v))}`, warn: act, btn: act ? { label: 'On', act: 'gtog:' + a.id, cls: 'on' } : { label: 'Use', act: 'gtog:' + a.id, cls: n ? 'go' : '', dis: !n } }; });
     foot = { label: `Open a crate ${coin(EQ_CFG.crate)}`, act: 'crate', dis: S.coins < EQ_CFG.crate, cls: 'go' };
-    note = `Slots: ${S.aug.on.length} of ${n} used` + (nx ? `. Next slot at ${nx} lifetime kudos (you have ${S.kudos | 0})` : '') + '. A crate gives one random augment; you keep only your strongest of each.';
+    note = `Slots: ${S.aug.on.length} of ${n} used` + (nx ? `. Next slot at ${nx} lifetime kudos (you have ${S.kudos | 0})` : '') + '. A crate gives one random augment. One you already have goes up a strength, up to Rare.';
   }
   UI.listWin('bench', { title: 'Workbench', count: coin(S.coins | 0), tabs, tab: k, tabAct: 'btab', rows, fit: Math.max(MATTOCKS.length, 5), noteH: k === 'att' ? 30 : 22, note, foot, footSpace: k === 'aug', empty: 'No augments yet: open a crate', pk: 'bench/' + k });
   WIN.redraw = () => UI.openBench(GP.tab, true); if (!again) sfx('pop');
