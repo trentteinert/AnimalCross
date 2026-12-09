@@ -634,6 +634,13 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 #chatfeed .cl{font-size:calc(var(--ui)*4.2);line-height:1.25;color:var(--cream);text-shadow:0 calc(var(--ui)*.5) 0 #3a2a1e,calc(var(--ui)*.5) 0 0 #3a2a1e,calc(var(--ui)*-.5) 0 0 #3a2a1e,0 calc(var(--ui)*-.5) 0 #3a2a1e;animation:popin .2s ease-out both}
 #chatfeed .cl b{font-weight:600;color:#cfe3b0}#chatfeed .cl i{font-style:normal;font-weight:600}#chatfeed .cl.out{opacity:0;transition:opacity .5s}
 #emopop .eslot img{width:calc(var(--ui)*12);height:calc(var(--ui)*12);image-rendering:pixelated;display:block;margin:auto;pointer-events:none}.emos .emo img{width:calc(var(--wu)*12);height:calc(var(--wu)*12);image-rendering:pixelated}
+#dchip{position:fixed;left:6px;bottom:17px;z-index:6;font:11px "Pixelify Sans",monospace;color:#fff;background:#5865f2;border:0;padding:2px 7px;box-shadow:0 2px 0 #3c45a5;cursor:pointer}
+#dchip.seen{background:#0006;box-shadow:none;opacity:.6}
+#dnudge{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);z-index:30;width:min(320px,90vw);background:#2b2f6b;border:3px solid #5865f2;box-shadow:0 4px 0 #0007;padding:10px 12px;font-family:"Pixelify Sans",monospace;color:#fff;text-align:center;animation:dnin .3s}
+#dnudge b{display:block;font-size:15px;margin-bottom:3px}#dnudge span{display:block;font-size:12px;opacity:.85;margin-bottom:8px}
+#dnudge div{display:flex;gap:8px;justify-content:center}#dnudge button{font:12px "Pixelify Sans",monospace;border:0;padding:5px 10px;cursor:pointer;color:#fff;background:#0005}#dnudge button.go{background:#5865f2;box-shadow:0 2px 0 #3c45a5}
+#dnudge.out{opacity:0;transition:opacity .3s}
+@keyframes dnin{from{opacity:0;transform:translate(-50%,-10px)}}
 #build{position:fixed;left:6px;bottom:4px;font:10px "Pixelify Sans",monospace;color:#fff;opacity:.45;pointer-events:none;z-index:5;text-shadow:0 1px 0 #0008}
 
 .acin{position:absolute;font:inherit;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none;box-sizing:border-box;user-select:text;-webkit-user-select:text;touch-action:auto}

@@ -289,6 +289,29 @@ function playStats() {
     'Tools: ' + mattock().n + ', ' + brush().n + ', bag upgrades: ' + (S.bag | 0), 'Museum: ' + don + ' donated, ' + (S.kudos | 0) + ' kudos, coins: ' + (S.infCoins ? (S.coinsReal | 0) : (S.coins | 0)) + ', walkthrough: ' + (S.tut >= 99 ? 'done' : 'step ' + S.tut),
     'Device: ' + (matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse') + ', ' + innerWidth + 'x' + innerHeight].join('\n');
 }
+// ---- the Discord: a small link in the corner, and a nudge now and then until the player has opened it ----
+function openDiscord() { S.discord = 1; saveState(); window.open(DISCORD_URL, '_blank', 'noopener'); discordUI(); }
+function discordUI() {   // (game.js calls this once the game starts)
+  let c = document.getElementById('dchip');
+  if (!DISCORD_URL) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('button'); c.id = 'dchip'; c.onclick = openDiscord; document.body.appendChild(c); }
+  c.textContent = S.discord ? 'Discord' : 'Join the Discord'; c.classList.toggle('seen', !!S.discord);
+  const n = (S.stats && S.stats.sessions) | 0;
+  if (!S.discord && (n === 2 || (n > 2 && n % 4 === 2)) && !discordUI.shown) { discordUI.shown = 1; setTimeout(discordNudge, 150000); }   // the 2nd visit, then every 4th, two and a half minutes in
+}
+function discordNudge() {
+  if (S.discord || document.getElementById('dnudge')) return;
+  const el = document.createElement('div'); el.id = 'dnudge';
+  el.innerHTML = '<b>There\'s a Kudos community!</b><span>Share finds, trade and hear about updates first.</span><div><button class="go">Join the Discord</button><button class="x">Later</button></div>';
+  const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.querySelector('.go').onclick = () => { openDiscord(); bye(); }; el.querySelector('.x').onclick = bye;
+  document.body.appendChild(el); setTimeout(bye, 15000);
+}
+function bugInfo() {   // what bug.html gets from the game: it adds these to the report so players don't have to type them
+  const srv = (NET_URL ? NET_URL.replace(/\/island\/.*$/, '') : NET_SERVER).replace(/^ws/, 'http'), st = playStats().split('\n');
+  const where = typeof ME !== 'undefined' && ME ? 'Standing at ' + Math.round(ME.x) + ', ' + Math.round(ME.y) + (typeof BLDG_OUT !== 'undefined' && BLDG_OUT < 0.5 ? ' (indoors)' : '') : '';
+  return { server: srv, build: BUILD, name: S.name || '', dev: (matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse') + ', ' + innerWidth + 'x' + innerHeight, lines: [...st.slice(1, -1), where].filter(Boolean) };
+}
 function copyText(t, ok) {
   const done = () => UI.toast(ok, 'info'), fall = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { UI.toast('Could not copy here', 'info'); } a.remove(); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fall); else fall();
@@ -300,7 +323,7 @@ HUD.p_set = function () {
     : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
       : [{ name: 'Account', sub: AUTH.on() ? 'Keep your progress online' : 'Not set up yet', btn: { label: 'Sign in', act: 'acctopen', cls: 'go', w: 27 } }])
-    : tab === 'fb' ? [{ name: 'Give feedback', sub: FEEDBACK_URL ? 'Opens a short form' : 'Copies questions to answer', btn: { label: FEEDBACK_URL ? 'Open' : 'Copy', act: 'fbgive', cls: 'go', w: 27 } }, { name: 'My play stats', sub: 'Copy them to send with it', btn: { label: 'Copy', act: 'fbstats', w: 27 } }, { name: 'Version', sub: BUILD, btn: { label: 'Copy', act: 'fbstats', w: 27 } }]
+    : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Give feedback', sub: FEEDBACK_URL ? 'Opens a short form' : 'Copies questions to answer', btn: { label: FEEDBACK_URL ? 'Open' : 'Copy', act: 'fbgive', cls: 'go', w: 27 } }, { name: 'My play stats', sub: 'Copy them to send with it', btn: { label: 'Copy', act: 'fbstats', w: 27 } }, { name: 'Version', sub: BUILD, btn: { label: 'Copy', act: 'fbstats', w: 27 } }]
     : [...(DEV ? [tg('Unlimited coins', !!S.infCoins, 'hset:coins')] : []), { name: 'Equipment numbers', sub: 'What your gear works out to', btn: { label: 'Open', act: 'eqdbg', w: 27 } }, { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
@@ -342,6 +365,8 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'acctin': case 'acctup': if (!AUTH.busy) AUTH.form(a === 'acctup' ? 'up' : 'in'); return true;
     case 'acctout': AUTH.signOut(); return true;   // (the page starts over as a new game: js/auth.js)
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
+    case 'discord': openDiscord(); return true;
+    case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
     case 'hset': {

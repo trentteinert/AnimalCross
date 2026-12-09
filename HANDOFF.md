@@ -104,3 +104,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Colliders can be boxes `[x,y,w,h]`, round boxes `[x,y,w,h,1]` (the oval inside) or lassoed polygons `{p:[[x,y],...]}`; Round and Lasso buttons in the Collisions tool; blockedAt asks collShapeHit for the round and lassoed ones.
 - Duplicate players: the game pings every 20 s; the server (setWebSocketAutoResponse + an alarm every 30 s) drops connections quiet for 75 s. The game also shows only one person per name (the one that moved last). Server deployed 8 Dec (with the one-session kick and the spaced-word filter).
 - Bridges (decking style 7): both rails are solid now (bridgeObjs); you get on and off only at the ends.
+
+## Bug reports and Discord (2026-12-09)
+- Settings > Feedback > Report a bug opens bug.html with the build, device, stats and position in the # part of the link. The form posts to the Worker's /bug route, which posts a new thread in Discord's #bug-tracker forum through the BUG_WEBHOOK secret (optional BUG_TAGS: {"Crash":"<tag id>",...}). No Discord account needed. 5 reports per person per 10 minutes, screenshot up to 8 MB, text goes through the word filter.
+- DISCORD_URL (js/data.js) is a never-expiring invite that gives the Player role. Shown as a corner link (#dchip), a Settings row, and a nudge (#dnudge) on the 2nd session and every 4th after, until the player opens it (S.discord).

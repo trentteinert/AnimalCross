@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report a bug · Kudos: Keep Digging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f1624;--panel:#243044;--panel2:#33466a;--cream:#f5e9cf;--amber:#f2b84b;--teal:#5fd0c0;--muted:#9db0cf;--red:#e8483a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#2c5a86;color:var(--cream);font-family:"Pixelify Sans","Courier New",monospace;font-size:16px;display:flex;justify-content:center;padding:24px 14px}
+main{width:100%;max-width:560px;background:var(--panel);border:4px solid #18202e;box-shadow:0 0 0 4px #5b4630,0 8px 0 4px #0006;padding:22px 20px}
+h1{margin:0 0 4px;font-size:26px;color:var(--amber)}
+.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+label{display:block;margin:14px 0 5px;font-weight:600}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--cream);background:var(--ink);border:2px solid var(--panel2);padding:8px 10px;outline:none}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--teal)}
+textarea{resize:vertical;min-height:70px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags input{display:none}
+.tags span{display:inline-block;padding:5px 10px;background:var(--ink);border:2px solid var(--panel2);cursor:pointer;font-size:14px}
+.tags input:checked+span{border-color:var(--amber);color:var(--amber)}
+.drop{display:flex;align-items:center;gap:10px;padding:10px;background:var(--ink);border:2px dashed var(--panel2);cursor:pointer;font-size:14px;color:var(--muted)}
+.drop img{max-height:70px;max-width:120px;display:none}
+.info{margin-top:16px;background:var(--ink);padding:10px;font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:120px;overflow:auto}
+button{margin-top:18px;width:100%;font:inherit;font-size:18px;font-weight:600;padding:11px;background:var(--amber);color:var(--ink);border:0;box-shadow:0 4px 0 #a3761f;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.msg{margin-top:12px;min-height:20px;text-align:center}
+.msg.bad{color:var(--red)}.msg.ok{color:var(--teal)}
+.done{text-align:center;padding:30px 0}
+.done h1{margin-bottom:10px}
+</style></head><body><main id="m">
+<h1>Report a bug</h1>
+<p class="sub">It goes straight to the #bug-tracker on Discord. The game's version and your device are added for you.</p>
+<form id="f">
+  <label for="title">Short title <small>(what broke)</small></label>
+  <input type="text" id="title" name="title" maxlength="90" required placeholder="e.g. Fell through the floor in the thrift shop">
+  <label>What kind of bug?</label>
+  <div class="tags" id="tags"></div>
+  <label for="what">What happened?</label>
+  <textarea id="what" name="what" maxlength="1500" required></textarea>
+  <label for="expect">What did you expect to happen? <small>(optional)</small></label>
+  <textarea id="expect" name="expect" maxlength="600"></textarea>
+  <label for="steps">How can it happen again? <small>(steps, optional)</small></label>
+  <textarea id="steps" name="steps" maxlength="1000" placeholder="1. Walk into the thrift shop&#10;2. ..."></textarea>
+  <label>Screenshot <small>(optional, under 8 MB)</small></label>
+  <label class="drop" id="drop"><input type="file" id="shot" name="shot" accept="image/png,image/jpeg,image/gif,image/webp" hidden><img id="prev" alt=""><span id="dropT">Tap to add a screenshot, or paste one</span></label>
+  <div class="info" id="info"></div>
+  <button id="send" type="submit">Send report</button>
+  <div class="msg" id="msg"></div>
+</form></main>
+<script>
+'use strict';
+// The game opens this page with its details after the # (js/hud.js, Settings > Feedback > Report a bug)
+let G = {}; try { G = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}'); } catch (e) { }
+const SERVER = (G.server || 'https://littledig-server.angelasbirthday.workers.dev').replace(/\/$/, '');
+const TAGS = ['Crash', 'Visual', 'Gameplay', 'Multiplayer', 'Performance'];
+const $ = id => document.getElementById(id);
+$('tags').innerHTML = TAGS.map((t, i) => `<label style="margin:0;font-weight:400"><input type="radio" name="tag" value="${t}"${i === 2 ? ' checked' : ''}><span>${t}</span></label>`).join('');
+const ua = navigator.userAgent, os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Other';
+const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Other';
+const info = [G.build || 'Build unknown (opened outside the game)', 'Device: ' + os + ', ' + br + (G.dev ? ', ' + G.dev : ''), ...(G.lines || [])].join('\n');
+$('info').textContent = info;
+let shot = null;
+function setShot(f) {
+  if (!f || !/^image\//.test(f.type)) return;
+  if (f.size > 8 * 1024 * 1024) { say('That image is over 8 MB', 1); return; }
+  shot = f; $('prev').src = URL.createObjectURL(f); $('prev').style.display = 'block'; $('dropT').textContent = f.name || 'Pasted screenshot';
+}
+$('shot').onchange = e => setShot(e.target.files[0]);
+addEventListener('paste', e => { for (const it of e.clipboardData.items) if (it.type.startsWith('image/')) { setShot(it.getAsFile()); e.preventDefault(); } });
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = 'msg ' + (bad ? 'bad' : 'ok'); };
+$('f').onsubmit = async e => {
+  e.preventDefault(); const fd = new FormData();
+  for (const k of ['title', 'what', 'expect', 'steps']) fd.append(k, $(k).value);
+  fd.append('tag', (document.querySelector('input[name=tag]:checked') || {}).value || '');
+  fd.append('who', G.name || ''); fd.append('info', info); if (shot) fd.append('shot', shot);
+  $('send').disabled = true; say('Sending...');
+  try {
+    const r = await fetch(SERVER + '/bug', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.msg || 'Something went wrong (' + r.status + ')');
+    $('m').innerHTML = '<div class="done"><h1>Thanks!</h1><p>Your report is on the #bug-tracker. You can close this tab and keep digging.</p></div>';
+  } catch (err) { say(err.message, 1); $('send').disabled = false; }
+};
+</script></body></html>
