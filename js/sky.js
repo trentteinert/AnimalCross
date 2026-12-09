@@ -52,19 +52,20 @@ function sky(dt) {
 function birdFrame(b) {   // the ducks flap all the way; a small bird flaps, then glides a moment with its wings out
   if (b.art === 'duck') return Math.floor(b.t * 10 + b.ph) % 7; const p = b.t % (b.glide + 0.9); return p < 0.9 ? Math.floor(p * 10) % 7 : 0;
 }
+const skySnap = v => { const k = (typeof Z === 'number' ? Z : 1) * (typeof DPR === 'number' ? DPR : 1); return Math.round(v * k) / k; };   // to the nearest screen pixel, not the nearest game pixel: smooth movement, still sharp
 function skyDraw(cx, cy, now) {   // over the finished scene: cloud shadows, birds' shadows on the ground, then the birds up high
   const out = typeof BLDG_OUT === 'number' ? BLDG_OUT : 1;   // indoors: no clouds or birds over the room (they fade as you walk in)
   if ((!SKY.birds.length && !SKY.clouds.length) || out <= 0.01) return; const sun = (typeof SUN === 'number' ? SUN : 1) * out, im = ASSET.img.birds;
   if (im && !SKY.dark) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = '#10141c'; c.g.fillRect(0, 0, im.width, im.height); SKY.dark = c; }   // the birds as dark shapes, for their shadows
   const sh = shadeOpen(cx, cy), g0 = g; if (sh) g = sh;   // the shadows are drawn on a layer of their own, so on buildings they can be moved to where they really fall (shadeClose)
-  for (const c of SKY.clouds) { const fade = Math.min(1, c.t / 4); g.globalAlpha = SKY_CFG.cloudShade * sun * fade; g.drawImage(c.s, Math.round(c.x - cx), Math.round(c.y - cy)); }
+  for (const c of SKY.clouds) { const fade = Math.min(1, c.t / 4); g.globalAlpha = SKY_CFG.cloudShade * sun * fade; g.drawImage(c.s, skySnap(c.x - cx), skySnap(c.y - cy)); }
   if (im) for (const b of SKY.birds) {   // the shadow: the bird's shape, dark and flattened, straight below it
-    const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = Math.round(b.x - cx), sy = Math.round(b.y - cy);
+    const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = skySnap(b.x - cx), sy = skySnap(b.y - cy);
     g.save(); g.globalAlpha = 0.22 * sun; g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(SKY.dark, f * A.w, A.y, A.w, A.h, -A.w / 2, -A.h / 4, A.w, A.h / 2); g.restore();
   }
   g.globalAlpha = 1; if (sh) { g = g0; shadeClose(); }
   if (im) for (const b of SKY.birds) {
-    const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = Math.round(b.x - cx), sy = Math.round(b.y - b.alt - cy);
+    const A = BIRD_ART[b.art], f = birdFrame(b), fl = Math.sign(b.vx || 1) !== A.face, sx = skySnap(b.x - cam.x), sy = skySnap(b.y - b.alt - cam.y);   // (up in the sky: placed by the camera's exact spot, not the ground's whole pixels, so it glides smoothly while you walk)
     g.save(); g.globalAlpha = out; g.translate(sx, sy); if (fl) g.scale(-1, 1); g.drawImage(im, f * A.w, A.y, A.w, A.h, -Math.round(A.w / 2), -Math.round(A.h / 2), A.w, A.h); g.restore();
   }
 }
