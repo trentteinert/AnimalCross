@@ -542,7 +542,7 @@ function render(now) {
   if (fxOn()) fxVignette();
   }
   // text layer
-  g.textAlign = 'center'; g.font = '6px "m5x7", monospace'; g.lineJoin = 'round';
+  g.textAlign = 'center'; g.font = '6px "m6x11", monospace'; g.lineJoin = 'round';
   drawHoldText(cx, cy);
   { const tags = [];   // names close together would print over each other: the one further back moves up a line
     for (const o of L) if (o.k === 'me' || o.k === 'npc') { o.nameUp = 0; o.tagOff = !tagSeen(o); if (o.tagOff || (o === ME && (ME.hold || ME.behindWall))) continue; const nm = o === ME ? S.name : o.name; if (!nm) continue;
@@ -572,7 +572,7 @@ function render(now) {
     g.restore();
   }
 
-  g.font = 'bold 7px "m5x7", monospace';
+  g.font = 'bold 7px "m6x11", monospace';
   for (const f of FL) { const u = f.t / 1.3; g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
   g.textAlign = 'left';
 }

@@ -1,9 +1,9 @@
-@font-face{font-family:"m5x7";src:url(assets/fonts/m5x7.ttf) format("truetype");font-weight:100 900;font-display:block;size-adjust:150%}   /* m5x7 by Daniel Linssen (managore.itch.io/m5x7: free to use, credited in the game's Settings > Version). One font pixel is 1/16 of the font size; size-adjust scales it half again so the old sizes still read well */
+@font-face{font-family:"m6x11";src:url(assets/fonts/m6x11.ttf) format("truetype");font-weight:100 900;font-display:block}   /* m6x11 by Daniel Linssen (managore.itch.io/m6x11: free to use, credited in the game's Settings > Version). Its letters are already about the size of the old font's, so the sizes stay as they were. (m5x7, thinner, is in assets/fonts too: it needed size-adjust:150%) */
 html{font-synthesis:none}   /* (no made-up bold: a pixel font smears when the browser fakes one) */
 :root{--ink:#0f1624;--panel:#243044;--panel2:#33466a;--cream:#f5e9cf;--amber:#f2b84b;--teal:#5fd0c0;--muted:#9db0cf;--red:#e8483a;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#2c5a86;color:var(--cream);font-family:"m5x7","Courier New",monospace;font-size:14px;
+html,body{margin:0;height:100%;overflow:hidden;background:#2c5a86;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
   user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 canvas#game{position:fixed;left:0;top:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #inp{position:fixed;inset:0;touch-action:none}
@@ -636,14 +636,14 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 #chatfeed .cl{font-size:calc(var(--ui)*4.2);line-height:1.25;color:var(--cream);text-shadow:0 calc(var(--ui)*.5) 0 #3a2a1e,calc(var(--ui)*.5) 0 0 #3a2a1e,calc(var(--ui)*-.5) 0 0 #3a2a1e,0 calc(var(--ui)*-.5) 0 #3a2a1e;animation:popin .2s ease-out both}
 #chatfeed .cl b{font-weight:600;color:#cfe3b0}#chatfeed .cl i{font-style:normal;font-weight:600}#chatfeed .cl.out{opacity:0;transition:opacity .5s}
 #emopop .eslot img{width:calc(var(--ui)*12);height:calc(var(--ui)*12);image-rendering:pixelated;display:block;margin:auto;pointer-events:none}.emos .emo img{width:calc(var(--wu)*12);height:calc(var(--wu)*12);image-rendering:pixelated}
-#dchip{position:fixed;left:6px;bottom:17px;z-index:6;font:11px "m5x7",monospace;color:#fff;background:#5865f2;border:0;padding:2px 7px;box-shadow:0 2px 0 #3c45a5;cursor:pointer}
+#dchip{position:fixed;left:6px;bottom:17px;z-index:6;font:11px "m6x11",monospace;color:#fff;background:#5865f2;border:0;padding:2px 7px;box-shadow:0 2px 0 #3c45a5;cursor:pointer}
 #dchip.seen{background:#0006;box-shadow:none;opacity:.6}
-#dnudge{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);z-index:30;width:min(320px,90vw);background:#2b2f6b;border:3px solid #5865f2;box-shadow:0 4px 0 #0007;padding:10px 12px;font-family:"m5x7",monospace;color:#fff;text-align:center;animation:dnin .3s}
+#dnudge{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);z-index:30;width:min(320px,90vw);background:#2b2f6b;border:3px solid #5865f2;box-shadow:0 4px 0 #0007;padding:10px 12px;font-family:"m6x11",monospace;color:#fff;text-align:center;animation:dnin .3s}
 #dnudge b{display:block;font-size:15px;margin-bottom:3px}#dnudge span{display:block;font-size:12px;opacity:.85;margin-bottom:8px}
-#dnudge div{display:flex;gap:8px;justify-content:center}#dnudge button{font:12px "m5x7",monospace;border:0;padding:5px 10px;cursor:pointer;color:#fff;background:#0005}#dnudge button.go{background:#5865f2;box-shadow:0 2px 0 #3c45a5}
+#dnudge div{display:flex;gap:8px;justify-content:center}#dnudge button{font:12px "m6x11",monospace;border:0;padding:5px 10px;cursor:pointer;color:#fff;background:#0005}#dnudge button.go{background:#5865f2;box-shadow:0 2px 0 #3c45a5}
 #dnudge.out{opacity:0;transition:opacity .3s}
 @keyframes dnin{from{opacity:0;transform:translate(-50%,-10px)}}
-#build{position:fixed;left:6px;bottom:4px;font:10px "m5x7",monospace;color:#fff;opacity:.45;pointer-events:none;z-index:5;text-shadow:0 1px 0 #0008}
+#build{position:fixed;left:6px;bottom:4px;font:10px "m6x11",monospace;color:#fff;opacity:.45;pointer-events:none;z-index:5;text-shadow:0 1px 0 #0008}
 
 .acin{position:absolute;font:inherit;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));color:#22283b;padding:0 calc(var(--cu)*2);border:solid transparent;border-width:0;border-image:url(assets/ui/bag/thin.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;outline:none;box-sizing:border-box;user-select:text;-webkit-user-select:text;touch-action:auto}
 .acerr{position:absolute;margin:0;font-size:max(11px,calc(var(--cu)*3.6*var(--tx,1)));color:#8a3a2a;line-height:1.2}
@@ -651,7 +651,7 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 #modal:has(.tipwrap){align-items:center;justify-content:center;background:rgba(10,14,24,.45)}
 .tipwrap{display:flex;flex-direction:column;align-items:center;gap:10px;animation:tipin .22s ease-out}
 #tipnote{position:relative;background:url(assets/ui/tip_note.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(20,16,24,.35));cursor:pointer}
-.tipl{position:absolute;white-space:nowrap;transform-origin:0 100%;color:#43394c;font-family:"m5x7","Courier New",monospace;line-height:1;pointer-events:none;height:1em;display:flex;align-items:flex-end}
+.tipl{position:absolute;white-space:nowrap;transform-origin:0 100%;color:#43394c;font-family:"m6x11","Courier New",monospace;line-height:1;pointer-events:none;height:1em;display:flex;align-items:flex-end}
 .tipfoot{color:var(--cream);font-size:15px;text-shadow:0 2px 0 #1e1a24;pointer-events:none}
 @keyframes tipin{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 /* the boards' windows (js/boards.js): a rank / tick in the row's slot */
@@ -670,7 +670,7 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;border-radius:3px;background:#fbf6e8;color:#2a2230;font:inherit;padding:0 4px}
 .set2 .cmsgs.chatlog{overflow-y:auto;justify-content:flex-start}
 /* "You are playing somewhere else": this window was closed by the island because the same player opened the game elsewhere (js/net.js) */
-#kicked { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 16, 30, 0.72); display: flex; align-items: center; justify-content: center; font-family: 'm5x7', monospace; }
+#kicked { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 16, 30, 0.72); display: flex; align-items: center; justify-content: center; font-family: 'm6x11', monospace; }
 #kicked .kbox { background: #efe6cf; color: #4a3428; border: 4px solid #6b4a36; border-radius: 6px; padding: 18px 20px; max-width: 280px; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
 #kicked b { font-size: 18px; display: block; margin-bottom: 8px; }
 #kicked p { font-size: 14px; margin: 0 0 14px; line-height: 1.35; }
