@@ -95,7 +95,23 @@ function bldgTick(dt) {   // inside a building: its roof and front wall fade; a 
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
-const BL_NEON = now => { const burst = hash2(Math.floor(now / 2.2), 5, 78) < 0.4, h = hash2(Math.floor(now * 14), 3, 77); return burst ? h > 0.5 : h > 0.03; };   // the 'S that flickers: mostly lit, now and then a sputtering spell
+// The 'S of the neon sign, like a failing tube: it holds steady (mostly lit, for a long while; now and then dark for a bit),
+// and between those it stutters: a quick run of on-off blinks, sometimes a weak buzz of very fast ones, then it settles, usually back on.
+const NEON_CFG = { on: [2.5, 9], off: [0.6, 3.5], offOdds: 0.3, blinks: [3, 9], blink: [0.03, 0.14], buzzOdds: 0.25, buzz: [0.015, 0.035] };
+const NEON = { seq: [], t: 0 };   // seq: what is left of the plan, [lit, seconds] steps
+function neonPlan() {   // the next steady spell, with the stutter that leads into it
+  const r = (a, b) => a + Math.random() * (b - a), C = NEON_CFG, buzz = Math.random() < C.buzzOdds, n = Math.round(r(C.blinks[0], C.blinks[1])), lit = Math.random() > C.offOdds;
+  let st = Math.random() < 0.5;
+  for (let i = 0; i < n * (buzz ? 2 : 1); i++) { NEON.seq.push([st, buzz ? r(C.buzz[0], C.buzz[1]) : r(C.blink[0], C.blink[1]) * (Math.random() < 0.2 ? 2.5 : 1)]); st = !st; }
+  if (Math.random() < 0.35) NEON.seq.push([!lit, r(0.15, 0.5)], [lit, r(0.03, 0.08)], [!lit, r(0.05, 0.2)]);   // (a last catch before it settles)
+  NEON.seq.push([lit, lit ? r(C.on[0], C.on[1]) : r(C.off[0], C.off[1])]);
+}
+function BL_NEON(now) {
+  if (NEON.last == null) { NEON.last = now; NEON.seq.push([true, 1.5 + Math.random() * 4]); }
+  NEON.t += Math.max(0, Math.min(0.1, now - NEON.last)); NEON.last = now;
+  while (NEON.seq.length && NEON.t >= NEON.seq[0][1]) { NEON.t -= NEON.seq[0][1]; NEON.seq.shift(); if (!NEON.seq.length) neonPlan(); }
+  if (!NEON.seq.length) neonPlan(); return NEON.seq[0][0];
+}
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
