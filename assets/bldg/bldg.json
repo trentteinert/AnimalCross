@@ -11,7 +11,8 @@
    "anim": [
     "neon",
     "mA",
-    "mB"
+    "mB",
+    "letters"
    ],
    "art": true,
    "front": 170,

@@ -16,7 +16,7 @@ GEO = {
   # Mattocks 'n More (8 Dec art): groups "Outdoor gear" and "Indoors" (a mock room: floor and walls only, so the counter, Matt and the workbench are drawn by the game: standin)
   'matt':   dict(file='Mattocks_and_more', x0=11, x1=101, top=61, rb=180, bottom=190, d0=23, d1=58, out='Outdoor gear', inn='Indoors', innf=0, front=180, standin=True,
                  solid=[(5, 13, 104, 48), (5, 13, 6, 178), (101, 13, 8, 178), (5, 180, 18, 11), (58, 180, 51, 11)],   # back wall, sides, the front wall each side of the door
-                 counter=(60, 80, 40, 6), anim={'neon': 25, 'mA': 26, 'mB': 27}),
+                 counter=(60, 80, 40, 6), anim={'neon': 25, 'mA': 26, 'mB': 27}, glow={'letters': 24}),   # glow: layers also saved on their own (they stay in the picture) for the neon glow
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
@@ -86,8 +86,9 @@ for bid, G in GEO.items():
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
     if 'flick' in G: comp(group(G['out']), G['flick']).crop(bb).save('%s/%s_flick.png' % (OUT, bid))
     for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
+    for k, i in G.get('glow', {}).items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     if 'floor' in G: fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
-    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []))
+    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []) + list(G.get('glow', {})))
     if inn is not None:   # drawn inside: the art itself, its front wall drawn in front of you, solid boxes (picture coords)
         meta['b'][bid].update(art=True, front=G['front'] - oy, solid=[[x - ox, y - oy, w, h] for x, y, w, h in G['solid']], counter=[G['counter'][0] - ox, G['counter'][1] - oy, G['counter'][2], G['counter'][3]], standin=bool(G.get('standin')))
 

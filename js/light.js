@@ -110,7 +110,7 @@ function charLight(e, now) {   // a person standing in a light is warmed by it (
   g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
 }
 function entEnd(cx, cy, now) {
-  if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
+  if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } if (typeof glowFlush === 'function') glowFlush(); return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
   ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();   // (lost from the line above into its comment once: without it, with a light on screen nothing standing was drawn)
   if (tc) {   // tint only what is on this layer
     MG.setTransform(1, 0, 0, 1, 0, 0); MG.clearRect(0, 0, w, h); MG.drawImage(EC, 0, 0);
@@ -133,6 +133,7 @@ function entEnd(cx, cy, now) {
   eg.globalCompositeOperation = 'source-over'; if (any) { EM.dirty = true; g.globalCompositeOperation = 'lighter'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(EM.c, 0, 0); g.setTransform(T); g.globalCompositeOperation = 'source-over'; }   // (nothing lit: nothing to add)
   if (LIGHTS.length) { g.globalCompositeOperation = 'lighter'; charLight(ME, now); for (const n of NPCS) charLight(n, now); g.globalCompositeOperation = 'source-over'; }
   g = G0; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(EC, 0, 0); g.restore();
+  if (typeof glowFlush === 'function') glowFlush();   // (neon signs: js/buildings.js)
 }
 function emissive(s) {   // only the bright orange and yellow pixels of a sprite
   const c = mk(s.width, s.height), id = s.g.getImageData(0, 0, s.width, s.height), d = id.data;

@@ -343,7 +343,7 @@ function edRender(now) {
   g.fillStyle = '#121a27'; g.fillRect(0, 0, VW, VH); g.drawImage(W.terrain, -cx, -cy); drawWater(cx, cy, performance.now() / 1000);
   if (fxOn()) fxWater(cx, cy, now);
   const L = W.objs.filter(o => o.x > cx - 160 && o.x < cx + VW + 80 && o.y + (o.k === 'bldgin' ? o.spr.height : 0) > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
-  for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
+  for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); glowFlush();
   if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
   if (ED.zones !== false && ED.tool !== 'coll' && !(ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
   if (ED.tool === 'coll') collDraw(cx, cy);
