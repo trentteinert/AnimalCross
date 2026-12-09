@@ -75,12 +75,15 @@ function skyDraw(cx, cy, now) {   // over the finished scene: cloud shadows, bir
 //   a front wall shows, all the way up, the shadow at its foot (so a cloud's edge sweeps across a wall as a straight vertical line).
 // SHADE_PROF: for each building, which row of its picture each row shows the shadow of (rows counted in the building's own picture).
 //   roof: the first row of the front wall (above it is the roof); foot: the ground line under the wall.
+const SHADE_TILT = 0.7;   // the sun stands a little to the south, so shadows fall a little to the north: a front wall shows, each px further up it, the ground this many px further north (behind it),
+//   and a roof the ground a little less far south than straight below it.
+//   (0 would be the sun straight overhead: the whole wall would show the one row at its foot, and a bird's small shadow became a streak the height of the wall)
 const SHADE_PROF = {
   matt: { roof: 72, foot: 180 }, bits: { roof: 69, foot: 178 }, thrift: { roof: 102, foot: 179 },
-  museum: r => r < 82 ? r + 64 : r < 134 ? 146 : r < 138 ? r + 12 : r < 167 ? (r + 117.9) / 1.7059 : r };   // the museum: roof, then the wall and columns (standing on the porch, 12 px up), the porch, the steps down, the ground
+  museum: r => r < 82 ? r + 64 - SHADE_TILT * 52 : r < 134 ? 146 - SHADE_TILT * (134 - r) : r < 138 ? r + 12 : r < 167 ? (r + 117.9) / 1.7059 : r };   // the museum: roof, then the wall and columns (standing on the porch, 12 px up), the porch, the steps down, the ground
 const SHADE = { L: null, segs: {}, pool: [], list: [], sil: null, M: 120 };   // M: how far below the screen the shadows are drawn too (a roof can show the shadow of ground off the bottom of the screen)
 function shadeSegs(key, h) {   // a building's rows as runs drawn with one drawImage each: a run of rows showing a run of ground rows, evenly stretched (k: ground rows per row; 0 for a wall)
-  if (SHADE.segs[key]) return SHADE.segs[key]; const P = SHADE_PROF[key], f = typeof P === 'function' ? P : r => r < P.roof ? r + P.foot - P.roof : P.foot, segs = []; let cur = null;
+  if (SHADE.segs[key]) return SHADE.segs[key]; const P = SHADE_PROF[key], f = typeof P === 'function' ? P : r => r < P.roof ? r + (P.foot - P.roof) * (1 - SHADE_TILT) : P.foot - SHADE_TILT * (P.foot - r), segs = []; let cur = null;
   for (let r = 0; r < h; r++) { const s = f(r);
     if (cur && Math.abs(s - (cur.s0 + cur.k * (r - cur.r0))) < 0.01) { cur.n++; continue; }
     if (cur && cur.n === 1) { cur.k = s - cur.s0; cur.n = 2; continue; }
@@ -114,7 +117,8 @@ function shadeClose() {   // move the shadow on each building to where it falls,
     const w = b.sil.width, h = b.sil.height, pw = Math.ceil(w * K), ph = Math.ceil(h * K), dx = b.bx * K + T.e, dy = b.by * K + T.f;
     let P = SHADE.pool[i]; if (!P || P.width < pw || P.height < ph) P = SHADE.pool[i] = mk(Math.max(pw, P ? P.width : 0), Math.max(ph, P ? P.height : 0));
     const pg = P.g; pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, P.width, P.height); pg.imageSmoothingEnabled = true;
-    for (const s of shadeSegs(b.key, h)) { const sh = s.k ? s.k * s.n * K : 1; pg.drawImage(L, dx, dy + s.s0 * K, w * K, sh, 0, s.r0 * K, w * K, s.n * K); }
+    for (const s of shadeSegs(b.key, h)) {
+      const sh = s.k ? s.k * s.n * K : 1; pg.drawImage(L, dx, dy + s.s0 * K, w * K, sh, 0, s.r0 * K, w * K, s.n * K); }
     pg.imageSmoothingEnabled = false; pg.globalCompositeOperation = 'destination-in'; pg.drawImage(b.sil, 0, 0, w * K, h * K); pg.globalCompositeOperation = 'source-over';   // only where the building is
     b.P = P; b.dx = dx; b.dy = dy; b.pw = w * K; b.ph = h * K;
   });
