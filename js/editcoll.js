@@ -33,7 +33,9 @@ function collDown(wx, wy) {
     for (let i = B.length - 1; i >= 0; i--) { const h = collHit(collAbs(B[i]), wx, wy); if (h) { CE.box = i; CE.drag = { list: 'kind', i, h, sx: wx, sy: wy, b0: collCopy(B[i]) }; refreshInspector(); return; } }
     let best = null, ba = 1e9;   // a solid under the pointer (the smallest), else any object there
     for (const o of W.solids) { const x = o.x + o.box[0], y = o.y + o.box[1], a = o.box[2] * o.box[3]; if (o.inst && wx >= x && wx <= x + o.box[2] && wy >= y && wy <= y + o.box[3] && a < ba) { ba = a; best = o.inst; } }
-    collSelect(best || hitTest(wx, wy)); return;
+    collSelect(best || hitTest(wx, wy));
+    const B2 = collEdBoxes(); for (let i = B2.length - 1; i >= 0; i--) if (collHit(collAbs(B2[i]), wx, wy)) { CE.box = i; refreshInspector(); break; }   // (the box you clicked on is selected too, ready for Round or Delete)
+    return;
   }
   const L = MAPDATA[CE.mode] || (MAPDATA[CE.mode] = []);
   for (let i = L.length - 1; i >= 0; i--) { const h = collHit(L[i], wx, wy); if (h) { CE.aSel = i; CE.drag = { list: 'area', i, h, sx: wx, sy: wy, b0: collCopy(L[i]) }; refreshInspector(); return; } }
@@ -59,9 +61,17 @@ function collSimplify(P, eps) {   // fewer points, same shape (Ramer-Douglas-Peu
   for (let i = 1; i < P.length - 1; i++) { const [x, y] = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = Math.abs((b[0] - a[0]) * (a[1] - y) - (a[0] - x) * (b[1] - a[1])) / L; if (d > dm) { dm = d; im = i; } }
   return dm > eps ? collSimplify(P.slice(0, im + 1), eps).slice(0, -1).concat(collSimplify(P.slice(im), eps)) : [a, b];
 }
+function collSimplifyLoop(P, eps) {   // a closed shape: split at the point farthest from the start, so the two halves can be thinned (a loop's ends meet: thinned whole it would vanish)
+  if (P.length < 4) return P; let k = 1, dm = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[0][0], P[i][1] - P[0][1]); if (d > dm) { dm = d; k = i; } }
+  return collSimplify(P.slice(0, k + 1), eps).slice(0, -1).concat(collSimplify(P.slice(k).concat([P[0]]), eps).slice(0, -1));
+}
+function collSmooth(P) {   // a hand-drawn shape made smooth: corners cut (Chaikin, closed loop, a few rounds), then thinned out again
+  for (let k = 0; k < 3; k++) { const Q = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } P = Q; }
+  return collSimplifyLoop(P, 0.35).map(([x, y]) => [Math.round(x * 2) / 2, Math.round(y * 2) / 2]);
+}
 function collUp() {
   const d = CE.drag; CE.drag = null;
-  if (d.lasso) { const P = collSimplify(CE.draw, 0.8); CE.draw = null; if (P.length < 3) return;
+  if (d.lasso) { const P = collSmooth(collSimplifyLoop(CE.draw, 0.8)); CE.draw = null; if (P.length < 3) return;
     if (CE.mode === 'obj') { const B = collOwn(); B.push({ p: P.map(([x, y]) => [x - CE.inst.x, y - CE.inst.y]) }); CE.box = B.length - 1; collSaveDraft(); collRebuild(); }
     else { const L = MAPDATA[CE.mode] || (MAPDATA[CE.mode] = []); L.push({ p: P }); CE.aSel = L.length - 1; collRebuild(); commit(); }
     refreshInspector(); return; } if (!d.moved) { if (d.fresh) { MAPDATA[CE.mode].splice(d.i, 1); CE.aSel = null; } return; }
@@ -86,7 +96,7 @@ function collClick(p) {
 function collInspector(el) {
   const m = CE.mode, btn = (k, t) => `<button data-ed="coll:${k}" data-cm="${k}" class="${m === k ? 'on' : ''}">${t}</button>`;
   let h = `<div class="edtools">${btn('obj', 'Objects')}${btn('block', 'Block area')}${btn('free', 'Free area')}</div>
-    <div class="edtools"><button data-ed="coll:lasso" class="${CE.lasso ? 'on' : ''}" title="Draw a collider freehand instead of a box">Lasso</button><button data-ed="coll:round" title="The selected box becomes the oval inside it (and back)">Round</button></div>`;
+    <div class="edtools"><button data-ed="coll:lasso" class="${CE.lasso ? 'on' : ''}" title="Draw a collider freehand instead of a box">Lasso</button><button data-ed="coll:round" ${(m === 'obj' ? CE.box >= 0 && !(collEdBoxes()[CE.box] || {}).p : CE.aSel != null && !((MAPDATA[m] || [])[CE.aSel] || {}).p) ? '' : 'disabled'} title="Click a box first: it becomes the oval inside it (and back)">Round</button></div>`;
   if (m === 'obj') {
     if (!CE.key) h += '<p class="mut">Click an object to edit its collider. Red: everything solid now.</p>';
     else {
