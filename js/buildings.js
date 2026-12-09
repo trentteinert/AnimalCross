@@ -82,13 +82,25 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
     if (B.bench && SPR.bench) { const b = { k: 'bench', spr: SPR.bench, x: Math.round(o.X0 + 24), y: o.Y0 + 30, nosel: true, inside: o }; const sd = SOLIDS.bench; b.box = sd[0]; b.ia = sd[1]; W.objs.push(b); W.solids.push(b); }
   }
 }
-function bldgPartsDepth(o) {   // a piece of the room with a collider under it stands up: it is drawn in order with you, by the foot of that collider, so behind it you are hidden by it
-  const S = W.solids.filter(q => q.inst === o).map(q => [q.x + q.box[0], q.y + q.box[1], q.box[2], q.box[3]]).filter(r => r[2] < (o.X1 - o.X0) * 0.6 && r[3] < (o.Y1 - o.Y0) * 0.6);   // (not the walls)
-  for (const p of o.parts) {
-    const [px, py, pw, ph] = [o.x - o.spr.ax + p.pr[0], o.y - o.spr.ay + p.pr[1], p.pr[2], p.pr[3]]; let foot = -1;
-    for (const [x, y, w, h] of S) { const ix = Math.min(x + w, px + pw) - Math.max(x, px), iy = Math.min(y + h, py + ph) - Math.max(y, py); if (ix > 0 && iy > 0 && ix * iy > 0.3 * w * h) foot = Math.max(foot, y + h); }
-    if (foot > 0) { p.sy = foot - 0.5; W.objs.push(p); }
-  }
+function bldgPartsDepth(o) {   // which pieces of the room stand up, and how they are drawn in order with you (in the art's own layer order where they tie)
+  //  - a piece mostly over colliders (a mannequin, the till, a shelf): drawn by the foot of the collider under each of its columns (an L-shaped desk: each arm by its own foot)
+  //  - a piece lying inside one of those (the thermoses on a shelf): drawn with it, just after it
+  //  - a small piece on its own (a pot plant): drawn by its own bottom edge
+  //  - anything else (rugs, the floor): stays flat in the room picture, under you
+  const bx0 = o.x - o.spr.ax, by0 = o.y - o.spr.ay, wall = (o.X1 - o.X0) * 0.6;
+  const S = W.solids.filter(q => q.inst === o).map(q => [q.x + q.box[0], q.y + q.box[1], q.box[2], q.box[3]]).filter(r => r[2] < wall && r[3] < (o.Y1 - o.Y0) * 0.6);   // (not the walls)
+  const rect = p => [bx0 + p.pr[0], by0 + p.pr[1], p.pr[2], p.pr[3]], ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  const stand = [];
+  o.parts.forEach((p, n) => {
+    const r = rect(p), A = r[2] * r[3], under = S.filter(c => ov(r, c) > 0); let cov = 0; for (const c of under) cov += ov(r, c);
+    if (under.length && cov > 0.3 * A) {   // standing: slice it into runs of columns with the same foot
+      let x = 0; while (x < r[2]) { const f = cx => { let ft = -1; for (const c of under) if (r[0] + cx >= c[0] && r[0] + cx < c[0] + c[2]) ft = Math.max(ft, c[1] + c[3]); return ft; }, ft = f(x); let e = x + 1; while (e < r[2] && f(e) === ft) e++;
+        const foot = ft > 0 ? ft : Math.max(...under.map(c => c[1] + c[3])); W.objs.push(Object.assign({}, p, { c0: x, c1: e, sy: foot - 0.5 + n * 1e-4 })); x = e; }
+      stand.push([r, Math.max(...under.map(c => c[1] + c[3]))]); return;
+    }
+    const host = stand.find(([q]) => ov(r, q) > 0.6 * A); if (host) { W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: host[1] - 0.5 + n * 1e-4 })); return; }   // (layers above a standing piece come after it in the file)
+    if (A < 500) W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: r[1] + r[3] - 1 + n * 1e-4 }));
+  });
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
   const f = o.spr.f, ax = f.a[0], ay = f.a[1], dx = f.b[0] - ax, dy = f.b[1] - ay, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
@@ -160,7 +172,7 @@ function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0)
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
-  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr; g.drawImage(s, p[4], 0, p[2], p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), p[2], p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
+  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr, w = o.c1 - o.c0; g.drawImage(s, p[4] + o.c0, 0, w, p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] + o.c0 - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), w, p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
   if (o.k === 'bldgfront' && o.art) { const f = o.owner.fade; if (f < 1) { g.globalAlpha = 1 - f; g.drawImage(s, bx, by); g.globalAlpha = 1; } return; }   // fades in as the outside fades out (it is drawn over the outside's bottom edge)
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
