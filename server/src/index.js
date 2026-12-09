@@ -78,13 +78,13 @@ async function bugReport(req, env) {
   if (seen.length >= BUG_LIMIT) return reply('Too many reports at once: try again in a few minutes', 429);
   let f; try { f = await req.formData(); } catch (e) { return reply('Could not read the form', 400); }
   const txt = (k, max) => wordCheck(String(f.get(k) || '').trim().slice(0, max)).clean;
-  const title = txt('title', 90), what = txt('what', 1500), expect = txt('expect', 600), steps = txt('steps', 1000), who = txt('who', 40), info = String(f.get('info') || '').slice(0, 900), tag = String(f.get('tag') || '');
+  const title = txt('title', 90), what = txt('what', 1500), expect = txt('expect', 600), steps = txt('steps', 1000), who = txt('who', 40), info = String(f.get('info') || '').slice(0, 900), tag = String(f.get('tag') || ''); const picks = String(f.get('picks') || '').slice(0, 400).replace(/[*_`~|<>@#\r]/g, '');
   if (!title || !what) return reply('Add a title and what happened', 400);
   const shot = f.get('shot'), hasShot = shot && typeof shot === 'object' && shot.size > 0;
   if (hasShot && (shot.size > BUG_SHOT_MAX || !/^image\/(png|jpeg|gif|webp)$/.test(shot.type))) return reply('The screenshot must be an image under 8 MB', 400);
   seen.push(now); BUG_SEEN.set(ip, seen); if (BUG_SEEN.size > 5000) BUG_SEEN.clear();
   const sec = (h, t) => t ? '**' + h + '**\n' + t + '\n' : '';
-  const content = [sec('What happened', what), sec('What they expected', expect), sec('Steps to make it happen again', steps), '**Game info**\n```\n' + info.replace(/`/g, "'") + '\n```', who ? '-# Reported by ' + who : ''].filter(Boolean).join('\n').slice(0, 2000);
+  const content = [picks ? picks.split('\n').map(l => '> ' + l.replace(/^([^:]+):/, '**$1:**')).join('\n') + '\n' : '', sec('What happened', what), sec('What they expected', expect), sec('Steps to make it happen again', steps), '**Game info**\n```\n' + info.replace(/`/g, "'") + '\n```', who ? '-# Reported by ' + who : ''].filter(Boolean).join('\n').slice(0, 2000);
   let tags = {}; try { tags = JSON.parse(env.BUG_TAGS || '{}'); } catch (e) { }
   const payload = { thread_name: title, content, username: 'Bug Report', allowed_mentions: { parse: [] }, ...(tags[tag] ? { applied_tags: [String(tags[tag])] } : {}) };
   const out = new FormData(); out.append('payload_json', JSON.stringify(payload));
