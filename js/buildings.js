@@ -113,7 +113,7 @@ function BL_NEON(now) {
   if (!NEON.seq.length) neonPlan(); return NEON.seq[0][0];
 }
 // Neon glow: the lit tubes (the sign's bright yellows) blurred into a soft halo, added on top of the wall around them. Brighter as night falls.
-const GLOW_CFG = { r: 5, passes: 3, day: 0.35, night: 0.75, min: 200,   // r: px the halo spreads; min: how bright a pixel must be to count as lit tube
+const GLOW_CFG = { r: 5, passes: 3, day: 0.28, night: 0.45, min: 200,   // r: px the halo spreads; min: how bright a pixel must be to count as lit tube
   wideR: 26, wide: 0.28,    // the light it throws on the wall around it: how far (px, about 3x this in all), how strong next to the halo
   pool: 1.1, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
 function glowSpr(im, wide) {
@@ -142,7 +142,7 @@ function glowFlush() {
     const rg = g.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, 'rgba(255,226,150,0.5)'); rg.addColorStop(0.5, 'rgba(255,214,130,0.22)'); rg.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = rg; g.fillRect(-h, -h, 2 * h, 2 * h); g.restore();
   }
   for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
-    const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.3; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
+    const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.15; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
 function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < GLOW_CFG.min) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
