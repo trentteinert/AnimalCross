@@ -10,6 +10,11 @@ const WAVE_CLIFF = { low: -1.6, high: 0, period: 3.6, along: 0.06, rough: 0.8, f
 const waterOn = () => W.theme !== 'museum' && W.theme !== 'cave' && !!ASSET.img.water_anim && typeof WATER_ANIM !== 'undefined';
 const isOpenWater = t => t === 0 || t === 1;
 
+function waterDirtRGB() {   // the dirt's average colour, from the finished ground (once)
+  let r = 0, g2 = 0, b = 0, n = 0;
+  try { for (let i = 0; i < MW * MH && n < 40 * 256; i++) if (GRID[i] === 4) { const x = (i % MW) * 16, y = Math.floor(i / MW) * 16, d = W.terrain.g.getImageData(x, y, 16, 16).data; for (let k = 0; k < d.length; k += 4) { r += d[k]; g2 += d[k + 1]; b += d[k + 2]; n++; } } } catch (e) { }
+  return WATER.dirtRGB = n ? [r / n, g2 / n, b / n] : [170, 120, 88];
+}
 function waterTextures() {   // a tileable caustic pattern (cell edges, 1 pixel lines) and a tileable noise for the wobble and the sparkles, made once
   if (WATER.caus) return; const N = 64, pts = [];
   for (let k = 0; k < 11; k++) pts.push([hash2(k, 1, 901) * N, hash2(k, 2, 901) * N]);
@@ -76,8 +81,13 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   WATER.cliffT = ct;
   const run = new Uint8Array(MW * MH);   // land the waves may run up: sand, or dirt and cobbles that meet the water side-on (not just at a corner, where grass hems it in)
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = GRID[y * MW + x]; if (isOpenWater(t) || t === 2) { run[y * MW + x] = 1; continue; } if (t !== 4 && t !== 5) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < MW && yy < MH && isOpenWater(GRID[yy * MW + xx])) run[y * MW + x] = 1; } }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < MW && yy < MH && isOpenWater(GRID[yy * MW + xx])) run[y * MW + x] = 1; } }   // (corners too: the drawn shoreline rounds a corner into the dirt tile, and without the waves there the water stopped in a straight, tile-shaped line)
   WATER.run = run;
+  const du = new Uint8Array(MW * MH);   // water tiles whose shore is dirt (or cobbles), not sand: the ground drawn under water is sand, so the see-through shallows there would show sand right next to the dirt tile's own dirt, in a tile-shaped line
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { if (!isOpenWater(GRID[y * MW + x])) continue; let dirt = 0, sand = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const u = GRID[yy * MW + xx]; if (u === 4 || u === 5) dirt++; else if (u === 2) sand++; }
+    if (dirt && !sand) du[y * MW + x] = 1; }
+  WATER.dirtUnder = du; WATER.dirtRGB = null;
   WATER.cd = null;
   if (cliffM) {   // how far each pixel is from the cliffs as drawn (thirds of a pixel, capped): the foam at a cliff hugs its foot
     const md = cliffM.g.getImageData(0, 0, PW, PH).data, N = PW * PH, D = new Uint8Array(N);
@@ -133,7 +143,7 @@ function drawWater(cx, cy, now) {
       const wx = x0 + px; if (wx < 0 || wx >= PW) continue;
       const WV = CT[(wy >> 4) * MW + (wx >> 4)] ? WAVE_CLIFF : WAVE;   // a cliff or a beach
       const pi = wy * PW + wx, sdv = SD[pi] / 4; if (sdv > WV.high + 2) continue;   // far up the beach: never reached
-      if (!WATER.run[(wy >> 4) * MW + (wx >> 4)] && (GRID[(wy >> 4) * MW + (wx >> 4)] !== 3 || !WATER.cd || WATER.cd[pi] > 6)) continue;   // land the water only touches at a corner: none on it (on grass, only right at the foot of its bank)
+      if (sdv > WV.low && !WATER.run[(wy >> 4) * MW + (wx >> 4)] && (GRID[(wy >> 4) * MW + (wx >> 4)] !== 3 || !WATER.cd || WATER.cd[pi] > 6)) continue;   // land the water only touches at a corner: no waves run up it (on grass, only right at the foot of its bank). But water the drawn shoreline puts there is always drawn, even on a land tile: skipping it left square, tile-shaped bites out of the water (the wetlands, dirt by the bridges)
       const near = sdv > WV.low - WV.rough - WV.foam - 1;   // only the pixels the waves can reach need the wave worked out
       const jit = near ? (NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + ta) & 63)] - 0.5) * WV.rough : 0, L = near ? lvl(WV, wx, wy) + jit : 99, coming = near && lvC, Lw = near ? lvW + jit : -99;
       const si = (py * w + px) * 4;
@@ -151,7 +161,9 @@ function drawWater(cx, cy, now) {
       else {
         const d = waterShade(wx, wy), e = d < 0.42 ? d / 0.42 : 1, f2 = d < 0.42 ? 0 : (d - 0.42) / 0.58;
         r = C.shore[0] + (C.mid[0] - C.shore[0]) * e + (C.deep[0] - C.mid[0]) * f2; gr = C.shore[1] + (C.mid[1] - C.shore[1]) * e + (C.deep[1] - C.mid[1]) * f2; b = C.shore[2] + (C.mid[2] - C.shore[2]) * e + (C.deep[2] - C.mid[2]) * f2;
-        if (near && sdv > -7) alpha = Math.round(255 * Math.min(1, 0.4 + 0.6 * (L - sdv) / (L + 7)));   // thin water at the shore is see-through: the sand shows under it
+        if (near && sdv > -7) { const op = Math.min(1, 0.4 + 0.6 * (L - sdv) / (L + 7));   // thin water at the shore is see-through: the sand shows under it
+          if (WATER.dirtUnder[(wy >> 4) * MW + (wx >> 4)]) { const D = WATER.dirtRGB || waterDirtRGB(); r = D[0] + (r - D[0]) * op; gr = D[1] + (gr - D[1]) * op; b = D[2] + (b - D[2]) * op; }   // (by a dirt shore: dirt under it, mixed in here, as the ground there is drawn as sand)
+          else alpha = Math.round(255 * op); }
         const n1 = NO[(((wy >> 1) + ta) & 63) * 64 + ((wx >> 1) & 63)], n2 = NO[((wy >> 1) & 63) * 64 + (((wx >> 1) + tb) & 63)];   // two scrolling noises bend the pattern (whole pixels: it stays pixel art)
         const ux = (wx + Math.floor(n1 * 6) - 3) & 63, uy = (Math.floor(wy * 1.2) + Math.floor(n2 * 6) - 3) & 63;
         const fade = NO[(((wy >> 3) + (ta >> 3)) & 63) * 64 + (((wx >> 3) + (tb >> 2)) & 63)];   // a slow fade over parts of the pattern, so it does not look like one repeating net

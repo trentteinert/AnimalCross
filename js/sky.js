@@ -2,7 +2,7 @@
 // Life in the sky (art: tools/src/Birds.aseprite -> assets/props/birds.png, tools/birds_export.py).
 //   Birds now and then fly over you: a small bird (blue, red or tan) on its own, or ducks in a V. They fly high: you see them over everything,
 //   and their shadows slide over the ground below them. None indoors, none at night.
-//   Clouds drift by: only their shadows show, big soft patches crossing the ground with the wind.
+//   Clouds drift by: only their shadows show, big crisp-edged patches crossing the ground with the wind.
 // All the timings are in SKY_CFG. sky(dt) moves them (called from tick); skyDraw draws them over the scene (called from render).
 const SKY_CFG = {
   birdGap: [18, 45],      // seconds between flights
@@ -31,11 +31,11 @@ function skyFlight() {   // a flight across the screen, passing near you
     SKY.birds.push({ art: ['blue', 'red', 'tan'][Math.floor(Math.random() * 3)], x: cx - ux * D + uy * side, y: cy - uy * D - ux * side, vx: ux * sp, vy: uy * sp, alt: skr(SKY_CFG.alt[0], SKY_CFG.alt[1]), ph: 0, t: 0, glide: skr(0.8, 1.6) });
   }
 }
-function cloudShape(i) {   // a soft blob of shadow: overlapping circles, blurred
+function cloudShape(i) {   // a blob of shadow: overlapping puffs, cut to a crisp outline
   const w = 220 + (i % 3) * 50, h = Math.round(w * 0.55), c = mk(w, h), q = c.g;
   for (let k = 0; k < 14; k++) { const r = skr(h * 0.2, h * 0.36), x = skr(r + 4, w - r - 4), y = skr(r * 0.7 + 4, h - r * 0.7 - 4), gr = q.createRadialGradient(x, y, 0, x, y, r);   // soft-edged puffs (no canvas blur: phones' Safari lacks it)
     gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1.4, 0.75); q.translate(-x, -y); q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.restore(); }
-  // (smooth: no dithering or banding)
+  { const id = q.getImageData(0, 0, w, h), d = id.data; for (let k = 3; k < d.length; k += 4) d[k] = d[k] > 70 ? 200 : 0; q.putImageData(id, 0, 0); }   // a hard edge: one even shade inside the outline, nothing outside (Trenton: a crisp line, not a soft fade). 70: where the outline falls on the blurry puffs; 200: as dark as the old middles
   return c;
 }
 function sky(dt) {
