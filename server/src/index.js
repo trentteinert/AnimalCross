@@ -47,7 +47,7 @@ const EMOTES = new Set(['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumb
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), m = url.pathname.match(/^\/island\/([a-z0-9_-]{1,32})$/i);
-    if (url.pathname === '/bug') return bugReport(req, env);   // the bug form (bug.html) posts here, and this passes it on to Discord
+    if (url.pathname === '/bug' || url.pathname === '/suggest') return bugReport(req, env, url.pathname === '/suggest');   // bug.html and suggest.html post here, and this passes them on to Discord   // the bug form (bug.html) posts here, and this passes it on to Discord
     if (!m) return new Response(url.pathname === '/' ? 'Little Dig server' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a websocket', { status: 426 });
     if (!originOk(req, env)) return new Response('Origin not allowed', { status: 403 });   // (set ORIGINS to the game's address once it is live, so other sites can't join)
@@ -64,32 +64,33 @@ function originOk(req, env) {   // only the game's own pages may use the server 
 // ---- bug reports: bug.html sends a form here; it goes on to the #bug-tracker forum as a new post ----
 // Setup (once): in Discord, #bug-tracker > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL,
 // then Cloudflare > Workers > littledig-server > Settings > Variables and Secrets > add a Secret named BUG_WEBHOOK with that URL.
+// Suggestions the same way: a webhook in #suggestions, saved as a Secret named SUGGEST_WEBHOOK.
 // Optional: a Text variable BUG_TAGS like {"Crash":"123","Visual":"456"} (the forum's tag ids) so posts get their tag.
 const BUG_LIMIT = 5, BUG_WINDOW = 600000, BUG_SEEN = new Map();   // at most 5 reports per person every 10 minutes
 const BUG_SHOT_MAX = 8 * 1024 * 1024;   // screenshot size limit (Discord's own limit for webhooks)
-async function bugReport(req, env) {
+async function bugReport(req, env, idea) {   // idea: a suggestion for #suggestions (SUGGEST_WEBHOOK, a text channel: plain messages, not threads)
   const cors = { 'Access-Control-Allow-Origin': req.headers.get('Origin') || '*', 'Vary': 'Origin' };
   const reply = (msg, status) => new Response(JSON.stringify({ ok: status === 200, msg }), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
   if (req.method !== 'POST') return reply('Send the form', 405);
   if (!originOk(req, env)) return reply('Origin not allowed', 403);
-  if (!env.BUG_WEBHOOK) return reply('Bug reports are not set up yet', 503);
+  const hook = idea ? env.SUGGEST_WEBHOOK : env.BUG_WEBHOOK; if (!hook) return reply((idea ? 'Suggestions' : 'Bug reports') + ' are not set up yet', 503);
   const ip = req.headers.get('CF-Connecting-IP') || '?', now = Date.now(), seen = (BUG_SEEN.get(ip) || []).filter(t => now - t < BUG_WINDOW);
   if (seen.length >= BUG_LIMIT) return reply('Too many reports at once: try again in a few minutes', 429);
   let f; try { f = await req.formData(); } catch (e) { return reply('Could not read the form', 400); }
   const txt = (k, max) => wordCheck(String(f.get(k) || '').trim().slice(0, max)).clean;
   const title = txt('title', 90), what = txt('what', 1500), expect = txt('expect', 600), steps = txt('steps', 1000), who = txt('who', 40), info = String(f.get('info') || '').slice(0, 900), tag = String(f.get('tag') || ''); const picks = String(f.get('picks') || '').slice(0, 400).replace(/[*_`~|<>@#\r]/g, '');
-  if (!title || !what) return reply('Add a title and what happened', 400);
+  if (!title || !what) return reply(idea ? 'Add a title and your idea' : 'Add a title and what happened', 400);
   const shot = f.get('shot'), hasShot = shot && typeof shot === 'object' && shot.size > 0;
   if (hasShot && (shot.size > BUG_SHOT_MAX || !/^image\/(png|jpeg|gif|webp)$/.test(shot.type))) return reply('The screenshot must be an image under 8 MB', 400);
   seen.push(now); BUG_SEEN.set(ip, seen); if (BUG_SEEN.size > 5000) BUG_SEEN.clear();
   const sec = (h, t) => t ? '**' + h + '**\n' + t + '\n' : '';
-  const content = [picks ? picks.split('\n').map(l => '> ' + l.replace(/^([^:]+):/, '**$1:**')).join('\n') + '\n' : '', sec('What happened', what), sec('What they expected', expect), sec('Steps to make it happen again', steps), '**Game info**\n```\n' + info.replace(/`/g, "'") + '\n```', who ? '-# Reported by ' + who : ''].filter(Boolean).join('\n').slice(0, 2000);
+  const content = idea ? ['## ' + title, picks ? picks.split('\n').map(l => '> ' + l.replace(/^([^:]+):/, '**$1:**')).join('\n') + '\n' : '', what + '\n', expect ? sec('Why it would be fun', expect) : '', who ? '-# Suggested by ' + who + ' in the game' : ''].filter(Boolean).join('\n').slice(0, 2000) : [picks ? picks.split('\n').map(l => '> ' + l.replace(/^([^:]+):/, '**$1:**')).join('\n') + '\n' : '', sec('What happened', what), sec('What they expected', expect), sec('Steps to make it happen again', steps), '**Game info**\n```\n' + info.replace(/`/g, "'") + '\n```', who ? '-# Reported by ' + who : ''].filter(Boolean).join('\n').slice(0, 2000);
   let tags = {}; try { tags = JSON.parse(env.BUG_TAGS || '{}'); } catch (e) { }
-  const payload = { thread_name: title, content, username: 'Bug Report', allowed_mentions: { parse: [] }, ...(tags[tag] ? { applied_tags: [String(tags[tag])] } : {}) };
+  const payload = idea ? { content, username: 'Suggestion Box', allowed_mentions: { parse: [] } } : { thread_name: title, content, username: 'Bug Report', allowed_mentions: { parse: [] }, ...(tags[tag] ? { applied_tags: [String(tags[tag])] } : {}) };
   const out = new FormData(); out.append('payload_json', JSON.stringify(payload));
   if (hasShot) out.append('files[0]', shot, 'screenshot.' + (shot.type.split('/')[1] || 'png'));
-  const r = await fetch(env.BUG_WEBHOOK + (env.BUG_WEBHOOK.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', body: out });
+  const r = await fetch(hook + (hook.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', body: out });
   if (!r.ok) return reply('Discord did not take it (' + r.status + '): try again later', 502);
   return reply('Sent', 200);
 }
