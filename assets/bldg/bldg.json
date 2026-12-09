@@ -126,9 +126,7 @@
    "bottom": 179,
    "d0": 50,
    "d1": 67,
-   "anim": [
-    "flick"
-   ],
+   "anim": [],
    "art": true,
    "front": 169,
    "solid": [

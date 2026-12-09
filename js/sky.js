@@ -10,7 +10,7 @@ const SKY_CFG = {
   ducks: [3, 6],          // how many ducks in a V
   alt: [55, 80],          // px: how high they fly (how far their shadow is below them)
   cloudGap: [25, 70],     // seconds between clouds
-  cloudShade: 0.16,       // how dark a cloud's shadow is at noon
+  cloudShade: 0.22,       // how dark a cloud's shadow is at noon
   wind: [11, 3]           // px/s the clouds drift
 };
 const BIRD_ART = { blue: { y: 0, w: 13, h: 10, face: -1 }, red: { y: 10, w: 13, h: 10, face: -1 }, tan: { y: 20, w: 13, h: 10, face: -1 }, duck: { y: 30, w: 21, h: 16, face: 1 } };   // (face: which way the art looks: the small birds left, the duck right)
@@ -34,8 +34,8 @@ function skyFlight() {   // a flight across the screen, passing near you
 function cloudShape(i) {   // a soft blob of shadow: overlapping circles, blurred
   const w = 220 + (i % 3) * 50, h = Math.round(w * 0.55), c = mk(w, h), q = c.g;
   for (let k = 0; k < 14; k++) { const r = skr(h * 0.2, h * 0.36), x = skr(r + 4, w - r - 4), y = skr(r * 0.7 + 4, h - r * 0.7 - 4), gr = q.createRadialGradient(x, y, 0, x, y, r);   // soft-edged puffs (no canvas blur: phones' Safari lacks it)
-    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1.4, 0.75); q.translate(-x, -y); q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.restore(); }
-  const d = q.getImageData(0, 0, w, h); for (let p = 3; p < d.data.length; p += 4) { const v = d.data[p] * 1.6, i = p >> 2, dith = ((i % w) + (Math.floor(i / w) & 1)) & 1; d.data[p] = v < 50 ? 0 : v < 110 ? (dith ? 150 : 0) : v < 170 ? 170 : 255; } q.putImageData(d, 0, 0);   // (in a few flat steps with a dithered rim: pixel-art soft, not blurry)
+    gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1.4, 0.75); q.translate(-x, -y); q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.restore(); }
+  // (smooth: no dithering or banding)
   return c;
 }
 function sky(dt) {

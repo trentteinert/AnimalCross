@@ -12,7 +12,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_in', 'thrift', 'thrift_in', 'thrift_flick', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'bits', 'bits_in', 'thrift', 'thrift_in', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -104,7 +104,7 @@ function drawBldg(o, cx, cy, now) {
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
   if (o.k === 'bkeeper') { const up = Math.sin(now * 1.6 + o.x) > 0.55 ? 1 : 0; g.drawImage(s, bx, by - up); return; }
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
-  g.drawImage(s.flick && !BL_NEON(now + 0.7) ? s.flick : s, bx, by);   // (Kudo's Thrift: the sign's R goes out now and then)
+  g.drawImage(s, bx, by);
   if (s.neon && BL_NEON(now)) g.drawImage(s.neon, bx, by);
   if (s.mA) { const p = now % 1.5; g.drawImage(p > 1.08 && p < 1.4 ? s.mB : s.mA, bx, by); }   // the sign's mattock comes down: held up, then a quick strike
   g.globalAlpha = 1;

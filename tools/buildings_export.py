@@ -21,11 +21,40 @@ GEO = {
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
                  counter=(60, 167, 34, 26), anim={}),
-  # Kudo's Thrift (8 Dec art): groups "Thrift" (outside; its frame 2 has the sign's R gone out: it flickers) and "Indoors" (frame 1)
-  'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, flick=1, front=197,
+  # Kudo's Thrift (8 Dec art): groups "Thrift" (outside, frame 1; frame 2 is an old misspelt sign, not used) and "Indoors" (frame 1)
+  'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, front=197,
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
                  counter=(25, 114, 14, 34), anim={}),
 }
+import numpy as np
+def blend(base, top, mode, op):   # op 0..1
+    b = np.asarray(base, dtype=np.float32) / 255; t = np.asarray(top, dtype=np.float32) / 255; a = t[..., 3:4] * op
+    if mode == 1:   # multiply: darkens what is under it; over nothing it shows as itself
+        rgb = np.where(b[..., 3:4] > 0, b[..., :3] * (1 - a + a * t[..., :3]), t[..., :3]); al = np.where(b[..., 3:4] > 0, b[..., 3:4], a)
+        out = np.concatenate([rgb, al], -1)
+    else:
+        if mode != 0: print('blend mode %d drawn as normal' % mode)
+        al = a + b[..., 3:4] * (1 - a); rgb = np.where(al > 0, (t[..., :3] * a + b[..., :3] * b[..., 3:4] * (1 - a)) / np.maximum(al, 1e-6), 0); out = np.concatenate([rgb, al], -1)
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
+def comp_raw(idx, F):   # the collision layers, whichever frame has them, shown or hidden
+    im = Image.new('RGBA', F[0][next(iter(F[0]))].size if F[0] else (1, 1))
+    for i in idx:
+        for fr in F:
+            if fr.get(i) is not None: im.alpha_composite(fr[i]); break
+    return im
+def rects(im, kind):   # painted pixels to boxes: red (or any colour) = solid, blue = the counter (where you talk to the shopkeeper; also solid)
+    a = np.asarray(im).astype(int); on = a[..., 3] > 0; blue = on & (a[..., 2] > a[..., 0] + 40) & (a[..., 2] > a[..., 1] + 20)
+    m = on if kind == 'solid' else blue; m = m.copy(); H, W = m.shape; out = []
+    for y in range(H):   # greedy: the widest run on a row, grown down while the rows below match
+        x = 0
+        while x < W:
+            if not m[y, x]: x += 1; continue
+            x1 = x
+            while x1 < W and m[y, x1]: x1 += 1
+            y1 = y + 1
+            while y1 < H and m[y1, x:x1].all(): y1 += 1
+            m[y:y1, x:x1] = False; out.append((x, y, x1 - x, y1 - y)); x = x1
+    return out
 meta = {'b': {}, 'fence': {}, 'sign': {}}
 for bid, G in GEO.items():
     W, H, L, F, *_ = read_frames('tools/src/%s.aseprite' % G['file'])
@@ -39,11 +68,16 @@ for bid, G in GEO.items():
             if L[i]['lv'] <= lv: break
             out.append(i)
         return out
-    def comp(idx, k):
+    def comp(idx, k):   # the layers stacked as Aseprite shows them: each layer's opacity, and its blend mode (normal or multiply)
         im = Image.new('RGBA', (W, H))
         for i in idx:
-            if L[i]['type'] == 0 and L[i]['vis'] and F[k].get(i) is not None: im.alpha_composite(F[k][i])
+            if L[i]['type'] == 0 and L[i]['vis'] and 'collision' not in L[i]['name'].lower() and F[k].get(i) is not None: im = blend(im, F[k][i], L[i]['blend'], L[i]['op'] * (read_frames.cel_op.get(k, {}).get(i, 255)) / 65025)
         return im
+    cl = [i for i, l in enumerate(L) if l['type'] == 0 and 'collision' in l['name'].lower()]   # a collision map painted in the file wins over the boxes below
+    if cl and 'solid' in G:
+        cm = comp_raw(cl, F); G['solid'] = rects(cm, 'solid'); c = rects(cm, 'counter')
+        if c: xs = [r[0] for r in c]; ys = [r[1] for r in c]; G['counter'] = (min(xs), min(ys), max(r[0] + r[2] for r in c) - min(xs), max(r[1] + r[3] for r in c) - min(ys))
+        print(bid, 'collision map:', len(G['solid']), 'boxes')
     if 'out' in G: body = comp([i for i in group(G['out']) if i not in anim], 0); inn = comp(group(G['inn']), G['innf'])
     else: body = comp([i for i in range(1, len(L)) if i not in anim], 0); inn = None
     bb = body.getbbox() if inn is None else tuple(f(a, b) for f, a, b in zip((min, min, max, max), body.getbbox(), inn.getbbox())); ox, oy = bb[0], bb[1]
