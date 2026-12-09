@@ -485,6 +485,7 @@ function leafSetFor(img) {
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height).data, cols = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) cols.push([d[i], d[i + 1], d[i + 2]]);
+    c.width = c.height = 0;   // (let the phone have its canvas memory back at once: iOS has a hard limit)
     if (cols.length > 20) { cols.sort((a, b) => lum(...a) - lum(...b)); pal = [0.2, 0.5, 0.8].map(q => cols[Math.floor(q * (cols.length - 1))]); }
   } catch (e) { }
   if (!pal) { LEAF_TINT.set(img, SPR.leaves); return SPR.leaves; }

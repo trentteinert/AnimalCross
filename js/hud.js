@@ -65,7 +65,7 @@ HUD.preload = function () {
   UI_FILES.forEach(f => add('assets/ui/' + f));
   try { for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; } for (const r of rules) { const t = r.cssText || ''; for (const m of t.matchAll(/url\("?([^")]+\.png)"?\)/g)) add(new URL(m[1], sh.href || location.href).href); } } } catch (e) { }
   fetch('assets/ui/files.json').then(r => r.ok ? r.json() : []).then(l => l.forEach(f => add('assets/ui/' + f))).catch(() => {});
-  const actWarm = () => { if (!ASSET.img || !ASSET.img.btn_dig) { setTimeout(actWarm, 300); return; } for (const n of ['rdig', 'rbrush', 'ruse']) { const im = new Image(); im.alt = ''; im.src = actURL(n); if (im.decode) im.decode().catch(() => {}); wd.appendChild(im); } }; actWarm();   // (the action button's three pictures too: dig, brush, use)
+  const actWarm = () => { if (!ASSET.img || !ASSET.img.btn_dig) { setTimeout(actWarm, 300); return; } for (const n of ['rdig', 'rbrush', 'ruse']) { const im = new Image(); im.alt = ''; im.src = ACT_PNG(n); if (im.decode) im.decode().catch(() => {}); wd.appendChild(im); } }; actWarm();   // (the action button's three pictures too: dig, brush, use)
   const warm = () => { const list = ALL_ART.slice(); let k = 0; const step = dl => { while (k < list.length && (!dl || dl.timeRemaining() > 2)) { const it = list[k++]; try { clogPic(it.id, bestTier(it.id), 12); } catch (e) { } } if (k < list.length) idle(step); }; idle(step); };   // the log's item pictures, a few at a time when the game is idle
   const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f(null), 50)); setTimeout(warm, 2500);
 };
