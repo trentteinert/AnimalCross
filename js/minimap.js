@@ -24,14 +24,14 @@ MINI.build = function () {   // the whole map, a pixel a tile
 };
 MINI.draw = function () {
   const cv = MINI.cv; if (!cv || !GRID || !ME || EDIT) return;
-  const on = document.getElementById('hon'); if (on) { const live = typeof NET !== 'undefined' && NET.on, n = live ? NET.peers.size + 1 : 0; on.classList.toggle('show', live); const b = on.querySelector('b'); if (b && b.textContent !== String(n)) b.textContent = n; on.title = n === 1 ? 'Just you online' : n + ' players online'; }
+  const on = document.getElementById('hon'); if (on) { const live = typeof NET !== 'undefined' && NET.on, n = live ? new Set([...NET.peers.values()].map(p => p.name)).size + 1 : 0; on.classList.toggle('show', live); const b = on.querySelector('b'); if (b && b.textContent !== String(n)) b.textContent = n; on.title = n === 1 ? 'Just you online' : n + ' players online'; }
   if (!MINI.open) return;   // (closed: only the count is kept up to date)
   if (MINI.key !== MAPDATA || MINI.area !== AREA || MINI.n !== W.objs.length) { MINI.key = MAPDATA; MINI.area = AREA; MINI.n = W.objs.length; MINI.img = MINI.build(); }
   const N = MINI.N, g = cv.g, px = ME.x / TS, py = (ME.y - 4) / TS;
   const x0 = MW <= N ? -(N - MW) / 2 : clamp(Math.round(px - N / 2), 0, MW - N), y0 = MH <= N ? -(N - MH) / 2 : clamp(Math.round(py - N / 2), 0, MH - N);   // (you in the middle, but never past the map's edge)
   g.fillStyle = W.theme === 'museum' ? '#3a2f29' : 'rgb(61,120,145)'; g.fillRect(0, 0, N, N); g.drawImage(MINI.img, Math.round(-x0), Math.round(-y0));
   const dot = (x, y, col) => { x = Math.round(x - x0); y = Math.round(y - y0); g.fillStyle = 'rgba(34,40,59,.85)'; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = col; g.fillRect(x - 1, y - 1, 2, 2); };
-  if (typeof NET !== 'undefined' && NET.peers) for (const p of NET.peers.values()) if (p.a === AREA) dot(p.x / TS, p.y / TS, '#f2c14e');
+  if (typeof NPCS !== 'undefined') for (const p of NPCS) if (p.a === AREA) dot(p.x / TS, p.y / TS, '#f2c14e');
   dot(px, py, '#ffffff');
 };
 MINI.init = function () {   // (called from HUD.init: the box goes where the clock was, and the clock's time and sun stay in it)

@@ -86,15 +86,18 @@ async function verifyToken(tok, env) {
 }
 const spot = (a, tx, ty) => `${a}:${tx}:${ty}`;
 
+const IDLE_CHECK = 30000, IDLE_MAX = 75000;   // ms: how often to look for players gone quiet, and how long without a heartbeat (the game sends one every 20 s) before they are dropped
 export class Island extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map(); this.chatT = new Map();
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // the game's heartbeat, answered without waking the island; its time is how we know a player is still there (alarm)
     ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; });   // (kept in storage: the island may sleep between visits)
   }
   async fetch(req) {
     const live = this.ctx.getWebSockets().length; if (live >= MAX_PLAYERS) return new Response('Island full', { status: 503 });
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
-    this.ctx.acceptWebSocket(server); server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), ready: false });
+    this.ctx.acceptWebSocket(server); server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), ready: false, t0: Date.now() });
+    if (!(await this.ctx.storage.getAlarm())) this.ctx.storage.setAlarm(Date.now() + IDLE_CHECK);
     return new Response(null, { status: 101, webSocket: client });
   }
   prune() {   // holes that have refilled and locks nobody came back for
@@ -194,6 +197,11 @@ export class Island extends DurableObject {
         return;
       }
     }
+  }
+  async alarm() {   // players whose game has gone quiet (a phone put to sleep, a closed tab whose connection never said goodbye) are dropped, so nobody sees them standing there
+    const now = Date.now(), all = this.ctx.getWebSockets();
+    for (const w of all) { const p = w.deserializeAttachment() || {}, hb = this.ctx.getWebSocketAutoResponseTimestamp(w), last = Math.max(p.t0 || 0, p.seen || 0, hb ? hb.getTime() : 0); if (now - last > IDLE_MAX) this.gone(w); }
+    if (this.ctx.getWebSockets().length) this.ctx.storage.setAlarm(now + IDLE_CHECK);
   }
   async webSocketClose(ws) { this.gone(ws); }
   async webSocketError(ws) { this.gone(ws); }

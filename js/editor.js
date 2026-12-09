@@ -223,8 +223,7 @@ function edMove(e) {
   if (ED.stroke) { lineTiles(ED.stroke.tx, ED.stroke.ty, tx, ty, paintAt); ED.stroke.tx = tx; ED.stroke.ty = ty; }
   else if (ED.mv && ED.sel) {
     const nx = snapv(wx + ED.mv.dx); let ny = snapv(wy + ED.mv.dy); if (ED.sel.src.k === 'mprop') { const wy2 = wallY(ED.sel.src.n, nx, ny); if (wy2 != null) ny = wy2; }
-    if (nx !== ED.sel.x || ny !== ED.sel.y) { ED.sel.x = ED.sel.src.x = nx; ED.sel.y = ED.sel.src.y = ny; ED.mv.moved = true; refreshInspector(true);
-      if (ED.sel.k === 'bldg' || ED.sel.k === 'museum') { const k = ED.sel.src; rebuildObjects(); ED.sel = findRuntime(k); } }   // (a building's walls, room, counter and keeper are their own pieces: they move with it)
+    if (nx !== ED.sel.x || ny !== ED.sel.y) { ED.sel.x = ED.sel.src.x = nx; ED.sel.y = ED.sel.src.y = ny; ED.mv.moved = true; refreshInspector(true); }
   }
 }
 function edUp() {

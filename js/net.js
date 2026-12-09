@@ -9,6 +9,7 @@ NET.connect = function () {
   let ws; try { ws = new WebSocket(NET_URL); } catch (e) { return; }
   NET.ws = ws;
   ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
+  clearInterval(NET.hb); NET.hb = setInterval(() => { if (ws.readyState === 1) try { ws.send('ping'); } catch (e) { } }, 20000);   // the heartbeat: tells the server this game is still here (it drops the quiet ones)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { if (NET.kicked) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
@@ -24,7 +25,7 @@ function netPeer(p) {   // another digger, as the game draws people (see drawCha
   if (netSelf(p.name)) { NET.peers.delete(p.id); return null; }
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
   Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
-  if (o.x == null) { o.x = p.x; o.y = p.y; } o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
+  if (o.x == null) { o.x = p.x; o.y = p.y; } o.seen = performance.now(); o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
 function netHole(h) {   // a hole someone dug: kept until it refills, and shown while you are in its area
@@ -48,7 +49,7 @@ NET.handle = function (m) {
     case 'kicked': NET.kickedOut(); return;   // you opened the game somewhere else   // the leaderboard (js/boards.js)
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
-    case 'mv': if (p) { const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
+    case 'mv': if (p) { p.seen = performance.now(); const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
     case 'look': if (p && netSelf(m.name)) { NET.peers.delete(m.id); return; } if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
     case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
@@ -88,8 +89,10 @@ NET.tick = function (dt) {
     if (NET.mvT <= 0 && key !== NET.last) { NET.mvT = 0.1; NET.last = key; NET.send({ t: 'mv', x: st[0], y: st[1], d: st[2], m: st[3], a: st[4], e: st[5], ac: st[6] }); }   // ten times a second at most, and only when something changed
     NET.lookT -= dt; if (NET.lookT <= 0) { NET.lookT = 1; const lk = JSON.stringify([S.name, netLook()]); if (lk !== NET.look) { NET.look = lk; NET.send({ t: 'look', name: S.name, look: netLook() }); } }
   }
-  NPCS.length = 0;
+  NPCS.length = 0; const best = new Map();   // one person per name: if the server still has an old copy of someone (a connection it has not dropped yet), only the one that moved last is shown
+  for (const p of NET.peers.values()) { const b = best.get(p.name); if (!b || (p.seen || 0) > (b.seen || 0)) best.set(p.name, p); }
   for (const p of NET.peers.values()) {
+    if (best.get(p.name) !== p) continue;
     if (p.bt > 0) { p.bt -= dt; if (p.bt <= 0) p.bubble = null; }
     netHold(p, dt); if (p.a !== AREA) continue;
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = Math.min(1, dt * 10); p.x += dx * k; p.y += dy * k;   // glide towards where they were last seen
