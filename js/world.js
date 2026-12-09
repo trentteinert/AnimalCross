@@ -704,7 +704,7 @@ function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk
   for (const o of W.solids) {
     const bx = o.x + o.box[0], by = o.y + o.box[1]; if (x < bx - 16 || x > bx + o.box[2] + 16 || y < by - 16 || y > by + o.box[3] + 16) continue;   // only the solids near you (judged by their own edges, so a wide building is not skipped)
     if (o.owner && o.owner.gate && o.owner.open > 0.5) continue;   // (a fence gate standing open)
-    if (x1 > bx && x0 < bx + o.box[2] && y1 > by && y0 < by + o.box[3]) return true;
+    if (x1 > bx && x0 < bx + o.box[2] && y1 > by && y0 < by + o.box[3] && (!o.shape || collShapeHit(o, x0, y0, x1, y1))) return true;   // (a round or lassoed collider: js/collide.js)
   }
   return false;
 }
