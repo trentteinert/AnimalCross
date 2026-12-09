@@ -223,7 +223,8 @@ function edMove(e) {
   if (ED.stroke) { lineTiles(ED.stroke.tx, ED.stroke.ty, tx, ty, paintAt); ED.stroke.tx = tx; ED.stroke.ty = ty; }
   else if (ED.mv && ED.sel) {
     const nx = snapv(wx + ED.mv.dx); let ny = snapv(wy + ED.mv.dy); if (ED.sel.src.k === 'mprop') { const wy2 = wallY(ED.sel.src.n, nx, ny); if (wy2 != null) ny = wy2; }
-    if (nx !== ED.sel.x || ny !== ED.sel.y) { ED.sel.x = ED.sel.src.x = nx; ED.sel.y = ED.sel.src.y = ny; ED.mv.moved = true; refreshInspector(true); }
+    if (nx !== ED.sel.x || ny !== ED.sel.y) { ED.sel.x = ED.sel.src.x = nx; ED.sel.y = ED.sel.src.y = ny; ED.mv.moved = true; refreshInspector(true);
+      if (ED.sel.k === 'bldg' || ED.sel.k === 'museum') { const k = ED.sel.src; rebuildObjects(); ED.sel = findRuntime(k); } }   // (a building's walls, room, counter and keeper are their own pieces: they move with it)
   }
 }
 function edUp() {
@@ -236,7 +237,7 @@ function edUp() {
     else if (ED.strokeChanged) { ED.zoneOnly = false; const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
-    if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } commit(); }
+    if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } else if (ED.sel) { const k = ED.sel.src; rebuildObjects(); ED.sel = findRuntime(k); } commit(); }   // (anything with pieces or colliders of its own: rebuilt where it now stands)
   }
 }
 function edWheel(e) {
