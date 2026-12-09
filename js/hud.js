@@ -74,6 +74,7 @@ const uiStep = () => clamp(S.uiStep == null ? 3 : S.uiStep | 0, 0, UI_SCALES.len
 HUD.vw = () => Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, window.visualViewport ? visualViewport.width : innerWidth);   // the width you can actually see (Safari's side bar can take some)
 HUD.vh = () => Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight);
 HUD.fit = function () {
+  if (typeof CHAT !== 'undefined' && CHAT.kbLive) return;   // (the phone keyboard is up for chat: the HUD keeps its size instead of shrinking to the space left)
   const vw = HUD.vw(), vh = HUD.vh();
   HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(Math.min(HUD.u, 4) * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over; and never past 4 page pixels an art pixel, however big the screen)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
@@ -84,7 +85,7 @@ HUD.fit = function () {
     document.documentElement.style.setProperty('--ab', Math.max(1, Math.round(HUD.px * 1.5 * dpr)) / dpr + 'px');   // the action button: half as big again, still on whole screen pixels
   };
   put();
-  if (!(typeof CHAT !== 'undefined' && CHAT.kbLive)) {   // the right-hand column (the map and the side buttons) must fit the screen's height: a short or landscape screen, or a big UI size, shrinks it until it does
+  {   // the right-hand column (the map and the side buttons) must fit the screen's height: a short or landscape screen, or a big UI size, shrinks it until it does
     const mini = document.getElementById('hmini'), menu = document.getElementById('menu'), H = innerHeight;
     const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = (typeof MINI !== 'undefined' && MINI.open ? mini.querySelector('.mrow') || mini : mini).getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };   // (open, the map moves aside instead: MINI.place)
     for (let k = 0; k < 12 && HUD.px * dpr > 1 && over(); k++) { HUD.px -= 1 / dpr; put(); }

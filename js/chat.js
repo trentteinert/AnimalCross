@@ -31,38 +31,38 @@ CHAT.send = function () {
 };
 HUD.p_chat = function () {
   CHAT.unread = false; CHAT.badge();
-  HUD.sheet('hchat', { title: 'Chat', ph: 108, body: (W, py, ph) =>
+  HUD.sheet('hchat', { title: 'Chat', ph: CHAT.PH, body: (W, py, ph) =>
     `<div class="cmsgs chatlog" id="chatlog" style="${cp(12, py + 4, W - 24, ph - 23)}">${CHAT_LOG.length ? CHAT_LOG.map(chatLine).join('') : `<span class="cmsg sys">${NET.on ? 'Say hello to the island!' : 'Chat needs a connection to the island.'}</span>`}</div>`
     + `<input id="chatin" class="chin" maxlength="100" placeholder="Say something…" autocomplete="off" spellcheck="true" enterkeyhint="send" style="${cp(11, py + ph - 15, W - 46, 11)}">`
     + `<button class="spill wide" data-act="chatsend" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</button>` });
   const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight;
   const i = document.getElementById('chatin'); if (!i) return;
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
-  i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));
+  i.addEventListener('touchstart', CHAT.kbPrep, { passive: true }); i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));
 };
-// ---- the phone keyboard: while you type, the window sits in the part of the screen the keyboard leaves showing ----
+// ---- the phone keyboard: while you type, the chat window sits flush on top of the keyboard and gets shorter to fit, and nothing else moves ----
+CHAT.PH = 108;   // the window's normal panel height (art pixels; HUD.p_chat)
+CHAT.setH = function (ph) {   // resize the open chat window in place (no redraw: that would drop the keyboard)
+  const py = 20, H = py + ph + 7, q = s => document.querySelector('#modal ' + s), sh = q('.sheet'), pan = q('.cpanel'), log = q('#chatlog'), inp = q('#chatin'), snd = q('[data-act="chatsend"]');
+  if (!sh || !log || !inp) return;
+  const top = y => `calc(var(--cu)*${y})`;
+  sh.style.height = top(H); if (pan) pan.style.height = top(ph); log.style.height = top(Math.max(6, ph - 23)); inp.style.top = top(py + ph - 15); if (snd) snd.style.top = top(py + ph - 15);
+  log.scrollTop = log.scrollHeight;
+};
+CHAT.fitTo = function (px) { CHAT.setH(clamp(Math.floor(px / HUD.wpx) - 27 - 2, 36, CHAT.PH)); };   // (px: the screen height the window may use)
+CHAT.kbPrep = function () {   // a finger is coming down on the box, before the keyboard: move the window up and make it short, so the phone sees the box in plain view and doesn't slide the whole page up
+  const m = document.getElementById('modal'); if (!m || CHAT.kbLive) return;
+  CHAT.fitTo(innerHeight * 0.42); m.style.alignItems = 'flex-start'; m.style.paddingTop = 'calc(var(--sat) + 8px)';
+};
 CHAT.kbFit = function () {
   const m = document.getElementById('modal'), vv = window.visualViewport; if (!m || !vv) return;
   const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-  if (kb > 60) { m.style.top = vv.offsetTop + 'px'; m.style.bottom = kb + 'px'; m.style.alignItems = 'flex-end'; window.scrollTo(0, 0); }   // (flush above the keyboard, so the box you type in shows)
-  else { m.style.top = m.style.bottom = m.style.alignItems = ''; }
+  if (kb > 60) { window.scrollTo(0, 0); m.style.top = vv.offsetTop + 'px'; m.style.bottom = kb + 'px'; m.style.alignItems = 'flex-end'; m.style.paddingTop = ''; CHAT.fitTo(vv.height - 6); }   // (flush on the keyboard)
 };
+CHAT.kbReset = function () { const m = document.getElementById('modal'); if (m) m.style.top = m.style.bottom = m.style.alignItems = m.style.paddingTop = ''; if (document.getElementById('chatin')) CHAT.setH(CHAT.PH); };
 CHAT.kbOn = function (on) {
   const vv = window.visualViewport; if (!vv) return;
-  if (on && !CHAT.kbLive) { CHAT.kbLive = true; vv.addEventListener('resize', CHAT.kbFit); vv.addEventListener('scroll', CHAT.kbFit); [100, 300, 600].forEach(t => setTimeout(CHAT.kbFit, t)); }   // (the keyboard slides up over a few hundred ms)
+  if (on && !CHAT.kbLive) { CHAT.kbLive = true; vv.addEventListener('resize', CHAT.kbFit); vv.addEventListener('scroll', CHAT.kbFit); [60, 200, 400, 700].forEach(t => setTimeout(CHAT.kbFit, t)); }   // (the keyboard slides up over a few hundred ms)
   if (!on && CHAT.kbLive && document.activeElement && document.activeElement.id === 'chatin') return;
-  if (!on) { CHAT.kbLive = false; vv.removeEventListener('resize', CHAT.kbFit); vv.removeEventListener('scroll', CHAT.kbFit); const m = document.getElementById('modal'); if (m) m.style.top = m.style.bottom = m.style.alignItems = ''; }
-};
-UI.chatClick = function (a) { if (a === 'chatsend') { CHAT.send(); return true; } return false; };
-
-// ---- names: checked with the island before you take one; the island renames you if yours is someone else's ----
-CHAT.nameAsk = null;
-CHAT.checkName = function (n) {   // resolves to null (free) or why not ('taken', 'bad'); offline: free (the island checks again when you join)
-  if (!NET.on) return Promise.resolve(null);
-  return new Promise(res => { CHAT.nameAsk = { n: n.toLowerCase(), res }; NET.send({ t: 'namechk', name: n }); setTimeout(() => { if (CHAT.nameAsk && CHAT.nameAsk.res === res) { CHAT.nameAsk = null; res(null); } }, 4000); });
-};
-CHAT.nameAnswer = function (m) { const q = CHAT.nameAsk; if (q && q.n === String(m.name || '').toLowerCase()) { CHAT.nameAsk = null; q.res(m.ok ? null : m.why || 'taken'); } };
-CHAT.renamed = function (m) {   // the island gave you another name (yours is taken, or not allowed)
-  S.name = m.name; saveState(); NET.look = JSON.stringify([S.name, netLook()]);
-  UI.toast(m.why === 'taken' ? `"${m.was}" is already someone's name. You're ${m.name} for now: pick another in Settings > Character.` : `That name isn't allowed. You're ${m.name} for now: pick another in Settings > Character.`, 'info');
+  if (!on) { CHAT.kbLive = false; vv.removeEventListener('resize', CHAT.kbFit); vv.removeEventListener('scroll', CHAT.kbFit); CHAT.kbReset(); window.scrollTo(0, 0); setTimeout(() => HUD.fit(), 300); }   // (the HUD kept its size while you typed: now it can fit the screen again)
 };
