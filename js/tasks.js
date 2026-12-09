@@ -116,7 +116,7 @@ function taskClock(ms) {
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const shuffled = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function zonesOpen() { return ZONE_ROT.filter(id => { const z = ZONES.find(q => q.id === id); return z && siteOpen(z.tier); }); }
+function zonesOpen() { return ZONE_ROT.filter(id => { const z = ZONES.find(q => q.id === id); return zoneOpen(z); }); }
 function piecesLeft() { return ARTIFACTS.concat(EXHIBITS).filter(a => !(S.don && S.don[a.id])).length; }
 function taskZoneOfWeek(week) { const z = ZONE_ROT[week % ZONE_ROT.length]; return zonesOpen().includes(z) ? z : ['shores', 'meadows'][week % 2]; }   // (the same zone for everyone that week; a player who can't dig there yet gets a tier 1 zone)
 

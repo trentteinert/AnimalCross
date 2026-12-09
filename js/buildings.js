@@ -10,7 +10,8 @@
 //   Bridges: the decking style 7 ("Bridge") draws a run of decking two tiles deep with the new bridge art (rails and posts), see drawBridges.
 const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
-  bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
+  // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
+  bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
 const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
@@ -77,6 +78,10 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
      { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
   const pa = blImg(s.v + '_parts'); if (pa && m.parts) o.parts = m.parts.filter(p => p[2] < (m.x1 - m.x0) * 0.7).map(p => ({ k: 'bpart', owner: o, x: ox + p[0], y: oy + p[1] + p[3], spr: pa, pr: p, nosel: true }));   // the room's pieces: which ones stand up is worked out once its colliders are known (bldgPartsDepth)
   const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
+  (B.desks || []).forEach((d, k) => {   // a shop with more than one shopkeeper: the first desk is the art's counter, the others have their own rect
+    const c = k ? { k: 'bcounter', owner: o, x: ox + d.rect[0] + d.rect[2] / 2, y: oy + d.rect[1] + d.rect[3], rect: [ox + d.rect[0], oy + d.rect[1], d.rect[2], d.rect[3]], nosel: true } : o.counter;
+    c.desk = d; c.mark = [ox + d.mark[0], oy + d.mark[1]]; if (k) W.objs.push(c);
+  });
   if (m.standin) {   // a mock room (Mattocks 'n More): the counter, the shopkeeper and the workbench are the game's own stand-ins until the art has them
     const ctr = o.counter, keep = keeperSpr(B.role); ctr.spr = counterSpr(); ctr.box = [-Math.round(cw / 2), -6, cw, 6]; W.solids.push(ctr);
     if (keep) W.objs.push({ k: 'bkeeper', owner: o, x: ctr.x, y: ctr.y - 7, spr: keep, nosel: true });
@@ -200,7 +205,7 @@ function drawFence(o, cx, cy) {
 }
 function bldgTargets(px, py, consider) {   // called from findTarget: the counter inside a shop, signs
   for (const o of W.objs) {
-    if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14); }   // (art buildings: anywhere close to the counter)
+    if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
     else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
   }

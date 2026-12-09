@@ -7,6 +7,9 @@ const HOLES = [], HOLE_LIFE = 50;                 // dug spots: they refill afte
 const holeAt = (tx, ty) => HOLES.find(h => h.tx === tx && h.ty === ty);
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
 const siteOpen = z => mattock().tier >= SITES[z].tier;   // a site needs a good enough mattock (kudos now open augment slots instead: js/gear.js)
+const OPEN_ZONES = new Set(['meadows']);   // dig zones the starting Stone Mattock can dig in too (they keep their tier's odds)
+const zoneOpen = z => !!z && (OPEN_ZONES.has(z.id) || siteOpen(z.tier));   // (z: a painted dig zone, ZONES)
+const spotOpen = t => siteOpen(t.zone) || OPEN_ZONES.has((digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)) || {}).id);   // the tile you would dig
 const toolFor = z => 'the ' + (MATTOCKS.find(m => m.tier >= SITES[z].tier) || MATTOCKS[MATTOCKS.length - 1]).n;   // what a locked site needs
 const found = id => !!(S.col[id] && S.col[id].n > 0);
 const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
@@ -40,7 +43,7 @@ function zoneWatch() {   // the zones aren't drawn: walking into one says so (it
   if (id === ZW.last) return; if (now - ZW.t < ZW.GAP) return;   // (changed, but too soon after the last message: looked at again next frame, so it is said once the wait is over)
   ZW.last = id; if (!z || (TUT.on && TUT.on())) return; if (now - (ZW.said[id] || -1e9) < ZW.AGAIN) return;
   ZW.t = now; ZW.said[id] = now;
-  UI.toast(siteOpen(z.tier) ? z.n + ': good digging here' : z.n + ': needs ' + toolFor(z.tier), 'info');
+  UI.toast(zoneOpen(z) ? z.n + ': good digging here' : z.n + ': needs ' + toolFor(z.tier), 'info');
 }
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
   const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
@@ -90,7 +93,7 @@ const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'ca
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
-  if (t.kind === 'shop') return { icon: 'bag', hint: 'Press to browse the shop' };
+  if (t.kind === 'shop') return { icon: 'bag', hint: t.desk ? (t.desk.tab === 'sell' ? 'Press to sell to ' : 'Press to buy from ') + t.desk.who : 'Press to browse the shop' };
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
@@ -102,7 +105,7 @@ function targetInfo(t) {
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
-  if (!siteOpen(t.zone)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
+  if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
   if (bagUsed() >= bagCap()) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
@@ -122,10 +125,10 @@ const tooDeep = () => !!(ME.wasW && (ME.sub || 0) * WADE_MAX > DIG_KNEE + 0.5);
 function findTarget() {
   if (A || UI.isOpen) return null;
   const px = ME.x, py = ME.y, fv = DV[ME.dir]; let best = null;
-  const consider = (kind, ref, x, y, dist, range, bias) => {
+  const consider = (kind, ref, x, y, dist, range, bias, more) => {   // more: extra fields for the target (a shop desk: which shopkeeper, where the hand points)
     if (dist > range || (TUT.on() && kind !== 'dig')) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
     const sc = dist - (dx / d * fv[0] + dy / d * fv[1]) * 5 + (bias || 0);
-    if (!best || sc < best.sc) best = { kind, ref, sc, dist, dir: dirOf(dx, dy) };
+    if (!best || sc < best.sc) best = Object.assign({ kind, ref, sc, dist, dir: dirOf(dx, dy) }, more);
   };
   for (const o of W.objs) {
     if (Math.abs(o.x - px) > 60 || Math.abs(o.y - py) > 60) continue;
@@ -221,7 +224,7 @@ function digFrameE(a) {
 function startAction() {
   if (A || UI.isOpen || !target) return; const t = target; faceTo(t); ME.face = FACE_OF_DIR[ME.dir]; ME.faceDir = ME.dir; ME.hold = null;
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
-  if (t.kind === 'shop') { held = false; UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }
+  if (t.kind === 'shop') { held = false; if (t.desk) UI.openShop(t.desk.tab, t.desk.title, true); else UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }   // (Bits 'n Bobs: Bits buys your finds, Bob sells the lunchbox, thermos, refills and backpacks)
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
@@ -234,7 +237,7 @@ function startAction() {
   if (t.kind === 'bench') { held = false; UI.openBench(); return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
   if (t.kind === 'dig') {
-    if (!siteOpen(t.zone)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
+    if (!spotOpen(t)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (NET.busy(t.tx, t.ty)) { UI.toast('Someone is already digging here', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
@@ -385,7 +388,7 @@ function drawSiteBoards(cx, cy) {   // a sign on every dig site: its name and wh
 }
 function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig: drawn on the ground, under you and everything standing on it
   if (!target || target.kind !== 'dig' || !S.digMark) return;   // (Settings, Graphics: Dig marker; off unless turned on)
-  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U) - (target.e || 0), ok = siteOpen(target.zone) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.26 + 0.08 * Math.sin(now * 3)})` : 'rgba(255,120,110,0.35)';   // (faint: a hint, not a box)
+  const x = target.tx * TS - cx, y = target.ty * TS - cy + Math.round(pitZ((target.tx + 0.5) * TS, (target.ty + 0.5) * TS) * PIT_U) - (target.e || 0), ok = spotOpen(target) && !holeAt(target.tx, target.ty); g.fillStyle = ok ? `rgba(255,255,255,${0.26 + 0.08 * Math.sin(now * 3)})` : 'rgba(255,120,110,0.35)';   // (faint: a hint, not a box)
   const L = 3;   // only the four corners are marked: short L-shapes, not a full box
   g.fillRect(x, y, L, 1); g.fillRect(x, y, 1, L); g.fillRect(x + TS - L, y, L, 1); g.fillRect(x + TS - 1, y, 1, L);
   g.fillRect(x, y + TS - 1, L, 1); g.fillRect(x, y + TS - L, 1, L); g.fillRect(x + TS - L, y + TS - 1, L, 1); g.fillRect(x + TS - 1, y + TS - L, 1, L);
@@ -393,6 +396,7 @@ function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig
 const visTop = c => { if (c.vt != null) return c.vt; let t = 0; try { const w = c.width, h = c.height, d = (c.g || c.getContext('2d')).getImageData(0, 0, w, h).data; t = h; for (let y = 0; y < h && t === h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { t = y; break; } } catch (e) { } return c.vt = t; };   // the first row of a picture with something drawn in it
 function drawMarker(cx, cy, now) {   // the bobbing arrow over a camp or other thing you can use
   if (!target || target.kind === 'dig' || TUT.pointing) return;   // (the walkthrough's own pointer is showing: not two at once)
+  if (target.mark) { const bob = Math.round(Math.sin(now * 6) * 1.5), hs = ASSET.img.hand_soft, mx = Math.round(target.mark[0] - cx), my = Math.round(target.mark[1] - cy + bob); if (hs) { g.save(); g.globalAlpha = 0.9; g.translate(mx + 4, my); g.rotate(Math.PI); g.drawImage(hs, 0, 0); g.restore(); } return; }   // (a shop desk: over the shopkeeper's head, not the building's roof)
   const o = target.ref, bob = Math.round(Math.sin(now * 6) * 1.5), px = Math.round(o.x - cx), py = Math.round(o.y - 44 - cy + bob), hs = ASSET.img.hand_soft, sp = o.k === 'mprop' && typeof museumSpr === 'function' ? (museumSpr(o) || o.spr) : o.spr, top = sp && sp.ay && o.k !== 'museum' ? Math.round(o.y - sp.ay + visTop(sp) - 2 - cy + bob) : py;   // (the hand just above the top of what is drawn)
   if (hs) { g.save(); g.globalAlpha = 0.9; g.translate(px + 4, top); g.rotate(Math.PI); g.drawImage(hs, 0, 0); g.restore(); return; }   // the soft hand, its finger pointing down at it (tools/src/UI.aseprite); turned over, its fingertip (4 pixels in from its left) lands on the spot
   g.fillStyle = '#2a1c1c'; g.fillRect(px - 3, py - 1, 7, 2); g.fillRect(px - 2, py + 1, 5, 2); g.fillRect(px - 1, py + 3, 3, 1);
@@ -472,10 +476,32 @@ function tickTrees(dt) {
 }
 const ROLL = { pebble0: 1, pebble1: 0.85, pebble2: 0.75, rock0: 0.3 };
 const STONE_R = { pebble0: 1.5, pebble1: 2, pebble2: 2.5, rock0: 3.5 };   // each stone's collider radius: a tight circle around the middle of its sprite, which is also what it spins around   // how far each stone rolls when kicked; rock1 is too big to move
+const LEAF_TINT = new WeakMap();   // a crown (or bush) picture -> the falling-leaf frames recoloured to its own leaf colours
+function leafSetFor(img) {
+  if (!img || !SPR.leaves.length) return SPR.leaves; let set = LEAF_TINT.get(img); if (set) return set;
+  const lum = (r, g2, b) => 0.3 * r + 0.59 * g2 + 0.11 * b;
+  let pal = null;
+  try {   // the crown's colours, darkest to lightest (only fully drawn pixels; greys and browns of the trunk barely show in a crown)
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, cols = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) cols.push([d[i], d[i + 1], d[i + 2]]);
+    if (cols.length > 20) { cols.sort((a, b) => lum(...a) - lum(...b)); pal = [0.2, 0.5, 0.8].map(q => cols[Math.floor(q * (cols.length - 1))]); }
+  } catch (e) { }
+  if (!pal) { LEAF_TINT.set(img, SPR.leaves); return SPR.leaves; }
+  set = SPR.leaves.map(fr => fr.map(src => {   // each leaf pixel takes the crown colour at the same lightness rank (dark edge, mid, highlight)
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height), d = id.data, ls = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) ls.push(lum(d[i], d[i + 1], d[i + 2]));
+    const lo = Math.min(...ls), hi = Math.max(...ls);
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const f = hi > lo ? (lum(d[i], d[i + 1], d[i + 2]) - lo) / (hi - lo) : 0.5, p = pal[f < 0.34 ? 0 : f < 0.67 ? 1 : 2]; d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; }
+    x.putImageData(id, 0, 0); c.ax = src.ax; c.ay = src.ay; return c;
+  }));
+  LEAF_TINT.set(img, set); return set;
+}
 function spawnLeaf(o) {
-  if (o.k === 'decor') { const w = o.spr.width; LEAVES.push({ x: o.x + rnd(-w / 3, w / 3), y: o.y - rnd(4, o.spr.height * 0.7), vy: rnd(14, 24), vx: rnd(-8, 8), ph: rnd(0, 6.28), t: 0, k: Math.floor(rnd(0, 3)), gy: o.y + rnd(-2, 6), land: false, lt: 0 }); return; }
+  if (o.k === 'decor') { const w = o.spr.width; LEAVES.push({ x: o.x + rnd(-w / 3, w / 3), y: o.y - rnd(4, o.spr.height * 0.7), vy: rnd(14, 24), vx: rnd(-8, 8), ph: rnd(0, 6.28), t: 0, k: Math.floor(rnd(0, 3)), gy: o.y + rnd(-2, 6), land: false, lt: 0, set: leafSetFor(o.spr) }); return; }
   const c = o.crown, x = o.x - c.ax + rnd(0.15, 0.85) * c.width, y = o.y - c.ay + rnd(0.4, 0.95) * c.height;
-  LEAVES.push({ x, y, vy: rnd(10, 17), vx: rnd(-3, 3), ph: rnd(0, 6.28), t: 0, k: Math.floor(rnd(0, 3)), gy: o.y + rnd(-8, 12), land: false, lt: 0 });
+  LEAVES.push({ x, y, vy: rnd(10, 17), vx: rnd(-3, 3), ph: rnd(0, 6.28), t: 0, k: Math.floor(rnd(0, 3)), gy: o.y + rnd(-8, 12), land: false, lt: 0, set: leafSetFor(o.crown) });
 }
 function drawCrowns(cx, cy, now) {
   for (const o of W.objs) {
@@ -492,7 +518,7 @@ function drawCrowns(cx, cy, now) {
 }
 function drawLeaf(l, cx, cy) {
   if (l.x < cx - 10 || l.x > cx + VW + 10 || l.y < cy - 10 || l.y > cy + VH + 10) return;
-  const fr = l.land ? 3 : Math.floor(l.t * 7) % 4, s = SPR.leaves[fr][l.k]; if (l.land) g.globalAlpha = clamp(1 - Math.max(0, l.lt - 2.5), 0, 1);
+  const fr = l.land ? 3 : Math.floor(l.t * 7) % 4, s = (l.set || SPR.leaves)[fr][l.k]; if (l.land) g.globalAlpha = clamp(1 - Math.max(0, l.lt - 2.5), 0, 1);
   g.drawImage(s, Math.round(l.x - s.ax - cx), Math.round(l.y - s.ay - cy)); g.globalAlpha = 1;
 }
 

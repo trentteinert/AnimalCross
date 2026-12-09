@@ -27,7 +27,7 @@ CHAT.send = function () {
   const i = document.getElementById('chatin'); if (!i) return; const t = i.value.replace(/\s+/g, ' ').trim(); if (!t) return;
   if (!NET.on) { UI.toast('Chat needs a connection to the island', 'info'); sfx('no'); return; }
   const w = wordCheck(t); if (w.hate) { CHAT.no({ why: 'words' }); return; }   // (told at once; the server checks again either way)
-  NET.send({ t: 'chat', text: t.slice(0, 100) }); i.value = ''; i.focus();
+  NET.send({ t: 'chat', text: t.slice(0, 100) }); i.value = ''; i.blur(); UI.close();   // (sent: the window closes, and what you said shows over your head)
 };
 HUD.p_chat = function () {
   CHAT.unread = false; CHAT.badge();
@@ -36,7 +36,22 @@ HUD.p_chat = function () {
     + `<input id="chatin" class="chin" maxlength="100" placeholder="Say something…" autocomplete="off" spellcheck="true" enterkeyhint="send" style="${cp(11, py + ph - 15, W - 46, 11)}">`
     + `<button class="spill wide" data-act="chatsend" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</button>` });
   const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight;
-  const i = document.getElementById('chatin'); if (i) i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
+  const i = document.getElementById('chatin'); if (!i) return;
+  i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
+  i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));
+};
+// ---- the phone keyboard: while you type, the window sits in the part of the screen the keyboard leaves showing ----
+CHAT.kbFit = function () {
+  const m = document.getElementById('modal'), vv = window.visualViewport; if (!m || !vv) return;
+  const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+  if (kb > 60) { m.style.top = vv.offsetTop + 'px'; m.style.bottom = kb + 'px'; m.style.alignItems = 'flex-end'; window.scrollTo(0, 0); }   // (flush above the keyboard, so the box you type in shows)
+  else { m.style.top = m.style.bottom = m.style.alignItems = ''; }
+};
+CHAT.kbOn = function (on) {
+  const vv = window.visualViewport; if (!vv) return;
+  if (on && !CHAT.kbLive) { CHAT.kbLive = true; vv.addEventListener('resize', CHAT.kbFit); vv.addEventListener('scroll', CHAT.kbFit); [100, 300, 600].forEach(t => setTimeout(CHAT.kbFit, t)); }   // (the keyboard slides up over a few hundred ms)
+  if (!on && CHAT.kbLive && document.activeElement && document.activeElement.id === 'chatin') return;
+  if (!on) { CHAT.kbLive = false; vv.removeEventListener('resize', CHAT.kbFit); vv.removeEventListener('scroll', CHAT.kbFit); const m = document.getElementById('modal'); if (m) m.style.top = m.style.bottom = m.style.alignItems = ''; }
 };
 UI.chatClick = function (a) { if (a === 'chatsend') { CHAT.send(); return true; } return false; };
 

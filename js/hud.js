@@ -76,13 +76,21 @@ HUD.vh = () => Math.min(innerHeight, window.visualViewport ? visualViewport.heig
 HUD.fit = function () {
   const vw = HUD.vw(), vh = HUD.vh();
   HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
-  const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(HUD.u * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
-  document.documentElement.style.setProperty('--ui', HUD.px + 'px');
-  { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD
+  const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(Math.min(HUD.u, 4) * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over; and never past 4 page pixels an art pixel, however big the screen)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
+  const put = () => {
+    document.documentElement.style.setProperty('--ui', HUD.px + 'px');
+    document.documentElement.style.setProperty('--sb', Math.max(1, Math.round(HUD.px * 1.25 * dpr)) / dpr + 'px');   // the side buttons: a quarter bigger
+    document.documentElement.style.setProperty('--th', Math.max(1, Math.round(HUD.px * 0.75 * dpr)) / dpr + 'px');   // the pointing hand: a little smaller than the rest
+    document.documentElement.style.setProperty('--ab', Math.max(1, Math.round(HUD.px * 1.5 * dpr)) / dpr + 'px');   // the action button: half as big again, still on whole screen pixels
+  };
+  put();
+  if (!(typeof CHAT !== 'undefined' && CHAT.kbLive)) {   // the right-hand column (the map and the side buttons) must fit the screen's height: a short or landscape screen, or a big UI size, shrinks it until it does
+    const mini = document.getElementById('hmini'), menu = document.getElementById('menu'), H = innerHeight;
+    const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = mini.getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };
+    for (let k = 0; k < 12 && HUD.px * dpr > 1 && over(); k++) { HUD.px -= 1 / dpr; put(); }
+  }
+  { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128, (vh - 24) / 150) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD, never taller than the screen
   for (const v of ['--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.wpx + 'px');
-  document.documentElement.style.setProperty('--sb', Math.max(1, Math.round(HUD.px * 1.25 * dpr)) / dpr + 'px');   // the side buttons: a quarter bigger
-  document.documentElement.style.setProperty('--th', Math.max(1, Math.round(HUD.px * 0.75 * dpr)) / dpr + 'px');   // the pointing hand: a little smaller than the rest
-  document.documentElement.style.setProperty('--ab', Math.max(1, Math.round(HUD.px * 1.5 * dpr)) / dpr + 'px');   // the action button: half as big again, still on whole screen pixels HUD.wu = HUD.u;   // every window uses the HUD's pixel size, so pixels (and borders) match everywhere
 };
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
