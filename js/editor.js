@@ -275,7 +275,7 @@ function edClick(e) {
     case 'zoomin': ED.zoom = clamp(ED.zoom + 1, 1, 6); break; case 'zoomout': ED.zoom = clamp(ED.zoom - 1, 1, 6); break;
     case 'mroom': resizeMuseum(+$('#edRW').value, +$('#edRH').value); break;
     case 'resize': resizeMap(+$('#edMW').value, +$('#edMH').value, $('#edGrow').value === 'c'); break;
-    case 'save': saveProject(); break; case 'export': download('island.json', JSON.stringify(serializeMap())); msg('Exported island.json. Put it in the maps folder to use it.'); break;
+    case 'save': saveProject(); break; case 'export': download('island.json', JSON.stringify(serializeMap())); if (Object.keys(COLL.kinds).length) { setTimeout(() => download('colliders.json', JSON.stringify({ kinds: COLL.kinds })), 400); msg('Exported island.json and colliders.json (the object colliders). Both go in the maps folder.'); } else msg('Exported island.json. Put it in the maps folder to use it.'); break;   // (object colliders live in their own file: maps/colliders.json)
     case 'import': $('#edFile').click(); break;
     case 'play': try { localStorage.setItem(areaDraftKey(AREA), snapshot()); } catch (_) { } location.href = location.pathname + '?map=draft&area=' + AREA; break;
     case 'reset': if (confirm('Replace the whole map with the default island? (You can undo this.)')) { loadMap(defaultFor(AREA)); ED.sel = null; commit(); refreshInspector(); } break;
