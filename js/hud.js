@@ -86,8 +86,9 @@ HUD.fit = function () {
   put();
   if (!(typeof CHAT !== 'undefined' && CHAT.kbLive)) {   // the right-hand column (the map and the side buttons) must fit the screen's height: a short or landscape screen, or a big UI size, shrinks it until it does
     const mini = document.getElementById('hmini'), menu = document.getElementById('menu'), H = innerHeight;
-    const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = mini.getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };
+    const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = (typeof MINI !== 'undefined' && MINI.open ? mini.querySelector('.mrow') || mini : mini).getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };   // (open, the map moves aside instead: MINI.place)
     for (let k = 0; k < 12 && HUD.px * dpr > 1 && over(); k++) { HUD.px -= 1 / dpr; put(); }
+    if (typeof MINI !== 'undefined' && MINI.place) MINI.place();
   }
   { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128, (vh - 24) / 150) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD, never taller than the screen
   for (const v of ['--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.wpx + 'px');

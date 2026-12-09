@@ -34,9 +34,16 @@ MINI.draw = function () {
   if (typeof NPCS !== 'undefined') for (const p of NPCS) if (p.a === AREA) dot(p.x / TS, p.y / TS, '#f2c14e');
   dot(px, py, '#ffffff');
 };
+MINI.place = function () {   // the open map must not cover the side buttons: if it would, it moves left to sit beside their column
+  const box = document.getElementById('hmini'), menu = document.getElementById('menu'); if (!box) return;
+  box.style.marginRight = box.style.marginLeft = '';
+  if (!MINI.open || !menu) return;
+  const a = box.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  if (a.bottom > m.top - 4 && a.left < m.right && a.right > m.left) { const w = m.width + 8 + 'px'; if (document.body.classList.contains('lefty')) box.style.marginLeft = w; else box.style.marginRight = w; }   // (left-handed: the buttons are on the left)
+};
 MINI.init = function () {   // (called from HUD.init: the box goes where the clock was, and the clock's time and sun stay in it)
   const cv = document.getElementById('hmap'); if (!cv) return; cv.width = cv.height = MINI.N; cv.g = cv.getContext('2d'); cv.g.imageSmoothingEnabled = false; MINI.cv = cv;
-  const box = document.getElementById('hmini'), flip = e => { e.preventDefault(); e.stopPropagation(); MINI.open = !MINI.open; box.classList.toggle('open', MINI.open); if (MINI.open) MINI.draw(); if (typeof sfx === 'function') sfx('pop'); };
+  const box = document.getElementById('hmini'), flip = e => { e.preventDefault(); e.stopPropagation(); MINI.open = !MINI.open; box.classList.toggle('open', MINI.open); MINI.place(); if (MINI.open) MINI.draw(); if (typeof sfx === 'function') sfx('pop'); };
   box.addEventListener('pointerdown', flip); box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') flip(e); });   // closed to start with
-  setInterval(MINI.draw, 150);
+  setInterval(MINI.draw, 150); addEventListener('resize', () => setTimeout(MINI.place, 50));
 };
