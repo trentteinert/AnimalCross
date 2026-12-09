@@ -97,7 +97,7 @@ function bldgTick(dt) {   // inside a building: its roof and front wall fade; a 
 }
 // The 'S of the neon sign, like a failing tube: it holds steady (mostly lit, for a long while; now and then dark for a bit),
 // and between those it stutters: a quick run of on-off blinks, sometimes a weak buzz of very fast ones, then it settles, usually back on.
-const NEON_CFG = { on: [2.5, 9], off: [0.6, 3.5], offOdds: 0.3, blinks: [3, 9], blink: [0.03, 0.14], buzzOdds: 0.25, buzz: [0.015, 0.035] };
+const NEON_CFG = { on: [1, 4], off: [0.6, 3.5], offOdds: 0.3, blinks: [3, 9], blink: [0.03, 0.14], buzzOdds: 0.25, buzz: [0.015, 0.035] };
 const NEON = { seq: [], t: 0 };   // seq: what is left of the plan, [lit, seconds] steps
 function neonPlan() {   // the next steady spell, with the stutter that leads into it
   const r = (a, b) => a + Math.random() * (b - a), C = NEON_CFG, buzz = Math.random() < C.buzzOdds, n = Math.round(r(C.blinks[0], C.blinks[1])), lit = Math.random() > C.offOdds;
@@ -122,7 +122,7 @@ function drawBldg(o, cx, cy, now) {
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);
   if (s.neon && BL_NEON(now)) g.drawImage(s.neon, bx, by);
-  if (s.mA) { const p = now % 1.5; g.drawImage(p > 1.08 && p < 1.4 ? s.mB : s.mA, bx, by); }   // the sign's mattock comes down: held up, then a quick strike
+  if (s.mA) { const p = now % 1.6; g.drawImage(p < 0.35 ? s.mA : s.mB, bx, by); }   // the sign's mattock: a moment up, then down, and it rests down a while
   g.globalAlpha = 1;
 }
 function drawFence(o, cx, cy) {
