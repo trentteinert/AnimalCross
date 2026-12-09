@@ -14,9 +14,9 @@ OUT = 'assets/bldg'; os.makedirs(OUT, exist_ok=True)
 # the building's walls in the art (picture coords before cropping): x0..x1 the walls, top..rb the roof (its depth is how deep the room is), bottom the ground line, door d0..d1
 GEO = {
   # Mattocks 'n More (8 Dec art): groups "Outdoor gear" and "Indoors" (a mock room: floor and walls only, so the counter, Matt and the workbench are drawn by the game: standin)
-  'matt':   dict(file='Mattocks_and_more', x0=11, x1=101, top=61, rb=180, bottom=190, d0=23, d1=58, out='Outdoor gear', inn='Indoors', innf=0, front=180, standin=True,
-                 solid=[(5, 13, 104, 48), (5, 13, 6, 178), (101, 13, 8, 178), (5, 180, 18, 11), (58, 180, 51, 11)],   # back wall, sides, the front wall each side of the door
-                 counter=(60, 80, 40, 6), anim={'neon': 25, 'mA': 26, 'mB': 27}, glow={'letters': 24}),   # glow: layers also saved on their own (they stay in the picture) for the neon glow
+  'matt':   dict(file='Mattocks_and_more', x0=57, x1=147, top=61, rb=180, bottom=190, d0=69, d1=104, out='Outdoor gear', inn='Indoors', innf=0, front=180,   # (9 Dec art: the canvas grew 46 px on the left for the room; the outside is unchanged, so everything moved 46 right. The room is drawn now: no stand-ins)
+                 solid=[(51, 13, 104, 48), (51, 13, 6, 178), (147, 13, 8, 178), (51, 180, 18, 11), (104, 180, 51, 11)],   # back wall, sides, the front wall each side of the door (Trenton draws the furniture's in the editor)
+                 counter=(58, 74, 34, 24), anim={'neon': 56, 'mA': 57, 'mB': 58}, glow={'letters': 55}),   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter

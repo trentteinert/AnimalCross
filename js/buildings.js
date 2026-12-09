@@ -9,7 +9,8 @@
 //   {k:'sign', v:'one' | 'two', text}  a signpost stuck in the ground; press at it to read it (the text is set in the editor).
 //   Bridges: the decking style 7 ("Bridge") draws a run of decking two tiles deep with the new bridge art (rails and posts), see drawBridges.
 const BLDG = {
-  matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
+  // the shopkeeper sells at the desk top left (mark: over his head); the table at the front right is the workbench (spots: other places to use, a rect and where the hand points, in the picture's pixels)
+  matt: { n: "Mattocks 'n More", role: 'gear', bench: true, mark: [20, 41], spots: [{ kind: 'bench', rect: [59, 145, 34, 23], mark: [76, 141] }], brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
@@ -82,6 +83,8 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
     const c = k ? { k: 'bcounter', owner: o, x: ox + d.rect[0] + d.rect[2] / 2, y: oy + d.rect[1] + d.rect[3], rect: [ox + d.rect[0], oy + d.rect[1], d.rect[2], d.rect[3]], nosel: true } : o.counter;
     c.desk = d; c.mark = [ox + d.mark[0], oy + d.mark[1]]; if (k) W.objs.push(c);
   });
+  if (B.mark) o.counter.mark = [ox + B.mark[0], oy + B.mark[1]];
+  for (const d of B.spots || []) W.objs.push({ k: 'bcounter', owner: o, kind: d.kind, x: ox + d.rect[0] + d.rect[2] / 2, y: oy + d.rect[1] + d.rect[3], rect: [ox + d.rect[0], oy + d.rect[1], d.rect[2], d.rect[3]], mark: [ox + d.mark[0], oy + d.mark[1]], nosel: true });   // (drawn in the room's art: the Mattocks workbench)
   if (m.standin) {   // a mock room (Mattocks 'n More): the counter, the shopkeeper and the workbench are the game's own stand-ins until the art has them
     const ctr = o.counter, keep = keeperSpr(B.role); ctr.spr = counterSpr(); ctr.box = [-Math.round(cw / 2), -6, cw, 6]; W.solids.push(ctr);
     if (keep) W.objs.push({ k: 'bkeeper', owner: o, x: ctr.x, y: ctr.y - 7, spr: keep, nosel: true });
@@ -205,7 +208,7 @@ function drawFence(o, cx, cy) {
 }
 function bldgTargets(px, py, consider) {   // called from findTarget: the counter inside a shop, signs
   for (const o of W.objs) {
-    if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
+    if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.kind || o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
     else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
   }
