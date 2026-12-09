@@ -91,17 +91,19 @@ function bldgPartsDepth(o) {   // which pieces of the room stand up, and how the
   const bx0 = o.x - o.spr.ax, by0 = o.y - o.spr.ay, wall = (o.X1 - o.X0) * 0.6;
   const S = W.solids.filter(q => q.inst === o).map(q => [q.x + q.box[0], q.y + q.box[1], q.box[2], q.box[3]]).filter(r => r[2] < wall && r[3] < (o.Y1 - o.Y0) * 0.6);   // (not the walls)
   const rect = p => [bx0 + p.pr[0], by0 + p.pr[1], p.pr[2], p.pr[3]], ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-  const stand = [];
+  const stand = [], lifted = [], lift = (p, r, sy, c0, c1) => { W.objs.push(Object.assign({}, p, { c0, c1, sy })); lifted.push([r, sy]); };   // (lifted: every piece drawn in order with you, with where it sorts)
   o.parts.forEach((p, n) => {
     const r = rect(p), A = r[2] * r[3], under = S.filter(c => ov(r, c) > 0); let cov = 0; for (const c of under) cov += ov(r, c);
     if (under.length && cov > 0.3 * A) {   // standing: slice it into runs of columns with the same foot
       let x = 0; while (x < r[2]) { const f = cx => { let ft = -1; for (const c of under) if (r[0] + cx >= c[0] && r[0] + cx < c[0] + c[2]) ft = Math.max(ft, c[1] + c[3]); return ft; }, ft = f(x); let e = x + 1; while (e < r[2] && f(e) === ft) e++;
-        const foot = ft > 0 ? ft : Math.max(...under.map(c => c[1] + c[3])); W.objs.push(Object.assign({}, p, { c0: x, c1: e, sy: foot - 0.5 + n * 1e-4 })); x = e; }
+        const foot = ft > 0 ? ft : Math.max(...under.map(c => c[1] + c[3])); lift(p, r, foot - 0.5 + n * 1e-4, x, e); x = e; }
       stand.push([r, Math.max(...under.map(c => c[1] + c[3]))]); return;
     }
-    const host = stand.find(([q]) => ov(r, q) > 0.6 * A); if (host) { W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: host[1] - 0.5 + n * 1e-4 })); return; }   // (layers above a standing piece come after it in the file)
-    if (A < 500) { let sy = r[1] + r[3] - 1; for (const [q, ft] of stand) if (ov(r, q) > 0) sy = Math.max(sy, ft - 0.5);   // (a small thing on or against a standing one that comes after it in the file, like the arrow on its stand: drawn after it)
-      W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: sy + n * 1e-4 })); }
+    const host = stand.find(([q]) => ov(r, q) > 0.6 * A); if (host) { lift(p, r, host[1] - 0.5 + n * 1e-4, 0, r[2]); return; }   // (layers above a standing piece come after it in the file)
+    let over = -1; for (const [q, sy] of lifted) if (ov(r, q) > 0) over = Math.max(over, sy);   // (a piece above one already drawn in order with you, in the file: it must stay above it, like the lamp in front of the Bits keeper's face)
+    if (A >= 500) { if (over > 0) lift(p, r, over + 1e-3 + n * 1e-4, 0, r[2]); return; }
+    { let sy = Math.max(r[1] + r[3] - 1, over + 1e-3); for (const [q, ft] of stand) if (ov(r, q) > 0) sy = Math.max(sy, ft - 0.5);   // (a small thing on or against a standing one that comes after it in the file, like the arrow on its stand: drawn after it)
+      lift(p, r, sy + n * 1e-4, 0, r[2]); }
   });
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
