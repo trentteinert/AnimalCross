@@ -380,10 +380,10 @@ function drawSiteBoards(cx, cy) {   // a sign on every dig site: its name and wh
   for (const r of W.sites) {
     if (r.x1 < cx - 40 || r.x0 > cx + VW + 40 || r.y1 < cy - 20 || r.y0 > cy + VH + 40) continue;
     const zn = SITES[r.zone], locked = !siteOpen(r.zone), sx = Math.round((r.x0 + r.x1) / 2 - cx), sy = Math.round(r.y0 - cy - 9), txt = zn.n, sub = locked ? 'Needs ' + toolFor(r.zone) : 'Tier ' + zn.tier + ' dig site';
-    g.font = 'bold 7px "Pixelify Sans", monospace'; const w = Math.max(g.measureText(txt).width, g.measureText(sub).width, 40) + 8;
+    g.font = 'bold 7px "m5x7", monospace'; const w = Math.max(g.measureText(txt).width, g.measureText(sub).width, 40) + 8;
     const mx = ME.x - cx, my = ME.y - cy; g.globalAlpha = Math.abs(mx - sx) < w / 2 + 10 && my - 52 < sy + 9 && my > sy - 12 ? 0.3 : 1;   // the sign fades when you stand behind it
     g.fillStyle = locked ? '#4a2f2f' : '#6b4423'; g.fillRect(sx - w / 2, sy - 12, w, 17); g.fillStyle = locked ? '#8a5a5a' : '#a8743a'; g.fillRect(sx - w / 2, sy - 12, w, 1); g.fillStyle = '#2a1c14'; g.fillRect(sx - 1, sy + 5, 2, 4);
-    g.fillStyle = '#f5e9cf'; g.textAlign = 'center'; g.fillText(txt, sx, sy - 5); g.font = '6px "Pixelify Sans", monospace'; g.fillStyle = locked ? '#ff9a8a' : '#a8e8a0'; g.fillText(sub, sx, sy + 2); g.globalAlpha = 1;
+    g.fillStyle = '#f5e9cf'; g.textAlign = 'center'; g.fillText(txt, sx, sy - 5); g.font = '6px "m5x7", monospace'; g.fillStyle = locked ? '#ff9a8a' : '#a8e8a0'; g.fillText(sub, sx, sy + 2); g.globalAlpha = 1;
   }
 }
 function drawDigMarker(cx, cy, now) {   // the corners of the tile you would dig: drawn on the ground, under you and everything standing on it
@@ -416,9 +416,9 @@ function drawHoldText(cx, cy) {   // over the held find: its name in the rarity 
   const y = Math.round(ME.y + pitZ(ME.x, ME.y) * PIT_U - (ME.elev || 0) - (h.pose ? 45 : 44 + 16 * (big ? 3 : 2)) - cy), col = big ? RAR[it.r].c : '#d8c8a8', txt = big ? (r.tier > 1 ? tierName(r.id, r.tier) + ' ' : '') + it.name : '+' + r.n + ' ' + it.name;
   g.globalAlpha = clamp((h.dur - h.t) / 0.35, 0, 1) * (h.t > 0.2 ? 1 : h.t / 0.2); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const line = (t, yy, c, f) => { g.font = f; g.fillStyle = 'rgba(14,10,8,0.9)'; g.fillText(t, x + 1, yy + 1); g.fillText(t, x, yy + 1); g.fillText(t, x + 1, yy); g.fillStyle = c; g.fillText(t, x, yy); };
-  if (big) { line(r.ex ? 'Exhibit piece' : r.pct + '% intact', y, r.ex ? '#e8d49a' : pctCol(r.pct), 'bold 7px "Pixelify Sans", monospace'); line(txt, y - 9, col, 'bold 7px "Pixelify Sans", monospace'); }
-  else line(txt, y, col, 'bold 7px "Pixelify Sans", monospace');
-  g.globalAlpha = 1; g.font = '6px "Pixelify Sans", monospace';
+  if (big) { line(r.ex ? 'Exhibit piece' : r.pct + '% intact', y, r.ex ? '#e8d49a' : pctCol(r.pct), 'bold 7px "m5x7", monospace'); line(txt, y - 9, col, 'bold 7px "m5x7", monospace'); }
+  else line(txt, y, col, 'bold 7px "m5x7", monospace');
+  g.globalAlpha = 1; g.font = '6px "m5x7", monospace';
 }
 // ---- trees: the crown is drawn over everything and sways; leaves drift down from it ---------------------------------------------------------------------
 const objUp = o => o.lv && typeof CLIFF_HT !== 'undefined' ? CLIFF_HT[o.lv] : 0;   // how high the top it stands on is (0 on the ground)

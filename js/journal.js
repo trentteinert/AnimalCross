@@ -14,7 +14,7 @@ JR.load = function () {
 };
 JR.warm = function () {   // the first time the book opens (and each page the first time) everything is decoded, drawn and laid out for the first time: do that work early, in small idle steps, so opening is instant
   if (JR.warmed) return; JR.warmed = true; const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 800 }) : setTimeout(f, 60)), steps = [];
-  steps.push(() => { if (document.fonts) { document.fonts.load('400 14px "Pixelify Sans"'); document.fonts.load('600 14px "Pixelify Sans"'); } });
+  steps.push(() => { if (document.fonts) { document.fonts.load('400 14px "m5x7"'); document.fonts.load('600 14px "m5x7"'); } });
   (JR.imgs || []).forEach(im => steps.push(() => { if (im.decode) im.decode().catch(() => { }); }));   // every piece of the book decoded now, not when it is first on screen
   steps.push(() => { ARTIFACTS.concat(EXHIBITS, SALVAGE).forEach(i => { const u = itemURL(i.id), im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => { }); }); });   // the item icons are drawn and turned into pictures once
   steps.push(() => { if (typeof heroSprite === 'function' && HERO.base) for (let f = 0; f < 8; f++) for (let fr = 0; fr < 5; fr++) heroSprite(f, fr); });   // all the portrait's turning frames
