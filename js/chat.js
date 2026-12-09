@@ -38,7 +38,7 @@ HUD.p_chat = function () {
   const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight;
   const i = document.getElementById('chatin'); if (!i) return;
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
-  i.addEventListener('touchstart', CHAT.kbPrep, { passive: true }); i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));
+  i.addEventListener('touchstart', e => { if (document.activeElement === i) return; e.preventDefault(); CHAT.kbPrep(); CHAT.tapAt = CHAT.prepAt = Date.now(); setTimeout(() => { if (!CHAT.kbLive) CHAT.kbReset(); }, 1500); }, { passive: false }); i.addEventListener('touchend', e => { if (document.activeElement === i || !CHAT.tapAt) return; e.preventDefault(); CHAT.tapAt = 0; i.focus(); }, { passive: false }); i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));   // (the phone's own tap is held back: the window moves first, then the box is focused by hand, so the tap can't land on the dark backdrop where the box was and close the window)
 };
 // ---- the phone keyboard: while you type, the chat window sits flush on top of the keyboard and gets shorter to fit, and nothing else moves ----
 CHAT.PH = 108;   // the window's normal panel height (art pixels; HUD.p_chat)
