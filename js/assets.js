@@ -11,10 +11,11 @@ function loadAssets(cb) {
   if (typeof BLDG_IMGS !== 'undefined') for (const n of BLDG_IMGS) list['bl_' + n] = 'assets/bldg/' + n + '.png';   // the town's buildings, fences, signs and the bridge (js/buildings.js)
   list.birds = 'assets/props/birds.png';   // the birds flying over (js/sky.js)
   for (const id of HAIR_STYLES) list['hair_' + id] = 'assets/chars/hair_' + id + '.png';   // hair styles: one sheet each (see tools/make_hero_sheet.py)
-  let left = Object.keys(list).length + 12; const failed = [];
+  let left = Object.keys(list).length + 13; const failed = [];
   const total = left, done = () => { loadProgress(0.7 * (1 - --left / total)); if (left === 0) { ASSET.ok = !failed.length; cb(failed); } };
   const mv = typeof MUSEUM_V === 'string' ? '?v=' + MUSEUM_V : '';   // the museum's pictures and their lists change together: a new version number makes a browser fetch all of them again (never a new picture with an old list)
   for (const k in list) { if (list[k].includes('assets/museum/') || list[k].includes('assets/tiles/') || list[k].includes('assets/props/trees')) list[k] += mv; const im = new Image(); im.onload = () => { ASSET.img[k] = im; done(); }; im.onerror = () => { if ((im.tries = (im.tries || 0) + 1) <= 2) { setTimeout(() => { im.src = list[k] + (list[k].includes('?') ? '&' : '?') + 'r=' + im.tries; }, 400 * im.tries); return; } failed.push(k); done(); }; im.src = list[k]; }   // (a picture that fails to come, on a patchy phone connection, is asked for twice more)
+  fetch('maps/colliders.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j && j.kinds) COLL.kinds = j.kinds; done(); }).catch(() => { done(); });   // the colliders edited in the map editor (js/collide.js)
   fetch('assets/bldg/bldg.json').then(r => r.json()).then(j => { BL.meta = j; done(); }).catch(() => { done(); });
   fetch('assets/museum/tileset.json' + mv).then(r => r.json()).then(j => { ASSET.mTiles = j; done(); }).catch(() => { ASSET.mTiles = null; done(); });
   fetch('assets/museum/items.json' + mv).then(r => r.json()).then(j => { ASSET.mItems = j; done(); }).catch(() => { ASSET.mItems = null; done(); });

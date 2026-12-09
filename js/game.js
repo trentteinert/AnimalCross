@@ -616,6 +616,7 @@ function goArea(to, sx, sy, dir) { // fade out, load the other map, drop the pla
 function loadMapData(cb) {
   AREA = qs.get('area') || (S.pos && S.pos.area === 'museum' ? 'museum' : 'island');   // (back where you left off)
   const ok = m => validMap(m) ? m : null;
+  if ((qs.get('map') === 'draft' || EDIT) && typeof collLoadDraft === 'function') collLoadDraft();   // (colliders edited but not saved yet)
   let draft = null; try { if (qs.get('map') === 'draft' || EDIT) draft = ok(JSON.parse(localStorage.getItem(areaDraftKey(AREA)))); } catch (e) { }
   if (draft) return cb(draft, 'draft');
   fetchMap(AREA).then(m => ok(m) ? TSTORE.load(m).then(() => cb(m, 'file')) : cb(defaultFor(AREA), 'default')).catch(() => cb(defaultFor(AREA), 'default'));   // (an island saved on the device is read back first: js/tstore.js)

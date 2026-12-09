@@ -379,7 +379,7 @@ function blankMap(cave) { // a plain starter map: a grass island in the sea (or 
 }
 const generateDefaultMap = () => blankMap(false), generateDefaultCave = () => blankMap(true);
 function serializeTiles() { const rows = []; if (MGRID) { for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += String.fromCharCode(48 + MGRID[ty * MW + tx]); rows.push(s); } return rows; }   /* the museum keeps its own tile ids */ for (let ty = 0; ty < MH; ty++) { let s = ''; for (let tx = 0; tx < MW; tx++) s += GRID[ty * MW + tx]; rows.push(s); } return rows; }
-function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), zone: serializeZone(), zones: ZONES, wade: serializeWade(), pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects }; }
+function serializeMap() { return { v: 1, w: MW, h: MH, room: MAPDATA.room, tiles: serializeTiles(), deck: serializeDeck(), site: serializeSite(), zone: serializeZone(), zones: ZONES, wade: serializeWade(), pit: serializePit(), cliff: serializeCliff(), cliffv: 3, pier: null, theme: MAPDATA.theme || 'day', structs: [], spawn: MAPDATA.spawn, objects: MAPDATA.objects, block: MAPDATA.block || [], free: MAPDATA.free || [] }; }
 function validMap(m) {
   if (!(m && m.v === 1 && Array.isArray(m.tiles) && m.spawn && Array.isArray(m.objects))) return false;
   const w = m.w || 64, h = m.h || 64; if (!Number.isInteger(w) || !Number.isInteger(h) || w < MAP_MIN || h < MAP_MIN || w > MAP_MAX || h > MAP_MAX) return false;
@@ -436,7 +436,8 @@ const TREE_WEIGHT = { 'Warm tree (5)': 0.08 };   // how common each tree variety
 function treePick(h) { const w = SPR.trees.map(t => TREE_WEIGHT[t.name] != null ? TREE_WEIGHT[t.name] : 1), tot = w.reduce((a, b) => a + b, 0); let x = h * tot; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
 function rebuildObjects() {
   W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
-  MAPDATA.objects.forEach(instantiate);
+  MAPDATA.objects.forEach(s => { const n0 = W.solids.length, o0 = W.objs.length; instantiate(s); collApply(s, W.objs.slice(o0).find(o => o.src === s), n0); });   // (each object's colliders: its own, or the ones edited in the editor: js/collide.js)
+  collArea();
   for (const c of W.objs.filter(o => o.k === 'cliffpair')) {   // nothing small stands under a cliff (its flowers and pebbles would show through it)
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
@@ -691,11 +692,14 @@ const wallZone = (px, py) => { const L = MAPDATA && MAPDATA.walls; if (L) for (c
 const wallZoneBlocks = (z, px, py) => py < z.f0 ? !(px >= z.open[0] && px < z.open[1]) : !(px >= z.door[0] && px < z.door[1]);
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;
+  const free = collFree(x, y);   // (a free area painted in the editor: the ground and the museum's walls don't stop you there)
+  if (!free) {
   if (CLIFF_GH && wade !== 'stone' && cliffH(x, y, hw, hh) !== 0) return true;   // (under a raised plateau: its rock)
   let zmin = 99, zmax = -1;
   for (const o of [[-hw, 0], [hw, 0], [-hw, -hh], [hw, -hh]]) { const wz = wallZone(x + o[0], y + o[1]); if (wz) { if (wade !== 'stone' && wallZoneBlocks(wz, x + o[0], y + o[1])) return true; continue; } const t = stairsAt(x + o[0], y + o[1]) ? 5 : typeAt(x + o[0], y + o[1]); if (wade !== 'stone' && (t === 0 || t === 1 || t === 6) && (!wade || !wadeAt(x + o[0], y + o[1]))) return true; const z = pitZ(x + o[0], y + o[1]); if (z < zmin) zmin = z; if (z > zmax) zmax = z; }
   if (wade !== 'stone' && zmax - zmin > 0.55) return true;   // a step in the ground (the wall of a pit) can't be walked over; ramps rise gently enough
   if (MGRID && wade !== 'stone') for (const o of [[-hw, 2], [hw, 2], [-hw, -hh], [hw, -hh]]) { const px = x + o[0], py = y + o[1]; const wz = wallZone(px, py); if (wz) { if (wallZoneBlocks(wz, px, py)) return true; continue; } if (!stairsAt(px, py) && museumSolidPix(px, py)) return true; }
+  }
   const x0 = x - hw, x1 = x + hw, y0 = y - hh, y1 = y;
   for (const o of W.solids) {
     const bx = o.x + o.box[0], by = o.y + o.box[1]; if (x < bx - 16 || x > bx + o.box[2] + 16 || y < by - 16 || y > by + o.box[3] + 16) continue;   // only the solids near you (judged by their own edges, so a wide building is not skipped)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tiny dev server: serves the project and lets the map editor save maps/island.json (PUT).
+"""Tiny dev server: serves the project and lets the map editor save maps/<area>.json and maps/colliders.json (PUT).
 Usage: python3 server.py [port]   (binds to localhost only)"""
 import http.server, json, os, sys
 
@@ -33,7 +33,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         try:
             data = json.loads(self.rfile.read(n))
-            assert data.get('v') == 1 and len(data['tiles']) == 64
+            if m.group(1) == 'colliders': assert isinstance(data.get('kinds'), dict)   # the colliders edited in the editor (js/collide.js)
+            else: assert data.get('v') == 1 and len(data['tiles']) == data.get('h', 64)
         except Exception:
             self.send_error(400, 'Not a valid map')
             return

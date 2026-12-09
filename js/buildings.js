@@ -155,5 +155,6 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
     let n = 0; while (tx + n < MW && DECK[ty * MW + tx + n] === 7) n++; const w = n * TS, x = tx * TS, y = ty * TS;
     const c = mk(w + 8, 30); slice3(c.g, rl, 16, rl.height - 16, M.rail[0] + 4, 0, w - 2 * M.rail[0], 12); posts(c.g, pst, 21, pst.height - 21, M.post[0] + 4, M.post[1] + 21 - (M.rail[1] + 16), w - 2 * M.post[0]);
     c.ax = 4; c.ay = 0; W.objs.push({ k: 'bridgerail', x, y: y + M.rail[1] + 16, sy: y + 2 * TS - 1, spr: c, nosel: true });
+    W.solids.push({ k: 'bridge', x: 0, y: 0, box: [x, y - 8, w, 10] }, { k: 'bridge', x: 0, y: 0, box: [x, y + 2 * TS - 3, w, 8] });   // its two rails are solid: you can only get on and off at its ends
   }
 }

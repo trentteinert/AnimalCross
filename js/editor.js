@@ -212,12 +212,14 @@ function edDown(e) {
     case 'place': placeAt(wx, wy); break;
     case 'select': { const h = hitTest(wx, wy); ED.sel = h; ED.mv = h ? { dx: h.x - wx, dy: h.y - wy, moved: false } : null; refreshInspector(); break; }
     case 'spawn': setSpawn(wx, wy); break;
+    case 'coll': collDown(wx, wy); break;   // (js/editcoll.js)
   }
 }
 function edMove(e) {
   updMouse(e);
   if (ED.pan) { ED.cam.x = ED.pan.cx - (e.clientX - ED.pan.sx) / ED.zoom; ED.cam.y = ED.pan.cy - (e.clientY - ED.pan.sy) / ED.zoom; return; }
   const { wx, wy } = ED.mouse, tx = Math.floor(wx / TS), ty = Math.floor(wy / TS);
+  if (CE.drag) { collMove(wx, wy); return; }
   if (ED.stroke) { lineTiles(ED.stroke.tx, ED.stroke.ty, tx, ty, paintAt); ED.stroke.tx = tx; ED.stroke.ty = ty; }
   else if (ED.mv && ED.sel) {
     const nx = snapv(wx + ED.mv.dx); let ny = snapv(wy + ED.mv.dy); if (ED.sel.src.k === 'mprop') { const wy2 = wallY(ED.sel.src.n, nx, ny); if (wy2 != null) ny = wy2; }
@@ -226,6 +228,7 @@ function edMove(e) {
 }
 function edUp() {
   if (ED.pan) { ED.pan = null; return; }
+  if (CE.drag) { collUp(); return; }
   if (ED.stroke) {
     ED.stroke = null;
     if (ED.strokeChanged && ED.wadeOnly && (ED.tile === 950 || ED.tile === 951)) { ED.wadeOnly = false; buildDepth(); commit(); }
@@ -249,7 +252,7 @@ function edKey(e) {
   if (mod && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && e.code === 'KeyY') { e.preventDefault(); redo(); return; }
   if (mod && e.code === 'KeyS') { e.preventDefault(); saveProject(); return; }
-  if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); deleteSel(); return; }
+  if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); if (ED.tool === 'coll') collDelete(); else deleteSel(); return; }
   if (e.code === 'Escape') { ED.sel = null; refreshInspector(); return; }
   if (e.code === 'KeyG') { ED.grid = !ED.grid; updateBar(); return; }
   if (W.theme === 'museum' && /^Digit[1-7]$/.test(e.code)) return;
@@ -258,7 +261,8 @@ function edKey(e) {
 function edClick(e) {
   const b = e.target.closest('[data-ed]'); if (!b) return; const [a, p] = b.dataset.ed.split(':');
   switch (a) {
-    case 'tool': ED.tool = p; if (p !== 'place') ED.place = ED.place; break;
+    case 'tool': ED.tool = p; if (p !== 'place') ED.place = ED.place; if (p !== 'coll') { CE.inst = null; CE.key = null; collSeeInside(); } refreshInspector(); break;
+    case 'coll': collClick(p); break;
     case 'tile': ED.tile = +p; ED.tool = 'paint'; if (ED.tile >= 800 && ED.tile < 900 && $('#edZones')) $('#edZones').innerHTML = zonesHTML(); break;
     case 'mt': ED.mt = p; ED.tool = 'paint'; break;
     case 'mtile': ED.mtile = +p; ED.tool = 'paint'; break;
@@ -306,6 +310,7 @@ function download(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 async function saveProject() {
+  await collSave();   // (the object colliders: maps/colliders.json)
   const body = JSON.stringify(serializeMap());
   try { const r = await fetch('maps/' + AREA + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) throw new Error(r.status); ED.unsaved = false; msg('Saved to maps/' + AREA + '.json. The game will load it.'); }
   catch (err) { download('island.json', body); msg('Could not write to the project folder, so I downloaded island.json. Put it in the maps folder.'); }
@@ -329,7 +334,7 @@ function edUpdate(dt) {
   if (k.KeyA || k.ArrowLeft) ED.cam.x -= sp; if (k.KeyD || k.ArrowRight) ED.cam.x += sp; if (k.KeyW || k.ArrowUp) ED.cam.y -= sp; if (k.KeyS || k.ArrowDown) ED.cam.y += sp;
   if (ED.dirty) { buildDist(); if (ED.stroke && ED.drect) renderTerrain(ED.drect); else W.terrain = renderTerrain(); ED.drect = null; if (ED.cliffDirty) { rebuildObjects(); ED.sel = null; ED.cliffDirty = false; } ED.dirty = false; }
   ED.cam.x = clamp(ED.cam.x, -200 / ED.zoom, PW - innerWidth / ED.zoom + 60 / ED.zoom); ED.cam.y = clamp(ED.cam.y, -80 / ED.zoom, PH - innerHeight / ED.zoom + 80 / ED.zoom);
-  $('#inp').style.cursor = ED.pan ? 'grabbing' : ED.keys.Space ? 'grab' : ED.tool === 'paint' ? 'crosshair' : ED.tool === 'place' ? 'copy' : ED.tool === 'select' ? 'default' : 'crosshair';
+  $('#inp').style.cursor = ED.pan ? 'grabbing' : ED.keys.Space ? 'grab' : ED.tool === 'paint' ? 'crosshair' : ED.tool === 'place' ? 'copy' : ED.tool === 'select' ? 'default' : ED.tool === 'coll' ? collCursor(ED.mouse.wx, ED.mouse.wy) : 'crosshair';
 }
 function outline(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h); }
 function edRender(now) {
@@ -337,10 +342,11 @@ function edRender(now) {
   const cx = Math.round(ED.cam.x), cy = Math.round(ED.cam.y);
   g.fillStyle = '#121a27'; g.fillRect(0, 0, VW, VH); g.drawImage(W.terrain, -cx, -cy); drawWater(cx, cy, performance.now() / 1000);
   if (fxOn()) fxWater(cx, cy, now);
-  const L = W.objs.filter(o => o.x > cx - 80 && o.x < cx + VW + 80 && o.y > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
+  const L = W.objs.filter(o => o.x > cx - 160 && o.x < cx + VW + 80 && o.y + (o.k === 'bldgin' ? o.spr.height : 0) > cy - 10 && o.y < cy + VH + 100).sort((a, b) => (a.sy ?? a.y) - (b.sy ?? b.y));
   for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now);
   if ((ED.waterZ || (ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951))) && !isMus() && !isRawMus()) drawWaterZones(cx, cy);
-  if (ED.zones !== false && !(ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
+  if (ED.zones !== false && ED.tool !== 'coll' && !(ED.tool === 'paint' && (ED.tile === 950 || ED.tile === 951)) && !isMus() && !isRawMus()) drawZones(cx, cy);   // (not while painting water: only the water's zones then)
+  if (ED.tool === 'coll') collDraw(cx, cy);
   if (ED.grid) {
     g.fillStyle = 'rgba(255,255,255,0.11)'; const lw = 1 / Z;
     for (let x = Math.max(0, Math.floor(cx / TS)) * TS; x <= Math.min(PW, cx + VW); x += TS) g.fillRect(x - cx, Math.max(0, -cy), lw, Math.min(PH - cy, VH));
@@ -442,8 +448,9 @@ function buildEditorUI() {
     <h4>Tool</h4>
     <div class="edtools">
       <button data-ed="tool:paint" data-tool="paint">${W.theme === 'museum' ? 'Build room' : 'Paint tiles'}</button><button data-ed="tool:place" data-tool="place">Place object</button>
-      <button data-ed="tool:select" data-tool="select">Select / move</button><button data-ed="tool:spawn" data-tool="spawn">Spawn point</button>
+      <button data-ed="tool:select" data-tool="select">Select / move</button><button data-ed="tool:spawn" data-tool="spawn">Spawn point</button><button data-ed="tool:coll" data-tool="coll">Collisions</button>
     </div>
+    <div id="edCollP" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
     ${MUS && !MAPDATA.room ? museumRawHTML() : MUS ? '' : `<h4>Tiles</h4><div class="edtl">${tiles}</div>
     <h4>Brush size</h4><div class="edbr">${[1, 2, 3, 5].map(n => `<button data-ed="brush:${n}" data-b="${n}">${n}x${n}</button>`).join('')}</div>`}
     <h4>Objects</h4>${MUS ? itemSelectHTML() : ''}<div class="edpal">${pal}</div>
@@ -476,7 +483,7 @@ function updateBar() {
   $$('.edm').forEach(b => b.classList.toggle('on', +b.dataset.t === ED.mtile && ED.tool === 'paint')); $$('[data-mt]').forEach(b => b.classList.toggle('on', b.dataset.mt === ED.mt && ED.tool === 'paint')); $$('.edbr button').forEach(b => b.classList.toggle('on', +b.dataset.b === ED.brush)); $$('.edp').forEach(b => b.classList.toggle('on', ED.place === EPAL[+b.dataset.p] && ED.tool === 'place'));
 }
 function refreshInspector(quick) {
-  const el = $('#edInsp'); if (!el) return; const s = ED.sel;
+  const el = $('#edInsp'); if (!el) return; const cp = $('#edCollP'); if (cp) { if (ED.tool === 'coll') collInspector(cp); else cp.innerHTML = ''; } const s = ED.sel;
   if (!s) { el.innerHTML = '<p class="mut">Nothing selected. Use Select / move and click an object.</p>'; return; }
   if (quick) { const c = $('#edCoords'); if (c) c.textContent = 'x ' + s.x + '  y ' + s.y; return; }
   const src = s.src, k = src.k; let extra = '';
