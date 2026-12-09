@@ -12,7 +12,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'bits', 'bits_in', 'thrift', 'thrift_in', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'bits', 'bits_in', 'bits_letters', 'thrift', 'thrift_in', 'thrift_letters', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -20,7 +20,7 @@ const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall 
 function bldgSpr(v) {   // the building from outside, anchored at the middle of its door on the ground line
   const key = 'bl_' + v; if (SPR[key]) return SPR[key]; const im = blImg(v), m = BL.meta && BL.meta.b[v]; if (!im || !m) return null;
   const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.round((m.d0 + m.d1) / 2); c.ay = m.bottom; c.m = m;
-  for (const a of m.anim) c[a] = blImg(v + '_' + a);
+  for (const a of m.anim) { c[a] = blImg(v + '_' + a); if (c[a] && m.glowMin) c[a]._gmin = m.glowMin; }   // (glowMin: what counts as a lit pixel on this building's sign: [red at least, average at least])
   if (m.art) {   // drawn inside (Bits 'n Bobs): the inside art, and its front wall cut out to draw in front of you
     const ii = blImg(v + '_in'); c.inside = mk(ii.width, ii.height); c.inside.g.drawImage(ii, 0, 0); c.front = mk(ii.width, ii.height - m.front); c.front.g.drawImage(ii, 0, -m.front);
     c.inside.g.clearRect(0, m.front, ii.width, ii.height - m.front);
@@ -116,10 +116,11 @@ function BL_NEON(now) {
 const GLOW_CFG = { r: 5, passes: 3, day: 0.28, night: 0.45, min: 200,   // r: px the halo spreads; min: how bright a pixel must be to count as lit tube
   wideR: 26, wide: 0.28,    // the light it throws on the wall around it: how far (px, about 3x this in all), how strong next to the halo
   pool: 1.1, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
+const gmin = im => im._gmin || [GLOW_CFG.min, GLOW_CFG.min - 40];
 function glowSpr(im, wide) {
   if (!im) return null; const key = wide ? '_glowW' : '_glow'; if (im[key]) return im[key]; const RR = wide ? GLOW_CFG.wideR : GLOW_CFG.r, P = RR * 2, w = im.width + 2 * P, h = im.height + 2 * P, c = mk(w, h); c.g.drawImage(im, P, P);
   const d = c.g.getImageData(0, 0, w, h), a = d.data, R = new Float32Array(w * h), G = new Float32Array(w * h), B = new Float32Array(w * h), A = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) { const p = i * 4; if (a[p + 3] > 0 && (a[p] + a[p + 1] + a[p + 2]) / 3 >= GLOW_CFG.min - 40 && a[p] >= GLOW_CFG.min) { R[i] = a[p]; G[i] = a[p + 1]; B[i] = a[p + 2] * 0.8; A[i] = 1; } }
+  for (let i = 0; i < w * h; i++) { const p = i * 4; if (a[p + 3] > 0 && (a[p] + a[p + 1] + a[p + 2]) / 3 >= gmin(im)[1] && a[p] >= gmin(im)[0]) { R[i] = a[p]; G[i] = a[p + 1]; B[i] = a[p + 2] * 0.8; A[i] = 1; } }
   const blur = (X, tmp) => { const r = RR;   // box blur, across then down
     for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x < w + r; x++) { if (x + r < w && x + r >= 0) s += X[y * w + x + r]; if (x - r - 1 >= 0 && x - r - 1 < w) s -= X[y * w + x - r - 1]; if (x >= 0 && x < w) tmp[y * w + x] = s / (2 * r + 1); } }
     for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h + r; y++) { if (y + r < h && y + r >= 0) s += tmp[(y + r) * w + x]; if (y - r - 1 >= 0 && y - r - 1 < h) s -= tmp[(y - r - 1) * w + x]; if (y >= 0 && y < h) X[y * w + x] = s / (2 * r + 1); } } };
@@ -131,21 +132,21 @@ function glowSpr(im, wide) {
 const GLOWQ = [];   // this frame's neon, drawn after the time of day's tint (glowFlush, from entEnd in js/light.js), so at night it still shines
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
 function litBox(im) {   // where a sign piece's lit tubes are, and how much of them (for the pool of light below)
-  if (im._lb) return im._lb; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const a = c.g.getImageData(0, 0, im.width, im.height).data; let x0 = 1e9, x1 = -1, n = 0;
-  for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 0 && a[i] >= GLOW_CFG.min) { const x = (i >> 2) % im.width; x0 = Math.min(x0, x); x1 = Math.max(x1, x); n++; }
-  return im._lb = { x0, x1, n };
+  if (im._lb) return im._lb; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const a = c.g.getImageData(0, 0, im.width, im.height).data; let x0 = 1e9, x1 = -1, n = 0; const C = [0, 0, 0];
+  for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 0 && a[i] >= gmin(im)[0] && (a[i] + a[i + 1] + a[i + 2]) / 3 >= gmin(im)[1]) { const x = (i >> 2) % im.width; x0 = Math.min(x0, x); x1 = Math.max(x1, x); n++; C[0] += a[i]; C[1] += a[i + 1]; C[2] += a[i + 2]; }
+  const m = Math.max(1, ...C) / 255; return im._lb = { x0, x1, n, col: C.map(v => Math.round(v / m)).join(',') };   // (col: the light's colour, at full brightness)
 }
 function glowFlush() {
   if (!GLOWQ.length) return; const night = 1 - (typeof SUN === 'number' ? SUN : 1), op = g.globalCompositeOperation, a0 = g.globalAlpha; g.globalCompositeOperation = 'lighter';
   for (const q of GLOWQ) if (q[0] === 'pool') {   // the light on the ground in front: a soft warm ellipse, brightest under the sign
-    const [, x, y, w, k] = q, h = GLOW_CFG.poolH; g.globalAlpha = Math.min(1, k); g.save(); g.beginPath(); g.rect(x - w - 2, y, 2 * w + 4, 2 * h); g.clip(); g.translate(x, y + h * 0.35); g.scale(w / h, 1);
-    const rg = g.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, 'rgba(255,226,150,0.5)'); rg.addColorStop(0.5, 'rgba(255,214,130,0.22)'); rg.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = rg; g.fillRect(-h, -h, 2 * h, 2 * h); g.restore();
+    const [, x, y, w, k, col] = q, h = GLOW_CFG.poolH; g.globalAlpha = Math.min(1, k); g.save(); g.beginPath(); g.rect(x - w - 2, y, 2 * w + 4, 2 * h); g.clip(); g.translate(x, y + h * 0.35); g.scale(w / h, 1);
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, `rgba(${col},0.5)`); rg.addColorStop(0.5, `rgba(${col},0.22)`); rg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = rg; g.fillRect(-h, -h, 2 * h, 2 * h); g.restore();
   }
   for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
     const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.15; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
-function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < GLOW_CFG.min) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
+function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < gmin(im)[0]) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
@@ -154,10 +155,10 @@ function drawBldg(o, cx, cy, now) {
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
   if (o.k === 'bkeeper') { const up = Math.sin(now * 1.6 + o.x) > 0.55 ? 1 : 0; g.drawImage(s, bx, by - up); return; }
   const lit = s.neon && BL_NEON(now), mf = s.mA && (now % 1.6 < 0.35 ? s.mA : s.mB);   // the sign's mattock: a moment up, then down, and it rests down a while
-  const k = s.letters ? GLOW_CFG.day + (GLOW_CFG.night - GLOW_CFG.day) * (1 - (typeof SUN === 'number' ? SUN : 1)) : 0, on = s.letters ? [s.letters, lit && s.neon, mf].filter(Boolean) : [];
+  const k = s.letters ? (GLOW_CFG.day + (GLOW_CFG.night - GLOW_CFG.day) * (1 - (typeof SUN === 'number' ? SUN : 1))) * (s.m.glowK || 1) : 0, on = s.letters ? [s.letters, lit && s.neon, mf].filter(Boolean) : [];
   if (on.length) {   // the pool of light on the ground out front: it stays while you are inside (you can still see the street)
     let x0 = 1e9, x1 = -1, n = 0; for (const im of on) { const b = litBox(im); x0 = Math.min(x0, b.x0); x1 = Math.max(x1, b.x1); n += b.n; }   // as wide as the lit sign, as bright as how much of it is lit
-    const L = litBox(s.letters).n || 1; if (x1 > 0) GLOWQ.push(['pool', bx + (x0 + x1) / 2, Math.round(o.y - cy), (x1 - x0) * GLOW_CFG.poolW / 2, k * GLOW_CFG.pool * (n / (L * 1.6))]);
+    const L = litBox(s.letters).n || 1; if (x1 > 0) GLOWQ.push(['pool', bx + (x0 + x1) / 2, Math.round(o.y - cy), (x1 - x0) * GLOW_CFG.poolW / 2, k * GLOW_CFG.pool * (n / (L * 1.6)) * (0.3 + 0.7 * (1 - (typeof SUN === 'number' ? SUN : 1))), litBox(s.letters).col]);   // (by day the sun drowns most of it)
   }
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);

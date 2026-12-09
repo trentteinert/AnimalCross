@@ -64,7 +64,14 @@
    "bottom": 178,
    "d0": 19,
    "d1": 35,
-   "anim": [],
+   "anim": [
+    "letters"
+   ],
+   "glowMin": [
+    150,
+    90
+   ],
+   "glowK": 2.2,
    "art": true,
    "front": 167,
    "solid": [
@@ -127,7 +134,14 @@
    "bottom": 179,
    "d0": 50,
    "d1": 67,
-   "anim": [],
+   "anim": [
+    "letters"
+   ],
+   "glowMin": [
+    150,
+    90
+   ],
+   "glowK": 2.2,
    "art": true,
    "front": 169,
    "solid": [
