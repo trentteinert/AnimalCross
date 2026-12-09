@@ -73,7 +73,8 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
   const sp = o.spr, m = sp.m, B = BLDG[s.v] || {}, ox = o.x - sp.ax, oy = o.y - sp.ay;
   Object.assign(o, { X0: ox + m.x0, X1: ox + m.x1, Y0: oy + m.top, Y1: o.y, Yin: oy + (sp.inTop || m.top) + 6, fade: 1, role: B.role, name: B.n });   // (Yin: inside reaches up to the back wall, wherever its colliders let you stand)
   for (const [x, y, w, h] of m.solid) W.solids.push({ k: 'bwall', x: 0, y: 0, box: [ox + x, oy + y, w, h], owner: o });
-  W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: o.Y0 - 0.5, spr: sp.inside, nosel: true }, { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
+  W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: oy + (sp.inTop || 0) - 0.5, spr: sp.inside, nosel: true },   // (under anyone in the room, right up to its back wall)
+     { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
   const pa = blImg(s.v + '_parts'); if (pa && m.parts) o.parts = m.parts.filter(p => p[2] < (m.x1 - m.x0) * 0.7).map(p => ({ k: 'bpart', owner: o, x: ox + p[0], y: oy + p[1] + p[3], spr: pa, pr: p, nosel: true }));   // the room's pieces: which ones stand up is worked out once its colliders are known (bldgPartsDepth)
   const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
   if (m.standin) {   // a mock room (Mattocks 'n More): the counter, the shopkeeper and the workbench are the game's own stand-ins until the art has them
@@ -99,7 +100,8 @@ function bldgPartsDepth(o) {   // which pieces of the room stand up, and how the
       stand.push([r, Math.max(...under.map(c => c[1] + c[3]))]); return;
     }
     const host = stand.find(([q]) => ov(r, q) > 0.6 * A); if (host) { W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: host[1] - 0.5 + n * 1e-4 })); return; }   // (layers above a standing piece come after it in the file)
-    if (A < 500) W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: r[1] + r[3] - 1 + n * 1e-4 }));
+    if (A < 500) { let sy = r[1] + r[3] - 1; for (const [q, ft] of stand) if (ov(r, q) > 0) sy = Math.max(sy, ft - 0.5);   // (a small thing on or against a standing one that comes after it in the file, like the arrow on its stand: drawn after it)
+      W.objs.push(Object.assign({}, p, { c0: 0, c1: r[2], sy: sy + n * 1e-4 })); }
   });
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
