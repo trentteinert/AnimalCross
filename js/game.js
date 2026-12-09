@@ -414,7 +414,7 @@ function drawEnt(o, cx, cy, now) {
       if (STALL_KINDS.includes(o.k)) { drawShop(o, cx, cy, now); return; }
       if (o.k === 'furnace') { drawFurnace(o, cx, cy, now); return; }
       if (o.k === 'board') { drawBoard(o, cx, cy); return; }
-      if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
+      if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper' || o.k === 'bpart') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
       if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)

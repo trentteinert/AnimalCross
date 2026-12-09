@@ -436,7 +436,7 @@ const TREE_WEIGHT = { 'Warm tree (5)': 0.08 };   // how common each tree variety
 function treePick(h) { const w = SPR.trees.map(t => TREE_WEIGHT[t.name] != null ? TREE_WEIGHT[t.name] : 1), tot = w.reduce((a, b) => a + b, 0); let x = h * tot; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
 function rebuildObjects() {
   W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
-  MAPDATA.objects.forEach(s => { const n0 = W.solids.length, o0 = W.objs.length; instantiate(s); collApply(s, W.objs.slice(o0).find(o => o.src === s), n0); });   // (each object's colliders: its own, or the ones edited in the editor: js/collide.js)
+  MAPDATA.objects.forEach(s => { const n0 = W.solids.length, o0 = W.objs.length; instantiate(s); const inst = W.objs.slice(o0).find(o => o.src === s); collApply(s, inst, n0); if (inst && inst.parts) bldgPartsDepth(inst); });   // (each object's colliders: its own, or the ones edited in the editor: js/collide.js)
   collArea();
   for (const c of W.objs.filter(o => o.k === 'cliffpair')) {   // nothing small stands under a cliff (its flowers and pebbles would show through it)
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;

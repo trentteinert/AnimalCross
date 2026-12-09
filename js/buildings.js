@@ -12,7 +12,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   bits: { n: "Bits 'n Bobs", role: 'shop', brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'bits', 'bits_in', 'bits_letters', 'thrift', 'thrift_in', 'thrift_letters', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -24,6 +24,7 @@ function bldgSpr(v) {   // the building from outside, anchored at the middle of 
   if (m.art) {   // drawn inside (Bits 'n Bobs): the inside art, and its front wall cut out to draw in front of you
     const ii = blImg(v + '_in'); c.inside = mk(ii.width, ii.height); c.inside.g.drawImage(ii, 0, 0); c.front = mk(ii.width, ii.height - m.front); c.front.g.drawImage(ii, 0, -m.front);
     c.inside.g.clearRect(0, m.front, ii.width, ii.height - m.front);
+    { const d = c.inside.g.getImageData(0, 0, ii.width, ii.height).data; c.inTop = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) { c.inTop = Math.floor((i >> 2) / ii.width); break; } }   // (the top of the room as drawn: its back wall)
     c.inside.g.drawImage(ii, m.d0, m.front, m.d1 - m.d0, ii.height - m.front, m.d0, m.front, m.d1 - m.d0, ii.height - m.front); c.front.g.clearRect(m.d0, 0, m.d1 - m.d0, c.front.height);   // the doorway's floor and threshold stay underfoot: under you, not over your feet
     return SPR[key] = c;
   }
@@ -70,14 +71,23 @@ function addBuilding(s, o) {   // o: the building's object, already in W.objs; i
 }
 function addArtBuilding(s, o) {   // a building with its inside drawn: walls and furniture from its solid boxes, the counter where the art has it
   const sp = o.spr, m = sp.m, B = BLDG[s.v] || {}, ox = o.x - sp.ax, oy = o.y - sp.ay;
-  Object.assign(o, { X0: ox + m.x0, X1: ox + m.x1, Y0: oy + m.top, Y1: o.y, fade: 1, role: B.role, name: B.n });
+  Object.assign(o, { X0: ox + m.x0, X1: ox + m.x1, Y0: oy + m.top, Y1: o.y, Yin: oy + (sp.inTop || m.top) + 6, fade: 1, role: B.role, name: B.n });   // (Yin: inside reaches up to the back wall, wherever its colliders let you stand)
   for (const [x, y, w, h] of m.solid) W.solids.push({ k: 'bwall', x: 0, y: 0, box: [ox + x, oy + y, w, h], owner: o });
   W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: o.Y0 - 0.5, spr: sp.inside, nosel: true }, { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
+  const pa = blImg(s.v + '_parts'); if (pa && m.parts) o.parts = m.parts.filter(p => p[2] < (m.x1 - m.x0) * 0.7).map(p => ({ k: 'bpart', owner: o, x: ox + p[0], y: oy + p[1] + p[3], spr: pa, pr: p, nosel: true }));   // the room's pieces: which ones stand up is worked out once its colliders are known (bldgPartsDepth)
   const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
   if (m.standin) {   // a mock room (Mattocks 'n More): the counter, the shopkeeper and the workbench are the game's own stand-ins until the art has them
     const ctr = o.counter, keep = keeperSpr(B.role); ctr.spr = counterSpr(); ctr.box = [-Math.round(cw / 2), -6, cw, 6]; W.solids.push(ctr);
     if (keep) W.objs.push({ k: 'bkeeper', owner: o, x: ctr.x, y: ctr.y - 7, spr: keep, nosel: true });
     if (B.bench && SPR.bench) { const b = { k: 'bench', spr: SPR.bench, x: Math.round(o.X0 + 24), y: o.Y0 + 30, nosel: true, inside: o }; const sd = SOLIDS.bench; b.box = sd[0]; b.ia = sd[1]; W.objs.push(b); W.solids.push(b); }
+  }
+}
+function bldgPartsDepth(o) {   // a piece of the room with a collider under it stands up: it is drawn in order with you, by the foot of that collider, so behind it you are hidden by it
+  const S = W.solids.filter(q => q.inst === o).map(q => [q.x + q.box[0], q.y + q.box[1], q.box[2], q.box[3]]).filter(r => r[2] < (o.X1 - o.X0) * 0.6 && r[3] < (o.Y1 - o.Y0) * 0.6);   // (not the walls)
+  for (const p of o.parts) {
+    const [px, py, pw, ph] = [o.x - o.spr.ax + p.pr[0], o.y - o.spr.ay + p.pr[1], p.pr[2], p.pr[3]]; let foot = -1;
+    for (const [x, y, w, h] of S) { const ix = Math.min(x + w, px + pw) - Math.max(x, px), iy = Math.min(y + h, py + ph) - Math.max(y, py); if (ix > 0 && iy > 0 && ix * iy > 0.3 * w * h) foot = Math.max(foot, y + h); }
+    if (foot > 0) { p.sy = foot - 0.5; W.objs.push(p); }
   }
 }
 function addFence(s, o) {   // its rails are solid along the line from post to post (a gate's only while it is shut)
@@ -150,6 +160,7 @@ function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0)
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
+  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr; g.drawImage(s, p[4], 0, p[2], p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), p[2], p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
   if (o.k === 'bldgfront' && o.art) { const f = o.owner.fade; if (f < 1) { g.globalAlpha = 1 - f; g.drawImage(s, bx, by); g.globalAlpha = 1; } return; }   // fades in as the outside fades out (it is drawn over the outside's bottom edge)
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
@@ -179,7 +190,7 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }
-function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > o.Y0 - 2 && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
+function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > (o.Yin != null ? Math.min(o.Yin, o.Y0 - 2) : o.Y0 - 2) && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
 function bldgIn(x, y) { for (const o of W.objs) if (o.k === 'bldg' && o.X0 !== undefined && bldgHas(o, x, y)) return o; return null; }   // the building a spot is inside, or null outdoors
 function tagSeen(o) { return o === ME || !ME || typeof W === 'undefined' || bldgIn(o.x, o.y) === bldgIn(ME.x, ME.y); }   // a name, level, chat line or emote shows only if you are on the same side of a wall: both outdoors, or both in the same building
 function bldgAt(x, y) { for (const o of W.objs) if (o.k === 'bldg' && x > o.X0 - 4 && x < o.X1 + 4 && y > o.Y0 - 12 && y < o.Y1 + 2) return o; return null; }   // (no digging in a building, or right against its walls)

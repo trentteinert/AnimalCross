@@ -84,6 +84,19 @@ for bid, G in GEO.items():
     body.crop(bb).save('%s/%s.png' % (OUT, bid))
     if inn is not None:
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
+        # the room's pieces (each layer or group directly in the inside group), cut out on their own so the game can draw the standing ones (mannequins, shelves, the till) in front of you when you are behind them
+        gi = next(i for i, l in enumerate(L) if l['name'] == G['inn'] and l['type'] == 1); lv = L[gi]['lv']; kids = [i for i in group(G['inn']) if L[i]['lv'] == lv + 1]
+        parts = []
+        for i in kids:
+            idx = group(L[i]['name']) if L[i]['type'] == 1 else [i]
+            if L[i]['type'] == 1: idx = [j for j in range(i + 1, len(L)) if L[j]['lv'] > L[i]['lv'] and all(L[q]['lv'] > L[i]['lv'] for q in range(i + 1, j + 1))]   # (a group: its own layers, even if another group shares its name)
+            im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
+            if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)
+            parts.append((im.crop(pb), pb))
+        if parts:
+            at = Image.new('RGBA', (sum(p[0].width for p in parts) + len(parts), max(p[0].height for p in parts))); x = 0; pm = []
+            for im, pb in parts: at.paste(im, (x, 0)); pm.append([pb[0], pb[1], im.width, im.height, x]); x += im.width + 1
+            at.save('%s/%s_parts.png' % (OUT, bid)); G['parts'] = pm
     if 'flick' in G: comp(group(G['out']), G['flick']).crop(bb).save('%s/%s_flick.png' % (OUT, bid))
     for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     for k, i in G.get('glow', {}).items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
@@ -93,6 +106,7 @@ for bid, G in GEO.items():
     if 'glowK' in G: meta['b'][bid]['glowK'] = G['glowK']   # (how strong its glow is next to the neon's: a darker sign needs more)
     if inn is not None:   # drawn inside: the art itself, its front wall drawn in front of you, solid boxes (picture coords)
         meta['b'][bid].update(art=True, front=G['front'] - oy, solid=[[x - ox, y - oy, w, h] for x, y, w, h in G['solid']], counter=[G['counter'][0] - ox, G['counter'][1] - oy, G['counter'][2], G['counter'][3]], standin=bool(G.get('standin')))
+        if G.get('parts'): meta['b'][bid]['parts'] = G['parts']   # [x, y, w, h (in the building's picture), x in <id>_parts.png]
 
 W, H, L, F, *_ = read_frames('tools/src/Outdoor_items.aseprite')
 def save(i, name):
