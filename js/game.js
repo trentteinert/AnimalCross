@@ -399,7 +399,8 @@ function drawEnt(o, cx, cy, now) {
   switch (o.k) {
     case 'leaf': drawLeaf(o.l, cx, cy); return;
     case 'archwall': return;   // (data only: see wallClip, which hides you behind the wall)
-    case 'hole': drawHoleAt(o.h, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
+    case 'hole': drawHoleAt(o.h, cx, cy); return;
+    case 'well': drawWell(o, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
     case 'holeA': drawHoleOpening(cx, cy); return;
     case 'me': case 'npc': {
       const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - Math.round((o === ME ? ME.elev : o.elev) || 0); g.save();

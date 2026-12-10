@@ -2,7 +2,7 @@
 """The town buildings and the outdoor pieces (Dec 2026 art):
   tools/src/Mattocks_and_more.aseprite, Bits_nbobs.aseprite, Kudos_thrifts.aseprite  -> assets/bldg/<id>.png (the building, outside), <id>_floor.png (a floor for its inside),
       and for Mattocks 'n More the neon 'S (<id>_neon.png) and the sign's mattock up and down (<id>_mA.png, <id>_mB.png)
-  tools/src/Outdoor_items.aseprite -> assets/bldg/fence_*.png, sign_*.png, bridge_deck.png, bridge_rail.png, bridge_post.png
+  tools/src/Outdoor_items.aseprite -> assets/bldg/fence_*.png, sign_*.png, bridge_deck.png, bridge_rail.png, bridge_post.png, well.png, well_shadow.png
   assets/bldg/bldg.json: where things are in each picture (the walls, the door, the posts of each fence piece)
 Run:  python3 tools/buildings_export.py"""
 import sys, json, os
@@ -159,5 +159,11 @@ for n, i in (('one', 21), ('two', 22)):
     bb = save(i, 'sign_' + n); meta['sign'][n] = {'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
 deck = save(2, 'bridge_deck'); rail = save(3, 'bridge_rail'); post = save(4, 'bridge_post')
 meta['bridge'] = {'rail': [rail[0] - deck[0], rail[1] - deck[1]], 'post': [post[0] - deck[0], post[1] - deck[1]]}   # the rails and posts, placed against the deck
+# the wishing well (10 Dec art): its shadow (Layer 6), and the well itself (the stone ring, its front, the posts and rope, the roof, the vines), anchored at the middle of its foot
+WELL = ['Layer 4', 'Layer 1', 'Layer 5', 'Layer 4 (2)', 'Layer 7']; wl = {l['name']: i for i, l in enumerate(L)}
+body = Image.new('RGBA', (W, H)); [body.alpha_composite(F[0][wl[n]]) for n in WELL]; wb = body.getbbox(); body.crop(wb).save(OUT + '/well.png')
+sh = F[0][wl['Layer 6']]; sb = sh.getbbox(); sh.crop(sb).save(OUT + '/well_shadow.png')
+FOOT = (116, 116)   # the foot of the well in the picture (the middle of the bottom of its stone ring)
+meta['well'] = {'ax': FOOT[0] - wb[0], 'ay': FOOT[1] - wb[1], 'sx': sb[0] - FOOT[0], 'sy': sb[1] - FOOT[1], 'solid': [94 - FOOT[0], 97 - FOOT[1], 46, 19]}   # solid: the stone ring's foot (x, y, w, h from the foot)
 json.dump(meta, open(OUT + '/bldg.json', 'w'), indent=1)
 print(json.dumps(meta)[:600])

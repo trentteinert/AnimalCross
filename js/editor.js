@@ -16,7 +16,7 @@ const PAL = [
   { k: 'bldg', v: 'matt', n: "Mattocks 'n More (equipment shop)" }, { k: 'bldg', v: 'bits', n: "Bits 'n Bobs (merchant)" }, { k: 'bldg', v: 'thrift', n: "Kudo's Thrift (clothes)" },
   { k: 'fence', v: 'h', n: 'Fence: east-west' }, { k: 'fence', v: 'h2', n: 'Fence: east-west 2' }, { k: 'fence', v: 'v', n: 'Fence: north-south' }, { k: 'fence', v: 'vopen', n: 'Fence: north-south, open end' },
   { k: 'fence', v: 'dd', n: 'Fence: diagonal down' }, { k: 'fence', v: 'ddopen', n: 'Fence: diagonal down, open end' }, { k: 'fence', v: 'du', n: 'Fence: diagonal up' }, { k: 'fence', v: 'hgate', n: 'Fence gate (opens as you walk up)' },
-  { k: 'sign', v: 'one', n: 'Signpost' }, { k: 'sign', v: 'two', n: 'Signpost, two arms' },
+  { k: 'sign', v: 'one', n: 'Signpost' }, { k: 'sign', v: 'two', n: 'Signpost, two arms' }, { k: 'well', n: 'Wishing well' },
   // (the nature and decoration sprites were removed while they are remade: add new palette entries here)
 ];
 let EPAL = PAL;   // the palette in use: the museum has its own (cases with every item, wall panels, stage...)
@@ -52,6 +52,7 @@ function entrySpr(e) {
     case 'bldg': return bldgSpr(e.v || 'matt');
     case 'fence': return fenceSpr(e.v || 'h');
     case 'sign': return signSpr(e.v || 'one');
+    case 'well': return wellSpr();
     case 'cliff': return cliffSprite(e.w || 6, e.h || 4);
     case 'cliffpair': return cliffPairSprite();
     case 'cstair': return cliffStairArt();

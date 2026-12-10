@@ -417,6 +417,7 @@ function instantiate(s) {
     case 'board': { const sp = boardSpr(s.v || 'task'); if (!sp) return; o = { k: 'board', v: s.v || 'task', spr: sp }; break; }   // the boards by the spawn (js/boards.js)
     case 'bldg': { const sp = bldgSpr(s.v || 'matt'); if (!sp) return; o = { k: 'bldg', v: s.v || 'matt', spr: sp }; break; }   // a shop you walk into (js/buildings.js)
     case 'fence': { const sp = fenceSpr(s.v || 'h'); if (!sp) return; o = { k: 'fence', v: s.v || 'h', spr: sp }; break; }
+    case 'well': { const sp = wellSpr(); if (!sp) return; o = { k: 'well', spr: sp, box: BL.meta.well.solid.slice() }; break; }   // the wishing well (js/buildings.js)
     case 'sign': { const sp = signSpr(s.v || 'one'); if (!sp) return; o = { k: 'sign', v: s.v || 'one', spr: sp, box: [-2, -2, 4, 2] }; break; }
     case 'tip': o = { k: 'tip', spr: tipSpr() || mk(1, 1), sy: s.y - 60, ph: hash2(s.x | 0, s.y | 0, 7) * 3.2 }; break;   // a tip note on the ground (js/tips.js): flat, so it is drawn under anyone standing on it
     default: return;

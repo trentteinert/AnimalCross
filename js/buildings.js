@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -56,6 +56,13 @@ function keeperSpr(role) {   // the shopkeeper of the old stall, cut out of it
   if (x1 < x0) return null; const c = mk(x1 - x0 + 1, y1 - y0 + 1); c.g.drawImage(m, -x0, -y0); c.ax = Math.round((x1 - x0) / 2); c.ay = y1 - y0; return SPR[key] = c;
 }
 function fenceSpr(v) { const key = 'bl_fence_' + v; if (SPR[key]) return SPR[key]; const im = blImg('fence_' + v), f = BL.meta && BL.meta.fence[v]; if (!im || !f) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = f.a[0]; c.ay = f.a[1]; c.f = f; return SPR[key] = c; }
+// ---- the wishing well (10 Dec art, tools/src/Outdoor_items.aseprite): {k:'well'}. Press at it: the island's wishing well, coming soon (a community coin project)
+function wellSpr() { if (SPR.bl_well) return SPR.bl_well; const im = blImg('well'), M = BL.meta && BL.meta.well; if (!im || !M) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = M.ax; c.ay = M.ay; return SPR.bl_well = c; }
+function drawWell(o, cx, cy) {   // its shadow on the ground (under anyone near it), then the well
+  const M = BL.meta.well, sh = blImg('well_shadow'); if (sh) G0.drawImage(sh, Math.round(o.x + M.sx - cx), Math.round(o.y + M.sy - cy));
+  g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));
+}
+function wellUse() { UI.note('The Wishing Well', 'Soon you can toss coins in here, together with everyone on the island, to wish for new things for the island.'); sfx('coin'); }
 function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
 
 // ---- putting them in the world (called from addObject in js/world.js) ----
@@ -255,6 +262,7 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
     if (o.k === 'bcounter' && !bldgHas(o.owner, px, py)) continue;   // (only from inside the shop: never through its wall from the street)
     if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.kind || o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
+    else if (o.k === 'well') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 30 && dy > -4 && dy < 20) consider('well', o, o.x, o.y - 10, dy + dx * 0.3, 30, -10); }
     else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
   }
 }

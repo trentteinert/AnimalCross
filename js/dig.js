@@ -103,6 +103,7 @@ function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
   if (t.kind === 'shop') return { icon: 'bag', hint: t.desk ? (t.desk.tab === 'sell' ? 'Press to sell to ' : 'Press to buy from ') + t.desk.who : 'Press to browse the shop' };
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
+  if (t.kind === 'well') return { icon: 'bag', hint: 'Press to look in the wishing well' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
@@ -238,6 +239,7 @@ function startAction() {
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
   if (t.kind === 'shop') { held = false; if (t.desk) UI.openShop(t.desk.tab, t.desk.title, true); else UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }   // (Bits 'n Bobs: Bits buys your finds, Bob sells the lunchbox, thermos, refills and backpacks)
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
+  if (t.kind === 'well') { held = false; wellUse(); return; }
   if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
