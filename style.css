@@ -1,7 +1,7 @@
 @font-face{font-family:"m6x11";src:url(assets/fonts/m6x11.ttf) format("truetype");font-weight:100 900;font-display:block}   /* m6x11 by Daniel Linssen (managore.itch.io/m6x11: free to use, credited in the game's Settings > Version). Its letters are already about the size of the old font's, so the sizes stay as they were. (m5x7, thinner, is in assets/fonts too: it needed size-adjust:150%) */
 html{font-synthesis:none}   /* (no made-up bold: a pixel font smears when the browser fakes one) */
 :root{--ink:#0f1624;--panel:#243044;--panel2:#33466a;--cream:#f5e9cf;--amber:#f2b84b;--teal:#5fd0c0;--muted:#9db0cf;--red:#e8483a;
-  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sarm:var(--sar);--salm:var(--sal)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#2c5a86;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
   user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
@@ -370,14 +370,14 @@ button,[data-act]{cursor:url(assets/ui/hud/cursor3.png) 10 0,pointer}
 .sq{position:relative}
 .sq .cnt{position:absolute;right:calc(var(--sb)*2);bottom:calc(var(--sb)*1.2);font-size:calc(var(--sb)*5);font-weight:600;line-height:1;color:#22283b;pointer-events:none;text-shadow:1px 0 0 #e1e1cc,-1px 0 0 #e1e1cc,0 1px 0 #e1e1cc,0 -1px 0 #e1e1cc,1px 1px 0 #e1e1cc,-1px -1px 0 #e1e1cc,1px -1px 0 #e1e1cc,-1px 1px 0 #e1e1cc}
 .sq .cnt.full{color:#b0402f}
-#menu{position:fixed;right:calc(var(--sar) + 12px);bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;gap:calc(var(--ui)*3);margin:0;z-index:3}
+#menu{position:fixed;right:calc(var(--sarm,var(--sar)) + 12px);bottom:calc(var(--sab) + 12px);display:flex;flex-direction:column;gap:calc(var(--ui)*3);margin:0;z-index:3}
 .sq{width:calc(var(--sb)*18);height:calc(var(--sb)*18);padding:0;border:0;background:none;box-shadow:none;display:block;pointer-events:auto}
 .sq img,.sq canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .sq:active{transform:translateY(var(--ui))}
-body.lefty #menu{right:auto;left:calc(var(--sal) + 12px)}
-#act.round{width:calc(var(--ab)*16);height:calc(var(--ab)*17);right:calc(var(--sar) + 12px + var(--sb)*18 + var(--ui)*8);bottom:calc(var(--sab) + 12px + var(--ui)*6)}   /* (--ab: the action button's pixel, half as big again as the rest of the UI's) */
+body.lefty #menu{right:auto;left:calc(var(--salm,var(--sal)) + 12px)}
+#act.round{width:calc(var(--ab)*16);height:calc(var(--ab)*17);right:calc(var(--sarm,var(--sar)) + 12px + var(--sb)*18 + var(--ui)*8);bottom:calc(var(--sab) + 12px + var(--ui)*6)}   /* (--ab: the action button's pixel, half as big again as the rest of the UI's) */
 #act.round #acticon{width:calc(var(--ab)*16);height:calc(var(--ab)*17)}
-body.lefty #act.round{right:auto;left:calc(var(--sal) + 12px + var(--sb)*18 + var(--ui)*8)}
+body.lefty #act.round{right:auto;left:calc(var(--salm,var(--sal)) + 12px + var(--sb)*18 + var(--ui)*8)}
 #act.round .bar{left:calc(var(--ui)*2);right:calc(var(--ui)*2);bottom:calc(var(--ui)*-3);height:var(--ui)}
 #joy{width:calc(var(--ui)*32);height:calc(var(--ui)*32);margin:calc(var(--ui)*-16) 0 0 calc(var(--ui)*-16);background-image:url(assets/ui/hud/joy_ring.png)}
 #knob{width:calc(var(--ui)*16);height:calc(var(--ui)*16);margin:calc(var(--ui)*-8) 0 0 calc(var(--ui)*-8);background-image:url(assets/ui/hud/joy_knob.png)}

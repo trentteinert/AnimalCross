@@ -87,8 +87,14 @@ HUD.fit = function () {
   put();
   {   // the right-hand column (the map and the side buttons) must fit the screen's height: a short or landscape screen, or a big UI size, shrinks it until it does
     const mini = document.getElementById('hmini'), menu = document.getElementById('menu'), H = innerHeight;
+    // the side buttons into the corner the phone keeps clear on one side only (a home-screen web app whose clock and wifi sit down the right edge: the
+    // edge below them is free). A notch or island sits on both sides alike and keeps them clear of it; so do the clock and wifi when the buttons reach up past a third
+    const pr = document.getElementById('insets') || document.body.appendChild(Object.assign(document.createElement('i'), { id: 'insets', style: 'position:fixed;visibility:hidden;pointer-events:none;padding:0 var(--sar) 0 var(--sal)' }));
+    const cs = getComputedStyle(pr), sr = parseFloat(cs.paddingRight) || 0, sl = parseFloat(cs.paddingLeft) || 0, root = document.documentElement.style;
+    root.setProperty('--sarm', (sr > sl + 20 ? 0 : sr) + 'px'); root.setProperty('--salm', (sl > sr + 20 ? 0 : sl) + 'px');
     const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = (typeof MINI !== 'undefined' && MINI.open ? mini.querySelector('.mrow') || mini : mini).getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };   // (open, the map moves aside instead: MINI.place)
     for (let k = 0; k < 12 && HUD.px * dpr > 1 && over(); k++) { HUD.px -= 1 / dpr; put(); }
+    if (menu && menu.getBoundingClientRect().top < H * 0.3) { root.setProperty('--sarm', sr + 'px'); root.setProperty('--salm', sl + 'px'); }
     if (typeof MINI !== 'undefined' && MINI.place) MINI.place();
   }
   { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128, (vh - 24) / 150) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD, never taller than the screen
