@@ -131,5 +131,5 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Uncovered: press at it to work it (dig animation, no minigame), +1–2 fragments a go (S.frag). After BIG.work (12) goes the piece goes to S.bigS.carry and the holes refill.
 - Curator: carried pieces are turned in first (UI.openTalk is wrapped) → S.bigS.given; the community window's season bar (SEASON in hud.js) reads that %.
 - Art: tools/src/Community_find.aseprite → tools/bones_export.py → assets/props/bones.png (6 pieces, 32x32, laid in the quad hole).
-- Test: add ?big to the address to make every dig a big find.
+- Test: add ?big to the address to make every dig a big find (works any time after the walkthrough's scripted digs; a toast says it's on, and a dig that can't be one says why). On iPhone, Safari and the home-screen app keep separate saves.
 - Local only for now: the bone, fragments and season % aren't shared with other players yet. Fragments have nothing to spend on yet.

@@ -13,7 +13,7 @@ const nowS = () => Date.now() / 1000;
 function bigSeason() { if (!S.bigS || S.bigS.id !== BIGS.id) S.bigS = { id: BIGS.id, carry: [], given: {} }; return S.bigS; }
 const bigPct = () => Math.min(1, Object.values(bigSeason().given).reduce((a, b) => a + b, 0) / BIGS.goal);
 function bigDue() {
-  if (/[?&]big\b/.test(location.search)) return true;
+  if (BIG_TEST) return true;
   if (!S.bigAt) { S.bigAt = nowS() + rnd(BIG.first[0], BIG.first[1]); saveState(); }
   return nowS() >= S.bigAt;
 }
@@ -28,11 +28,17 @@ function bigSpotOk(tx, ty, zone, pz) {   // could this spot be part of a big fin
   if (((siteAt(x, y) || zoneSite(x, y)) | 0) !== (zone | 0)) return false;
   return !blockedAt(x, y + 4, 6, 6) && !(typeof bldgAt === 'function' && bldgAt(x, y));
 }
+const BIG_TEST = /[?&]big\b/.test(location.search);   // ?big in the address: every dig is a big find, and a dig that can't be one says why
+function bigNo(why) { if (BIG_TEST) UI.toast('Big find test: ' + why, 'info'); return false; }
 function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 block of diggable spots around it)
-  if (S.big || TUT.on() || (S.tut | 0) < 99 || a.e || isWater(a.x, a.y) || !bigDue()) return false;
+  if (S.big) return bigNo('you already have one going' + (S.big.area !== AREA ? ' in another area' : ''));
+  if (TUT.on() || (!BIG_TEST && (S.tut | 0) < 99)) return BIG_TEST ? bigNo('not during the first digs of the walkthrough') : false;   // (testing: any time after the walkthrough's scripted digs)
+  if (a.e) return bigNo('not up on a cliff top');
+  if (isWater(a.x, a.y)) return bigNo('not in water');
+  if (!bigDue()) return false;
   const opts = [];
   for (const bx of [a.tx - 1, a.tx]) for (const by of [a.ty - 1, a.ty]) if (bigTiles({ bx, by }).every(([x, y]) => (x === a.tx && y === a.ty) || bigSpotOk(x, y, a.zone, a.depth))) opts.push([bx, by]);
-  if (!opts.length) return false;
+  if (!opts.length) return bigNo('no room here for a 2x2 find. Try open ground');
   const [bx, by] = opts[Math.floor(Math.random() * opts.length)], given = bigSeason().given, fewest = Math.min(...BIGS.pieces.map(p => given[p[0]] | 0));
   const pick = BIGS.pieces.map((p, i) => i).filter(i => (given[BIGS.pieces[i][0]] | 0) === fewest);   // (the pieces the museum has fewest of)
   S.big = { p: pick[Math.floor(Math.random() * pick.length)], bx, by, area: AREA, zone: a.zone | 0, dug: [[a.tx, a.ty]], work: 0, at: nowS() };
@@ -99,3 +105,4 @@ function bigTurnIn() {   // at the curator: the pieces you carry go to the seaso
 }
 if (typeof UI !== 'undefined' && UI.openTalk) { const talk = UI.openTalk; UI.openTalk = function (...a) { if (bigTurnIn()) { setTimeout(() => talk.apply(UI, a), 1600); return; } return talk.apply(UI, a); }; }
 if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Dig it up piece by piece and bring each piece to the curator.'; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
+if (BIG_TEST) setTimeout(() => UI.toast('Big find test is on: your next dig turns one up', 'gold'), 4000);
