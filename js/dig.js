@@ -117,7 +117,7 @@ function targetInfo(t) {
   if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
-  if (bagUsed() >= bagCap()) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
+  if (bagUsed() >= bagCap() && !(typeof bigHas === 'function' && bigHas(t.tx, t.ty))) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
   return { icon: 'beach', hint: 'Press to dig' };
 }
 function wildOk(x, y) {   // ordinary ground you could dig: land that is clear to stand on (not water, a deck, a tree trunk or a pit wall)
@@ -251,7 +251,7 @@ function startAction() {
     if (!spotOpen(t)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (NET.busy(t.tx, t.ty)) { UI.toast('Someone is already digging here', 'info'); sfx('no'); return; }
-    if (bagUsed() >= bagCap()) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }
+    if (bagUsed() >= bagCap() && !(typeof bigHas === 'function' && bigHas(t.tx, t.ty))) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }   // (a big find's spots: no find comes up there, so a full bag doesn't matter)
     const v = DV[t.dir];
     A = { k: 'dig', t: 0, dur: EQ.calc().digTime, tx: t.tx, ty: t.ty, zone: t.zone, dir: t.dir, hit: digAnim(t.dir) ? 4 / DIGE.fps : 0, x: (t.tx + 0.5) * TS, y: (t.ty + 0.5) * TS - (t.e || 0), e: t.e || 0, fx: 0,   /* (y: where it is drawn: up on a cliff top that is higher) */ depth: pitZ((t.tx + 0.5) * TS, (t.ty + 0.5) * TS) };
     NET.digStart(A);   // (the server holds the spot for you, or says someone else has it: js/net.js)
