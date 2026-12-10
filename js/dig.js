@@ -5,6 +5,14 @@
 //   6 a better mattock opens the next dig site.
 const HOLES = [], HOLE_LIFE = 50;                 // dug spots: they refill after a while
 const holeAt = (tx, ty) => HOLES.find(h => h.tx === tx && h.ty === ty);
+const DUG_AWAY = /^(bush|flower|pebble)/;   // small things growing or lying on the ground: dug away with the hole, back when it fills in
+function decorDug(o) {   // is this bush, flower or pebble in a hole just now? (its foot's tile). Back again when the hole refills: a bush with a few leaves
+  if (o.k !== 'decor' || !o.src || !DUG_AWAY.test(o.src.d)) return false;
+  const h = HOLES.length ? holeAt(Math.floor(o.x / TS), Math.floor((o.y - 1) / TS)) : null;
+  if (h) { o.dugH = h; return true; }
+  if (o.dugH) { o.dugH = null; if (/^bush/.test(o.src.d)) for (let i = 0; i < 4; i++) spawnLeaf(o); }
+  return false;
+}
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
 const siteOpen = z => mattock().tier >= SITES[z].tier;   // a site needs a good enough mattock (kudos now open augment slots instead: js/gear.js)
 const OPEN_ZONES = new Set(['meadows']);   // dig zones the starting Stone Mattock can dig in too (they keep their tier's odds)
@@ -433,6 +441,7 @@ function tickTrees(dt) {
   if (!W.objs) return; const t = performance.now() / 1000;
   for (const o of W.objs) {
     if (o.k === 'decor' && /^bush/.test(o.src.d)) {   // walk onto a bush and it squashes down; step off and it springs back
+      if (o.dugH) continue;   // (dug away: nothing to squash)
       const fy = footY(o), on = sameLv(o) && Math.abs(ME.x - o.x) < o.spr.width / 2 && ME.y > fy - 8 && ME.y < fy + 5;
       if (on && !o.lock) { o.lock = true; o.hold = BUSH_HOLD; if (ME.moving) { for (let i = 0; i < 5; i++) spawnLeaf(o); sfx('rustle'); } }   // stepping on squashes it, and it stays flat for a few seconds after you leave; until it has sprung back up it cannot be squashed again
       if (o.lock) { if (on) o.hold = BUSH_HOLD; else o.hold -= dt; if (o.hold <= 0 && (o.sq || 0) < 0.05) o.lock = false; }

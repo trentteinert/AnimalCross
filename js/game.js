@@ -409,6 +409,7 @@ function drawEnt(o, cx, cy, now) {
       g.translate(0, zo); if (z > 0.01) pitDim(z); drawChar(o, cx, cy, now); g.restore(); if (o.wm && WATER.over) bankOver(o, cx, cy); break;
     }
     default: {
+      if (o.k === 'decor' && decorDug(o)) return;   // (a bush, flower or pebble dug away: js/dig.js)
       if (o.frames) o.spr = o.frames[Math.floor(now * 6 + o.ph) % o.frames.length];   // the furnace's flames flicker and its smoke curls: five frames, six a second
       let spr = o.spr; if (!spr) return; if (o.k === 'mprop') { spr = museumSpr(o); if (!spr) return; }
       if (STALL_KINDS.includes(o.k)) { drawShop(o, cx, cy, now); return; }
