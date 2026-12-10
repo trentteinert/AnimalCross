@@ -636,11 +636,18 @@ body.lefty #chatfeed{left:auto;right:calc(var(--sar) + 12px);align-items:flex-en
 #chatfeed .cl{font-size:calc(var(--ui)*4.2);line-height:1.25;color:var(--cream);text-shadow:0 calc(var(--ui)*.5) 0 #3a2a1e,calc(var(--ui)*.5) 0 0 #3a2a1e,calc(var(--ui)*-.5) 0 0 #3a2a1e,0 calc(var(--ui)*-.5) 0 #3a2a1e;animation:popin .2s ease-out both}
 #chatfeed .cl b{font-weight:600;color:#cfe3b0}#chatfeed .cl i{font-style:normal;font-weight:600}#chatfeed .cl.out{opacity:0;transition:opacity .5s}
 #emopop .eslot img{width:calc(var(--ui)*12);height:calc(var(--ui)*12);image-rendering:pixelated;display:block;margin:auto;pointer-events:none}.emos .emo img{width:calc(var(--wu)*12);height:calc(var(--wu)*12);image-rendering:pixelated}
-#dchip{position:fixed;left:6px;bottom:17px;z-index:6;font:11px "m6x11",monospace;color:#fff;background:#5865f2;border:0;padding:2px 7px;box-shadow:0 2px 0 #3c45a5;cursor:pointer}
-#dchip.seen{background:#0006;box-shadow:none;opacity:.6}
-#dnudge{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);z-index:30;width:min(320px,90vw);background:#2b2f6b;border:3px solid #5865f2;box-shadow:0 4px 0 #0007;padding:10px 12px;font-family:"m6x11",monospace;color:#fff;text-align:center;animation:dnin .3s}
-#dnudge b{display:block;font-size:15px;margin-bottom:3px}#dnudge span{display:block;font-size:12px;opacity:.85;margin-bottom:8px}
-#dnudge div{display:flex;gap:8px;justify-content:center}#dnudge button{font:12px "m6x11",monospace;border:0;padding:5px 10px;cursor:pointer;color:#fff;background:#0005}#dnudge button.go{background:#5865f2;box-shadow:0 2px 0 #3c45a5}
+#dchip{position:fixed;left:calc(var(--sal) + 12px);bottom:calc(var(--sab) + 18px);z-index:6;width:calc(var(--ui)*23);height:calc(var(--ui)*23);padding:0;border:0;background:url(assets/ui/hud/btn_discord.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;cursor:pointer}
+#dchip:active{transform:translateY(var(--ui))}
+body.lefty #dchip{left:auto;right:calc(var(--sar) + 12px)}
+body.hasdc #chatfeed{bottom:calc(var(--sab) + 24px + var(--ui)*23)}
+#dnudge{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translateX(-50%);z-index:30;width:min(calc(var(--ui)*112),calc(100vw - var(--sal) - var(--sar) - 24px));box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--ui)*3);
+  border:solid transparent;border-width:calc(var(--ui)*4);border-image:url(assets/ui/hud/box_rect.png) 4 fill/calc(var(--ui)*4) stretch;image-rendering:pixelated;padding:calc(var(--ui)*1);color:#22283b;font-family:"m6x11",monospace;animation:dnin .3s}
+#dnudge .dic{flex:none;width:calc(var(--ui)*23);height:calc(var(--ui)*23);background:url(assets/ui/hud/btn_discord.png) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+#dnudge .dtx{flex:1;min-width:0}#dnudge b{display:block;font-size:max(12px,calc(var(--ui)*5.4));font-weight:600}
+#dnudge span{display:block;font-size:max(11px,calc(var(--ui)*4.2));color:#5a4a3e;margin:calc(var(--ui)*.5) 0 calc(var(--ui)*2)}
+#dnudge .dbt{display:flex;gap:calc(var(--ui)*2)}
+#dnudge .dp{border:solid transparent;border-width:calc(var(--ui)*3);border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--ui)*3) stretch;image-rendering:pixelated;background:none;padding:0 calc(var(--ui)*1.5);font:inherit;font-size:max(11px,calc(var(--ui)*4.4));font-weight:600;color:#22283b;cursor:pointer;line-height:1.3}
+#dnudge .dp:focus{outline:none}#dnudge .dp.go{border-image-source:url(assets/ui/shop/pill_on.png)}#dnudge .dp:active{transform:translateY(var(--ui))}
 #dnudge.out{opacity:0;transition:opacity .3s}
 @keyframes dnin{from{opacity:0;transform:translate(-50%,-10px)}}
 #build{position:fixed;left:6px;bottom:4px;font:10px "m6x11",monospace;color:#fff;opacity:.45;pointer-events:none;z-index:5;text-shadow:0 1px 0 #0008}

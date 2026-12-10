@@ -311,21 +311,26 @@ function playStats() {
 }
 // ---- the Discord: a small link in the corner, and a nudge now and then until the player has opened it ----
 function openDiscord() { S.discord = 1; saveState(); window.open(DISCORD_URL, '_blank', 'noopener'); discordUI(); }
-function discordUI() {   // (game.js calls this once the game starts)
+function discordUI() {   // (game.js calls this once the game starts) the round Discord button at the bottom left (tools/src/UI.aseprite, Discord btn: Option 1)
   let c = document.getElementById('dchip');
   if (!DISCORD_URL) { if (c) c.remove(); return; }
-  if (!c) { c = document.createElement('button'); c.id = 'dchip'; c.onclick = openDiscord; document.body.appendChild(c); }
-  c.textContent = S.discord ? 'Discord' : 'Join the Discord'; c.classList.toggle('seen', !!S.discord);
-  const n = (S.stats && S.stats.sessions) | 0;
-  if (!S.discord && (n === 2 || (n > 2 && n % 4 === 2)) && !discordUI.shown) { discordUI.shown = 1; setTimeout(discordNudge, 150000); }   // the 2nd visit, then every 4th, two and a half minutes in
+  if (!c) { c = document.createElement('button'); c.id = 'dchip'; c.title = 'Join the Discord'; c.setAttribute('aria-label', 'Join the Discord'); c.onclick = openDiscord; document.body.appendChild(c); document.body.classList.add('hasdc'); }
+  if (!S.discord && !discordUI.shown) { discordUI.shown = 1; setTimeout(discordNudge, 150000); }   // once a session, two and a half minutes in, until you have joined
 }
-function discordNudge() {
+function discordNudge() {   // the "join the community" card: the game's cream box, its pill buttons
   if (S.discord || document.getElementById('dnudge')) return;
+  if ((S.tut | 0) < 99 || UI.isOpen || (typeof A !== 'undefined' && A)) { setTimeout(discordNudge, 20000); return; }   // (not in the walkthrough, over a window or mid-dig: a little later)
   const el = document.createElement('div'); el.id = 'dnudge';
-  el.innerHTML = '<b>There\'s a Kudos community!</b><span>Share finds, trade and hear about updates first.</span><div><button class="go">Join the Discord</button><button class="x">Later</button></div>';
+  el.innerHTML = '<i class="dic"></i><div class="dtx"><b>Join the community!</b><span>Share your finds, trade, and hear about updates first.</span><div class="dbt"><button class="dp go">Join the Discord</button><button class="dp later">Later</button></div></div>';
   const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
-  el.querySelector('.go').onclick = () => { openDiscord(); bye(); }; el.querySelector('.x').onclick = bye;
-  document.body.appendChild(el); setTimeout(bye, 15000);
+  el.querySelector('.go').onclick = () => { openDiscord(); bye(); }; el.querySelector('.later').onclick = bye;
+  document.body.appendChild(el); sfx('pop'); setTimeout(bye, 20000);
+  {   // along the top between the boxes there when it fits (a wide screen), else under them
+    const box = q => [...document.querySelectorAll(q)].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()), L = box('#hud .tl > *'), R = box('#hud .tr > *'), w = el.getBoundingClientRect().width;
+    const l = Math.max(0, ...L.map(r => r.right)), r = Math.min(innerWidth, ...R.map(q => q.left)), top = Math.min(...L.concat(R).map(q => q.top).concat([14]));
+    if (r - l >= w + 24 && Math.abs((l + r) / 2 - innerWidth / 2) < (r - l - w) / 2) el.style.top = Math.round(top) + 'px';
+    else el.style.top = Math.round(Math.max(0, ...L.concat(R).map(q => q.bottom)) + 8) + 'px';
+  }
 }
 function bugInfo() {   // what bug.html gets from the game: it adds these to the report so players don't have to type them
   const srv = (NET_URL ? NET_URL.replace(/\/island\/.*$/, '') : NET_SERVER).replace(/^ws/, 'http'), st = playStats().split('\n');

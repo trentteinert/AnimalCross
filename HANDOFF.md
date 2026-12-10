@@ -107,7 +107,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 
 ## Bug reports and Discord (2026-12-09)
 - Settings > Feedback > Report a bug opens bug.html with the build, device, stats and position in the # part of the link. The form posts to the Worker's /bug route, which posts a new thread in Discord's #bug-tracker forum through the BUG_WEBHOOK secret (optional BUG_TAGS: {"Crash":"<tag id>",...}). No Discord account needed. 5 reports per person per 10 minutes, screenshot up to 8 MB, text goes through the word filter.
-- DISCORD_URL (js/data.js) is a never-expiring invite that gives the Player role. Shown as a corner link (#dchip), a Settings row, and a nudge (#dnudge) on the 2nd session and every 4th after, until the player opens it (S.discord).
+- DISCORD_URL (js/data.js) is a never-expiring invite that gives the Player role. Shown as the round Discord button bottom left (#dchip: `btn_discord.png`, Option 1 of the Discord btn group in tools/src/UI.aseprite, cut by tools/ui_export.py), a Settings row, and a "Join the community!" card (#dnudge, the game's cream box and pill buttons) once a session 2.5 min in (later if a window is open, a dig is on or the walkthrough is running), until the player opens it (S.discord).
 - Suggest an idea (Settings > Feedback) opens suggest.html (a copy of bug.html with other questions); it posts to the Worker's /suggest route, which sends a plain message to #suggestions through the SUGGEST_WEBHOOK secret. Players can also just post in #suggestions and #bug-tracker on Discord themselves.
 
 ## Watch: canvas memory on iPhones (2026-12-09)
