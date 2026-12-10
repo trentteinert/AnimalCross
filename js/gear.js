@@ -140,7 +140,7 @@ UI.openBench = function (mode, again) {
   if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
   const P = 'assets/ui/bench/', im = (f, x, y, w, h, cls) => `<img class="bimg${cls ? ' ' + cls : ''}" src="${P}${f}.png" alt="" style="${cp(x, y, w, h)}">`;
   let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(BW - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(BW - 16, 4, 12, 12)}"></button>`;
-  h += im('mat', 14, 13, 100, 100) + im('handle', 29, 21, 75, 73) + im('head' + cur, 29, 21, 75, 73) + (S.att.on.length ? im('wrap', 29, 21, 75, 73) : '') + (S.aug.on.length ? im('gem', 29, 21, 75, 73) : '');
+  h += im('mat', 14, 13, 100, 100) + im('handle', 29, 21, 75, 73) + im('head' + cur, 29, 21, 75, 73) + (S.att.on.length ? im('wrap', 29, 21, 75, 73) : '') + im('gem', 29, 21, 75, 73)   /* (always shown for testing, 9 Dec; was: only with an augment on) */;
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
