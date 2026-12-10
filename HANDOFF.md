@@ -163,7 +163,7 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 
 ## Quality stars on museum cases
 - Art: tools/src/Museum_inside_expanded.aseprite (layers 'Stars 1', 'Stars 1x2', 'Empty stars ix2') → `python3 tools/stars_export.py` → assets/museum/stars.png (row 0 small drawer, row 1 wide drawer; column = stars lit 0..3).
-- js/museum.js caseStars(): 1 star at 50% intact, 2 at 75%, 3 at 95%. A 1x1 shows its piece; 2x1 and 2x2 cases show their two best donated pieces (left drawer = best). Decorative cases with no item show nothing.
+- js/museum.js caseStars(): 1 star at 50% intact, 2 at 75%, 3 at 95%. A 1x1 shows its piece; 2x1 and 2x2 cases: each drawer shows the best piece standing above it (a centred single piece lights both). Decorative cases with no item show nothing.
 
 ## Season T-Rex in the community window
 - Art: tools/src/Journal.aseprite group 'T-rex' → `python3 tools/trex_export.py` → assets/ui/trex.png + trex_map.png (30 bits in a shuffled order).

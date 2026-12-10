@@ -17,8 +17,17 @@ const isCaseObj = o => o.k === 'mprop' && !o.nosel && (o.item || o.show) && case
 const starsOf = p => p >= 95 ? 3 : p >= 75 ? 2 : p >= 50 ? 1 : 0;   // quality stars for a donated piece: 50 / 75 / 95 % intact
 function caseStars(o, spr, x, y) {   // the stars on a case's drawers (assets/museum/stars.png): a 1x1 has one small drawer, a 2x1 or 2x2 two wide drawers showing its two best pieces
   const m = /^case_(1x1|2x1|2x2)/.exec(o.n || ''), img = ASSET.img.museum_stars; if (!m || !img || !o.item) return;
-  const ps = caseFinds(o).filter(id => S.don[id] != null).map(id => S.donP[id] | 0).sort((a, b) => b - a), wide = m[1] !== '1x1';
-  for (let i = 0; i < (wide ? 2 : 1); i++) g.drawImage(img, starsOf(ps[i] | 0) * 10, wide ? 4 : 0, 10, 4, x + 4 + i * 15, y + spr.height - 9, 10, 4);
+  const wide = m[1] !== '1x1', best = [0, 0];
+  for (const id of caseFinds(o)) if (S.don[id] != null) { const sx = wide ? caseSideX(o, id) - spr.width / 2 : 0, v = S.donP[id] | 0; if (sx < 3) best[0] = Math.max(best[0], v); if (!wide || sx > -3) best[1] = Math.max(best[1], v); }   // each drawer: the best piece standing above it (one in the middle: both)
+  for (let i = 0; i < (wide ? 2 : 1); i++) g.drawImage(img, starsOf(best[i]) * 10, wide ? 4 : 0, 10, 4, x + 4 + i * 15, y + spr.height - 9, 10, 4);
+}
+function caseSideX(o, id) {   // where a piece stands across its case (x from the case's left edge), to put its stars on the drawer under it
+  const d = ASSET.mItems && ASSET.mItems[o.item], base = SPR.mitem && SPR.mitem[o.item];
+  if (d && base) {
+    if (d.parts) { if (!GAME_OF_ART) { GAME_OF_ART = {}; for (const a of ARTIFACTS) GAME_OF_ART[a.art] = a.id; } const q = d.parts.find(q => GAME_OF_ART[q.k] === id), f = SPR.mtierF && SPR.mtierF[id]; if (q) return base.ix + q.dx + (f ? f[0].width / 2 : 0); }
+    return base.ix + base.width / 2;
+  }
+  const f = SPR.mtierF && SPR.mtierF[id]; return (o.ix | 0) + (f ? f[0].width / 2 : 0);
 }
 const isCuratorObj = o => o.k === 'mprop' && /^curator/.test(o.n || '');
 function museumTargets(px, py, consider) {   // called from findTarget: a case you stand in front of, the curator you stand near
