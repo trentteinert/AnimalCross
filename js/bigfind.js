@@ -145,5 +145,5 @@ function fragNpc() {   // (js/game.js adds her to the people drawn, in the museu
 function fragTargets(px, py, consider) { const f = fragNpc(); if (!f) return; const d = Math.hypot(f.x - px, f.y - py); consider('fragshop', f, f.x, f.y - 6, d, 26, -10); }
 UI.openFragShop = function () {
   const rows = FRAG_SHOP.items.map(([n, d]) => ({ pic: '<span class="lbr">?</span>', name: esc(n), sub: esc(d), btn: { label: 'Soon', dis: true, w: 27 } }));
-  UI.listWin('fragshop', { title: 'Fragment Shop', count: `${S.frag | 0} frags`, rows, fit: 4, note: 'Season rewards for bone fragments are coming soon. Keep digging at big finds!', pk: 'fragshop' }); sfx('pop');
+  UI.listWin('fragshop', { title: 'Fragment Shop', count: `<img class="sc" src="assets/ui/hud/ic_frag.png" alt="">${S.frag | 0}`, rows, fit: 4, note: 'Season rewards for bone fragments are coming soon. Keep digging at big finds!', pk: 'fragshop' }); sfx('pop');
 };
