@@ -16,10 +16,11 @@ GEO = {
   # Mattocks 'n More (8 Dec art): groups "Outdoor gear" and "Indoors" (a mock room: floor and walls only, so the counter, Matt and the workbench are drawn by the game: standin)
   'matt':   dict(file='Mattocks_and_more', x0=57, x1=147, top=61, rb=180, bottom=190, d0=69, d1=104, out='Outdoor gear', inn='Indoors', innf=0, front=180,   # (9 Dec art: the canvas grew 46 px on the left for the room; the outside is unchanged, so everything moved 46 right. The room is drawn now: no stand-ins)
                  solid=[(51, 13, 104, 48), (51, 13, 6, 178), (147, 13, 8, 178), (51, 180, 18, 11), (104, 180, 51, 11)],   # back wall, sides, the front wall each side of the door (Trenton draws the furniture's in the editor)
-                 counter=(58, 74, 34, 24), poke=[(0, 88, 8, 6), (0, 87, 2, 1), (0, 94, 2, 1)], anim={'neon': 56, 'mA': 57, 'mB': 58}, glow={'letters': 55}),   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
+                 counter=(58, 74, 34, 24), poke=[(0, 88, 8, 6), (0, 87, 2, 1), (0, 94, 2, 1)], anim={'neon': 'Layer 5', 'mA': 'Layer 46', 'mB': 'Layer 46 (2)'}, glow={'letters': 'Layer 52'},
+                 moving={'Layer 9': 'matt', 'Layer 19': 'lamp', 'Layer 22': 'furnace', 'Smoke': 'smoke'}, outside=['smoke'], left=47),   # (10 Dec) Matt's idle, the lamp by him flickering, the furnace and the smoke from its pipe (outside the wall: seen from the street too)   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=0, front=198,
-                 moving={'Layer 4': 'bob', 'Layer 6': 'smoke', 'Layer 28': 'bits', 'Layer 11': 'bits'},   # (10 Dec) the room's animations, by layer: Bob peeking round the lamp, the coffee's steam, Bits looking about (and the till by him): their frames go in the parts atlas, js/buildings.js plays them
+                 moving={'Layer 4': 'bob', 'Layer 6': 'steam', 'Layer 28': 'bits', 'Layer 11': 'bits'}, rest=['steam'],   # (10 Dec) the room's animations, by layer: Bob peeking round the lamp, the coffee's steam, Bits looking about (and the till by him): their frames go in the parts atlas, js/buildings.js plays them
                 
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
                  counter=(60, 167, 34, 26), anim={}, glow={'letters': 'Layer 53'}, glowMin=(150, 90), glowK=2.2),   # its red sign glows
@@ -64,7 +65,8 @@ for bid, G in GEO.items():
         if isinstance(i, str): i = next(k for k, l in enumerate(L) if l['name'] == i)
         for fr in F:
             if fr.get(i) is not None: return fr[i]
-    anim = set(G['anim'].values())
+    idx = lambda i: next(k for k, l in enumerate(L) if l['name'] == i) if isinstance(i, str) else i
+    anim = set(idx(i) for i in G['anim'].values())
     def group(name):   # the layers inside a group
         gi = next(i for i, l in enumerate(L) if l['name'] == name and l['type'] == 1); lv = L[gi]['lv']; out = []
         for i in range(gi + 1, len(L)):
@@ -82,11 +84,13 @@ for bid, G in GEO.items():
         if c: xs = [r[0] for r in c]; ys = [r[1] for r in c]; G['counter'] = (min(xs), min(ys), max(r[0] + r[2] for r in c) - min(xs), max(r[1] + r[3] for r in c) - min(ys))
         print(bid, 'collision map:', len(G['solid']), 'boxes')
     mov = {i: G['moving'][l['name']] for i, l in enumerate(L) if l['name'] in G.get('moving', {})}
-    if 'out' in G: body = comp([i for i in group(G['out']) if i not in anim], 0); inn = comp([i for i in group(G['inn']) if i not in mov], G['innf'])   # (a moving piece is drawn on its own, over the room)
+    if 'out' in G: body = comp([i for i in group(G['out']) if i not in anim], 0); inn = comp([i for i in group(G['inn']) if i not in mov], G['innf']); innAll = comp([i for i in group(G['inn']) if mov.get(i) not in G.get('outside', [])], G['innf'])   # (a moving piece is drawn on its own, over the room; the box is still measured with it, so nothing shifts)
     else: body = comp([i for i in range(1, len(L)) if i not in anim], 0); inn = None
-    bb = body.getbbox() if inn is None else tuple(f(a, b) for f, a, b in zip((min, min, max, max), body.getbbox(), inn.getbbox())); ox, oy = bb[0], bb[1]
+    bb = body.getbbox() if inn is None else tuple(f(a, b) for f, a, b in zip((min, min, max, max), body.getbbox(), innAll.getbbox()))
+    if 'left' in G: bb = (G['left'],) + bb[1:]   # (the picture's left edge pinned: where the colliders were drawn against)
+    ox, oy = bb[0], bb[1]
     if 'poke' in G:   # bits of the room that stick out through a wall (the stove's chimney pipe on Mattocks' left side): shown from outside too. boxes (x, y, w, h) in the saved picture's coords
-        for x, y, w, h in G['poke']: box = (ox + x, oy + y, ox + x + w, oy + y + h); bit = inn.crop(box); bit.alpha_composite(body.crop(box)); body.paste(bit, box[:2])
+        for x, y, w, h in G['poke']: box = (ox + x, oy + y, ox + x + w, oy + y + h); bit = innAll.crop(box); bit.alpha_composite(body.crop(box)); body.paste(bit, box[:2])
     body.crop(bb).save('%s/%s.png' % (OUT, bid))
     if inn is not None:
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
@@ -97,8 +101,12 @@ for bid, G in GEO.items():
             idx = group(L[i]['name']) if L[i]['type'] == 1 else [i]
             if L[i]['type'] == 1: idx = [j for j in range(i + 1, len(L)) if L[j]['lv'] > L[i]['lv'] and all(L[q]['lv'] > L[i]['lv'] for q in range(i + 1, j + 1))]   # (a group: its own layers, even if another group shares its name)
             if i in mov:   # a moving piece: every frame, cut from the box they all fit in, side by side in the atlas
-                fr = [comp(idx, k).crop(bb) for k in range(len(F))]; bs = [f.getbbox() for f in fr if f.getbbox()]
-                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in fr], pb, mov[i])); continue
+                fr = [comp(idx, k) for k in range(len(F))]; bs = [f.getbbox() for f in fr if f.getbbox()]   # (the whole canvas: the smoke drifts outside the building's box)
+                if mov[i] in G.get('rest', []):   # one more frame on the end: the first with whatever moves taken out (the coffee with no steam, between puffs)
+                    a = [np.asarray(f) for f in fr]; ch = np.zeros(a[0].shape[:2], bool)
+                    for q in a[1:]: ch |= (q != a[0]).any(-1)
+                    z = a[0].copy(); z[ch] = 0; fr.append(Image.fromarray(z, 'RGBA'))
+                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in fr], (pb[0] - bb[0], pb[1] - bb[1]), mov[i])); continue
             im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
             if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)
             parts.append(([im.crop(pb)], pb, None))
@@ -109,11 +117,15 @@ for bid, G in GEO.items():
                 pm.append([pb[0], pb[1], fr[0].width, fr[0].height, x] + ([len(fr), key] if key else [])); x += (fr[0].width + 1) * len(fr)
             at.save('%s/%s_parts.png' % (OUT, bid)); G['parts'] = pm
     if 'flick' in G: comp(group(G['out']), G['flick']).crop(bb).save('%s/%s_flick.png' % (OUT, bid))
-    for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
+    for k, i in G['anim'].items():
+        c = cel(i)
+        if c is None: print(bid, k, 'is empty in the file: kept the picture already exported'); continue
+        c.crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     for k, i in G.get('glow', {}).items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     if 'floor' in G: fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
     meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []) + list(G.get('glow', {})))
     if 'glowMin' in G: meta['b'][bid]['glowMin'] = list(G['glowMin'])
+    if 'outside' in G: meta['b'][bid]['outside'] = G['outside']   # (moving pieces seen from outside too)
     if 'glowK' in G: meta['b'][bid]['glowK'] = G['glowK']   # (how strong its glow is next to the neon's: a darker sign needs more)
     if inn is not None:   # drawn inside: the art itself, its front wall drawn in front of you, solid boxes (picture coords)
         meta['b'][bid].update(art=True, front=G['front'] - oy, solid=[[x - ox, y - oy, w, h] for x, y, w, h in G['solid']], counter=[G['counter'][0] - ox, G['counter'][1] - oy, G['counter'][2], G['counter'][3]], standin=bool(G.get('standin')))

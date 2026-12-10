@@ -77,7 +77,7 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
   for (const [x, y, w, h] of m.solid) W.solids.push({ k: 'bwall', x: 0, y: 0, box: [ox + x, oy + y, w, h], owner: o });
   W.objs.push({ k: 'bldgin', owner: o, x: ox, y: oy, sy: oy + (sp.inTop || 0) - 0.5, spr: sp.inside, nosel: true },   // (under anyone in the room, right up to its back wall)
      { k: 'bldgfront', owner: o, x: ox, y: oy + m.front, sy: o.y + 0.5, spr: sp.front, nosel: true, art: true });
-  const pa = blImg(s.v + '_parts'); if (pa && m.parts) o.parts = m.parts.filter(p => p[2] < (m.x1 - m.x0) * 0.7).map(p => ({ k: 'bpart', owner: o, x: ox + p[0], y: oy + p[1] + p[3], spr: pa, pr: p, nosel: true }));   // the room's pieces: which ones stand up is worked out once its colliders are known (bldgPartsDepth)
+  const pa = blImg(s.v + '_parts'); if (pa && m.parts) o.parts = m.parts.filter(p => p[2] < (m.x1 - m.x0) * 0.7).map(p => ({ k: 'bpart', owner: o, x: ox + p[0], y: oy + p[1] + p[3], spr: pa, pr: p, nosel: true, out: !!(p[6] && m.outside && m.outside.includes(p[6])) }));   // the room's pieces: which ones stand up is worked out once its colliders are known (bldgPartsDepth)
   const [cx, cy, cw, ch] = m.counter; o.counter = { k: 'bcounter', owner: o, x: ox + cx + cw / 2, y: oy + cy + ch, rect: [ox + cx, oy + cy, cw, ch], nosel: true }; W.objs.push(o.counter);
   (B.desks || []).forEach((d, k) => {   // a shop with more than one shopkeeper: the first desk is the art's counter, the others have their own rect
     const c = k ? { k: 'bcounter', owner: o, x: ox + d.rect[0] + d.rect[2] / 2, y: oy + d.rect[1] + d.rect[3], rect: [ox + d.rect[0], oy + d.rect[1], d.rect[2], d.rect[3]], nosel: true } : o.counter;
@@ -128,7 +128,7 @@ function bldgTick(dt) {   // inside a building: its roof and front wall fade; a 
     if (o.k === 'bldg') { const inn = bldgHas(o, ME.x, ME.y); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade);
       if (o.parts && o.parts.some(p => p.pr[5])) {   // who is in the shop: someone walking in starts its "someone's here" animation (Bob peeking out)
         const now = performance.now() / 1000, who = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(p => p && bldgHas(o, p.x, p.y)), was = o.inside || new Set(), is = new Set(who);
-        if (who.some(p => !was.has(p)) && (!o.peek || now - o.peek > 4)) o.peek = now; o.inside = is; } }
+        if (who.some(p => !was.has(p)) && (!o.peek || now - o.peek > bobPeekLen() + 0.3)) o.peek = now; o.inside = is; } }   // (not while he's already looking: he'd snap back and start again)
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
@@ -185,20 +185,39 @@ function glowFlush() {
 }
 function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < gmin(im)[0]) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
 // The rooms' animations (frames side by side in the parts atlas, tools/buildings_export.py 'moving'), each on its own clock so they never line up:
-//  bits: the shopkeeper looks about, bored: a new way every few seconds, now and then the same one a while longer
-//  smoke: the coffee steams now and then; bob: peeks round the lamp when someone walks in (bldgTick), holds a moment, ducks back
-const ROOM_FR = 0.2;   // seconds a frame (the file's 200 ms)
+//  Bits 'n Bobs. bits: the shopkeeper looks about, bored, a new way every few seconds; steam: the coffee steams now and then; bob: peeks round the lamp when someone walks in (bldgTick)
+//  Mattocks 'n More. furnace and smoke: the furnace puffs, the smoke rises from its pipe outside, always, together; lamp: steady, then now and then it flickers;
+//  matt: stands, and in spurts runs his idle, bobs up and down, or looks about
+const ROOM_FR = 0.2;   // seconds a frame (the files' 200 ms)
+const BOB_PEEK = { step: 0.08, hold: 0.55 };   // Bob: seconds a frame out and back, and how long he looks
+const bobPeekLen = () => 6 * BOB_PEEK.step + BOB_PEEK.hold;
+function roomQ(st, now, pick) {   // a queue of [frame, seconds]: the next spurt when it runs out
+  while (!st.q.length || now >= st.t + st.q[0][1]) { if (st.q.length) { st.t += st.q[0][1]; st.q.shift(); } if (!st.q.length) { st.q = pick(); st.t = now; } }
+  return st.q[0][0];
+}
 function roomFrame(b, key, now) {
-  const A = b.an || (b.an = {}), r = (a, z) => a + Math.random() * (z - a);
-  if (key === 'bits') { const st = A.bits || (A.bits = { f: 0, until: now + r(1, 4) }); if (now >= st.until) { let f; do f = Math.floor(Math.random() * 4); while (f === st.f); st.f = f; st.until = now + (f === 0 ? r(3, 8) : r(1.5, 5)); } return st.f; }
-  if (key === 'smoke') { const st = A.smoke || (A.smoke = { at: now + r(2, 9) }); const t = now - st.at; if (t < 0) return 0; const k = Math.floor(t / ROOM_FR); if (k < 3) return k + 1; st.at = now + r(5, 14); return 0; }
-  if (key === 'bob') { if (!b.peek) return 0; const t = now - b.peek, k = Math.floor(t / ROOM_FR), hold = 3 * ROOM_FR + 2.5; if (k < 3) return k + 1; if (t < hold) return 3; const back = Math.floor((t - hold) / ROOM_FR); return back < 3 ? 2 - back : 0; }
+  const A = b.an || (b.an = {}), r = (a, z) => a + Math.random() * (z - a), F = ROOM_FR;
+  if (key === 'bits') return roomQ(A.bits || (A.bits = { q: [], t: now, f: 0 }), now, () => {   // his head turns through every pose between (0 to 3 is one way round to the other), quickly, and he holds where he ends up
+    const st = A.bits, q = []; let to; do to = Math.floor(Math.random() * 4); while (to === st.f);
+    for (let f = st.f; f !== to;) { f += to > f ? 1 : -1; q.push([f, 0.09]); }
+    q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.7, 2.2); st.f = to; return q; });
+  if (key === 'steam') return roomQ(A.steam || (A.steam = { q: [[4, r(1, 5)]], t: now }), now, () => [[0, F], [1, F], [2, F], [3, F], [4, r(3, 8)]]);   // frame 4: no steam (made in the export); a puff every few seconds
+  if (key === 'bob') { if (!b.peek) return 0; const t = now - b.peek, S = BOB_PEEK.step, k = Math.floor(t / S), hold = 3 * S + BOB_PEEK.hold; if (k < 3) return k + 1; if (t < hold) return 3; const back = Math.floor((t - hold) / S); return back < 3 ? 2 - back : 0; }   // a quick look round the lamp at whoever came in, and straight back: he doesn't want you to see his face
+  if (key === 'furnace' || key === 'smoke') return Math.floor(now / F) % 5;
+  if (key === 'lamp') return roomQ(A.lamp || (A.lamp = { q: [], t: now }), now, () => {   // lit (frame 1) a while; then a flicker: a few quick frames, 100 ms each, sometimes all the way out
+    const q = [[0, r(2.5, 9)]], n = 2 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) q.push([1 + Math.floor(Math.random() * 4), 0.1], [0, Math.random() < 0.4 ? 0.1 : 0.2]); return q; });
+  if (key === 'matt') return roomQ(A.matt || (A.matt = { q: [], t: now }), now, () => {   // still a while, then one spurt
+    const q = [[0, r(2, 6)]], k = Math.random();
+    if (k < 0.35) q.push([1, F], [2, F], [3, F], [4, F], [0, F]);   // his idle, the whole thing
+    else if (k < 0.7) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) q.push([1, F], [0, F]); }   // bobbing up and down
+    else q.push([2, r(0.8, 2)], [4, r(0.6, 1.6)], [Math.random() < 0.5 ? 3 : 2, r(0.4, 1)]);   // looking about
+    return q; });
   return 0;
 }
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
-  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr, w = o.c1 - o.c0; g.drawImage(s, p[4] + (p[5] ? roomFrame(o.owner, p[6], now) * (p[2] + 1) : 0) + o.c0, 0, w, p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] + o.c0 - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), w, p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
+  if (o.k === 'bpart') { if (o.owner.fade < 1 || o.out) { const p = o.pr, w = o.c1 - o.c0; g.drawImage(s, p[4] + (p[5] ? roomFrame(o.owner, p[6], now) * (p[2] + 1) : 0) + o.c0, 0, w, p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] + o.c0 - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), w, p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)   // (o.out: a piece outside the walls, like the smoke from Mattocks' pipe: seen from the street too)
   if (o.k === 'bldgfront' && o.art) { const f = o.owner.fade; if (f < 1) { g.globalAlpha = 1 - f; g.drawImage(s, bx, by); g.globalAlpha = 1; } return; }   // fades in as the outside fades out (it is drawn over the outside's bottom edge)
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
