@@ -87,6 +87,7 @@ function waterDepth(x, y) {   // 0 at the waterline, easing down (quicker at fir
 }
 function elevAt(x, y) {   // how many pixels above the ground you stand: the museum's steps rise to its porch (12 pixels, climbing steadily over the steps). You stand at a ground position and are DRAWN that many pixels higher, so the walls' collision and the floor's drawing are lined up through museumRow() / its inverse
   if (!W.objs) return 0;
+  if (typeof bridgeLift === 'function') { const b = bridgeLift(x, y); if (b) return b; }   // up on a bridge (js/buildings.js)
   const st = stairsAt(x, y); if (st) return Math.round(6 * Math.sin(Math.PI * clamp((st.yb - y) / (st.yb - st.y0), 0, 1)));   // up the stairs: you rise as you climb
   for (const o of W.objs) if (o.k === 'museum' && o.spr.gmask) {
     const lx = Math.floor(x - (o.x - 107)), yg = y - (o.y - 167); if (lx < 0 || lx >= 215 || yg < 129 || yg >= 167) return 0;
