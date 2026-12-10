@@ -1,0 +1,18 @@
+{
+  "name": "kudos-keep-digging-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The iPhone app: a Capacitor shell that opens https://kudoskeepdigging.com (see app/README.md)",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1"
+  }
+}

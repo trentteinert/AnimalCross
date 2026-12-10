@@ -86,7 +86,7 @@ const NSFX = { splash: () => { for (let i = 0; i < 3; i++) nz(i * 0.035, { color
   tn(0, { freq: 130, to: 75, glide: 0.09, a: 0.006, d: 0.13, lp: 400, gain: 0.07, wet: 0.05 });
 } };
 function sfx(n) { if (!S.sound || !AC) return; if (NSFX[n]) { try { NSFX[n](); } catch (e) { } return; } const s = SFX[n]; if (!s) return; try { s.forEach(a => tone(a[0], a[1], a[2], a[3], a[4], a[5])); } catch (e) { } }
-const vib = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) { } };
+const vib = ms => { try { if (APP.on) { APP.buzz(ms); return; } if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) { } };
 
 // ---- canvas ---------------------------------------------------------------
 const RSZ = { w: -1, h: -1 };

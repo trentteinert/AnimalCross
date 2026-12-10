@@ -170,3 +170,8 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - The Seasonal tab shows the skeleton greyed out; bits fill in with colour as the bar fills (js/bigfind.js trexPic).
 - A big find now gives a *fragment* (Skull/Arm/Leg/Tail Fragment). BIGS.goal = 200 fragments for the whole island (aim: 2-3 weeks; tune it).
 - The count is island-wide: client sends 'bigturn' {id, k} at the curator, server keeps `seas` {id, n, g} and broadcasts 'seas'. Offline it falls back to your own count.
+
+## iPhone app + Sign in with Apple (10 Dec)
+- app/: Capacitor 9 shell (bundle com.kudoskeepdigging.app) that loads https://kudoskeepdigging.com, so site pushes update the app. See app/README.md.
+- js/app.js: in the app, Google/Apple sign-in opens in a Safari sheet and comes back via com.kudoskeepdigging.app://auth; vib() uses Haptics.
+- Account panel: Google + Apple buttons. Supabase: Apple provider (Services ID com.kudoskeepdigging.web + secret JWT, renew every 6 months) and redirect URL com.kudoskeepdigging.app://auth.

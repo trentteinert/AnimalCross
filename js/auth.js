@@ -40,6 +40,7 @@ AUTH.signOut = async function () {   // your progress goes up to your account, t
 const OAUTH = { google: 'Google', apple: 'Apple' };   // sign in with these (each switched on in Supabase: Authentication > Providers; see HANDOFF.md)
 AUTH.oauth = function (prov) {   // off to Google (or Apple) to sign in; they send you back here with the session in the address (AUTH.fromLink)
   try { sessionStorage.setItem('littledig.oauth', prov); } catch (e) { }
+  if (APP.on) { APP.oauth(SB_URL + '/auth/v1/authorize?provider=' + prov + '&redirect_to=' + encodeURIComponent(APP.back)); return; }   // in the iPhone app: in a Safari sheet, back through the app's own link (Google refuses sign-in inside an app's web view)
   location.href = SB_URL + '/auth/v1/authorize?provider=' + prov + '&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
 };
 AUTH.fromLink = function () {   // back from the confirmation email, or from Google or Apple: the session comes in the address (#access_token=...)
@@ -101,7 +102,7 @@ HUD.p_acct = function () {
     + `<input id="acpw" class="acin" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="${cp(12, py + 28, W - 24, 11)}">`
     + `<p id="acerr" class="acerr" style="${cp(12, py + 41, W - 24, 12)}">${esc(AUTH.err || AUTH.note)}</p>`
     + `<span class="spill go${AUTH.busy ? ' dis' : ''}" data-act="acctin" style="${cp(12, py + 55, (W - 28) / 2, 12)}">Log in</span><span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctup" style="${cp(W / 2 + 2, py + 55, (W - 28) / 2, 12)}">Sign up</span>`
-    + `<span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctoa:google" style="${cp(12, py + 71, W - 24, 12)}">Continue with Google</span>` });   // (Apple: another button like this one, once its Supabase provider is set up)
+    + `<span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctoa:google" style="${cp(12, py + 71, (W - 28) / 2, 12)}">Google</span><span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctoa:apple" style="${cp(W / 2 + 2, py + 71, (W - 28) / 2, 12)}">Apple</span>` });   // sign in with Google or Apple (Apple's rules: an iPhone app that offers Google sign-in must offer Apple's too)
 };
 AUTH.form = async function (kind) {
   const em = (document.getElementById('acmail') || {}).value || '', pw = (document.getElementById('acpw') || {}).value || '';

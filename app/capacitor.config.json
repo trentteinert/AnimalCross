@@ -1,0 +1,15 @@
+{
+  "appId": "com.kudoskeepdigging.app",
+  "appName": "Kudos: Keep Digging",
+  "webDir": "www",
+  "server": {
+    "url": "https://kudoskeepdigging.com",
+    "allowNavigation": ["kudoskeepdigging.com", "*.supabase.co"],
+    "errorPath": "index.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#2c5a86",
+    "scheme": "Kudos Keep Digging"
+  }
+}

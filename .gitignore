@@ -3,3 +3,4 @@
 __pycache__/
 server/node_modules/
 server/.wrangler/
+app/node_modules/
