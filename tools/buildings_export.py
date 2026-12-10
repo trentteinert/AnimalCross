@@ -20,7 +20,7 @@ GEO = {
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
-                 counter=(60, 167, 34, 26), anim={}, glow={'letters': 34}, glowMin=(150, 90), glowK=2.2),   # its red sign glows
+                 counter=(60, 167, 34, 26), anim={}, glow={'letters': 'Layer 53'}, glowMin=(150, 90), glowK=2.2),   # its red sign glows
   # Kudo's Thrift (8 Dec art): groups "Thrift" (outside, frame 1; frame 2 is an old misspelt sign, not used) and "Indoors" (frame 1)
   'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, front=197,
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
@@ -58,7 +58,8 @@ def rects(im, kind):   # painted pixels to boxes: red (or any colour) = solid, b
 meta = {'b': {}, 'fence': {}, 'sign': {}}
 for bid, G in GEO.items():
     W, H, L, F, *_ = read_frames('tools/src/%s.aseprite' % G['file'])
-    def cel(i):
+    def cel(i):   # a layer by its number, or by its name (safer: adding layers above it renumbers the rest)
+        if isinstance(i, str): i = next(k for k, l in enumerate(L) if l['name'] == i)
         for fr in F:
             if fr.get(i) is not None: return fr[i]
     anim = set(G['anim'].values())
