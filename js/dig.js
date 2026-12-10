@@ -361,12 +361,15 @@ function drawHoles(cx, cy) {
 // The holes' art (tools/src/Holes.aseprite, tools/holes_export.py: assets/tiles/holes.png): four frames of a hole opening up as you dig, then the finished
 // hole, joined to the holes beside, above and below it like an autotile: each 8x8 corner of a hole is one of HOLE_K, by its neighbours on that corner's sides
 const HOLE_K = ['none', 'v', 'h', 'vh', 'full', 'vd', 'hd'], HOLE_C = [[0, 0, -1, -1], [8, 0, 1, -1], [0, 8, -1, 1], [8, 8, 1, 1]];   // corners TL TR BL BR: x, y in the tile, which side, which way up/down
-const holeNb = (h, dx, dy) => { const o = holeAt(h.tx + dx, h.ty + dy); return !!o && (o.e || 0) === (h.e || 0); };   // (a hole up on a cliff top doesn't join one at its foot)
+const HOLE_FILL = 4;   // its last seconds: it fills back in, the opening frames backwards, one a second (and no longer joins the holes beside it)
+const holeFill = h => h.t > HOLE_LIFE - HOLE_FILL ? 3 - Math.min(3, Math.floor(h.t - (HOLE_LIFE - HOLE_FILL))) : -1;   // the opening frame it is back to, or -1 (still open)
+const holeNb = (h, dx, dy) => { const o = holeAt(h.tx + dx, h.ty + dy); return !!o && (o.e || 0) === (h.e || 0) && holeFill(o) < 0; };   // (a hole up on a cliff top doesn't join one at its foot)
 function drawHoleAt(h, cx, cy) {
   const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
   const wh = isWater((h.tx + 0.5) * TS, (h.ty + 0.5) * TS), im = ASSET.img.holes;   // (dug under the water: the same, murky)
-  g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1) * (wh ? 0.4 : 1);
+  g.globalAlpha = wh ? 0.4 : 1;
   if (!im) { g.fillStyle = '#392632'; g.fillRect(x + 1, y + 4, 14, 8); g.globalAlpha = 1; return; }
+  const fill = holeFill(h); if (fill >= 0) { g.drawImage(im, fill * 16, 0, 16, 16, x, y, 16, 16); g.globalAlpha = 1; return; }   // filling back in: smaller each second
   HOLE_C.forEach(([ox, oy, dx, dy], ci) => {
     const v = holeNb(h, 0, dy), hz = holeNb(h, dx, 0), dg = holeNb(h, dx, dy);
     const k = v && hz && dg ? 4 : v && hz ? 3 : v ? (dg ? 5 : 1) : hz ? (dg ? 6 : 2) : 0, n = ci * HOLE_K.length + k;

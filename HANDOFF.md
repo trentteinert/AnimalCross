@@ -122,5 +122,6 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 ## Holes (10 Dec)
 - Trenton's art: tools/src/Holes.aseprite -> `python3 tools/holes_export.py` -> assets/tiles/holes.png (row 0: 4 frames of a hole opening, 16x16; row 1: 8x8 corners, TL TR BL BR x 7 kinds).
 - js/dig.js `drawHoleAt`: each finished hole joins the holes beside, above and below it (same elevation) like an autotile; a corner's kind comes from its two side neighbours and the diagonal (`vd`/`hd`: an L's inside curve reaching into it). Corners the file has no example of are mirrored left/right only. `drawHoleOpening`: frames 1-4 by dig progress (frame 1 for someone else's dig starting).
+- Filling in: a hole's last HOLE_FILL (4) s play the opening frames backwards, a frame a second, and it stops joining its neighbours (`holeFill`); no fade.
 - A bush, flower or pebble standing on a dug tile is gone until the hole refills (`decorDug`, js/dig.js; a bush comes back with a few leaves).
 - The thrift's cat clock is split (GEO `cut`): its top (eyes) steps once a second, the tail twice.
