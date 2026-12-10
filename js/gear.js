@@ -33,7 +33,7 @@ const AUGS = [
   { id: 'gentle', n: 'Gentle Hands', d: v => `Green zone ${v}% wider when brushing` },   // (the brief's "Steady Brush": renamed, a daily task has that name)
   { id: 'haggle', n: 'Haggler', d: v => `${v}% more coins when you sell finds` }];       // (the brief's "Museum Patron": renamed, an achievement has that name)
 const AUG = {}; AUGS.forEach(a => AUG[a.id] = a);
-const AUG_SLOTS = [100, 400, 800];   // lifetime kudos for each augment slot
+const AUG_SLOTS = [100, 400, 550];   // lifetime kudos for each augment slot (10 Dec: the third was 800, more than the museum can really give)
 const AUG_STR = ['Common', 'Uncommon', 'Rare'];
 
 // ---- the save ----
@@ -44,7 +44,7 @@ function eqState() {
   S.aug.on = S.aug.on.filter((id, i, a) => AUG[id] && S.aug.best[id] != null && a.indexOf(id) === i).slice(0, augSlots());
   return S;
 }
-const attSlots = () => (S.gear.mattock | 0) >= 3 ? 2 : 1;
+const attSlots = () => (S.gear.mattock | 0) >= 4 ? 2 : 1;   // (two on the Diamond Mattock)
 const augSlots = () => AUG_SLOTS.filter(k => (S.kudos | 0) >= k).length;
 const augVal = id => S.aug && S.aug.best && S.aug.best[id] != null && S.aug.on.includes(id) ? EQ_CFG.augPct[S.aug.best[id]] : 0;
 
@@ -87,7 +87,7 @@ function attRepair() {   // at Matt's counter: he deals with one broken attachme
 function buyMattock() {
   const k = (S.gear.mattock | 0) + 1, m = MATTOCKS[k]; if (!m || S.coins < m.cost) { sfx('no'); return; }
   S.coins -= m.cost; S.gear.mattock = k; sfx('level'); UI.toast(`${m.n}! Digs now take ${m.t} s`, 'gold'); saveState();
-  const zn = ZONES.filter(q => q.tier === m.tier).map(q => q.n).join(', '); if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
+  const zn = m.tier > MATTOCKS[k - 1].tier ? ZONES.filter(q => q.tier === m.tier).map(q => q.n).join(', ') : ''; if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
   if (k === 3) setTimeout(() => UI.toast('Two attachment slots now!', 'gold'), 2200); UI.refresh();
 }
 function buyAttach(id) {
@@ -178,7 +178,7 @@ UI.openBench = function (mode, again) {
   h += `<div class="stx" style="${cp(9 + sx, Y.iy, BW - 21 - aw, 20)}"><b>${nm}</b><small>${sub}</small></div>` + (act ? pill(act, sx + BW - 9 - aw, Y.iy + 4, aw) : '');
   // the upgrade
   h += `<i class="cpanel" style="${cp(7 + sx, Y.uy, 114, 22)}"></i><span class="sslot" style="${cp(10 + sx, Y.uy + 3, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
-  if (nx) { const zn = ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ');
+  if (nx) { const zn = nx.tier > MATTOCKS[cur].tier ? ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ') : '';   // (only a mattock of a higher tier opens new zones: Diamond opens none after Gold)
     h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}</small></div>`
       + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
   else h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;

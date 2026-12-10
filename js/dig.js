@@ -25,7 +25,7 @@ const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
 // ---- what a dig turns up ------------------------------------------------------------------------------------------------------------------
 const SALVAGE_ON = false;   // salvage (nails, boots, fabric, scrap) is left out for now: digs turn up artifacts or nothing, and the log and bag don't show it
 const DIG_FINDS = { artifact: 0.45, salvage: 0.40 }, WILD_FINDS = { artifact: 0.07, salvage: 0.33 };   // marked sites: nearly half the digs turn up an artifact. Open ground: rarely (the rest is dirt and pebbles)
-const ART_W = { 1: [60, 28, 12], 2: [42, 36, 22], 3: [28, 40, 32] }, ART_WILD = [86, 13, 1];   // common / uncommon / rare, by dig site tier (open ground is almost all commons)
+const ART_W = { 1: [66, 32, 2], 2: [44, 40, 16], 3: [30, 40, 30] }, ART_WILD = [86, 13, 1];   // common / uncommon / rare, by dig site tier (open ground is almost all commons). (10 Dec: rares were 12% in the first zones, now 2%: they belong to the later zones)
 const SALV_IDS = ['nails', 'fabric', 'boot'], SALV_W = [45, 30, 25];
 const TIER_W = { 0: [90, 9.5, 0.5], 1: [72, 25, 3], 2: [64, 31, 5], 3: [56, 37, 7] };   // T1 / T2 / T3 by dig site tier: each tier is rarer than the one before it (T1 fairly common, T2 less so, T3 very rare); open ground is nearly all T1; digging deeper nudges it up a little
 function rollTier(site, depth, wild) {
@@ -68,7 +68,7 @@ function rollDig(tier, depth, wild, pool) {   // pool: only these artifacts (the
   }
   if (kind === 'artifact') {
     const w = (wild ? ART_WILD : ART_W[tier] || ART_W[1]).slice(); w[0] *= Math.max(0.2, 1 - 0.25 * depth); w[2] *= 1 + 0.8 * depth;
-    const rar = pickW(w), a = !wild && !st.sdigs ? ITEM.jug : pool && pool.length ? pool[pickW(pool.map(p => (w[p.r] || 1) * EQ.catW(p)))] : ART_BY_R[rar][pickW(ART_BY_R[rar].map(EQ.catW))];   // (in a dig zone with its own list: one of those, the rarer ones less often)
+    const rar = pickW(pool && pool.length ? w.map((v, r) => pool.some(p => p.r === r) ? v : 0) : w), sub = pool && pool.length ? pool.filter(p => p.r === rar) : ART_BY_R[rar], a = !wild && !st.sdigs ? ITEM.jug : sub[pickW(sub.map(EQ.catW))];   // (rarity first, by the zone's tier; then one of the zone's own items of that rarity: a zone's list sets what it holds, not how rare things are)   // (in a dig zone with its own list: one of those, the rarer ones less often)
     const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
     return { kind, id: a.id, pct: potential, potential, wild, tier: hasTiers(a.id) ? rollTier(tier, depth, wild) : 1 };
   }
@@ -113,6 +113,7 @@ function targetInfo(t) {
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
+  if (t.kind === 'fragshop') return { icon: 'bag', hint: 'Press to talk to ' + FRAG_SHOP.name };
   if (t.kind === 'fossil') return { icon: 'beach', hint: 'Press to dig at the ' + BIGS.pieces[S.big.p][1] + ' (' + bigClock(bigLeft()) + ' left)' };
   if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
@@ -147,7 +148,8 @@ function findTarget() {
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);
   if (typeof boardTargets === 'function') boardTargets(px, py, consider);   // the task board and the leaderboard (js/boards.js)
   if (typeof bldgTargets === 'function') bldgTargets(px, py, consider);   // the counters in the shops, signs (js/buildings.js)
-  if (typeof bigTargets === 'function') bigTargets(px, py, consider);   // an uncovered big find to work (js/bigfind.js)
+  if (typeof bigTargets === 'function') bigTargets(px, py, consider);
+  if (typeof fragTargets === 'function') fragTargets(px, py, consider);   // the fragment shop by the curator (js/bigfind.js)   // an uncovered big find to work (js/bigfind.js)
   if (typeof tipTargets === 'function') tipTargets(px, py, consider);   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
@@ -246,6 +248,7 @@ function startAction() {
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (t.kind === 'bench') { held = false; UI.openBench(); return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
+  if (t.kind === 'fragshop') { held = false; UI.openFragShop(); return; }
   if (t.kind === 'fossil') { if (S.big) bigWorkStart(t); return; }   // working a big find (js/bigfind.js)
   if (t.kind === 'dig') {
     if (!spotOpen(t)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }

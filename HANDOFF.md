@@ -144,3 +144,19 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - A signed-in account can only be played on one device at a time. A second device gets "Your account is in use" while the first is active: it frees up when the first logs out, or goes NET_AFK (60 s) without input. The same device (localStorage 'littledig.dev', not in the save) just takes over, as before.
 - No input for 60 s (digging counts) → "You are away": the game leaves the island (still signed in, no more saving) and "Keep playing" reloads it, which loads the newest save.
 - Needs the server deploy to take effect (the server sends 'inuse'; the game sends 'act' when you touch it).
+
+## Balance pass (10 Dec) — tuned with a playtest simulation (an efficient bot playing the real dig/sell/donate code)
+- **Zone item lists** (maps/island.json, editable in the editor): Meadows = everyday pottery, Shores = trade goods, Cliffside = weapons, Wetlands = ritual, Deep Dig = treasures. Every artifact is in at least one zone. A dig picks the rarity first (by the zone's tier), then one of the zone's own items of that rarity.
+- **Rarity by tier** (ART_W, js/dig.js): tier 1 zones 66/32/2 (rares were 12%), tier 2 44/40/16, tier 3 30/40/30.
+- **Mattocks:** Stone, Bronze 30, Steel 2,500, **Gold 8,000 (new, opens the Deep Dig)**, Diamond 20,000 (was 25,000). Old saves: a Diamond Mattock (old number 3) is moved to number 4 (S.mv5).
+- **XP curve** (XP_NEED, js/hud.js): 400 + 60 L^1.55, for a player who keeps a x4-5 streak. Average player: level 10 ~1 h, 20 ~5 h, 30 ~13 h, 40 ~27 h.
+- **Augment slots** at 100 / 400 / 550 lifetime kudos (the third was 800).
+- **Tasks pay gems** (taskGems: c / 25, at least 1) and c x 10 XP.
+- **Leaderboard:** This Week (gained since Monday, Texas time) and All Time; tabs Level, Kudos, Finds, Fragments (S.fragAll). Needs the server deploy.
+- **Fossil Fran** (js/bigfind.js FRAG_SHOP): placeholder fragment shop by the curator, shows the coming rewards.
+- Simulated (average player): Steel 1.4 h, Gold 4.3 h, Diamond ~10 h; museum complete ~4.7 h (was 2 h); ~3,700 coins/h.
+
+## Coming soon (Trenton's list, 10 Dec)
+Quality stars on museum cases (1/2/3 at 50/75/95%: art coming) · T-Rex exhibit and a new set each season · level rewards every 5 levels · clothes/cosmetics (mostly gems) · wishing well (community coin project) · dowsing rod · shortcut caverns between zones · fragment shop rewards (T-Rex hat, fossil pets, dino mattock skins) · fossils with the seasonal event.
+Back pocket: museum ranks/titles and plaques · gilded collection rewards · expeditions/new islands from community projects.
+Decided against: separate museum spots per tier · player camp/house · fossil replicas · speeding up the T-Rex with fragments.

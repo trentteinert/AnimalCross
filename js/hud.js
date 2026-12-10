@@ -4,7 +4,7 @@
 // The boxes are drawn on little canvases at their own pixel size and shown at HUD.u screen pixels per art pixel (3, or 2 on a short screen), so every pixel is crisp.
 
 // ---- level, XP and gems ------------------------------------------------------------------------------------------------------------------
-const XP_NEED = L => 40 + 30 * (L - 1);   // XP from level L to the next
+const XP_NEED = L => Math.round(400 + 60 * Math.pow(L, 1.55));   // XP from level L to the next. (10 Dec, was 40 + 30 (L - 1): tuned with the playtest simulation for a player who keeps a x4-5 streak going: level 10 in about an hour, 20 in about 5, 30 in about 14, 40 in about 30)
 function levelOf(xp) { let L = 1; xp = xp | 0; while (xp >= XP_NEED(L)) { xp -= XP_NEED(L); L++; } return { L, xp, need: XP_NEED(L) }; }
 function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;

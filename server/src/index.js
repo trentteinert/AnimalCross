@@ -1,7 +1,7 @@
 // The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
 // The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
 // Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
-//   client -> server: hello {name, look, x, y, d, a, pid}, stat {pid, xp, ku, fi}, lb, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   client -> server: hello {name, look, x, y, d, a, pid, dev, tok}, stat {pid, xp, ku, fi, fr}, lb {per: 'week' | 'all'}, act, bigstart, bigdug, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
 //   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, chat {id, name, text, a}, chat-no {why}, rename {name, was, why}, namechk {name, ok, why}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
 import { DurableObject } from 'cloudflare:workers';
 
@@ -45,6 +45,8 @@ function wordCheck(text) {   // { hate: true if it holds a slur, clean: the text
 const CHAT_MAX = 100;   // characters in a chat message
 const NAMES_MAX = 20000;   // names kept as taken
 const LB_MAX = 2000;   // leaderboard entries kept (one a player)
+const LB_KEYS = ['xp', 'ku', 'fi', 'fr'];   // level (XP), kudos, different finds, bone fragments found
+const weekOf = t => Math.floor((t - 6 * 3600000 + 3 * 86400000) / 604800000);   // the week number, weeks starting Monday at midnight in Texas (UTC-6; an hour off in summer)
 const EMOTES = new Set(['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart']);
 
 export default {
@@ -206,14 +208,18 @@ export class Island extends DurableObject {
       case 'look': { const want = cleanName(m.name); if (want !== p.name) { const nm = await this.claimName(p, want); if (nm.name !== want) this.send(ws, { t: 'rename', name: nm.name, was: want, why: nm.why }); p.name = nm.name; } p.look = cleanLook(m.look); ws.serializeAttachment(p); this.cast(ws, { t: 'look', id: p.id, name: p.name, look: p.look }); return; }
       case 'stat': {   // a player's totals for the leaderboard: one entry an account (or a guest's device)
         const key = p.uid ? 'u:' + p.uid : (word(m.pid, 40) ? 'g:' + m.pid : null); if (!key) return;
-        const xp = int(m.xp, 0, 1e9), ku = int(m.ku, 0, 1e9), fi = int(m.fi, 0, 10000); if (xp == null || ku == null || fi == null) return;
-        await this.lbLoad(); this.lb[key] = { n: p.name, xp, ku, fi, t: Date.now() }; p.lbk = key; ws.serializeAttachment(p);
+        const xp = int(m.xp, 0, 1e9), ku = int(m.ku, 0, 1e9), fi = int(m.fi, 0, 10000), fr = int(m.fr, 0, 1e9) || 0; if (xp == null || ku == null || fi == null) return;
+        await this.lbLoad(); const old = this.lb[key], wk = weekOf(Date.now());
+        const wb = !old ? { xp: 0, ku: 0, fi: 0, fr: 0 } : old.wk === wk && old.wb ? old.wb : { xp: old.xp | 0, ku: old.ku | 0, fi: old.fi | 0, fr: old.fr | 0 };   // (where each total stood when this week began: a new week starts from last week's totals; a new player from zero)
+        this.lb[key] = { n: p.name, xp, ku, fi, fr, t: Date.now(), wk, wb }; p.lbk = key; ws.serializeAttachment(p);
         const keys = Object.keys(this.lb); if (keys.length > LB_MAX) { keys.sort((a, b) => this.lb[a].t - this.lb[b].t); for (const k of keys.slice(0, keys.length - LB_MAX)) delete this.lb[k]; }   // (the ones not seen for longest drop off first)
         this.lbDirty = true; if (Date.now() - (this.lbSaved || 0) > 15000) this.lbSave(); return;
       }
       case 'lb': {   // the top ten of each ranking, and where the asker stands in each
-        await this.lbLoad(); const all = Object.entries(this.lb), out = { t: 'lb', n: all.length, top: {}, me: {} };
-        for (const f of ['xp', 'ku', 'fi']) { all.sort((a, b) => b[1][f] - a[1][f] || a[1].t - b[1].t); out.top[f] = all.slice(0, 10).map(([k, e]) => ({ n: e.n, v: e[f], me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; }
+        await this.lbLoad(); const per = m.per === 'week' ? 'week' : 'all', wk = weekOf(Date.now());
+        const val = (e, f) => per === 'week' ? (e.wk === wk && e.wb ? Math.max(0, (e[f] | 0) - (e.wb[f] | 0)) : 0) : e[f] | 0;   // (this week: what each gained since Monday)
+        const all = Object.entries(this.lb).filter(([, e]) => per === 'all' || e.wk === wk), out = { t: 'lb', per, n: all.length, top: {}, me: {}, mv: {} };
+        for (const f of LB_KEYS) { all.sort((a, b) => val(b[1], f) - val(a[1], f) || a[1].t - b[1].t); out.top[f] = all.filter(([, e]) => per === 'all' || val(e, f) > 0).slice(0, 10).map(([k, e]) => ({ n: e.n, v: val(e, f), me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; out.mv[f] = i >= 0 ? val(all[i][1], f) : 0; }
         this.send(ws, out); return;
       }
       case 'namechk': {   // is this name free (and allowed)? asked before a player takes it

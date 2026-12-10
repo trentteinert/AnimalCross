@@ -12,6 +12,7 @@ const BIGS = { id: 'trex', n: 'T-Rex', goal: 6, pieces: [['head', 'T-Rex Skull']
 const BIG = { every: 3600, jitter: 0.2, first: [600, 2400], life: 300, digK: 0.45, fragMore: 0.35 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments
 const BIG_TEST = /[?&]big\b/.test(location.search);   // ?big in the address: every dig is a big find, and a dig that can't be one says why
 const nowS = () => Date.now() / 1000;
+const bigFrag = n => { S.frag = (S.frag | 0) + n; S.fragAll = (S.fragAll | 0) + n; };   // (S.fragAll: every fragment ever found, for the leaderboard: S.frag is what you have to spend)
 function bigSeason() { if (!S.bigS || S.bigS.id !== BIGS.id) S.bigS = { id: BIGS.id, carry: [], given: {} }; return S.bigS; }
 const bigPct = () => Math.min(1, Object.values(bigSeason().given).reduce((a, b) => a + b, 0) / BIGS.goal);
 function bigDue() {
@@ -64,7 +65,7 @@ function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 b
 function bigDig(a) {   // called when a dig finishes (js/dig.js): a big find's spot, or the start of one. true: handled (no ordinary find)
   if (bigHas(a.tx, a.ty) && !bigDugAt(a.tx, a.ty)) {
     S.big.dug.push([a.tx, a.ty]); HOLES.push({ tx: a.tx, ty: a.ty, t: 0, e: 0, big: true }); a.holed = true; NET.dug(a); NET.send({ t: 'bigdug', tx: a.tx, ty: a.ty });
-    S.frag = (S.frag | 0) + 1; floater(a.x, a.y - 12, '+1 bone fragment', '#e8d8b8'); burst(a.x, a.y, '#e8d8b8', 6, 36, 0.5, 80, 1);
+    bigFrag(1); floater(a.x, a.y - 12, '+1 bone fragment', '#e8d8b8'); burst(a.x, a.y, '#e8d8b8', 6, 36, 0.5, 80, 1);
     if (S.big.dug.length >= 4) { UI.banner('Uncovered the ' + BIGS.pieces[S.big.p][1] + '!', 'Dig at it for bone fragments: ' + bigClock(bigLeft()) + ' left'); sfx('rare'); }
     else floater(a.x, a.y - 22, (4 - S.big.dug.length) + ' more to dig', '#ffd24a');
     saveState(); UI.refresh(); return true;
@@ -81,7 +82,7 @@ function bigGot(m) {   // (js/net.js) the island's big find, from the server: on
 }
 function bigWork(a) {   // one go at the uncovered find: fragments (and you dig on: js/dig.js)
   if (!S.big) return; S.big.work = (S.big.work | 0) + 1;
-  const n = Math.random() < BIG.fragMore ? 2 : 1; S.frag = (S.frag | 0) + n;
+  const n = Math.random() < BIG.fragMore ? 2 : 1; bigFrag(n);
   floater(a.x, a.y - 14, '+' + n + ' bone fragment' + (n > 1 ? 's' : ''), '#e8d8b8'); burst(a.x, a.y, '#e8d8b8', 5, 34, 0.5, 80, 1);
   saveState(); UI.refresh();
 }
@@ -133,3 +134,16 @@ function bigTurnIn() {   // at the curator: the pieces you carry go to the seaso
 if (typeof UI !== 'undefined' && UI.openTalk) { const talk = UI.openTalk; UI.openTalk = function (...a) { if (bigTurnIn()) { setTimeout(() => talk.apply(UI, a), 1600); return; } return talk.apply(UI, a); }; }
 if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Dig it up piece by piece and bring each piece to the curator.'; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
 if (BIG_TEST) setTimeout(() => UI.toast('Big find test is on: your next dig turns one up', 'gold'), 4000);
+// ---- the fragment shop (placeholder, 10 Dec): Fossil Fran stands by the curator. Season-only rewards for bone fragments are coming: for now she shows what is planned.
+const FRAG_SHOP = { x: 578, y: 494, name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
+let FRAG_NPC = null;
+function fragNpc() {   // (js/game.js adds her to the people drawn, in the museum)
+  if (AREA !== 'museum') return null;
+  if (!FRAG_NPC) FRAG_NPC = { k: 'npc', id: 'fran', t: 0, bubble: null, bt: 0, sub: 0, name: FRAG_SHOP.name, look: cleanLook({ hair: '#9a968c', skin: '#d49a6a', eyes: '#4a7a4a', shirt: '#2f8a7a', jeans: '#6b5a4a', boots: '#4a3326', hairStyle: 'default' }), rk: 0, lv: 0, a: 'museum', x: FRAG_SHOP.x, y: FRAG_SHOP.y, tx: FRAG_SHOP.x, ty: FRAG_SHOP.y, dir: 'd', m: false, elev: 0, ac: '', shop: true };
+  return FRAG_NPC;
+}
+function fragTargets(px, py, consider) { const f = fragNpc(); if (!f) return; const d = Math.hypot(f.x - px, f.y - py); consider('fragshop', f, f.x, f.y - 6, d, 26, -10); }
+UI.openFragShop = function () {
+  const rows = FRAG_SHOP.items.map(([n, d]) => ({ pic: '<span class="lbr">?</span>', name: esc(n), sub: esc(d), btn: { label: 'Soon', dis: true, w: 27 } }));
+  UI.listWin('fragshop', { title: 'Fragment Shop', count: `${S.frag | 0} frags`, rows, fit: 4, note: 'Season rewards for bone fragments are coming soon. Keep digging at big finds!', pk: 'fragshop' }); sfx('pop');
+};

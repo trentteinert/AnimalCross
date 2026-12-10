@@ -112,7 +112,8 @@ const MATTOCKS = [   // t: seconds a dig takes (before speed boosts). tier: the 
   { n: 'Stone Mattock', tier: 0, t: 6, bonus: 0, cost: 0, col: '#b3a184' },     // the tutorial's: open ground only
   { n: 'Bronze Mattock', tier: 1, t: 4.2, bonus: 5, cost: 30, col: '#c08a40' },   // (cheap: the walkthrough ends with buying it)
   { n: 'Steel Mattock', tier: 2, t: 3.6, bonus: 10, cost: 2500, col: '#8a919c' },
-  { n: 'Diamond Mattock', tier: 3, t: 3, bonus: 15, cost: 25000, col: '#8fe0e8' }];   // (dig times: between the old 3.5 / 2.5 / 1.8 s and the brief's 10 / 7 / 6 / 5 s, in the brief's proportions)
+  { n: 'Gold Mattock', tier: 3, t: 3.3, bonus: 12, cost: 8000, col: '#e8c04a' },   // (10 Dec: between Steel and Diamond; it opens the Deep Dig)
+  { n: 'Diamond Mattock', tier: 3, t: 3, bonus: 15, cost: 20000, col: '#8fe0e8' }];   // (the very end: was 25,000)   // (dig times: between the old 3.5 / 2.5 / 1.8 s and the brief's 10 / 7 / 6 / 5 s, in the brief's proportions)
 const BRUSHES = [    // one in use at a time, bought once at the equipment stall. wide: size of the green zone. lo, hi: how intact a find comes up for the worst and the best brushing (times its potential). auto: brushes itself
   { id: 'std', n: 'Brush', wide: 1, lo: 0.5, hi: 1, cost: 0, d: 'Plain brushing', col: '#c9a46a' },
   { id: 'wide', n: 'Wide Brush', wide: 1.35, lo: 0.5, hi: 1, cost: 150, d: 'A wider green zone: easier brushing', col: '#e8d9a2' },
@@ -162,7 +163,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 }, eqv: 2,              // indexes into MATTOCKS / BRUSHES (eqv: the equipment layout of this save: js/gear.js)
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
-    frag: 0, big: null, bigAt: 0, bigHint: 0, bigS: null,                 // the big community find (js/bigfind.js): bone fragments, the find you are uncovering, when the next can turn up, the first-time note shown, this season's pieces carried and giventhis season's pieces carried and given
+    mv5: 1, frag: 0, fragAll: 0, big: null, bigAt: 0, bigHint: 0, bigS: null,                 // the big community find (js/bigfind.js): bone fragments, the find you are uncovering, when the next can turn up, the first-time note shown, this season's pieces carried and giventhis season's pieces carried and given
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0,                                              // how many backpack upgrades you own (index into BAGS)
@@ -178,7 +179,8 @@ function loadState() {
     const o = JSON.parse(j), d = defaultState();
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
-    if (!o.eqv) { S.eqv = 2; const m = (o.gear && o.gear.mattock) | 0; S.gear.mattock = (o.tut | 0) >= 99 ? Math.min(3, m + 1) : 0; S.gear.brush = 0; S.brushes = ['std']; }   // (from before the Stone mattock: Bronze, Iron, Steel move up to Bronze, Steel, Diamond; the Specialty Brush is gone; mid-walkthrough: Stone)
+    if (!o.mv5) { S.mv5 = 1; if (o.eqv && ((o.gear && o.gear.mattock) | 0) >= 3) S.gear.mattock = 4; }   // (10 Dec: the Gold Mattock went in before the Diamond one, so a Diamond Mattock is now number 4)
+    if (!o.eqv) { S.eqv = 2; const m = (o.gear && o.gear.mattock) | 0; S.gear.mattock = (o.tut | 0) >= 99 ? [0, 1, 2, 4][Math.min(3, m + 1)] : 0; S.gear.brush = 0; S.brushes = ['std']; }   // (from before the Stone mattock: Bronze, Iron, Steel move up to Bronze, Steel, Diamond; the Specialty Brush is gone; mid-walkthrough: Stone)
     S.look = Object.assign(d.look, o.look || {});
     S.coins = Math.max(0, o.coins | 0); S.xp = Math.max(0, o.xp | 0); S.gems = Math.max(0, o.gems | 0); S.tut = o.tut == null ? ((o.stats && o.stats.digs) ? 99 : 0) : o.tut | 0; S.don = o.don || {}; S.donP = o.donP || {}; S.kudos = Math.max(0, o.kudos | 0); S.donK = o.donK || {};
     if (!o.exBag) { S.exBag = 1; for (const e of EXHIBITS) if (S.col && S.col[e.id] && S.col[e.id].n > 0 && S.don[e.id] == null) { S.don[e.id] = 1; S.donP[e.id] = 100; S.donK[e.id] = KUDOS_R[e.r | 0]; S.kudos += KUDOS_R[e.r | 0]; } }   // (exhibit pieces found before they went through the bag were put on show straight away: they stay on show, and now count their kudos)   // (a save from before the walkthrough skips it) S.bag = clamp(o.bag | 0, 0, BAGS.length);

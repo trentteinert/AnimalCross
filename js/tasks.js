@@ -7,7 +7,11 @@
 //   'find' (an artifact kept, after brushing: e.tier, e.pct), 'brush' (the brushing meter filled), 'sell' (e.n finds sold), 'donate' (the curator took a piece).
 // All numbers here are first guesses to tune.
 const TASK_TZ = 'America/Chicago';
-const TASK_BONUS = { day: 50, week: 200 };   // coins (and XP) for finishing all of a day's or a week's tasks
+const TASK_BONUS = { day: 50, week: 200 };   // what finishing all of a day's or a week's tasks is worth (in the same units as a task's c: see taskGems)
+// (10 Dec) Tasks pay gems now, not coins (coins come easily from digging, so task coins hardly mattered): c / 25 gems, at least 1. A daily task is 1-3 gems, a weekly one 7-10,
+// a full day about 8 and a full week about 50. They still pay XP, c x TASK_XPK (the levels need far more XP since 10 Dec).
+const taskGems = c => Math.max(1, Math.round(c / 25)), TASK_XPK = 10;
+const gem = n => `<img class="sc" src="assets/ui/hud/ic_gem.png" alt="">${n}`;
 const ZONE_LABEL = { shores: 'Shores', meadows: 'Meadows', cliffside: 'Cliffside', wetlands: 'Wetlands', deep: 'the Deep Dig' };
 const ZONE_ROT = ['meadows', 'shores', 'cliffside', 'wetlands', 'deep'];   // the zone of the week, in turn
 const TASK_DEFS = {
@@ -65,7 +69,8 @@ const ACH = [
   ['z_deep', 'dig', 'Deep Explorer', 'Dig 100 times in the Deep Dig', 100, () => zoneDigs('deep'), 300, 8],
   ['z_all', 'dig', 'World Traveler', 'Dig in all 5 zones', 5, () => ZONE_ROT.filter(z => zoneDigs(z) > 0).length, 300, 8],
   ['m_steel', 'dig', 'Steel Yourself', 'Get the Steel Mattock', 1, () => (S.gear.mattock | 0) >= 2 ? 1 : 0, 100, 3],   // (the mattock and augment ones: js/gear.js)
-  ['m_diamond', 'dig', 'Diamond Digger', 'Get the Diamond Mattock', 1, () => (S.gear.mattock | 0) >= 3 ? 1 : 0, 500, 8],
+  ['m_gold', 'dig', 'Golden Touch', 'Get the Gold Mattock', 1, () => (S.gear.mattock | 0) >= 3 ? 1 : 0, 250, 5],
+  ['m_diamond', 'dig', 'Diamond Digger', 'Get the Diamond Mattock', 1, () => (S.gear.mattock | 0) >= 4 ? 1 : 0, 500, 8],
   ['aug3', 'dig', 'Fully Augmented', 'Use 3 augments at once', 3, () => (S.aug && S.aug.on ? S.aug.on.length : 0), 300, 6],
   ['find1', 'finds', 'First Discovery', 'Find an artifact', 1, () => S.stats.afound | 0, [0, 10], 1],
   ['find25', 'finds', 'Curious Collector', 'Find 25 artifacts', 25, () => S.stats.afound | 0, [10, 30], 1],
@@ -165,7 +170,7 @@ TASKS.ev = function (type, e) {
   }
   TASKS.achCheck();
 };
-function taskPay(c, msg) { if (c) { S.coins = (S.coins | 0) + c; gainXP(c); } TASKS.q.push(msg + (c ? `: +${c} coins, +${c} XP` : '')); saveState(); }
+function taskPay(c, msg) { const g = c ? taskGems(c) : 0; if (c) { S.gems = (S.gems | 0) + g; gainXP(c * TASK_XPK); } TASKS.q.push(msg + (c ? `: +${g} gem${g > 1 ? 's' : ''}, +${c * TASK_XPK} XP` : '')); saveState(); }
 TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S.ach remembers them)
   if ((S.tut | 0) < 99) return;   // (none during the walkthrough: they are credited, in one notice, when it ends)
   S.ach = S.ach || {}; const r0 = rankOf(rankPts()); let n = 0, coins = 0, xp = 0;
@@ -193,10 +198,10 @@ const pbar = f => `<i class="tkbar"><b style="width:${Math.round(clamp(f, 0, 1) 
 UI.openTasks = function (again) {
   const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
   const rows = set.list.map(t => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done;
-    return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, btn: { label: done ? 'Done' : coin(D.c), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
+    return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, btn: { label: done ? 'Done' : gem(taskGems(D.c)), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
   const left = set.list.filter(t => !t.done).length, B = TASK_BONUS[k];
   UI.listWin('tasks', { title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,
-    note: (set.bonus ? `All done! Bonus paid: ${B} coins.` : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${B} coin bonus.`) + ` Tasks also pay as much XP. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
+    note: (set.bonus ? `All done! Bonus paid: ${taskGems(B)} gems.` : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${taskGems(B)} gem bonus.`) + ` Tasks pay XP too. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
   if (!again) sfx('pop');
 };
 

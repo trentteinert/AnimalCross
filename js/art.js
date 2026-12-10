@@ -111,7 +111,7 @@ function itemIcon(id, tier) {   // icons of finds and salvage (painted 8x8) and 
     case 'boot': RC(c, 5, 2, 5, 9, '#8a6a4a'); RC(c, 5, 10, 9, 4, '#8a6a4a'); RC(c, 5, 13, 9, 1, '#4a3a2a'); RC(c, 5, 2, 5, 1, '#5a4a38'); PX(c, 7, 5, '#c8a878'); PX(c, 7, 7, '#c8a878'); break;
     case 'fabric': RC(c, 2, 3, 12, 10, '#c9b8a0'); for (let x = 2; x < 14; x += 3) RC(c, x, 3, 1, 10, '#a89880'); for (let i = 0; i < 6; i++) RC(c, 2 + i * 2, 13, 1, 1 + (i % 3), '#c9b8a0'); break;
     case 'scrap': RC(c, 2, 8, 6, 5, '#8a909a'); RC(c, 7, 4, 6, 6, '#a8afbb'); RC(c, 5, 10, 8, 3, '#6c7380'); PX(c, 9, 5, '#dfe5ee'); break;
-    case 'mattock0': case 'mattock1': case 'mattock2': case 'mattock3': { const col = MATTOCKS[+id.slice(7)].col; LN(c, 3, 14, 12, 4, '#8a5a30'); LN(c, 4, 14, 13, 4, '#a8743a'); RC(c, 9, 2, 6, 3, col); RC(c, 9, 2, 6, 1, shade(col, 40)); RC(c, 11, 5, 2, 2, '#6b4423'); break; }
+    case 'mattock0': case 'mattock1': case 'mattock2': case 'mattock3': case 'mattock4': { const col = MATTOCKS[+id.slice(7)].col; LN(c, 3, 14, 12, 4, '#8a5a30'); LN(c, 4, 14, 13, 4, '#a8743a'); RC(c, 9, 2, 6, 3, col); RC(c, 9, 2, 6, 1, shade(col, 40)); RC(c, 11, 5, 2, 2, '#6b4423'); break; }
     case 'brush0': case 'brush1': case 'brush2': case 'brush3': { const col = BRUSHES[+id.slice(5)].col; LN(c, 3, 14, 10, 7, '#8a5a30'); LN(c, 4, 14, 11, 7, '#a8743a'); RC(c, 10, 2, 5, 5, col); RC(c, 10, 2, 5, 1, shade(col, 35)); RC(c, 10, 6, 5, 1, shade(col, -40)); if (id === 'brush1') { PX(c, 11, 3, '#fff3c4'); PX(c, 13, 4, '#fff3c4'); } break; }
   }
   return iconCache['i' + id] = OL(c);

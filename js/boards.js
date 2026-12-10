@@ -22,19 +22,19 @@ function boardUse(o) { if (o.v === 'lead') UI.openLeaders(); else UI.openTasks()
 // (the task board's window: UI.openTasks in js/tasks.js)
 
 // ---- the leaderboard ----
-const LB = { data: null, tab: 'xp', sent: '', t: 0, wait: false };
-const LB_TABS = [['xp', 'Level'], ['ku', 'Kudos'], ['fi', 'Finds']];
-function lbMine() { return { xp: S.xp | 0, ku: S.kudos | 0, fi: Object.values(S.col || {}).filter(c => c && c.n > 0).length }; }   // finds: how many different things you have found
+const LB = { data: null, tab: 'xp', per: 'week', sent: '', t: 0, wait: false };   // per: this week's board (what each player gained since Monday, Texas time) or all time
+const LB_TABS = [['xp', 'Level'], ['ku', 'Kudos'], ['fi', 'Finds'], ['fr', 'Fragments']];
+function lbMine() { return { xp: S.xp | 0, ku: S.kudos | 0, fi: Object.values(S.col || {}).filter(c => c && c.n > 0).length, fr: S.fragAll | 0 }; }   // finds: how many different things you have found
 LB.push = function (force) {   // your totals to the server, when they have changed (at most every 20 s)
   if (typeof NET === 'undefined' || !NET.on) return; const m = lbMine(), k = JSON.stringify(m), now = performance.now();
   if (!force && (k === LB.sent || now - LB.t < 20000)) return; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); }
-  LB.sent = k; LB.t = now; NET.send({ t: 'stat', pid: S.pid, xp: m.xp, ku: m.ku, fi: m.fi });
+  LB.sent = k; LB.t = now; NET.send({ t: 'stat', pid: S.pid, xp: m.xp, ku: m.ku, fi: m.fi, fr: m.fr });
 };
 setInterval(() => LB.push(false), 5000);
 LB.got = function (m) { LB.data = m; LB.wait = false; if (UI.isOpen && UI.cur === 'lead') UI.openLeaders(true); };
 UI.openLeaders = function (again) {
-  if (!again) { LB.wait = !!(typeof NET !== 'undefined' && NET.on); if (LB.wait) { LB.push(true); NET.send({ t: 'lb' }); clearTimeout(LB.to); LB.to = setTimeout(() => { if (LB.wait) { LB.wait = false; LB.fail = true; if (UI.isOpen && UI.cur === 'lead') UI.openLeaders(true); } }, 5000); } LB.fail = false; }   // (no answer in 5 s: the server is an older one without rankings)
-  const k = LB.tab, d = LB.data, mine = lbMine(), unit = { xp: 'Lv.', ku: 'kudos', fi: 'finds' }[k], show = (e, v) => k === 'xp' ? 'Lv. ' + levelOf(v).L : v + ' ' + unit;
+  if (!again) { LB.wait = !!(typeof NET !== 'undefined' && NET.on); if (LB.wait) { LB.push(true); NET.send({ t: 'lb', per: LB.per }); clearTimeout(LB.to); LB.to = setTimeout(() => { if (LB.wait) { LB.wait = false; LB.fail = true; if (UI.isOpen && UI.cur === 'lead') UI.openLeaders(true); } }, 5000); } LB.fail = false; }   // (no answer in 5 s: the server is an older one without rankings)
+  const k = LB.tab, wk = LB.per === 'week', d = LB.data && (LB.data.per || 'all') === LB.per ? LB.data : null, mine = lbMine(), unit = { xp: 'Lv.', ku: 'kudos', fi: 'finds', fr: 'frags' }[k], show = (e, v) => k === 'xp' ? (wk && e !== null ? '+' + shortNum(v) + ' XP' : 'Lv. ' + levelOf(v).L) : (wk && e !== null ? '+' : '') + v + ' ' + unit;   // (this week: what was gained; your own row's total is shown as it is)
   const badge = r => `<span class="lbr${r <= 3 ? ' t' + r : ''}">${r}</span>`;
   let rows = [], note = '';
   if (!NET.on) { note = 'The leaderboard needs a connection to the island. Here are your own totals.'; rows = [{ pic: badge('–'), name: esc(S.name || 'You'), sub: 'You', btn: { label: show(null, mine[k]), act: 'lbnop', w: 34 } }]; }
@@ -43,10 +43,11 @@ UI.openLeaders = function (again) {
   else {
     const top = (d.top && d.top[k]) || [], me = d.me ? d.me[k] : null;
     rows = top.map((e, i) => ({ pic: badge(i + 1), name: esc(e.n) + (e.me ? ' (you)' : ''), sub: e.me ? 'That\'s you!' : '', btn: { label: show(e, e.v), act: 'lbnop', w: 34, cls: e.me ? 'go' : '' } }));
-    if (me && me > top.length) rows.push({ pic: badge(me), name: esc(S.name || 'You') + ' (you)', sub: `${me} of ${d.n}`, btn: { label: show(null, mine[k]), act: 'lbnop', w: 34, cls: 'go' } });
+    if (me && me > top.length) rows.push({ pic: badge(me), name: esc(S.name || 'You') + ' (you)', sub: `${me} of ${d.n}`, btn: { label: wk && d.mv ? show({}, d.mv[k] | 0) : show(null, mine[k]), act: 'lbnop', w: 34, cls: 'go' } });
     if (!rows.length) note = 'No one is ranked yet. Go dig something up!';
   }
-  UI.listWin('lead', { title: 'Leaderboard', count: d && NET.on && !LB.wait ? d.n + ' diggers' : null, tabs: LB_TABS, tab: k, tabAct: 'lbtab', rows, fit: 6, footSpace: true, note, empty: ' ', pk: 'lead/' + k }); WIN.redraw = () => UI.openLeaders(true);
+  UI.listWin('lead', { title: wk ? 'This Week' : 'All Time', count: d && NET.on && !LB.wait ? d.n + ' diggers' : null, tabs: LB_TABS, tab: k, tabAct: 'lbtab', rows, fit: 6, footSpace: true, note, empty: ' ', pk: 'lead/' + LB.per + k,
+    foot: { label: wk ? 'Show all time' : 'Show this week', act: 'lbper' } }); WIN.redraw = () => UI.openLeaders(true);
   if (!again) sfx('pop');
 };
-UI.lbClick = function (a, p) { if (a === 'lbnop') return true; if (a !== 'lbtab') return false; LB.tab = p; UI.openLeaders(true); return true; };
+UI.lbClick = function (a, p) { if (a === 'lbnop') return true; if (a === 'lbper') { LB.per = LB.per === 'week' ? 'all' : 'week'; UI.openLeaders(); return true; } if (a !== 'lbtab') return false; LB.tab = p; UI.openLeaders(true); return true; };
