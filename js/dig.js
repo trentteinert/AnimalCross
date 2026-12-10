@@ -350,23 +350,27 @@ function drawHoles(cx, cy) {
   for (const h of HOLES) if (!(h.e > 0 && CLIFF_GH)) drawHoleAt(h, cx, cy);   // (holes up on a painted cliff are drawn with it: js/game.js)
   if (!(A && (A.e || 0) > 0 && CLIFF_GH)) drawHoleOpening(cx, cy);
 }
+// The holes' art (tools/src/Holes.aseprite, tools/holes_export.py: assets/tiles/holes.png): four frames of a hole opening up as you dig, then the finished
+// hole, joined to the holes beside, above and below it like an autotile: each 8x8 corner of a hole is one of HOLE_K, by its neighbours on that corner's sides
+const HOLE_K = ['none', 'v', 'h', 'vh', 'full', 'vd', 'hd'], HOLE_C = [[0, 0, -1, -1], [8, 0, 1, -1], [0, 8, -1, 1], [8, 8, 1, 1]];   // corners TL TR BL BR: x, y in the tile, which side, which way up/down
+const holeNb = (h, dx, dy) => { const o = holeAt(h.tx + dx, h.ty + dy); return !!o && (o.e || 0) === (h.e || 0); };   // (a hole up on a cliff top doesn't join one at its foot)
 function drawHoleAt(h, cx, cy) {
-  {
-    const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
-    const wh = isWater((h.tx + 0.5) * TS, (h.ty + 0.5) * TS);   // dug under the water: a murky patch, no spoil heaps
-    g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1) * (wh ? 0.4 : 1);
-    if (wh) { g.fillStyle = '#5a4a32'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1); g.globalAlpha = 1; return; }
-    g.fillStyle = '#2e1c10'; g.fillRect(x + 3, y + 5, 10, 7); g.fillRect(x + 4, y + 4, 8, 1); g.fillRect(x + 4, y + 12, 8, 1);
-    g.fillStyle = '#4a3220'; g.fillRect(x + 4, y + 6, 8, 4);
-    g.fillStyle = '#9a7248'; g.fillRect(x + 1, y + 12, 4, 2); g.fillRect(x + 11, y + 11, 4, 2); g.fillRect(x + 6, y + 13, 5, 1);   // the spoil heaps
-    g.globalAlpha = 1;
-  }
+  const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
+  const wh = isWater((h.tx + 0.5) * TS, (h.ty + 0.5) * TS), im = ASSET.img.holes;   // (dug under the water: the same, murky)
+  g.globalAlpha = clamp((HOLE_LIFE - h.t) / 8, 0, 1) * (wh ? 0.4 : 1);
+  if (!im) { g.fillStyle = '#392632'; g.fillRect(x + 1, y + 4, 14, 8); g.globalAlpha = 1; return; }
+  HOLE_C.forEach(([ox, oy, dx, dy], ci) => {
+    const v = holeNb(h, 0, dy), hz = holeNb(h, dx, 0), dg = holeNb(h, dx, dy);
+    const k = v && hz && dg ? 4 : v && hz ? 3 : v ? (dg ? 5 : 1) : hz ? (dg ? 6 : 2) : 0, n = ci * HOLE_K.length + k;
+    g.drawImage(im, n * 8, 16, 8, 8, x + ox, y + oy, 8, 8);
+  });
+  g.globalAlpha = 1;
 }
-function drawHoleOpening(cx, cy) {
-  if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; const x = Math.round((+q[1] + 0.5) * TS - cx), y = Math.round((+q[2] + 0.5) * TS - cy); g.fillStyle = '#2e1c10'; g.fillRect(x - 4, y - 2, 8, 5); }   // someone else's dig, starting
+function drawHoleOpening(cx, cy) {   // a hole opening up: frame 1 as someone else starts their dig, frames 1-4 as yours goes on
+  const im = ASSET.img.holes, put = (f, x, y) => { if (im) g.drawImage(im, f * 16, 0, 16, 16, x - 8, y - 8, 16, 16); else { g.fillStyle = '#392632'; g.fillRect(x - 2 - f, y - 2, 4 + 2 * f, 4); } };
+  if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; put(0, Math.round((+q[1] + 0.5) * TS - cx), Math.round((+q[2] + 0.5) * TS - cy)); }   // someone else's dig, starting
   if (A && A.k === 'dig' && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
-    const x = Math.round(A.x - cx), y = Math.round(A.y - cy + A.depth * PIT_U), u = clamp((A.d || 0) / A.dur, 0, 1), w = 2 + Math.round(u * 8);
-    g.fillStyle = '#2e1c10'; g.fillRect(x - w / 2, y - 2, w, 4 + Math.round(u * 3));
+    const u = clamp((A.d || 0) / A.dur, 0, 1); put(Math.min(3, Math.floor(u * 4)), Math.round(A.x - cx), Math.round(A.y - cy + A.depth * PIT_U));
   }
 }
 function drawLockedShade(cx, cy) {   // dig sites you can't work yet are dimmed

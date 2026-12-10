@@ -29,7 +29,7 @@ GEO = {
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
                  counter=(25, 114, 14, 34), anim={}, glow={'letters': 'Layer 49'}, glowMin=(150, 90), glowK=2.2,
                  moving={'Layer 20': 'clock', 'Layer 21': 'cat', 'Layer 6 (3)': 'plant', 'Layer 5': 'gum', 'Layer 7': 'sitter', 'Layer 19': 'sitter'},   # (10 Dec) the clock, the cat clock, the pot plant, the owner's bubble gum, the one on the bench
-                 frames={'cat': 4, 'plant': 3, 'gum': 2, 'sitter': 4}),   # (how many of the file's 8 frames each uses: after that they are blank or a repeat)   # its red letters glow
+                 frames={'cat': 4, 'plant': 3, 'gum': 2, 'sitter': 4}, cut={'cat': ('cateyes', 70)}),   # cut: the cat clock's top (rows above 70: its eyes) is a piece of its own, so it can run slower than the tail   # (how many of the file's 8 frames each uses: after that they are blank or a repeat)   # its red letters glow
 }
 import numpy as np
 def blend(base, top, mode, op):   # op 0..1
@@ -112,7 +112,15 @@ for bid, G in GEO.items():
                         for dx in (-1, 0, 1):
                             if dy or dx: nb += np.roll(np.roll(on, dy, 0), dx, 1)
                     z[on & (nb == 0)] = 0; fr.append(Image.fromarray(z, 'RGBA'))   # (and a lone leftover pixel: a speck of smoke that sat still in every frame)
-                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in fr], (pb[0] - bb[0], pb[1] - bb[1]), mov[i])); continue
+                cut = G.get('cut', {}).get(mov[i])
+                halves = [(mov[i], None)] if not cut else [(cut[0], (0, cut[1])), (mov[i], (cut[1], H))]   # (a cut piece: the rows above the cut under its own name, the rest under the layer's)
+                for key, rows in halves:
+                    ff = [f.copy() for f in fr]
+                    if rows:
+                        for f in ff: a = np.asarray(f).copy(); a[:rows[0]] = 0; a[rows[1]:] = 0; f.paste(Image.fromarray(a, 'RGBA'))
+                    bs = [f.getbbox() for f in ff if f.getbbox()]
+                    pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in ff], (pb[0] - bb[0], pb[1] - bb[1]), key))
+                continue
             if L[i]['name'] in G.get('flat', []): continue   # (stays in the room picture)
             im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
             if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)

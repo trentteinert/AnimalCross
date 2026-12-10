@@ -219,7 +219,7 @@ function roomFrame(b, key, now) {
   // Kudo's Thrift: the two clocks tick, a step a second (the clock round its 8, the cat clock's 4 there and back); the owner loops his 2 frames and the one on the bench
   // his 4, at 200 ms; the pot plant is still until someone brushes past it (bldgTick), then sways, like the bushes outside
   if (key === 'clock') return Math.floor(now) % 8;
-  if (key === 'cat') { const k = Math.floor(now * 2) % 6; return k < 4 ? k : 6 - k; }   // (two steps a second)
+  if (key === 'cat' || key === 'cateyes') { const k = Math.floor(now * (key === 'cat' ? 2 : 1)) % 6; return k < 4 ? k : 6 - k; }   // (the tail two steps a second, the eyes one: half as fast)
   if (key === 'gum') return Math.floor(now / 0.3) % 2;   // (the owner's 2 frames, 300 ms each: a slower bob)
   if (key === 'sitter') return Math.floor(now / F) % 4;   // (the bench sitter's 4, 200 ms each)
   if (key === 'plant') { if (!b.brush) return 0; const k = Math.floor((now - b.brush) / 0.15), seq = [1, 2, 1, 0, 1, 0]; return k < seq.length ? seq[k] : 0; }
