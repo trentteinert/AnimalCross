@@ -119,10 +119,14 @@ function buyBrush(id) {
 }
 function useBrush(id) { const k = BRUSHES.findIndex(b => b.id === id); eqState(); if (k < 0 || !S.brushes.includes(id)) return; S.gear.brush = k; sfx('pop'); saveState(); UI.refresh(); }
 
-// ---- the workbench window: Mattock, Attachments, Augments ----
-const GP = { tab: 'mattock' };
+// ---- the workbench window (tools/src/Mattock_upgrade.aseprite, tools/bench_export.py: assets/ui/bench/) ----
+// Your mattock on the round work mat, in its metal (with the grip when an attachment is fitted, the gem when an augment is on). The green button shows your
+// attachments in the slots along the bottom, the blue one your augments (attachments first). Tap a slot: what it is and what you can do with it, on the line
+// above the slots. Under the slots: the next mattock and its Upgrade button. 128 x 213 art pixels, shrunk to fit a short screen.
+const GP = { mode: 'att', sel: {} };
 const glyph = (t, cls) => `<span class="lbr gly${cls ? ' ' + cls : ''}">${t}</span>`;
 const pctTxt = v => (v > 0 ? '+' : '') + Math.round(v) + '%';
+const ATT_IC = { pottery: 'Po', weaponry: 'We', fossil: 'Fo', jewelry: 'Je', ritual: 'Ri', swift: 'Sw', precision: 'Pr' }, AUG_IC = { swift: 'SH', luck: 'LF', gentle: 'GH', haggle: 'Hg' };
 function activeTxt() {   // what your equipment does right now, in plain words
   const c = EQ.calc(), out = [`digs take ${c.digTime.toFixed(1)} s`];
   if (c.tierMult !== 1) out.push(`decorated and gilded ${pctTxt((c.tierMult - 1) * 100)}`);
@@ -130,29 +134,53 @@ function activeTxt() {   // what your equipment does right now, in plain words
   if (c.sellMult > 1) out.push(`selling ${pctTxt((c.sellMult - 1) * 100)}`); if (c.zone !== 1) out.push(`green zone ${pctTxt((c.zone - 1) * 100)}`);
   return out.join(', ');
 }
-UI.openBench = function (tab, again) {
-  eqState(); const tut = (S.tut | 0) < 99, tabs = tut ? [['mattock', 'Mattock']] : [['mattock', 'Mattock'], ['att', 'Attachments'], ['aug', 'Augments']];
-  GP.tab = tab && tabs.some(t => t[0] === tab) ? tab : tabs.some(t => t[0] === GP.tab) ? GP.tab : 'mattock'; const k = GP.tab, cur = S.gear.mattock | 0; let rows = [], note = '', foot = null;
-  if (k === 'mattock') {
-    rows = MATTOCKS.map((m, i) => { const zn = i ? 'opens ' + (ZONES.filter(q => q.tier === m.tier).map(q => q.n).join(', ') || SITES[m.tier].n) : 'open ground only';
-      const btn = i === cur ? { label: 'In use', dis: true, cls: 'on' } : i < cur ? { label: 'Owned', dis: true } : i === cur + 1 ? { label: coin(m.cost), act: 'mbuy', dis: S.coins < m.cost, cls: S.coins >= m.cost ? 'go' : '' } : { label: 'Later', dis: true };
-      return { pic: clogPic('mattock' + i, 0, 12), name: esc(m.n), sub: `${m.t} s digs · ${esc(zn)}${m.bonus ? ` · decorated/gilded +${m.bonus}%` : ''}`, dim: i > cur + 1, btn }; });
-    const nx = MATTOCKS[cur + 1]; note = nx ? `Next: the ${nx.n} for ${nx.cost} coins (you have ${S.coins | 0}).` : 'You have the best mattock there is!';
-  } else if (k === 'att') {
-    const on = S.att.on, own = S.att.own;
-    rows = ATTACH.map(a => { const has = own.includes(a.id), act = on.includes(a.id), locked = cur < a.need;
-      const btn = locked ? { label: 'Needs ' + MATTOCKS[a.need].n.split(' ')[0], dis: true, w: 34 } : act ? { label: 'Fitted', act: 'atog:' + a.id, cls: 'on', w: 34 } : has ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go', w: 34 } : { label: S.att.broken.includes(a.id) ? 'To Matt' : 'Dig it up', dis: true, w: 34 };
-      return { pic: glyph(a.n[0], act ? 't1' : ''), name: esc(a.n), sub: esc(a.d), dim: locked, warn: act, btn }; });
-    note = `Slots: ${on.length} of ${attSlots()} used` + (attSlots() < 2 ? ' (two on the Diamond Mattock)' : '') + '. Swapping is free. Now: ' + esc(activeTxt()) + '.';
-  } else {
-    const n = augSlots(), nx = AUG_SLOTS[n];
-    rows = AUGS.filter(a => S.aug.best[a.id] != null).map(a => { const s = S.aug.best[a.id], v = EQ_CFG.augPct[s], act = S.aug.on.includes(a.id), fresh = EQ.last && EQ.last.id === a.id && EQ.last.res !== 'dup';
-      return { pic: glyph(a.n[0], act ? 't1' : ''), name: esc(a.n) + (fresh ? ' <i class="newtag">new</i>' : ''), sub: `${AUG_STR[s]}: ${esc(a.d(v))}`, warn: act, btn: act ? { label: 'On', act: 'gtog:' + a.id, cls: 'on' } : { label: 'Use', act: 'gtog:' + a.id, cls: n ? 'go' : '', dis: !n } }; });
-    foot = { label: `Open a crate ${coin(EQ_CFG.crate)}`, act: 'crate', dis: S.coins < EQ_CFG.crate, cls: 'go' };
-    note = `Slots: ${S.aug.on.length} of ${n} used` + (nx ? `. Next slot at ${nx} lifetime kudos (you have ${S.kudos | 0})` : '') + '. A crate gives one random augment. One you already have goes up a strength, up to Rare.';
+const BW = 128, BH = 213;
+UI.openBench = function (mode, again) {
+  eqState(); const tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
+  if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
+  const P = 'assets/ui/bench/', im = (f, x, y, w, h, cls) => `<img class="bimg${cls ? ' ' + cls : ''}" src="${P}${f}.png" alt="" style="${cp(x, y, w, h)}">`;
+  let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(BW - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(BW - 16, 4, 12, 12)}"></button>`;
+  h += im('mat', 14, 13, 100, 100) + im('handle', 29, 21, 75, 73) + im('head' + cur, 29, 21, 75, 73) + (S.att.on.length ? im('wrap', 29, 21, 75, 73) : '') + (S.aug.on.length ? im('gem', 29, 21, 75, 73) : '');
+  if (!tut) {
+    const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
+    h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
   }
-  UI.listWin('bench', { title: 'Workbench', count: coin(S.coins | 0), tabs, tab: k, tabAct: 'btab', rows, fit: Math.max(MATTOCKS.length, 5), noteH: k === 'att' ? 30 : 22, note, foot, footSpace: k === 'aug', empty: 'No augments yet: open a crate', pk: 'bench/' + k });
-  WIN.redraw = () => UI.openBench(GP.tab, true); if (!again) sfx('pop');
+  // the slots: attachments, or augments and then a crate
+  const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: cur < a.need || !S.att.own.includes(a.id) }))
+    : AUGS.map(a => ({ id: a.id, ic: S.aug.best[a.id] != null ? AUG_IC[a.id] : '?', on: S.aug.on.includes(a.id), have: S.aug.best[a.id] != null, dim: S.aug.best[a.id] == null, t: S.aug.best[a.id] })).concat([{ id: 'crate', crate: true }]);
+  let sel = GP.sel[md]; if (!items.some(q => q.id === sel)) sel = GP.sel[md] = (items.find(q => q.on) || items.find(q => q.have) || items.find(q => q.crate) || items[0] || {}).id;
+  h += im('slots', 7, 140, 114, 42);
+  items.forEach((q, k) => { const x = 11 + 18 * (k % 6), y = 144 + 18 * Math.floor(k / 6);
+    h += `<button class="bslot${q.id === sel ? ' sel' : ''}${q.on ? ' on' : ''}${q.dim ? ' dim' : ''}" data-act="bsel:${q.id}" style="${cp(x, y, 16, 16)}">${q.crate ? '<img class="sc big" src="assets/ui/hud/ic_gold.png" alt="">' : glyph(q.ic, q.on ? 't1' : '')}${q.t != null ? `<i class="bst s${q.t}"></i>` : ''}</button>`; });
+  // the line above the slots: the one you picked
+  let nm = '', sub = '', act = null;
+  if (tut) { nm = 'Your mattock'; sub = 'Attachments and augments open after the walkthrough'; }
+  else if (md === 'att') {
+    const a = ATT[sel], q = items.find(i => i.id === sel), locked = cur < a.need, broken = S.att.broken.includes(a.id);
+    nm = esc(a.n); sub = esc(a.d);
+    act = locked ? { label: 'Needs ' + MATTOCKS[a.need].n.split(' ')[0], dis: true } : q.on ? { label: 'Remove', act: 'atog:' + a.id } : q.have ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go' } : { label: broken ? 'To Matt' : 'Dig it up', dis: true };
+    if (!q.have && !locked) sub = broken ? 'Found broken: Matt at the counter can fix it' : 'Not found yet: dig, and one may turn up';
+  } else if (sel === 'crate') {
+    nm = 'Augment crate'; sub = 'One random augment: a new one, or one you have goes up a strength'; act = { label: coin(EQ_CFG.crate), act: 'crate', dis: S.coins < EQ_CFG.crate, cls: 'go' };
+  } else {
+    const a = AUG[sel], s = S.aug.best[sel], n = augSlots(), on = S.aug.on.includes(sel), fresh = EQ.last && EQ.last.id === sel && EQ.last.res !== 'dup';
+    if (s == null) { nm = '???'; sub = 'Not found yet: open crates'; }
+    else { nm = esc(a.n) + ` <small class="w">${AUG_STR[s]}</small>` + (fresh ? ' <i class="newtag">new</i>' : ''); sub = esc(a.d(EQ_CFG.augPct[s]));
+      act = on ? { label: 'Remove', act: 'gtog:' + sel } : n ? { label: 'Use', act: 'gtog:' + sel, cls: 'go' } : { label: `${AUG_SLOTS[0]} kudos`, dis: true }; }
+  }
+  const pill = (b, x, y, w) => `<button class="spill${b.cls ? ' ' + b.cls : ''}${b.dis ? ' dis' : ''}" ${b.dis ? '' : `data-act="${b.act}"`} style="${cp(x, y, w, 11)}">${b.label}</button>`;
+  const aw = act ? 30 : -3;
+  h += `<div class="stx" style="${cp(9, 118, BW - 21 - aw, 20)}"><b>${nm}</b><small>${sub}</small></div>` + (act ? pill(act, BW - 9 - aw, 122, aw) : '');
+  // the upgrade
+  h += `<i class="cpanel" style="${cp(7, 185, 114, 22)}"></i><span class="sslot" style="${cp(10, 188, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
+  if (nx) { const zn = ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ');
+    h += `<div class="stx" style="${cp(29, 187, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}</small></div>`
+      + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87, 191, 31); }
+  else h += `<div class="stx" style="${cp(29, 187, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
+  UI.open('bench', h); const sh = document.querySelector('#modal .sheet');
+  if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = Math.min(HUD.wpx, (HUD.vh() - 8) / BH, (HUD.vw() - 8) / BW);
+    sh.style.setProperty('--cu', k.toFixed(3) + 'px'); sh.style.width = `calc(var(--cu)*${BW})`; sh.style.height = `calc(var(--cu)*${BH})`; }
+  WIN.redraw = () => UI.openBench(null, true); if (!again) sfx('pop');
 };
 
 // ---- the debug window: every number equipment works out (Settings > Game > Equipment numbers) ----
@@ -170,7 +198,8 @@ UI.openEqDebug = function () {
 
 UI.gearClick = function (a, p) {
   switch (a) {
-    case 'btab': UI.openBench(p, true); sfx('pop'); return true;
+    case 'btab': case 'bmode': UI.openBench(p, true); return true;
+    case 'bsel': GP.sel[GP.mode] = p; UI.openBench(null, true); return true;
     case 'mbuy': buyMattock(); return true;
     case 'abuy': return true;   // (attachments are dug up now, not bought)
     case 'atog': toggleAttach(p); return true;
