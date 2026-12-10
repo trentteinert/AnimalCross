@@ -18,7 +18,9 @@ GEO = {
                  solid=[(51, 13, 104, 48), (51, 13, 6, 178), (147, 13, 8, 178), (51, 180, 18, 11), (104, 180, 51, 11)],   # back wall, sides, the front wall each side of the door (Trenton draws the furniture's in the editor)
                  counter=(58, 74, 34, 24), poke=[(0, 88, 8, 6), (0, 87, 2, 1), (0, 94, 2, 1)], anim={'neon': 56, 'mA': 57, 'mB': 58}, glow={'letters': 55}),   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
-  'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=1, front=198,
+  'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=0, front=198,
+                 moving={'Layer 4': 'bob', 'Layer 6': 'smoke', 'Layer 28': 'bits', 'Layer 11': 'bits'},   # (10 Dec) the room's animations, by layer: Bob peeking round the lamp, the coffee's steam, Bits looking about (and the till by him): their frames go in the parts atlas, js/buildings.js plays them
+                
                  solid=[(10, 100, 100, 16), (10, 100, 5, 109), (105, 100, 5, 109), (10, 200, 17, 9), (43, 200, 67, 9), (63, 113, 38, 50), (60, 167, 34, 26)],   # back wall, sides, the front wall each side of the door, the shelves, the counter
                  counter=(60, 167, 34, 26), anim={}, glow={'letters': 'Layer 53'}, glowMin=(150, 90), glowK=2.2),   # its red sign glows
   # Kudo's Thrift (8 Dec art): groups "Thrift" (outside, frame 1; frame 2 is an old misspelt sign, not used) and "Indoors" (frame 1)
@@ -79,7 +81,8 @@ for bid, G in GEO.items():
         cm = comp_raw(cl, F); G['solid'] = rects(cm, 'solid'); c = rects(cm, 'counter')
         if c: xs = [r[0] for r in c]; ys = [r[1] for r in c]; G['counter'] = (min(xs), min(ys), max(r[0] + r[2] for r in c) - min(xs), max(r[1] + r[3] for r in c) - min(ys))
         print(bid, 'collision map:', len(G['solid']), 'boxes')
-    if 'out' in G: body = comp([i for i in group(G['out']) if i not in anim], 0); inn = comp(group(G['inn']), G['innf'])
+    mov = {i: G['moving'][l['name']] for i, l in enumerate(L) if l['name'] in G.get('moving', {})}
+    if 'out' in G: body = comp([i for i in group(G['out']) if i not in anim], 0); inn = comp([i for i in group(G['inn']) if i not in mov], G['innf'])   # (a moving piece is drawn on its own, over the room)
     else: body = comp([i for i in range(1, len(L)) if i not in anim], 0); inn = None
     bb = body.getbbox() if inn is None else tuple(f(a, b) for f, a, b in zip((min, min, max, max), body.getbbox(), inn.getbbox())); ox, oy = bb[0], bb[1]
     if 'poke' in G:   # bits of the room that stick out through a wall (the stove's chimney pipe on Mattocks' left side): shown from outside too. boxes (x, y, w, h) in the saved picture's coords
@@ -93,12 +96,17 @@ for bid, G in GEO.items():
         for i in kids:
             idx = group(L[i]['name']) if L[i]['type'] == 1 else [i]
             if L[i]['type'] == 1: idx = [j for j in range(i + 1, len(L)) if L[j]['lv'] > L[i]['lv'] and all(L[q]['lv'] > L[i]['lv'] for q in range(i + 1, j + 1))]   # (a group: its own layers, even if another group shares its name)
+            if i in mov:   # a moving piece: every frame, cut from the box they all fit in, side by side in the atlas
+                fr = [comp(idx, k).crop(bb) for k in range(len(F))]; bs = [f.getbbox() for f in fr if f.getbbox()]
+                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in fr], pb, mov[i])); continue
             im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
             if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)
-            parts.append((im.crop(pb), pb))
+            parts.append(([im.crop(pb)], pb, None))
         if parts:
-            at = Image.new('RGBA', (sum(p[0].width for p in parts) + len(parts), max(p[0].height for p in parts))); x = 0; pm = []
-            for im, pb in parts: at.paste(im, (x, 0)); pm.append([pb[0], pb[1], im.width, im.height, x]); x += im.width + 1
+            at = Image.new('RGBA', (sum((p[0][0].width + 1) * len(p[0]) for p in parts), max(p[0][0].height for p in parts))); x = 0; pm = []
+            for fr, pb, key in parts:   # [x, y, w, h, x in the atlas] (+ frames, which animation: frame k at x in the atlas + k * (w + 1))
+                for k, im in enumerate(fr): at.paste(im, (x + k * (im.width + 1), 0))
+                pm.append([pb[0], pb[1], fr[0].width, fr[0].height, x] + ([len(fr), key] if key else [])); x += (fr[0].width + 1) * len(fr)
             at.save('%s/%s_parts.png' % (OUT, bid)); G['parts'] = pm
     if 'flick' in G: comp(group(G['out']), G['flick']).crop(bb).save('%s/%s_flick.png' % (OUT, bid))
     for k, i in G['anim'].items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))

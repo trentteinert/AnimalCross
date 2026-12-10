@@ -109,7 +109,7 @@ function bldgPartsDepth(o) {   // which pieces of the room stand up, and how the
     }
     const host = stand.find(([q]) => ov(r, q) > 0.6 * A); if (host) { lift(p, r, host[1] - 0.5 + n * 1e-4, 0, r[2]); return; }   // (layers above a standing piece come after it in the file)
     let over = -1; for (const [q, sy] of lifted) if (ov(r, q) > 0) over = Math.max(over, sy);   // (a piece above one already drawn in order with you, in the file: it must stay above it, like the lamp in front of the Bits keeper's face)
-    if (A >= 500) { if (over > 0) lift(p, r, over + 1e-3 + n * 1e-4, 0, r[2]); return; }
+    if (A >= 500 && !p.pr[5]) { if (over > 0) lift(p, r, over + 1e-3 + n * 1e-4, 0, r[2]); return; }   // (a moving piece isn't in the room picture: it is always drawn on its own)
     { let sy = Math.max(r[1] + r[3] - 1, over + 1e-3); for (const [q, ft] of stand) if (ov(r, q) > 0) sy = Math.max(sy, ft - 0.5);   // (a small thing on or against a standing one that comes after it in the file, like the arrow on its stand: drawn after it)
       lift(p, r, sy + n * 1e-4, 0, r[2]); }
   });
@@ -125,7 +125,10 @@ let BLDG_OUT = 1;   // 1 outdoors, 0 inside a building (fades between): the sky 
 function bldgTick(dt) {   // inside a building: its roof and front wall fade; a gate opens for anyone close by
   if (!ME) return; BLDG_OUT = 1;
   for (const o of W.objs) {
-    if (o.k === 'bldg') { const inn = bldgHas(o, ME.x, ME.y); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade); }
+    if (o.k === 'bldg') { const inn = bldgHas(o, ME.x, ME.y); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade);
+      if (o.parts && o.parts.some(p => p.pr[5])) {   // who is in the shop: someone walking in starts its "someone's here" animation (Bob peeking out)
+        const now = performance.now() / 1000, who = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(p => p && bldgHas(o, p.x, p.y)), was = o.inside || new Set(), is = new Set(who);
+        if (who.some(p => !was.has(p)) && (!o.peek || now - o.peek > 4)) o.peek = now; o.inside = is; } }
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
@@ -181,10 +184,21 @@ function glowFlush() {
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
 function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < gmin(im)[0]) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
+// The rooms' animations (frames side by side in the parts atlas, tools/buildings_export.py 'moving'), each on its own clock so they never line up:
+//  bits: the shopkeeper looks about, bored: a new way every few seconds, now and then the same one a while longer
+//  smoke: the coffee steams now and then; bob: peeks round the lamp when someone walks in (bldgTick), holds a moment, ducks back
+const ROOM_FR = 0.2;   // seconds a frame (the file's 200 ms)
+function roomFrame(b, key, now) {
+  const A = b.an || (b.an = {}), r = (a, z) => a + Math.random() * (z - a);
+  if (key === 'bits') { const st = A.bits || (A.bits = { f: 0, until: now + r(1, 4) }); if (now >= st.until) { let f; do f = Math.floor(Math.random() * 4); while (f === st.f); st.f = f; st.until = now + (f === 0 ? r(3, 8) : r(1.5, 5)); } return st.f; }
+  if (key === 'smoke') { const st = A.smoke || (A.smoke = { at: now + r(2, 9) }); const t = now - st.at; if (t < 0) return 0; const k = Math.floor(t / ROOM_FR); if (k < 3) return k + 1; st.at = now + r(5, 14); return 0; }
+  if (key === 'bob') { if (!b.peek) return 0; const t = now - b.peek, k = Math.floor(t / ROOM_FR), hold = 3 * ROOM_FR + 2.5; if (k < 3) return k + 1; if (t < hold) return 3; const back = Math.floor((t - hold) / ROOM_FR); return back < 3 ? 2 - back : 0; }
+  return 0;
+}
 function drawBldg(o, cx, cy, now) {
   const s = o.spr, bx = Math.round(o.x - (s.ax || 0) - cx), by = Math.round(o.y - (s.ay || 0) - cy);
   if (o.k === 'bldgin' && o.owner.spr.m.art) { if (o.owner.fade < 1) g.drawImage(s, bx, by); return; }
-  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr, w = o.c1 - o.c0; g.drawImage(s, p[4] + o.c0, 0, w, p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] + o.c0 - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), w, p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
+  if (o.k === 'bpart') { if (o.owner.fade < 1) { const p = o.pr, w = o.c1 - o.c0; g.drawImage(s, p[4] + (p[5] ? roomFrame(o.owner, p[6], now) * (p[2] + 1) : 0) + o.c0, 0, w, p[3], Math.round(o.owner.x - o.owner.spr.ax + p[0] + o.c0 - cx), Math.round(o.owner.y - o.owner.spr.ay + p[1] - cy), w, p[3]); } return; }   // (a standing piece of the room, drawn over its own place in the room picture)
   if (o.k === 'bldgfront' && o.art) { const f = o.owner.fade; if (f < 1) { g.globalAlpha = 1 - f; g.drawImage(s, bx, by); g.globalAlpha = 1; } return; }   // fades in as the outside fades out (it is drawn over the outside's bottom edge)
   if (o.k === 'bldgin') { const b = o.owner, bs = b.spr; if (b.fade >= 1) return; g.drawImage(bs.floor, bx, by); g.drawImage(bs.back, bx, by - BACK_H - 3); g.drawImage(bs.sides, bx, by); return; }
   if (o.k === 'bldgfront') { if (o.owner.fade >= 1) return; g.drawImage(s, Math.round(o.x - cx), Math.round(o.y - cy) - FRONT_H - 1); return; }
