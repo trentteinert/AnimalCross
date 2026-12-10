@@ -6,7 +6,9 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
-const LOCK_LIFE = 60000;   // ms a dig spot stays taken if its digger vanishes without saying so
+const LOCK_LIFE = 60000;
+const BIG_LIFE = 300000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
+const BIG_PIECES = 6;   // ms a dig spot stays taken if its digger vanishes without saying so
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
 // Word filter for chat and names: a copy of js/filter.js (the game runs it too, to tell you at once). Keep the two in step.
 //   hate: slurs and degrading words. A message with one is not sent at all, and a name with one is refused.
@@ -130,7 +132,7 @@ export class Island extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map(); this.chatT = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // the game's heartbeat, answered without waking the island; its time is how we know a player is still there (alarm)
-    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; });   // (kept in storage: the island may sleep between visits)
+    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; this.big = (await ctx.storage.get('big')) || null; });   // (kept in storage: the island may sleep between visits)
   }
   async fetch(req) {
     const live = this.ctx.getWebSockets().length; if (live >= MAX_PLAYERS) return new Response('Island full', { status: 503 });
@@ -164,6 +166,10 @@ export class Island extends DurableObject {
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
   pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
+  bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
+    const b = this.big; if (!b || b.until <= Date.now()) return null;
+    return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - Date.now(), by: b.by_ };
+  }
   holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
   lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
   release(id) {   // a player who leaves lets go of the spot they were digging
@@ -182,7 +188,7 @@ export class Island extends DurableObject {
       if (p.key) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key) { this.send(w, { t: 'kicked' }); this.gone(w); w.serializeAttachment(Object.assign(q, { ready: false, id: null })); } }   // the same player in another window or device: that one is closed (one of you on the island at a time)
       const nm = await this.claimName(p, p.name); if (nm.name !== p.name) { this.send(ws, { t: 'rename', name: nm.name, was: p.name, why: nm.why }); p.name = nm.name; }   // (a name someone else has, or one not allowed: a numbered one instead)
       ws.serializeAttachment(p); if (this.prune()) this.save();
-      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList() });
+      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList(), big: this.bigPub() });
       this.cast(ws, { t: 'join', p: this.pub(p) }); return;
     }
     if (!p.ready) return;
@@ -217,6 +223,18 @@ export class Island extends DurableObject {
       }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
       case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }
+      case 'bigstart': {   // someone dug up the corner of a big find: it is the island's, unless one is already going (then they hear of that one instead)
+        const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
+        const a = AREAS.has(m.a) ? m.a : null, bx = int(m.bx, 0, 4096), by = int(m.by, 0, 4096), pc = int(m.p, 0, BIG_PIECES - 1); if (!a || bx == null || by == null || pc == null) return;
+        const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
+        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, by_: p.name }; this.ctx.storage.put('big', this.big);
+        this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
+      }
+      case 'bigdug': {   // one of its spots dug
+        const b = this.bigPub(), tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096); if (!b || tx == null || ty == null || tx < b.bx || tx > b.bx + 1 || ty < b.by || ty > b.by + 1) return;
+        if (!this.big.dug.some(d => d[0] === tx && d[1] === ty)) { this.big.dug.push([tx, ty]); this.ctx.storage.put('big', this.big); }
+        this.cast(ws, { t: 'big', b: this.bigPub() }); return;
+      }
       case 'dig': case 'dug': case 'undig': {
         const tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096), a = AREAS.has(m.a) ? m.a : null, e = num(m.e, 0, 200) || 0; if (tx == null || ty == null || !a) return;
         this.prune(); const k = spot(a, tx, ty), lk = this.locks[k];

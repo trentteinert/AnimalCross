@@ -113,7 +113,7 @@ function targetInfo(t) {
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
-  if (t.kind === 'fossil') return { icon: 'beach', hint: 'Press to work the ' + BIGS.pieces[S.big.p][1] + ' (' + S.big.work + '/' + BIG.work + ')' };
+  if (t.kind === 'fossil') return { icon: 'beach', hint: 'Press to dig at the ' + BIGS.pieces[S.big.p][1] + ' (' + bigClock(bigLeft()) + ' left)' };
   if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
@@ -299,7 +299,8 @@ function updateAct(dt) {
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
-      if (A.fossil || bigDig(A)) { if (A.fossil) bigWork(A); if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // a go at a big find, or one of its spots (js/bigfind.js): no ordinary find
+      if (A.fossil) { bigWork(A); if (S.big && !A.pressed) { A.t = A.hit; A.d = 0; A.lf = -1; return; } if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // digging at a big find: on and on, until you move, press again or it ends (js/bigfind.js)
+      if (bigDig(A)) { if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // one of a big find's spots, or the start of one: no ordinary find   // a go at a big find, or one of its spots (js/bigfind.js): no ordinary find
       const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y)); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
       HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); A.holed = true; NET.dug(A); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself

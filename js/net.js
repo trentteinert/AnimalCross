@@ -40,7 +40,8 @@ NET.enterArea = function () {   // back in a place: the holes dug there while yo
 NET.handle = function (m) {
   const p = m.id && NET.peers.get(m.id);
   switch (m.t) {
-    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof LB !== 'undefined') LB.push(true); return;
+    case 'big': if (typeof bigGot === 'function') bigGot(m); return;   // the island's big find (js/bigfind.js)
+    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof bigGot === 'function' && 'big' in m) bigGot({ b: m.big, join: true }); if (typeof LB !== 'undefined') LB.push(true); return;
     case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;
     case 'chat': if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // chat, and your name (js/chat.js)
     case 'chat-no': if (typeof CHAT !== 'undefined') CHAT.no(m); return;

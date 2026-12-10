@@ -285,7 +285,7 @@ function posts(q, im, sy, sh, x, y, w) {   // the two end posts, and others betw
   q.drawImage(im, 0, sy, 3, sh, x, y, 3, sh); q.drawImage(im, im.width - 3, sy, 3, sh, x + w - 3, y, 3, sh); const n = Math.max(1, Math.round((w - 6) / 13));
   for (let i = 1; i < n; i++) q.drawImage(im, 11, sy, 2, sh, x + Math.round(i * (w - 2) / n), y, 2, sh);
 }
-const BRIDGE = { near: 23, lift: 5, ramp: 12 };   // (10 Dec) how far down the deck your feet can go (was 29: they poked out under the near rail); how far the deck stands above the ground; over how many px at each end you walk up onto it
+const BRIDGE = { near: 23, far: 4, lift: 5, ramp: 12 };   // (10 Dec) how far down the deck your feet can go (was 29: they poked out under the near rail); how much further down the far rail's box reaches (you walked a little too far north); how far the deck stands above the ground; over how many px at each end you walk up onto it
 const BRIDGES = [];
 function bridgeLift(x, y) {   // how far up you stand on a bridge: its full height in the middle, rising over its first and last BRIDGE.ramp px (its end steps in the art)
   for (const b of BRIDGES) if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return Math.round(BRIDGE.lift * clamp(Math.min(x - b.x0, b.x1 - x) / BRIDGE.ramp, 0, 1));
@@ -299,7 +299,7 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
     let n = 0; while (tx + n < MW && DECK[ty * MW + tx + n] === 7) n++; const w = n * TS, x = tx * TS, y = ty * TS;
     const c = mk(w + 8, 30); slice3(c.g, rl, 16, rl.height - 16, M.rail[0] + 4, 0, w - 2 * M.rail[0], 12); posts(c.g, pst, 21, pst.height - 21, M.post[0] + 4, M.post[1] + 21 - (M.rail[1] + 16), w - 2 * M.post[0]);
     c.ax = 4; c.ay = 0; W.objs.push({ k: 'bridgerail', x, y: y + M.rail[1] + 16, sy: y + 2 * TS - 1, spr: c, nosel: true });
-    W.solids.push({ k: 'bridge', x: 0, y: 0, box: [x, y - 8, w, 10] }, { k: 'bridge', x: 0, y: 0, box: [x, y + BRIDGE.near, w, 2 * TS + 5 - BRIDGE.near] });   // (the near rail's box starts BRIDGE.near px down the deck: your feet stay behind the rail)
+    W.solids.push({ k: 'bridge', x: 0, y: 0, box: [x, y - 8, w, 10 + BRIDGE.far] }, { k: 'bridge', x: 0, y: 0, box: [x, y + BRIDGE.near, w, 2 * TS + 5 - BRIDGE.near] });   // (the near rail's box starts BRIDGE.near px down the deck: your feet stay behind the rail)
     BRIDGES.push({ x0: x, x1: x + w, y0: y - 2, y1: y + 2 * TS });   // its two rails are solid: you can only get on and off at its ends
   }
 }
