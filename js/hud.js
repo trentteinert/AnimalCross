@@ -71,8 +71,13 @@ HUD.preload = function () {
 };
 const UI_SCALES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5];   // Settings, Game: UI size (the slider snaps to these)
 const uiStep = () => clamp(S.uiStep == null ? 3 : S.uiStep | 0, 0, UI_SCALES.length - 1);
-HUD.vw = () => Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, window.visualViewport ? visualViewport.width : innerWidth);   // the width you can actually see (Safari's side bar can take some)
-HUD.vh = () => Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight);
+HUD.ins = () => {   // the edges the phone keeps clear (a notch, the island, a home-screen app's clock and wifi): [top, right, bottom, left] in page pixels
+  if (!document.body) return [0, 0, 0, 0];
+  const pr = document.getElementById('insets') || document.body.appendChild(Object.assign(document.createElement('i'), { id: 'insets', style: 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)' }));
+  const cs = getComputedStyle(pr); return ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
+};
+HUD.vw = () => { const i = HUD.ins(); return Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, window.visualViewport ? visualViewport.width : innerWidth) - i[1] - i[3]; };   // the width you can actually see (Safari's side bar can take some), inside the edges the phone keeps clear
+HUD.vh = () => { const i = HUD.ins(); return Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight) - i[0] - i[2]; };
 HUD.fit = function () {
   if (typeof CHAT !== 'undefined' && CHAT.kbLive) return;   // (the phone keyboard is up for chat: the HUD keeps its size instead of shrinking to the space left)
   const vw = HUD.vw(), vh = HUD.vh();
@@ -89,8 +94,7 @@ HUD.fit = function () {
     const mini = document.getElementById('hmini'), menu = document.getElementById('menu'), H = innerHeight;
     // the side buttons into the corner the phone keeps clear on one side only (a home-screen web app whose clock and wifi sit down the right edge: the
     // edge below them is free). A notch or island sits on both sides alike and keeps them clear of it; so do the clock and wifi when the buttons reach up past a third
-    const pr = document.getElementById('insets') || document.body.appendChild(Object.assign(document.createElement('i'), { id: 'insets', style: 'position:fixed;visibility:hidden;pointer-events:none;padding:0 var(--sar) 0 var(--sal)' }));
-    const cs = getComputedStyle(pr), sr = parseFloat(cs.paddingRight) || 0, sl = parseFloat(cs.paddingLeft) || 0, root = document.documentElement.style;
+    const [, sr, , sl] = HUD.ins(), root = document.documentElement.style;
     root.setProperty('--sarm', (sr > sl + 20 ? 0 : sr) + 'px'); root.setProperty('--salm', (sl > sr + 20 ? 0 : sl) + 'px');
     const over = () => { if (!mini || !menu || !menu.children.length) return false; const a = (typeof MINI !== 'undefined' && MINI.open ? mini.querySelector('.mrow') || mini : mini).getBoundingClientRect(), m = menu.getBoundingClientRect(); return m.top < a.bottom + 4 || m.bottom > H || m.top < 0; };   // (open, the map moves aside instead: MINI.place)
     for (let k = 0; k < 12 && HUD.px * dpr > 1 && over(); k++) { HUD.px -= 1 / dpr; put(); }

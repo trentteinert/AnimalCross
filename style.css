@@ -86,7 +86,7 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 
 /* modals */
-#modal{position:fixed;inset:0;z-index:20;background:rgba(10,14,24,.31);display:flex;align-items:flex-end;justify-content:center;touch-action:pan-y}
+#modal{position:fixed;inset:0;box-sizing:border-box;padding:var(--sat) var(--sar) var(--sab) var(--sal);z-index:20;background:rgba(10,14,24,.31);display:flex;align-items:flex-end;justify-content:center;touch-action:pan-y}
 .sheet{width:min(460px,100%);max-height:88vh;overflow:auto;padding:14px 16px calc(var(--sab) + 18px);margin:0 6px;animation:up .22s ease-out;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 @media(min-width:600px){#modal{align-items:center}.sheet{margin:0}}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
