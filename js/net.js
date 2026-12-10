@@ -8,17 +8,26 @@ NET.connect = function () {
   if (!NET_URL || NET.ws || !ME) return;
   let ws; try { ws = new WebSocket(NET_URL); } catch (e) { return; }
   NET.ws = ws;
-  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
+  ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', dev: netDev(), pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   clearInterval(NET.hb); NET.hb = setInterval(() => { if (ws.readyState === 1) try { ws.send('ping'); } catch (e) { } }, 20000);   // the heartbeat: tells the server this game is still here (it drops the quiet ones)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { if (NET.kicked) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
-NET.kickedOut = function () {   // this window stops: no more saving here (the other window has the save now), and it offers to take over again
+NET.stop = function (title, text, btn) {   // this window stops (no more saving here, no more trying to reconnect) and shows why, with a button that starts it again
   NET.kicked = true; SAVE_LOCK = true; if (typeof AUTH !== 'undefined') AUTH.ready = false; try { NET.ws && NET.ws.close(); } catch (e) { }
-  if (document.getElementById('kicked')) return; const d = document.createElement('div'); d.id = 'kicked';
-  d.innerHTML = '<div class="kbox"><b>You are playing somewhere else</b><p>Kudos was opened in another window or on another device, so this one has stopped.</p><button>Play here instead</button></div>';
-  d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
+  const old = document.getElementById('kicked'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'kicked';
+  d.innerHTML = `<div class="kbox"><b>${title}</b><p>${text}</p><button>${btn}</button></div>`;
+  d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);   // (starting again loads the newest save: js/auth.js)
 };
+NET.kickedOut = () => NET.stop('You are playing somewhere else', 'Kudos was opened in another window on this device, so this one has stopped.', 'Play here instead');
+NET.inUse = () => NET.stop('Your account is in use', 'Someone is playing on your account on another device right now. It frees up when they log out, or after a minute away from the game there.', 'Try again');
+// (10 Dec) One active game an account: the server turns away a second device while the first is in use (server/src/index.js: 'inuse'). A game with no input
+// for NET_AFK leaves the island (you stay signed in) and frees the account; tapping "Keep playing" starts it again. The same device (netDev) just takes over.
+const NET_AFK = 60;   // seconds with no input before you count as away
+function netDev() { try { let d = localStorage.getItem('littledig.dev'); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('littledig.dev', d); } return d; } catch (e) { return ''; } }   // this device (not in the save: a save moves between devices with your account)
+NET.input = function () { const now = Date.now(); NET.inT = now; if (NET.on && now - (NET.actT || 0) > 10000) { NET.actT = now; NET.send({ t: 'act' }); } };
+['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, NET.input, { capture: true, passive: true })); NET.inT = Date.now();
+setInterval(() => { if (A) NET.inT = Date.now(); if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing)
 const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L) });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 const netSelf = n => !!n && n === S.name;   // a copy of you (your own game open elsewhere, or a connection the server has not dropped yet): not shown
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
@@ -47,6 +56,7 @@ NET.handle = function (m) {
     case 'chat-no': if (typeof CHAT !== 'undefined') CHAT.no(m); return;
     case 'namechk': if (typeof CHAT !== 'undefined') CHAT.nameAnswer(m); return;
     case 'rename': if (typeof CHAT !== 'undefined') CHAT.renamed(m); return;
+    case 'inuse': NET.inUse(); return;   // your account is being played on another device
     case 'kicked': NET.kickedOut(); return;   // you opened the game somewhere else   // the leaderboard (js/boards.js)
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;

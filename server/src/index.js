@@ -7,6 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
 const LOCK_LIFE = 60000;
+const AFK_MS = 60000;   // ms without input after which a game counts as away (the game's NET_AFK, js/net.js): another device may then take the account over
 const BIG_LIFE = 300000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
 const BIG_PIECES = 6;   // ms a dig spot stays taken if its digger vanishes without saying so
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
@@ -168,7 +169,7 @@ export class Island extends DurableObject {
   pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
   bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
     const b = this.big; if (!b || b.until <= Date.now()) return null;
-    return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - Date.now(), by: b.by_ };
+    return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - Date.now(), who: b.who };
   }
   holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
   lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
@@ -185,6 +186,8 @@ export class Island extends DurableObject {
       p.uid = m.tok ? await verifyToken(m.tok, this.env) : null;   // (a guest, or a checked account)
       Object.assign(p, { ready: true, name: cleanName(m.name), look: cleanLook(m.look), x: num(m.x, 0, 1e5) || 0, y: num(m.y, 0, 1e5) || 0, d: word(m.d, 1) || 'd', m: false, a: AREAS.has(m.a) ? m.a : 'island', e: num(m.e, 0, 200) || 0 });
       p.key = p.uid ? 'u:' + p.uid : word(m.pid, 40) ? 'g:' + m.pid : null; p.gkey = word(m.pid, 40) ? 'g:' + m.pid : null;
+      p.dev = word(m.dev, 40) || null; p.act = Date.now();
+      if (p.uid) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key && q.dev !== p.dev && Date.now() - (q.act || 0) < AFK_MS) { this.send(ws, { t: 'inuse' }); try { ws.close(1000, 'inuse'); } catch (e) { } return; } }   // (10 Dec) your account is being played on another device right now: not here too (it frees up when that one logs out or goes a minute without input)
       if (p.key) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key) { this.send(w, { t: 'kicked' }); this.gone(w); w.serializeAttachment(Object.assign(q, { ready: false, id: null })); } }   // the same player in another window or device: that one is closed (one of you on the island at a time)
       const nm = await this.claimName(p, p.name); if (nm.name !== p.name) { this.send(ws, { t: 'rename', name: nm.name, was: p.name, why: nm.why }); p.name = nm.name; }   // (a name someone else has, or one not allowed: a numbered one instead)
       ws.serializeAttachment(p); if (this.prune()) this.save();
@@ -192,7 +195,9 @@ export class Island extends DurableObject {
       this.cast(ws, { t: 'join', p: this.pub(p) }); return;
     }
     if (!p.ready) return;
+    if (m.t === 'act' || (m.t === 'mv' && m.m) || m.t === 'dig' || m.t === 'chat') { p.act = now; ws.serializeAttachment(p); }   // (still playing: see AFK_MS)
     switch (m.t) {
+      case 'act': return;
       case 'mv': {
         const x = num(m.x, 0, 1e5), y = num(m.y, 0, 1e5); if (x == null || y == null) return;
         p.x = x; p.y = y; p.d = word(m.d, 1) || p.d; p.m = !!m.m; p.ac = word(m.ac, 60) || ''; p.e = num(m.e, 0, 200) || 0; if (AREAS.has(m.a)) p.a = m.a; ws.serializeAttachment(p);
@@ -227,7 +232,7 @@ export class Island extends DurableObject {
         const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
         const a = AREAS.has(m.a) ? m.a : null, bx = int(m.bx, 0, 4096), by = int(m.by, 0, 4096), pc = int(m.p, 0, BIG_PIECES - 1); if (!a || bx == null || by == null || pc == null) return;
         const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
-        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, by_: p.name }; this.ctx.storage.put('big', this.big);
+        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, who: p.name }; this.ctx.storage.put('big', this.big);
         this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
       }
       case 'bigdug': {   // one of its spots dug

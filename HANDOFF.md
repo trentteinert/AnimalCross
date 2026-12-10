@@ -139,3 +139,8 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Setup (Trenton): Google Cloud console > APIs & Services > Credentials > OAuth client ID (Web). Authorized redirect URI: https://fdlkvjxsxconlmgtonee.supabase.co/auth/v1/callback. Paste the client ID and secret into Supabase > Authentication > Providers > Google, and switch it on.
   Supabase > Authentication > URL Configuration: Site URL https://gregarious-custard-0b6225.netlify.app, and add it (plus http://localhost:5173) to Redirect URLs.
 - Apple: same idea (Supabase > Providers > Apple, with a Services ID and key from the Apple Developer site); then add a "Continue with Apple" button like Google's (OAUTH already lists apple).
+
+## One active game per account, and the away timer (js/net.js, server/src/index.js)
+- A signed-in account can only be played on one device at a time. A second device gets "Your account is in use" while the first is active: it frees up when the first logs out, or goes NET_AFK (60 s) without input. The same device (localStorage 'littledig.dev', not in the save) just takes over, as before.
+- No input for 60 s (digging counts) → "You are away": the game leaves the island (still signed in, no more saving) and "Keep playing" reloads it, which loads the newest save.
+- Needs the server deploy to take effect (the server sends 'inuse'; the game sends 'act' when you touch it).
