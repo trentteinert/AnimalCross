@@ -212,6 +212,11 @@ function roomFrame(b, key, now) {
     const st = A.matt, q = []; let to; do to = Math.floor(Math.random() * 5); while (to === st.f);
     for (let f = st.f; f !== to;) { f += to > f ? 1 : -1; q.push([f, 0.12]); }
     q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.8, 2.5); st.f = to; return q; });
+  // Kudo's Thrift: the clock goes round (8 frames), the cat clock swings (4 there and back), the pot plant sways (3 there and back), the owner blows a bubble now and then, the one on the bench looks up now and then
+  if (key === 'clock') return Math.floor(now / F) % 8;
+  if (key === 'cat' || key === 'plant') { const n = key === 'cat' ? 4 : 3, k = Math.floor(now / F + (key === 'plant' ? 0.5 : 0)) % (2 * n - 2); return k < n ? k : 2 * n - 2 - k; }
+  if (key === 'gum') return roomQ(A.gum || (A.gum = { q: [], t: now }), now, () => [[0, r(3, 9)], [1, r(0.4, 1)]]);
+  if (key === 'sitter') return roomQ(A.sitter || (A.sitter = { q: [], t: now }), now, () => [[0, r(3, 10)], [1, F], [2, F], [3, F]]);
   return 0;
 }
 function drawBldg(o, cx, cy, now) {

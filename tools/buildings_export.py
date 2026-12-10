@@ -27,7 +27,9 @@ GEO = {
   # Kudo's Thrift (8 Dec art): groups "Thrift" (outside, frame 1; frame 2 is an old misspelt sign, not used) and "Indoors" (frame 1)
   'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, front=197,
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
-                 counter=(25, 114, 14, 34), anim={}, glow={'letters': 49}, glowMin=(150, 90), glowK=2.2),   # its red letters glow
+                 counter=(25, 114, 14, 34), anim={}, glow={'letters': 'Layer 49'}, glowMin=(150, 90), glowK=2.2,
+                 moving={'Layer 20': 'clock', 'Layer 21': 'cat', 'Layer 6 (3)': 'plant', 'Layer 5': 'gum', 'Layer 7': 'sitter', 'Layer 19': 'sitter'},   # (10 Dec) the clock, the cat clock, the pot plant, the owner's bubble gum, the one on the bench
+                 frames={'cat': 4, 'plant': 3, 'gum': 2, 'sitter': 4}),   # (how many of the file's 8 frames each uses: the rest are blank or a repeat)   # its red letters glow
 }
 import numpy as np
 def blend(base, top, mode, op):   # op 0..1
@@ -101,7 +103,7 @@ for bid, G in GEO.items():
             idx = group(L[i]['name']) if L[i]['type'] == 1 else [i]
             if L[i]['type'] == 1: idx = [j for j in range(i + 1, len(L)) if L[j]['lv'] > L[i]['lv'] and all(L[q]['lv'] > L[i]['lv'] for q in range(i + 1, j + 1))]   # (a group: its own layers, even if another group shares its name)
             if i in mov:   # a moving piece: every frame, cut from the box they all fit in, side by side in the atlas
-                fr = [comp(idx, k) for k in range(len(F))]; bs = [f.getbbox() for f in fr if f.getbbox()]   # (the whole canvas: the smoke drifts outside the building's box)
+                fr = [comp(idx, k) for k in range(G.get('frames', {}).get(mov[i], len(F)))]; bs = [f.getbbox() for f in fr if f.getbbox()]   # (the whole canvas: the smoke drifts outside the building's box)
                 if mov[i] in G.get('rest', []):   # one more frame on the end: the first with whatever moves taken out (the coffee with no steam, between puffs)
                     a = [np.asarray(f) for f in fr]; ch = np.zeros(a[0].shape[:2], bool)
                     for q in a[1:]: ch |= (q != a[0]).any(-1)
