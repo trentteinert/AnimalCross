@@ -29,7 +29,7 @@ GEO = {
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
                  counter=(25, 114, 14, 34), anim={}, glow={'letters': 'Layer 49'}, glowMin=(150, 90), glowK=2.2,
                  moving={'Layer 20': 'clock', 'Layer 21': 'cat', 'Layer 6 (3)': 'plant', 'Layer 5': 'gum', 'Layer 7': 'sitter', 'Layer 19': 'sitter'},   # (10 Dec) the clock, the cat clock, the pot plant, the owner's bubble gum, the one on the bench
-                 frames={'cat': 4, 'plant': 3, 'gum': 2, 'sitter': 4}),   # (how many of the file's 8 frames each uses: the rest are blank or a repeat)   # its red letters glow
+                 frames={'cat': 4, 'plant': 3}),   # (how many of the file's 8 frames each uses: the rest are blank or a repeat; the owner and the one on the bench play all 8, as the file does)   # its red letters glow
 }
 import numpy as np
 def blend(base, top, mode, op):   # op 0..1

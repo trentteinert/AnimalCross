@@ -128,7 +128,11 @@ function bldgTick(dt) {   // inside a building: its roof and front wall fade; a 
     if (o.k === 'bldg') { const inn = bldgHas(o, ME.x, ME.y); o.fade = clamp(o.fade + (inn ? -1 : 1) * dt * 5, 0, 1); BLDG_OUT = Math.min(BLDG_OUT, o.fade);
       if (o.parts && o.parts.some(p => p.pr[5])) {   // who is in the shop: someone walking in starts its "someone's here" animation (Bob peeking out)
         const now = performance.now() / 1000, who = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(p => p && bldgHas(o, p.x, p.y)), was = o.inside || new Set(), is = new Set(who);
-        if (who.some(p => !was.has(p)) && (!o.peek || now - o.peek > bobPeekLen() + 0.3)) o.peek = now; o.inside = is; } }   // (not while he's already looking: he'd snap back and start again)
+        if (who.some(p => !was.has(p)) && (!o.peek || now - o.peek > bobPeekLen() + 0.3)) o.peek = now; o.inside = is;   // (not while he's already looking: he'd snap back and start again)
+        const pl = o.plant === undefined ? (o.plant = o.parts.find(p => p.pr[6] === 'plant') || null) : o.plant;   // brushing past the pot plant: it sways (like the bushes outside, dig.js), at most every 1.6 s
+        if (pl) { const px = o.x - o.spr.ax + pl.pr[0] + pl.pr[2] / 2, py = o.y - o.spr.ay + pl.pr[1] + pl.pr[3];
+          const near = new Set(who.filter(p => Math.hypot(p.x - px, (p.y - py) * 1.2) < 13)), was2 = o.plantNear || new Set();   // (you, while you walk by it; someone else, as they step up to it)
+          if ([...near].some(p => p === ME ? ME.moving : !was2.has(p)) && (!o.brush || now - o.brush > 1.6)) { o.brush = now; if (near.has(ME)) sfx('rustle'); } o.plantNear = near; } } }
     else if (o.gate) { const cx = o.x + 18, near = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].some(p => p && Math.abs(p.x - cx) < 30 && Math.abs(p.y - o.y) < 22); o.open = clamp(o.open + (near ? 1 : -1) * dt * 4, 0, 1); }
   }
 }
@@ -212,11 +216,12 @@ function roomFrame(b, key, now) {
     const st = A.matt, q = []; let to; do to = Math.floor(Math.random() * 5); while (to === st.f);
     for (let f = st.f; f !== to;) { f += to > f ? 1 : -1; q.push([f, 0.12]); }
     q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.8, 2.5); st.f = to; return q; });
-  // Kudo's Thrift: the clock goes round (8 frames), the cat clock swings (4 there and back), the pot plant sways (3 there and back), the owner blows a bubble now and then, the one on the bench looks up now and then
-  if (key === 'clock') return Math.floor(now / F) % 8;
-  if (key === 'cat' || key === 'plant') { const n = key === 'cat' ? 4 : 3, k = Math.floor(now / F + (key === 'plant' ? 0.5 : 0)) % (2 * n - 2); return k < n ? k : 2 * n - 2 - k; }
-  if (key === 'gum') return roomQ(A.gum || (A.gum = { q: [], t: now }), now, () => [[0, r(3, 9)], [1, r(0.4, 1)]]);
-  if (key === 'sitter') return roomQ(A.sitter || (A.sitter = { q: [], t: now }), now, () => [[0, r(3, 10)], [1, F], [2, F], [3, F]]);
+  // Kudo's Thrift: the two clocks tick, a step a second (the clock round its 8, the cat clock's 4 there and back); the owner and the one on the bench play the file's
+  // 8 frames over and over, as Aseprite does (his bubble, their phone); the pot plant is still until someone brushes past it (bldgTick), then sways, like the bushes outside
+  if (key === 'clock') return Math.floor(now) % 8;
+  if (key === 'cat') { const k = Math.floor(now) % 6; return k < 4 ? k : 6 - k; }
+  if (key === 'gum' || key === 'sitter') return Math.floor(now / F) % 8;
+  if (key === 'plant') { if (!b.brush) return 0; const k = Math.floor((now - b.brush) / 0.15), seq = [1, 2, 1, 0, 1, 0]; return k < seq.length ? seq[k] : 0; }
   return 0;
 }
 function drawBldg(o, cx, cy, now) {
