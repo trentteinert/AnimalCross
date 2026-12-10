@@ -56,7 +56,12 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
   const t = S.tut | 0;
   if (t < 4) return null;   // (the digs use the hand and the usual hints)
   const exitPt = () => { const o = W.objs.find(q => q.k === 'mexit'); return o && { x: o.x, y: o.y - 8 }; };
-  const objPt = k => { const o = W.objs.find(q => q.k === k) || (typeof bldgFor === 'function' && bldgFor(k) || {}).counter; return o && { x: o.x, y: o.y - 20 }; };   // (a stall, or the counter in the shop that does its job: js/buildings.js)
+  const objPt = k => {   // a stall; or, in a shop building, its door from outside and the place that does the job once you are in (the counter, or the Mattocks workbench: js/buildings.js)
+    const st = W.objs.find(q => q.k === k); if (st) return { x: st.x, y: st.y - 20 };
+    const spot = k === 'bench' ? W.objs.find(q => q.k === 'bcounter' && q.kind === 'bench') : null, b = spot ? spot.owner : typeof bldgFor === 'function' && bldgFor(k); if (!b) return null;
+    if (typeof bldgHas === 'function' && ME && !bldgHas(b, ME.x, ME.y)) { const sp = b.spr, m = sp && sp.m; if (m) return { x: b.x - sp.ax + (m.d0 + m.d1) / 2, y: b.y - 6 }; }
+    const c = spot || b.counter; return c && (c.mark ? { x: c.mark[0], y: c.mark[1] } : { x: c.x, y: c.y - 20 });
+  };
   if (t === 4) {
     if (inMuseum()) { const c = W.objs.find(o => typeof isCuratorObj === 'function' && isCuratorObj(o)); return { tip: S.don && S.don.jug && S.don.ancient_bowl ? 'Swap in your better Clay Jug' : 'Donate your new finds to the curator', at: c && { x: c.x, y: c.y - 30 } }; }
     return { tip: 'Bag full! Take your finds to the museum', at: MDOOR && { x: MDOOR.x, y: MDOOR.y - 24 } };
