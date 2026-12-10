@@ -134,13 +134,15 @@ function activeTxt() {   // what your equipment does right now, in plain words
   if (c.sellMult > 1) out.push(`selling ${pctTxt((c.sellMult - 1) * 100)}`); if (c.zone !== 1) out.push(`green zone ${pctTxt((c.zone - 1) * 100)}`);
   return out.join(', ');
 }
-const BW = 128, BH = 213;
+const BW = 128, BH = 213;   // upright: the mat on top, the slots and the upgrade under it
+const BENCH_L = { W: 243, H: 120, sx: 115, iy: 18, sy: 40, uy: 86 }, BENCH_P = { W: BW, H: BH, sx: 0, iy: 118, sy: 140, uy: 185 };   // sideways (a wide, short screen): the mat on the left, the slots and the upgrade on the right
+function benchLay() { const vw = HUD.vw(), vh = HUD.vh(), fit = L => Math.min(HUD.wpx, (vh - 8) / L.H, (vw - 8) / L.W); return vw > vh && fit(BENCH_L) >= fit(BENCH_P) ? BENCH_L : BENCH_P; }
 UI.openBench = function (mode, again) {
-  eqState(); const tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
+  eqState(); const Y = benchLay(), sx = Y.sx, tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
   if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
   const P = 'assets/ui/bench/', im = (f, x, y, w, h, cls) => `<img class="bimg${cls ? ' ' + cls : ''}" src="${P}${f}.png" alt="" style="${cp(x, y, w, h)}">`;
-  let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(BW - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(BW - 16, 4, 12, 12)}"></button>`;
-  h += im('mat', 14, 13, 100, 100) + im('handle', 29, 21, 75, 73) + im('head' + cur, 29, 21, 75, 73) + (S.att.on.length ? im('wrap', 29, 21, 75, 73) : '') + im('gem', 29, 21, 75, 73)   /* (always shown for testing, 9 Dec; was: only with an augment on) */;
+  let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(Y.W - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(Y.W - 16, 4, 12, 12)}"></button>`;
+  h += im('mat', 14, 13, 100, 100) + im('handle', 29, 21, 75, 73) + im('head' + cur, 29, 21, 75, 73) + im('wrap', 29, 21, 75, 73) + im('gem', 29, 21, 75, 73)   /* (the grip and the gem always shown for testing, 9 Dec; were: only with an attachment fitted, an augment on) */;
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
@@ -149,8 +151,8 @@ UI.openBench = function (mode, again) {
   const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: cur < a.need || !S.att.own.includes(a.id) }))
     : AUGS.map(a => ({ id: a.id, ic: S.aug.best[a.id] != null ? AUG_IC[a.id] : '?', on: S.aug.on.includes(a.id), have: S.aug.best[a.id] != null, dim: S.aug.best[a.id] == null, t: S.aug.best[a.id] })).concat([{ id: 'crate', crate: true }]);
   let sel = GP.sel[md]; if (!items.some(q => q.id === sel)) sel = GP.sel[md] = (items.find(q => q.on) || items.find(q => q.have) || items.find(q => q.crate) || items[0] || {}).id;
-  h += im('slots', 7, 140, 114, 42);
-  items.forEach((q, k) => { const x = 11 + 18 * (k % 6), y = 144 + 18 * Math.floor(k / 6);
+  h += im('slots', 7 + sx, Y.sy, 114, 42);
+  items.forEach((q, k) => { const x = 11 + sx + 18 * (k % 6), y = Y.sy + 4 + 18 * Math.floor(k / 6);
     h += `<button class="bslot${q.id === sel ? ' sel' : ''}${q.on ? ' on' : ''}${q.dim ? ' dim' : ''}" data-act="bsel:${q.id}" style="${cp(x, y, 16, 16)}">${q.crate ? '<img class="sc big" src="assets/ui/hud/ic_gold.png" alt="">' : glyph(q.ic, q.on ? 't1' : '')}${q.t != null ? `<i class="bst s${q.t}"></i>` : ''}</button>`; });
   // the line above the slots: the one you picked
   let nm = '', sub = '', act = null;
@@ -170,16 +172,16 @@ UI.openBench = function (mode, again) {
   }
   const pill = (b, x, y, w) => `<button class="spill${b.cls ? ' ' + b.cls : ''}${b.dis ? ' dis' : ''}" ${b.dis ? '' : `data-act="${b.act}"`} style="${cp(x, y, w, 11)}">${b.label}</button>`;
   const aw = act ? 30 : -3;
-  h += `<div class="stx" style="${cp(9, 118, BW - 21 - aw, 20)}"><b>${nm}</b><small>${sub}</small></div>` + (act ? pill(act, BW - 9 - aw, 122, aw) : '');
+  h += `<div class="stx" style="${cp(9 + sx, Y.iy, BW - 21 - aw, 20)}"><b>${nm}</b><small>${sub}</small></div>` + (act ? pill(act, sx + BW - 9 - aw, Y.iy + 4, aw) : '');
   // the upgrade
-  h += `<i class="cpanel" style="${cp(7, 185, 114, 22)}"></i><span class="sslot" style="${cp(10, 188, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
+  h += `<i class="cpanel" style="${cp(7 + sx, Y.uy, 114, 22)}"></i><span class="sslot" style="${cp(10 + sx, Y.uy + 3, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
   if (nx) { const zn = ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ');
-    h += `<div class="stx" style="${cp(29, 187, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}</small></div>`
-      + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87, 191, 31); }
-  else h += `<div class="stx" style="${cp(29, 187, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
+    h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}</small></div>`
+      + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
+  else h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
   UI.open('bench', h); const sh = document.querySelector('#modal .sheet');
-  if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = Math.min(HUD.wpx, (HUD.vh() - 8) / BH, (HUD.vw() - 8) / BW);
-    sh.style.setProperty('--cu', k.toFixed(3) + 'px'); sh.style.width = `calc(var(--cu)*${BW})`; sh.style.height = `calc(var(--cu)*${BH})`; }
+  if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = Math.min(HUD.wpx, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W);
+    sh.style.setProperty('--cu', k.toFixed(3) + 'px'); sh.style.width = `calc(var(--cu)*${Y.W})`; sh.style.height = `calc(var(--cu)*${Y.H})`; }
   WIN.redraw = () => UI.openBench(null, true); if (!again) sfx('pop');
 };
 
