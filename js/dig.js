@@ -113,6 +113,7 @@ function targetInfo(t) {
   if (t.kind === 'curator') return { icon: 'bag', hint: 'Press to talk to the curator' };
   if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
+  if (t.kind === 'fossil') return { icon: 'beach', hint: 'Press to work the ' + BIGS.pieces[S.big.p][1] + ' (' + S.big.work + '/' + BIG.work + ')' };
   if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
@@ -146,6 +147,7 @@ function findTarget() {
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);
   if (typeof boardTargets === 'function') boardTargets(px, py, consider);   // the task board and the leaderboard (js/boards.js)
   if (typeof bldgTargets === 'function') bldgTargets(px, py, consider);   // the counters in the shops, signs (js/buildings.js)
+  if (typeof bigTargets === 'function') bigTargets(px, py, consider);   // an uncovered big find to work (js/bigfind.js)
   if (typeof tipTargets === 'function') tipTargets(px, py, consider);   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
@@ -174,7 +176,7 @@ function findTarget() {
   return best;
 }
 function faceTo(t) { if (t.dir) ME.dir = t.dir; }
-function endAct(msg) { if (A && A.k === 'dig' && !A.holed) NET.undig(A); A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
+function endAct(msg) { if (A && A.k === 'dig' && !A.holed && !A.fossil) NET.undig(A); A = null; UI.catchBar(null); if (msg) UI.toast(msg, 'info'); }
 const DIG_TIME = 3.5;   // seconds of digging at base speed (a better mattock is quicker)
 const NUDGE = { wait: [0.4, 1.6], window: 2 };   // once the dig is done something stirs after a moment: "!" over your head, and you have this long to tap
 const CATCH = { up: 1.7, down: 1.5, vmax: 1.0, bounce: 0.2, gain: 0.26, loss: 0.2, start: 0.3, zone: 0.3, fishK: 2.6, fishDamp: 3.6 };   // (tuned 2026-12-04: heavier green, slower to fill: was up 2.4, down 2.0, vmax 1.2, bounce 0.3, gain 0.36, loss 0.16)   // the catch bar: hold to lift the green zone, let go and it sinks; the progress fills while the find is in the green and drains while it is not
@@ -244,6 +246,7 @@ function startAction() {
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (t.kind === 'bench') { held = false; UI.openBench(); return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
+  if (t.kind === 'fossil') { if (S.big) bigWorkStart(t); return; }   // working a big find (js/bigfind.js)
   if (t.kind === 'dig') {
     if (!spotOpen(t)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
@@ -296,6 +299,7 @@ function updateAct(dt) {
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {
+      if (A.fossil || bigDig(A)) { if (A.fossil) bigWork(A); if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // a go at a big find, or one of its spots (js/bigfind.js): no ordinary find
       const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y)); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
       HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); A.holed = true; NET.dug(A); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
@@ -351,11 +355,12 @@ function showFind(res, hx, hy) {   // the find is held up over your head with it
   if (res.unlocks && res.unlocks.length) setTimeout(() => UI.note('Recipe unlocked', res.unlocks.map(r => r.name).join(', ')), 1400);
   UI.refresh();
 }
-function tickHoles(dt) { for (let i = HOLES.length - 1; i >= 0; i--) { HOLES[i].t += dt; if (HOLES[i].t > HOLE_LIFE) HOLES.splice(i, 1); } }
+function tickHoles(dt) { if (typeof bigTick === 'function') bigTick(); for (let i = HOLES.length - 1; i >= 0; i--) { if (HOLES[i].big) continue; HOLES[i].t += dt; if (HOLES[i].t > HOLE_LIFE) HOLES.splice(i, 1); } }
 
 // ---- drawing: dug spots, site signs, the find above your head, the mattock -----------------------------------------------------------------------
 function drawHoles(cx, cy) {
   for (const h of HOLES) if (!(h.e > 0 && CLIFF_GH)) drawHoleAt(h, cx, cy);   // (holes up on a painted cliff are drawn with it: js/game.js)
+  if (typeof bigDraw === 'function') bigDraw(cx, cy);   // a big find: its bone, and the spots still to dig (js/bigfind.js)
   if (!(A && (A.e || 0) > 0 && CLIFF_GH)) drawHoleOpening(cx, cy);
 }
 // The holes' art (tools/src/Holes.aseprite, tools/holes_export.py: assets/tiles/holes.png): four frames of a hole opening up as you dig, then the finished
@@ -380,7 +385,7 @@ function drawHoleAt(h, cx, cy) {
 function drawHoleOpening(cx, cy) {   // a hole opening up: frame 1 as someone else starts their dig, frames 1-4 as yours goes on
   const im = ASSET.img.holes, put = (f, x, y) => { if (im) g.drawImage(im, f * 16, 0, 16, 16, x - 8, y - 8, 16, 16); else { g.fillStyle = '#392632'; g.fillRect(x - 2 - f, y - 2, 4 + 2 * f, 4); } };
   if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; put(0, Math.round((+q[1] + 0.5) * TS - cx), Math.round((+q[2] + 0.5) * TS - cy)); }   // someone else's dig, starting
-  if (A && A.k === 'dig' && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
+  if (A && A.k === 'dig' && !A.fossil && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
     const u = clamp((A.d || 0) / A.dur, 0, 1); put(Math.min(3, Math.floor(u * 4)), Math.round(A.x - cx), Math.round(A.y - cy + A.depth * PIT_U));
   }
 }

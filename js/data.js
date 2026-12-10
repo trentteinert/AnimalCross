@@ -162,6 +162,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 }, eqv: 2,              // indexes into MATTOCKS / BRUSHES (eqv: the equipment layout of this save: js/gear.js)
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
+    frag: 0, big: null, bigAt: 0, bigHint: 0, bigS: null,                 // the big community find (js/bigfind.js): bone fragments, the find you are uncovering, when the next can turn up, the first-time note shown, this season's pieces carried and giventhis season's pieces carried and given
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
     bag: 0,                                              // how many backpack upgrades you own (index into BAGS)

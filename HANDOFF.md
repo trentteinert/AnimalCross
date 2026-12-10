@@ -125,3 +125,11 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Filling in: a hole's last HOLE_FILL (4) s play the opening frames backwards, a frame a second, and it stops joining its neighbours (`holeFill`); no fade.
 - A bush, flower or pebble standing on a dug tile is gone until the hole refills (`decorDug`, js/dig.js; a bush comes back with a few leaves).
 - The thrift's cat clock is split (GEO `cut`): its top (eyes) steps once a second, the tail twice.
+
+## Big community find (T-Rex season) — js/bigfind.js
+- About once an hour (BIG.every ±20%; first chance 10–40 min in) your next dig turns up a corner of a T-Rex piece: "!" plus a first-time banner. The other 3 spots of a 2x2 block are marked; dig them (+1 bone fragment each). Big holes don't refill while the find is there and come back after a reload.
+- Uncovered: press at it to work it (dig animation, no minigame), +1–2 fragments a go (S.frag). After BIG.work (12) goes the piece goes to S.bigS.carry and the holes refill.
+- Curator: carried pieces are turned in first (UI.openTalk is wrapped) → S.bigS.given; the community window's season bar (SEASON in hud.js) reads that %.
+- Art: tools/src/Community_find.aseprite → tools/bones_export.py → assets/props/bones.png (6 pieces, 32x32, laid in the quad hole).
+- Test: add ?big to the address to make every dig a big find.
+- Local only for now: the bone, fragments and season % aren't shared with other players yet. Fragments have nothing to spend on yet.
