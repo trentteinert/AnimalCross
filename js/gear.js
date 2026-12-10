@@ -136,6 +136,9 @@ function activeTxt() {   // what your equipment does right now, in plain words
 }
 const BW = 128, BH = 213;   // upright: the mat on top, the slots and the upgrade under it
 const BENCH_L = { W: 243, H: 120, sx: 115, iy: 18, sy: 40, uy: 86 }, BENCH_P = { W: BW, H: BH, sx: 0, iy: 118, sy: 140, uy: 185 };   // sideways (a wide, short screen): the mat on the left, the slots and the upgrade on the right
+function benchK(Y) {   // its pixel size: what fits. (A phone mid-turn can report its screen as 0 tall for a moment: never below 1, and the window looks again once it has settled)
+  const k = Math.min(HUD.wpx || 3, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W); return isFinite(k) ? Math.max(1, k) : 2;
+}
 function benchLay() { const vw = HUD.vw(), vh = HUD.vh(), fit = L => Math.min(HUD.wpx, (vh - 8) / L.H, (vw - 8) / L.W); return vw > vh && fit(BENCH_L) >= fit(BENCH_P) ? BENCH_L : BENCH_P; }
 UI.openBench = function (mode, again) {
   eqState(); const Y = benchLay(), sx = Y.sx, tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
@@ -180,9 +183,10 @@ UI.openBench = function (mode, again) {
       + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
   else h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
   UI.open('bench', h); const sh = document.querySelector('#modal .sheet');
-  if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = Math.min(HUD.wpx, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W);
+  if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = benchK(Y);
     sh.style.setProperty('--cu', k.toFixed(3) + 'px'); sh.style.width = `calc(var(--cu)*${Y.W})`; sh.style.height = `calc(var(--cu)*${Y.H})`; }
   WIN.redraw = () => UI.openBench(null, true); if (!again) sfx('pop');
+  if (!again) [250, 800].forEach(t => setTimeout(() => { if (UI.cur !== 'bench') return; const s2 = document.querySelector('#modal .sheet'), r = s2 && s2.getBoundingClientRect(); if (!r || r.width < 50 || r.height < 50 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth || benchLay() !== Y) UI.openBench(null, true); }, t));   // (opened mid-turn: laid out again once the screen has settled)
 };
 
 // ---- the debug window: every number equipment works out (Settings > Game > Equipment numbers) ----

@@ -219,8 +219,9 @@ function roomFrame(b, key, now) {
   // Kudo's Thrift: the two clocks tick, a step a second (the clock round its 8, the cat clock's 4 there and back); the owner loops his 2 frames and the one on the bench
   // his 4, at 200 ms; the pot plant is still until someone brushes past it (bldgTick), then sways, like the bushes outside
   if (key === 'clock') return Math.floor(now) % 8;
-  if (key === 'cat') { const k = Math.floor(now) % 6; return k < 4 ? k : 6 - k; }
-  if (key === 'gum' || key === 'sitter') return Math.floor(now / F) % (key === 'gum' ? 2 : 4);   // (the owner's 2 frames, the bench sitter's 4: over and over, 200 ms each)
+  if (key === 'cat') { const k = Math.floor(now * 2) % 6; return k < 4 ? k : 6 - k; }   // (two steps a second)
+  if (key === 'gum') return Math.floor(now / 0.3) % 2;   // (the owner's 2 frames, 300 ms each: a slower bob)
+  if (key === 'sitter') return Math.floor(now / F) % 4;   // (the bench sitter's 4, 200 ms each)
   if (key === 'plant') { if (!b.brush) return 0; const k = Math.floor((now - b.brush) / 0.15), seq = [1, 2, 1, 0, 1, 0]; return k < seq.length ? seq[k] : 0; }
   return 0;
 }
@@ -251,13 +252,14 @@ function drawFence(o, cx, cy) {
 }
 function bldgTargets(px, py, consider) {   // called from findTarget: the counter inside a shop, signs
   for (const o of W.objs) {
+    if (o.k === 'bcounter' && !bldgHas(o.owner, px, py)) continue;   // (only from inside the shop: never through its wall from the street)
     if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.kind || o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
     else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }
-function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > (o.Yin != null ? Math.min(o.Yin, o.Y0 - 2) : o.Y0 - 2) && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
+function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > (o.Yback != null ? o.Yback - 4 : o.Yin != null ? Math.min(o.Yin, o.Y0 - 2) : o.Y0 - 2) && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
 function bldgIn(x, y) { for (const o of W.objs) if (o.k === 'bldg' && o.X0 !== undefined && bldgHas(o, x, y)) return o; return null; }   // the building a spot is inside, or null outdoors
 function tagSeen(o) { return o === ME || !ME || typeof W === 'undefined' || bldgIn(o.x, o.y) === bldgIn(ME.x, ME.y); }   // a name, level, chat line or emote shows only if you are on the same side of a wall: both outdoors, or both in the same building
 function bldgAt(x, y) { for (const o of W.objs) if (o.k === 'bldg' && x > o.X0 - 4 && x < o.X1 + 4 && y > o.Y0 - 12 && y < o.Y1 + 2) return o; return null; }   // (no digging in a building, or right against its walls)

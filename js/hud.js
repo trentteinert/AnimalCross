@@ -115,6 +115,7 @@ HUD.init = function () {
   HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
   HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)
+  addEventListener('orientationchange', () => [300, 900].forEach(t => setTimeout(() => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }, t)));   // (a phone turning: Safari's sizes settle a little after the turn, so the HUD and an open window fit again then)
   HUD.fit(); if (window.visualViewport) visualViewport.addEventListener('resize', () => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
 

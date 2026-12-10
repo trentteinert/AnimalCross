@@ -17,7 +17,7 @@ GEO = {
   'matt':   dict(file='Mattocks_and_more', x0=57, x1=147, top=61, rb=180, bottom=190, d0=69, d1=104, out='Outdoor gear', inn='Indoors', innf=0, front=180,   # (9 Dec art: the canvas grew 46 px on the left for the room; the outside is unchanged, so everything moved 46 right. The room is drawn now: no stand-ins)
                  solid=[(51, 13, 104, 48), (51, 13, 6, 178), (147, 13, 8, 178), (51, 180, 18, 11), (104, 180, 51, 11)],   # back wall, sides, the front wall each side of the door (Trenton draws the furniture's in the editor)
                  counter=(58, 74, 34, 24), poke=[(0, 88, 8, 6), (0, 87, 2, 1), (0, 94, 2, 1)], anim={'neon': 'Layer 5', 'mA': 'Layer 46', 'mB': 'Layer 46 (2)'}, glow={'letters': 'Layer 52'},
-                 moving={'Layer 9': 'matt', 'Layer 19': 'lamp', 'Layer 22': 'furnace', 'Smoke': 'smoke'}, outside=['smoke'], rest=['smoke'], left=47),   # (10 Dec) Matt's idle, the lamp by him flickering, the furnace and the smoke from its pipe (outside the wall: seen from the street too)   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
+                 moving={'Layer 9': 'matt', 'Layer 19': 'lamp', 'Layer 22': 'furnace', 'Smoke': 'smoke'}, outside=['smoke'], rest=['smoke'], left=47, flat=['Layer 33', 'Layer 34']),   # flat: lying on the floor, always under you (the newspapers under the desk)   # (10 Dec) Matt's idle, the lamp by him flickering, the furnace and the smoke from its pipe (outside the wall: seen from the street too)   # counter: the desk by the shopkeeper (top left); glow: layers also saved on their own (they stay in the picture) for the neon glow
   # Bits 'n Bobs (8 Dec art): groups "General store" (outside) and "Interior" (inside, frame 2). Its room is drawn: inside is the art, walls and furniture are SOLID boxes
   'bits':   dict(file='Bits_nbobs', x0=15, x1=105, top=116, rb=200, bottom=209, d0=27, d1=43, out='General store', inn='Interior', innf=0, front=198,
                  moving={'Layer 4': 'bob', 'Layer 6': 'steam', 'Layer 28': 'bits', 'Layer 11': 'bits'}, rest=['steam'],   # (10 Dec) the room's animations, by layer: Bob peeking round the lamp, the coffee's steam, Bits looking about (and the till by him): their frames go in the parts atlas, js/buildings.js plays them
@@ -113,6 +113,7 @@ for bid, G in GEO.items():
                             if dy or dx: nb += np.roll(np.roll(on, dy, 0), dx, 1)
                     z[on & (nb == 0)] = 0; fr.append(Image.fromarray(z, 'RGBA'))   # (and a lone leftover pixel: a speck of smoke that sat still in every frame)
                 pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in fr], (pb[0] - bb[0], pb[1] - bb[1]), mov[i])); continue
+            if L[i]['name'] in G.get('flat', []): continue   # (stays in the room picture)
             im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
             if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)
             parts.append(([im.crop(pb)], pb, None))

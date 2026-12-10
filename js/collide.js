@@ -15,6 +15,10 @@ function collApply(s, inst, n0) {   // after an object is put in the world: its 
   const ov = COLL.kinds[key]; if (!ov) return;
   W.solids.splice(n0);
   for (const b of ov) W.solids.push(collSolid(b, { k: inst.k, x: inst.x, y: inst.y, inst, owner: inst.gate ? inst : undefined, ovr: true }));
+  if (inst.k === 'bldg' && inst.X0 !== undefined) {   // a building: inside starts at the inner face of its back wall (the wide box along the top), so standing behind the shop, however far its wall lets you in, is still outdoors
+    const top = Math.min(...ov.map(b => b[1])), back = ov.filter(b => b[1] <= top + 2 && b[2] > (inst.X1 - inst.X0) * 0.6).sort((a, b) => b[2] - a[2])[0];
+    inst.Yback = back ? inst.y + back[1] + back[3] : null;
+  }
 }
 function collBoxes(inst) {   // this object's colliders now, relative to its spot
   return W.solids.filter(o => o.inst === inst).map(o => o.src ? JSON.parse(JSON.stringify(o.src)) : [o.x + o.box[0] - inst.x, o.y + o.box[1] - inst.y, o.box[2], o.box[3]]);
