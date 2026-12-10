@@ -160,3 +160,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 Quality stars on museum cases (1/2/3 at 50/75/95%: art coming) · T-Rex exhibit and a new set each season · level rewards every 5 levels · clothes/cosmetics (mostly gems) · wishing well (community coin project) · dowsing rod · shortcut caverns between zones · fragment shop rewards (T-Rex hat, fossil pets, dino mattock skins) · fossils with the seasonal event.
 Back pocket: museum ranks/titles and plaques · gilded collection rewards · expeditions/new islands from community projects.
 Decided against: separate museum spots per tier · player camp/house · fossil replicas · speeding up the T-Rex with fragments.
+
+## Quality stars on museum cases
+- Art: tools/src/Museum_inside_expanded.aseprite (layers 'Stars 1', 'Stars 1x2', 'Empty stars ix2') → `python3 tools/stars_export.py` → assets/museum/stars.png (row 0 small drawer, row 1 wide drawer; column = stars lit 0..3).
+- js/museum.js caseStars(): 1 star at 50% intact, 2 at 75%, 3 at 95%. A 1x1 shows its piece; 2x1 and 2x2 cases show their two best donated pieces (left drawer = best). Decorative cases with no item show nothing.

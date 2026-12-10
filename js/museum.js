@@ -14,6 +14,12 @@ function caseFinds(o) {   // the finds a museum object stands for: the pieces of
   return ITEM[o.item] ? [o.item] : [];
 }
 const isCaseObj = o => o.k === 'mprop' && !o.nosel && (o.item || o.show) && caseFinds(o).length > 0;
+const starsOf = p => p >= 95 ? 3 : p >= 75 ? 2 : p >= 50 ? 1 : 0;   // quality stars for a donated piece: 50 / 75 / 95 % intact
+function caseStars(o, spr, x, y) {   // the stars on a case's drawers (assets/museum/stars.png): a 1x1 has one small drawer, a 2x1 or 2x2 two wide drawers showing its two best pieces
+  const m = /^case_(1x1|2x1|2x2)/.exec(o.n || ''), img = ASSET.img.museum_stars; if (!m || !img || !o.item) return;
+  const ps = caseFinds(o).filter(id => S.don[id] != null).map(id => S.donP[id] | 0).sort((a, b) => b - a), wide = m[1] !== '1x1';
+  for (let i = 0; i < (wide ? 2 : 1); i++) g.drawImage(img, starsOf(ps[i] | 0) * 10, wide ? 4 : 0, 10, 4, x + 4 + i * 15, y + spr.height - 9, 10, 4);
+}
 const isCuratorObj = o => o.k === 'mprop' && /^curator/.test(o.n || '');
 function museumTargets(px, py, consider) {   // called from findTarget: a case you stand in front of, the curator you stand near
   if (W.theme !== 'museum') return;
