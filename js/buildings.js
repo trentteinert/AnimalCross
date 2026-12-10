@@ -216,11 +216,11 @@ function roomFrame(b, key, now) {
     const st = A.matt, q = []; let to; do to = Math.floor(Math.random() * 5); while (to === st.f);
     for (let f = st.f; f !== to;) { f += to > f ? 1 : -1; q.push([f, 0.12]); }
     q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.8, 2.5); st.f = to; return q; });
-  // Kudo's Thrift: the two clocks tick, a step a second (the clock round its 8, the cat clock's 4 there and back); the owner and the one on the bench play the file's
-  // 8 frames over and over, as Aseprite does (his bubble, their phone); the pot plant is still until someone brushes past it (bldgTick), then sways, like the bushes outside
+  // Kudo's Thrift: the two clocks tick, a step a second (the clock round its 8, the cat clock's 4 there and back); the owner loops his 2 frames and the one on the bench
+  // his 4, at 200 ms; the pot plant is still until someone brushes past it (bldgTick), then sways, like the bushes outside
   if (key === 'clock') return Math.floor(now) % 8;
   if (key === 'cat') { const k = Math.floor(now) % 6; return k < 4 ? k : 6 - k; }
-  if (key === 'gum' || key === 'sitter') return Math.floor(now / F) % 8;
+  if (key === 'gum' || key === 'sitter') return Math.floor(now / F) % (key === 'gum' ? 2 : 4);   // (the owner's 2 frames, the bench sitter's 4: over and over, 200 ms each)
   if (key === 'plant') { if (!b.brush) return 0; const k = Math.floor((now - b.brush) / 0.15), seq = [1, 2, 1, 0, 1, 0]; return k < seq.length ? seq[k] : 0; }
   return 0;
 }
