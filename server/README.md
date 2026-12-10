@@ -12,4 +12,4 @@ The game on `localhost` connects to `ws://127.0.0.1:8787/island/main` by itself.
     npx wrangler deploy
 Wrangler prints the address, e.g. `https://littledig-server.<you>.workers.dev`. Put it in `NET_SERVER` in `js/data.js` as `wss://...`
 and push: the Netlify site then connects to it. To keep other sites from joining, set the game's address as an allowed origin:
-    npx wrangler secret put ORIGINS      # e.g. https://your-site.netlify.app
+    npx wrangler secret put ORIGINS      # e.g. https://kudoskeepdigging.com

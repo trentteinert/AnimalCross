@@ -11,7 +11,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Plain canvas game with no build step. Scripts load in the order in `index.html`. All scripts share one global scope, so a new top-level name can clash with an existing one (this already happened with `zoneAt` and `DC`).
 
 ## Hosting
-- **Game:** Netlify, https://gregarious-custard-0b6225.netlify.app (`netlify.toml`, publishes the repo root).
+- **Game:** https://kudoskeepdigging.com (from 10 Dec; Netlify custom domain, the old https://gregarious-custard-0b6225.netlify.app still works) (`netlify.toml`, publishes the repo root).
 - **Multiplayer server:** Cloudflare Worker + Durable Object at https://littledig-server.angelasbirthday.workers.dev (`server/`). One `Island` object per island, at `/island/main`.
   - Deploy: `cd server && CLOUDFLARE_API_TOKEN=placeholder CLOUDFLARE_ACCOUNT_ID=7ea3d7ae0904ad33bb79ebfa4f841bdf npx wrangler deploy`.
   - The real token is saved as a network secret for `api.cloudflare.com` on the "2D Pixel Art Game" cloud environment. The proxy swaps it in for the placeholder.
@@ -137,7 +137,7 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 ## Google / Apple sign-in (js/auth.js)
 - "Continue with Google" in Settings > Account sends you to Supabase's /auth/v1/authorize?provider=google; you come back with the session in the address (AUTH.fromLink), then the usual cloud-save check runs. Errors come back the same way and show in the form.
 - Setup (Trenton): Google Cloud console > APIs & Services > Credentials > OAuth client ID (Web). Authorized redirect URI: https://fdlkvjxsxconlmgtonee.supabase.co/auth/v1/callback. Paste the client ID and secret into Supabase > Authentication > Providers > Google, and switch it on.
-  Supabase > Authentication > URL Configuration: Site URL https://gregarious-custard-0b6225.netlify.app, and add it (plus http://localhost:5173) to Redirect URLs.
+  Supabase > Authentication > URL Configuration: Site URL https://kudoskeepdigging.com, and add it, https://www.kudoskeepdigging.com, the old Netlify address and http://localhost:5173 to Redirect URLs.
 - Apple: same idea (Supabase > Providers > Apple, with a Services ID and key from the Apple Developer site); then add a "Continue with Apple" button like Google's (OAUTH already lists apple).
 
 ## One active game per account, and the away timer (js/net.js, server/src/index.js)
