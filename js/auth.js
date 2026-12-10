@@ -37,7 +37,16 @@ AUTH.signOut = async function () {   // your progress goes up to your account, t
   const t = AUTH.s && AUTH.s.at; AUTH.keep(null); AUTH.ready = false; try { if (t) await AUTH.req('/auth/v1/logout', null, t); } catch (e) { }
   AUTH.adopt(null); return true;
 };
-AUTH.fromLink = function () {   // back from the confirmation email: the session comes in the address (#access_token=...)
+const OAUTH = { google: 'Google', apple: 'Apple' };   // sign in with these (each switched on in Supabase: Authentication > Providers; see HANDOFF.md)
+AUTH.oauth = function (prov) {   // off to Google (or Apple) to sign in; they send you back here with the session in the address (AUTH.fromLink)
+  try { sessionStorage.setItem('littledig.oauth', prov); } catch (e) { }
+  location.href = SB_URL + '/auth/v1/authorize?provider=' + prov + '&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+};
+AUTH.fromLink = function () {   // back from the confirmation email, or from Google or Apple: the session comes in the address (#access_token=...)
+  let prov = null; try { prov = sessionStorage.getItem('littledig.oauth'); sessionStorage.removeItem('littledig.oauth'); } catch (e) { }
+  AUTH.via = prov && OAUTH[prov] ? OAUTH[prov] : null;
+  const bad = /error_description=/.test(location.hash) ? new URLSearchParams(location.hash.slice(1)) : /error_description=/.test(location.search) ? new URLSearchParams(location.search) : null;
+  if (bad) { AUTH.err = (AUTH.via ? AUTH.via + ' sign-in didn\'t work: ' : '') + (bad.get('error_description') || 'try again').replace(/\+/g, ' '); history.replaceState(null, '', location.pathname); setTimeout(() => UI.toast(AUTH.err, 'info'), 1500); return false; }
   if (!/access_token=/.test(location.hash)) return false; const q = new URLSearchParams(location.hash.slice(1));
   AUTH.keep({ at: q.get('access_token'), rt: q.get('refresh_token'), exp: +q.get('expires_at') || Date.now() / 1000 + (+q.get('expires_in') || 3600), user: null });
   history.replaceState(null, '', location.pathname + location.search); return true;
@@ -78,7 +87,7 @@ AUTH.push = async function (force) {   // the save, up to the cloud (every 10 se
 };
 AUTH.start = function () {
   if (!AUTH.on()) return; AUTH.load(); let back = AUTH.fromLink();
-  const check = () => { if (AUTH.s && !AUTH.ready && !SAVE_LOCK && !AUTH.syncing) { AUTH.syncing = true; AUTH.sync(back).then(() => { if (back && AUTH.ready) UI.toast('Email confirmed: you are signed in', 'gold'); back = false; }).catch(() => { AUTH.status = 'Offline: will sync later'; }).finally(() => { AUTH.syncing = false; }); } };
+  const check = () => { if (AUTH.s && !AUTH.ready && !SAVE_LOCK && !AUTH.syncing) { AUTH.syncing = true; AUTH.sync(back).then(() => { if (back && AUTH.ready) UI.toast(AUTH.via ? 'Signed in with ' + AUTH.via : 'Email confirmed: you are signed in', 'gold'); back = false; }).catch(() => { AUTH.status = 'Offline: will sync later'; }).finally(() => { AUTH.syncing = false; }); } };
   check();   // (signed in already: maybe the other device has played since)
   setInterval(() => { check(); AUTH.push(false); }, 10000); addEventListener('pagehide', () => AUTH.push(true)); addEventListener('blur', () => AUTH.push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) AUTH.push(true); });
   try { if (sessionStorage.getItem('littledig.synced')) { sessionStorage.removeItem('littledig.synced'); setTimeout(() => UI.toast('Loaded your newer progress from another device', 'gold'), 1500); } } catch (e) { }
@@ -87,11 +96,12 @@ AUTH.start = function () {
 HUD.p_acct = function () {
   const u = AUTH.user();
   if (u && u.email) { HUD.sheet('hacct', { title: 'Account', rows: [{ name: u.email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }] }); return; }
-  HUD.sheet('hacct', { title: 'Account', ph: 78, body: (W, py) => `<p class="cempty" style="${cp(12, py + 3, W - 24, 9)}">Sign in to keep your progress online and play on any device.</p>`
+  HUD.sheet('hacct', { title: 'Account', ph: 92, body: (W, py) => `<p class="cempty" style="${cp(12, py + 3, W - 24, 9)}">Sign in to keep your progress online and play on any device.</p>`
     + `<input id="acmail" class="acin" type="email" placeholder="Email" autocomplete="email" style="${cp(12, py + 14, W - 24, 11)}">`
     + `<input id="acpw" class="acin" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="${cp(12, py + 28, W - 24, 11)}">`
     + `<p id="acerr" class="acerr" style="${cp(12, py + 41, W - 24, 12)}">${esc(AUTH.err || AUTH.note)}</p>`
-    + `<span class="spill go${AUTH.busy ? ' dis' : ''}" data-act="acctin" style="${cp(12, py + 55, (W - 28) / 2, 12)}">Log in</span><span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctup" style="${cp(W / 2 + 2, py + 55, (W - 28) / 2, 12)}">Sign up</span>` });
+    + `<span class="spill go${AUTH.busy ? ' dis' : ''}" data-act="acctin" style="${cp(12, py + 55, (W - 28) / 2, 12)}">Log in</span><span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctup" style="${cp(W / 2 + 2, py + 55, (W - 28) / 2, 12)}">Sign up</span>`
+    + `<span class="spill${AUTH.busy ? ' dis' : ''}" data-act="acctoa:google" style="${cp(12, py + 71, W - 24, 12)}">Continue with Google</span>` });   // (Apple: another button like this one, once its Supabase provider is set up)
 };
 AUTH.form = async function (kind) {
   const em = (document.getElementById('acmail') || {}).value || '', pw = (document.getElementById('acpw') || {}).value || '';

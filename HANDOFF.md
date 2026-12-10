@@ -133,3 +133,9 @@ Notes for the next session. Read this, then `README.md` and `server/README.md`.
 - Art: tools/src/Community_find.aseprite → tools/bones_export.py → assets/props/bones.png (6 pieces, 32x32, laid in the quad hole).
 - Test: add ?big to the address to make every dig a big find (works any time after the walkthrough's scripted digs; a toast says it's on, and a dig that can't be one says why). On iPhone, Safari and the home-screen app keep separate saves.
 - Local only for now: the bone, fragments and season % aren't shared with other players yet. Fragments have nothing to spend on yet.
+
+## Google / Apple sign-in (js/auth.js)
+- "Continue with Google" in Settings > Account sends you to Supabase's /auth/v1/authorize?provider=google; you come back with the session in the address (AUTH.fromLink), then the usual cloud-save check runs. Errors come back the same way and show in the form.
+- Setup (Trenton): Google Cloud console > APIs & Services > Credentials > OAuth client ID (Web). Authorized redirect URI: https://fdlkvjxsxconlmgtonee.supabase.co/auth/v1/callback. Paste the client ID and secret into Supabase > Authentication > Providers > Google, and switch it on.
+  Supabase > Authentication > URL Configuration: Site URL https://gregarious-custard-0b6225.netlify.app, and add it (plus http://localhost:5173) to Redirect URLs.
+- Apple: same idea (Supabase > Providers > Apple, with a Services ID and key from the Apple Developer site); then add a "Continue with Apple" button like Google's (OAUTH already lists apple).

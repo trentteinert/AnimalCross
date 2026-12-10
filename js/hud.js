@@ -388,6 +388,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'hemo': UI.close(); HUD.emojiPop(false); doEmote(p1); return true;
     case 'hstab': HP.stab = p1; HUD.p_set(); sfx('pop'); return true;
     case 'acctopen': if (AUTH.on()) { AUTH.err = ''; AUTH.note = ''; HUD.p_acct(); } return true;
+    case 'acctoa': if (!AUTH.busy && OAUTH[p1]) { AUTH.busy = true; AUTH.note = 'Opening ' + OAUTH[p1] + '…'; HUD.p_acct(); AUTH.oauth(p1); } return true;
     case 'acctin': case 'acctup': if (!AUTH.busy) AUTH.form(a === 'acctup' ? 'up' : 'in'); return true;
     case 'acctout': AUTH.signOut(); return true;   // (the page starts over as a new game: js/auth.js)
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
