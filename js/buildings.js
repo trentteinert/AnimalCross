@@ -203,15 +203,15 @@ function roomFrame(b, key, now) {
     q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.7, 2.2); st.f = to; return q; });
   if (key === 'steam') return roomQ(A.steam || (A.steam = { q: [[4, r(1, 5)]], t: now }), now, () => [[0, F], [1, F], [2, F], [3, F], [4, r(3, 8)]]);   // frame 4: no steam (made in the export); a puff every few seconds
   if (key === 'bob') { if (!b.peek) return 0; const t = now - b.peek, S = BOB_PEEK.step, k = Math.floor(t / S), hold = 3 * S + BOB_PEEK.hold; if (k < 3) return k + 1; if (t < hold) return 3; const back = Math.floor((t - hold) / S); return back < 3 ? 2 - back : 0; }   // a quick look round the lamp at whoever came in, and straight back: he doesn't want you to see his face
-  if (key === 'furnace' || key === 'smoke') return Math.floor(now / F) % 5;
+  if (key === 'furnace' || key === 'smoke') { const f = roomQ(A.burn || (A.burn = { q: [], t: now }), now, () => {   // in bursts: a few puffs, then a pause of 2-5 s (the furnace still, the smoke gone: frame 5, made in the export)
+      const q = [], n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) q.push([k, F]); q.push([-1, r(2, 5)]); return q; });
+    return f >= 0 ? f : key === 'smoke' ? 5 : 0; }
   if (key === 'lamp') return roomQ(A.lamp || (A.lamp = { q: [], t: now }), now, () => {   // lit (frame 1) a while; then a flicker: a few quick frames, 100 ms each, sometimes all the way out
     const q = [[0, r(2.5, 9)]], n = 2 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) q.push([1 + Math.floor(Math.random() * 4), 0.1], [0, Math.random() < 0.4 ? 0.1 : 0.2]); return q; });
-  if (key === 'matt') return roomQ(A.matt || (A.matt = { q: [], t: now }), now, () => {   // still a while, then one spurt
-    const q = [[0, r(2, 6)]], k = Math.random();
-    if (k < 0.35) q.push([1, F], [2, F], [3, F], [4, F], [0, F]);   // his idle, the whole thing
-    else if (k < 0.7) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) q.push([1, F], [0, F]); }   // bobbing up and down
-    else q.push([2, r(0.8, 2)], [4, r(0.6, 1.6)], [Math.random() < 0.5 ? 3 : 2, r(0.4, 1)]);   // looking about
-    return q; });
+  if (key === 'matt') return roomQ(A.matt || (A.matt = { q: [], t: now, f: 0 }), now, () => {   // like Bits: through every frame between to a new one, quickly, and he holds there
+    const st = A.matt, q = []; let to; do to = Math.floor(Math.random() * 5); while (to === st.f);
+    for (let f = st.f; f !== to;) { f += to > f ? 1 : -1; q.push([f, 0.12]); }
+    q[q.length - 1][1] = Math.random() < 0.3 ? r(2.5, 5) : r(0.8, 2.5); st.f = to; return q; });
   return 0;
 }
 function drawBldg(o, cx, cy, now) {
