@@ -265,7 +265,8 @@ HUD.p_com = function () {
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Community</b>${tab === 'perm' ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}"><img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + [['season', 'Seasonal'], ['perm', 'Permanent']].map(([id, l], k) => `<button class="ctab${id === tab ? ' on' : ''}" data-act="hcomtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
-  if (tab === 'season') h += `<div class="cseas" style="${cp(11, 34, pw - 8, ph - 8)}"><b>${esc(SEASON.name)}</b><span>${esc(SEASON.ends)}</span><p>${esc(SEASON.desc)}</p></div>`;
+  if (tab === 'season') { const sp = SEASON.pic && SEASON.pic(SEASON.pct), dp = HUD.wpx * (window.devicePixelRatio || 1), k0 = sp ? Math.min((pw - 20) / sp.width, (ph - 44) / sp.height) : 0, ks = k0 * dp >= 1 ? Math.floor(k0 * dp) / dp : k0;   // the season exhibit's picture, as big as fits in whole screen pixels
+    h += `<div class="cseas" style="${cp(11, 34, pw - 8, ph - 8)}">${sp && ks > 0 ? `<img class="cspic" src="${dataURL(sp, sp.key)}" alt="" style="width:calc(var(--cu)*${(sp.width * ks).toFixed(3)});height:calc(var(--cu)*${(sp.height * ks).toFixed(3)})">` : ''}<b>${esc(SEASON.name)}</b><span>${esc(SEASON.ends)}</span><p>${esc(SEASON.desc)}</p></div>`; }
   else {   // one exhibit at a time: the four as thumbnails down the right of the box (the chosen one taller), the chosen exhibit large beside them; its name and pieces under the box
     const n = EXHIBIT_SETS.length, gap = 3, tw = 22, tx = 7 + pw - 4 - tw, avail = ph - 8, hn = Math.min(tw, Math.floor((avail - gap * (n - 1)) / (n + 1))), hs = avail - gap * (n - 1) - hn * (n - 1), sel = HP.cex = sel0;
     const picOf = (set, st) => { const pieces = EXHIBITS.filter(e => e.set === set), p = exhibitPic(set); return p ? `<img class="pic" src="${dataURL(p, 'hx' + set + pieces.map(e => exFound(e.id) ? 1 : 0).join(''))}" alt=""${st ? ` style="${st}"` : ''}>` : ''; };
@@ -280,7 +281,7 @@ HUD.p_com = function () {
   }
   if (tab !== 'perm') h += `<img class="cbar" src="${dataURL(comBar(bw, pct), 'cbar' + bw + ':' + pct.toFixed(3))}" alt="" style="${cp(7, PB + 2, bw, 17)}">`;
   const lines = tab === 'season'
-    ? [`<b>Season progress ${Math.round(SEASON.pct * 100)}%</b>`, `<span>Events attended: ${st.events | 0}</span>`, `<span>Your donations: ${st.dons | 0}</span>`, `<span>Kudos earned: ${st.kudos | 0}</span>`]
+    ? [`<b>Season progress ${Math.round(SEASON.pct * 100)}%</b>`, `<span>Events attended: ${st.events | 0}</span>`, (typeof bigMine === 'function' ? `<span>Fragments you brought: ${bigMine()}</span>` : `<span>Your donations: ${st.dons | 0}</span>`), `<span>Kudos earned: ${st.kudos | 0}</span>`]
     : [`<b>Exhibit pieces ${piecesHave}/${piecesAll}</b>`, `<span>Your kudos: ${S.kudos | 0}</span>`, `<span>${nx ? `Next dig site: ${esc(nx.n)} at ${nx.kudos}` : 'Every dig site is open'}</span>`, `<span>Pieces turn up at any dig site</span>`];
   const iy = PB + 22; if (tab !== 'perm') h += `<div class="cinfo cominfo" style="${cp(9, iy, W - 18, H - iy - 4)}">${lines.join('')}</div>`;
   UI.open('hcom', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk'); sh.classList.add('clog', 'com'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_com;

@@ -8,13 +8,17 @@
 //   who adds it to the season's total (S.bigS.given). (The season's total is still each player's own for now.)
 //   Online the event is shared through the server (server/src/index.js: 'bigstart', 'bigdug' -> 'big'); offline, or on a server without them, it is just yours.
 //   Test: ?big in the address makes every dig a big find while none is going.
-const BIGS = { id: 'trex', n: 'T-Rex', goal: 6, pieces: [['head', 'T-Rex Skull'], ['larm', 'T-Rex Left Arm'], ['rarm', 'T-Rex Right Arm'], ['lleg', 'T-Rex Left Leg'], ['rleg', 'T-Rex Right Leg'], ['tail', 'T-Rex Tail']] };   // (pieces: in assets/props/bones.png order)
+const BIGS = { id: 'trex', n: 'T-Rex', goal: 200, island: null, pieces: [['head', 'T-Rex Skull Fragment'], ['larm', 'T-Rex Arm Fragment'], ['rarm', 'T-Rex Arm Fragment'], ['lleg', 'T-Rex Leg Fragment'], ['rleg', 'T-Rex Leg Fragment'], ['tail', 'T-Rex Tail Fragment']] };   // (pieces: in assets/props/bones.png order; a big find gives a fragment of one, not the whole bone)
+//   goal: fragments the whole island brings the curator to finish the season's T-Rex (meant to take 2-3 weeks: tune here). island: the server's count {id, n, g: by piece} (server/src/index.js 'bigturn' -> 'seas')
 const BIG = { every: 3600, jitter: 0.2, first: [600, 2400], life: 300, digK: 0.45, fragMore: 0.35 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments
 const BIG_TEST = /[?&]big\b/.test(location.search);   // ?big in the address: every dig is a big find, and a dig that can't be one says why
 const nowS = () => Date.now() / 1000;
 const bigFrag = n => { S.frag = (S.frag | 0) + n; S.fragAll = (S.fragAll | 0) + n; };   // (S.fragAll: every fragment ever found, for the leaderboard: S.frag is what you have to spend)
 function bigSeason() { if (!S.bigS || S.bigS.id !== BIGS.id) S.bigS = { id: BIGS.id, carry: [], given: {} }; return S.bigS; }
-const bigPct = () => Math.min(1, Object.values(bigSeason().given).reduce((a, b) => a + b, 0) / BIGS.goal);
+const bigMine = () => Object.values(bigSeason().given).reduce((a, b) => a + b, 0);   // fragments you have brought in
+const bigTotal = () => BIGS.island && BIGS.island.id === BIGS.id ? BIGS.island.n | 0 : bigMine();   // the island's (online), else your own
+const bigPct = () => Math.min(1, bigTotal() / BIGS.goal);
+function bigSeasGot(z) { if (!z || z.id !== BIGS.id) return; BIGS.island = z; if (UI.isOpen && UI.cur === 'hcom' && WIN.redraw) WIN.redraw(); }   // (js/net.js: 'seas' and the welcome)
 function bigDue() {
   if (BIG_TEST) return true;
   if (!S.bigAt) { S.bigAt = nowS() + rnd(BIG.first[0], BIG.first[1]); saveState(); }
@@ -52,7 +56,7 @@ function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 b
   const opts = [];
   for (const bx of [a.tx - 1, a.tx]) for (const by of [a.ty - 1, a.ty]) if (bigTiles({ bx, by }).every(([x, y]) => (x === a.tx && y === a.ty) || bigSpotOk(x, y, a.zone, a.depth))) opts.push([bx, by]);
   if (!opts.length) return bigNo('no room here for a 2x2 find. Try open ground');
-  const [bx, by] = opts[Math.floor(Math.random() * opts.length)], given = bigSeason().given, fewest = Math.min(...BIGS.pieces.map(p => given[p[0]] | 0));
+  const [bx, by] = opts[Math.floor(Math.random() * opts.length)], given = (BIGS.island && BIGS.island.g) || bigSeason().given, fewest = Math.min(...BIGS.pieces.map(p => given[p[0]] | 0));
   const pick = BIGS.pieces.map((p, i) => i).filter(i => (given[BIGS.pieces[i][0]] | 0) === fewest);   // (the pieces the museum has fewest of)
   S.big = { p: pick[Math.floor(Math.random() * pick.length)], bx, by, area: AREA, zone: a.zone | 0, place: bigPlace(a.tx, a.ty), dug: [[a.tx, a.ty]], work: 0, until: Date.now() + BIG.life * 1000, mine: true };
   S.bigAt = nowS() + BIG.every * (1 + rnd(-BIG.jitter, BIG.jitter));
@@ -126,13 +130,14 @@ function bigDraw(cx, cy) {   // the bone in its hole (only where it is dug so fa
 function bigTurnIn() {   // at the curator: the pieces you carry go to the season's exhibit
   const s = bigSeason(); if (!s.carry.length) return false;
   for (const p of s.carry) s.given[p] = (s.given[p] | 0) + 1;
-  const names = s.carry.map(p => (BIGS.pieces.find(q => q[0] === p) || [p, p])[1]), total = Object.values(s.given).reduce((a, b) => a + b, 0);
+  if (typeof NET !== 'undefined' && NET.on) { for (let i = 0; i < s.carry.length; i += 3) NET.send({ t: 'bigturn', id: BIGS.id, k: s.carry.slice(i, i + 3) }); if (BIGS.island) BIGS.island.n = (BIGS.island.n | 0) + s.carry.length; }   // (the server's answer sets the real count)
+  const names = [...new Set(s.carry.map(p => (BIGS.pieces.find(q => q[0] === p) || [p, p])[1]))];
   s.carry = []; saveState();
-  UI.banner('The curator takes your ' + names.join(', ') + '!', `${BIGS.n} exhibit: ${Math.round(bigPct() * 100)}% (${Math.min(total, BIGS.goal)} of ${BIGS.goal} pieces)`); sfx('rare');
+  UI.banner('The curator takes your ' + names.join(', ') + '!', `The island's ${BIGS.n}: ${Math.round(bigPct() * 100)}% (${Math.min(bigTotal(), BIGS.goal)} of ${BIGS.goal} fragments)`); sfx('rare');
   return true;
 }
 if (typeof UI !== 'undefined' && UI.openTalk) { const talk = UI.openTalk; UI.openTalk = function (...a) { if (bigTurnIn()) { setTimeout(() => talk.apply(UI, a), 1600); return; } return talk.apply(UI, a); }; }
-if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Dig it up piece by piece and bring each piece to the curator.'; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
+if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Big digs turn up fragments of it: bring them to the curator and the whole island fills in the skeleton.'; SEASON.pic = trexPic; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
 if (BIG_TEST) setTimeout(() => UI.toast('Big find test is on: your next dig turns one up', 'gold'), 4000);
 // ---- the fragment shop (placeholder, 10 Dec): Fossil Fran stands by the curator. Season-only rewards for bone fragments are coming: for now she shows what is planned.
 const FRAG_SHOP = { x: 578, y: 494, name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
@@ -147,3 +152,16 @@ UI.openFragShop = function () {
   const rows = FRAG_SHOP.items.map(([n, d]) => ({ pic: '<span class="lbr">?</span>', name: esc(n), sub: esc(d), btn: { label: 'Soon', dis: true, w: 27 } }));
   UI.listWin('fragshop', { title: 'Fragment Shop', count: `<img class="sc" src="assets/ui/hud/ic_frag.png" alt="">${S.frag | 0}`, rows, fit: 4, note: 'Season rewards for bone fragments are coming soon. Keep digging at big finds!', pk: 'fragshop' }); sfx('pop');
 };
+
+// The season exhibit's picture in the community window (js/hud.js): the T-Rex (tools/trex_export.py) faded out, its bits filling in with colour as the island's bar fills
+const TREX = { img: null, map: null, ok: 0, N: 0 };
+(function () { const ld = (src, k) => { const im = new Image(); im.onload = () => { TREX[k] = im; if (++TREX.ok === 2 && UI.isOpen && UI.cur === 'hcom' && WIN.redraw) WIN.redraw(); }; im.src = src; }; ld('assets/ui/trex.png', 'img'); ld('assets/ui/trex_map.png', 'map'); })();
+function trexPic(pct) {
+  if (TREX.ok < 2) return null;
+  const w = TREX.img.width, h = TREX.img.height, cv = mk(w, h), q = cv.g; q.drawImage(TREX.img, 0, 0);
+  const d = q.getImageData(0, 0, w, h), m = mk(w, h); m.g.drawImage(TREX.map, 0, 0); const md = m.g.getImageData(0, 0, w, h).data;
+  if (!TREX.N) { for (let i = 0; i < md.length; i += 4) if (md[i + 3]) TREX.N = Math.max(TREX.N, md[i] + 1); }
+  const lit = Math.floor(clamp(pct, 0, 1) * TREX.N + 1e-6), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3] || md[i] < lit) continue; const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2], f = 0.62; p[i] = l * (1 - f) + 222 * f; p[i + 1] = l * (1 - f) + 214 * f; p[i + 2] = l * (1 - f) + 196 * f; }   // not filled in yet: grey, faded toward the page
+  q.putImageData(d, 0, 0); cv.key = 'trex' + lit; return cv;
+}

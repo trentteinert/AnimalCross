@@ -1,7 +1,7 @@
 // The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
 // The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
 // Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
-//   client -> server: hello {name, look, x, y, d, a, pid, dev, tok}, stat {pid, xp, ku, fi, fr}, lb {per: 'week' | 'all'}, act, bigstart, bigdug, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   client -> server: hello {name, look, x, y, d, a, pid, dev, tok}, stat {pid, xp, ku, fi, fr}, lb {per: 'week' | 'all'}, act, bigstart, bigdug, bigturn {id, k: [piece keys]}, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
 //   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, chat {id, name, text, a}, chat-no {why}, rename {name, was, why}, namechk {name, ok, why}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
 import { DurableObject } from 'cloudflare:workers';
 
@@ -9,7 +9,9 @@ const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's 
 const LOCK_LIFE = 60000;
 const AFK_MS = 60000;   // ms without input after which a game counts as away (the game's NET_AFK, js/net.js): another device may then take the account over
 const BIG_LIFE = 300000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
-const BIG_PIECES = 6;   // ms a dig spot stays taken if its digger vanishes without saying so
+const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
+const SEASON_ID = 'trex', SEASON_KEYS = ['head', 'larm', 'rarm', 'lleg', 'rleg', 'tail'];   // the season's exhibit: everyone's fragments brought to the curator add up here (the game's BIGS, js/bigfind.js)
+
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
 // Word filter for chat and names: a copy of js/filter.js (the game runs it too, to tell you at once). Keep the two in step.
 //   hate: slurs and degrading words. A message with one is not sent at all, and a name with one is refused.
@@ -135,7 +137,7 @@ export class Island extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map(); this.chatT = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // the game's heartbeat, answered without waking the island; its time is how we know a player is still there (alarm)
-    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; this.big = (await ctx.storage.get('big')) || null; });   // (kept in storage: the island may sleep between visits)
+    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; this.big = (await ctx.storage.get('big')) || null; this.seas = (await ctx.storage.get('seas')) || null; });   // (kept in storage: the island may sleep between visits)
   }
   async fetch(req) {
     const live = this.ctx.getWebSockets().length; if (live >= MAX_PLAYERS) return new Response('Island full', { status: 503 });
@@ -169,6 +171,7 @@ export class Island extends DurableObject {
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
   pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
+  seasPub() { const z = this.seas && this.seas.id === SEASON_ID ? this.seas : { id: SEASON_ID, n: 0, g: {} }; return { id: z.id, n: z.n, g: z.g }; }   // the season exhibit: fragments brought in, in all and by piece
   bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
     const b = this.big; if (!b || b.until <= Date.now()) return null;
     return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - Date.now(), who: b.who };
@@ -193,7 +196,7 @@ export class Island extends DurableObject {
       if (p.key) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key) { this.send(w, { t: 'kicked' }); this.gone(w); w.serializeAttachment(Object.assign(q, { ready: false, id: null })); } }   // the same player in another window or device: that one is closed (one of you on the island at a time)
       const nm = await this.claimName(p, p.name); if (nm.name !== p.name) { this.send(ws, { t: 'rename', name: nm.name, was: p.name, why: nm.why }); p.name = nm.name; }   // (a name someone else has, or one not allowed: a numbered one instead)
       ws.serializeAttachment(p); if (this.prune()) this.save();
-      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList(), big: this.bigPub() });
+      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList(), big: this.bigPub(), seas: this.seasPub() });
       this.cast(ws, { t: 'join', p: this.pub(p) }); return;
     }
     if (!p.ready) return;
@@ -240,6 +243,12 @@ export class Island extends DurableObject {
         const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
         this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, who: p.name }; this.ctx.storage.put('big', this.big);
         this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
+      }
+      case 'bigturn': {   // fragments of the season's find brought to the curator: they count for the whole island (at most 3 at a time)
+        if (m.id !== SEASON_ID || !Array.isArray(m.k)) return; const ks = m.k.slice(0, 3).filter(k => SEASON_KEYS.includes(k)); if (!ks.length) return;
+        if (!this.seas || this.seas.id !== SEASON_ID) this.seas = { id: SEASON_ID, n: 0, g: {} };
+        for (const k of ks) { this.seas.n++; this.seas.g[k] = (this.seas.g[k] | 0) + 1; } this.ctx.storage.put('seas', this.seas);
+        const out = { t: 'seas', s: this.seasPub() }; this.send(ws, out); this.cast(ws, out); return;
       }
       case 'bigdug': {   // one of its spots dug
         const b = this.bigPub(), tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096); if (!b || tx == null || ty == null || tx < b.bx || tx > b.bx + 1 || ty < b.by || ty > b.by + 1) return;
