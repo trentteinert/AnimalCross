@@ -153,7 +153,7 @@ const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat 
 HUD.panel = function (k) { if (k === 'emoji') { if (UI.isOpen) UI.close(); HUD.emojiPop(); sfx('pop'); return; } HUD.emojiPop(false); const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
 // The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
 // the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
-const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep'], ['ach', '<img class="tico" src="assets/ui/hud/ic_ach.png" alt="Awards">']];   // (Awards: the achievements window, js/tasks.js)
+const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];   // (the achievements: their own trophy button in the title row, not a tab)
 const cp = (x, y, w, h) => `left:calc(var(--cu)*${x});top:calc(var(--cu)*${y});width:calc(var(--cu)*${w});height:calc(var(--cu)*${h})`;
 const bestOdds = r => { let b = 1; for (let t = 2; t <= 3; t++) if ((ART_W[t][r] / ART_W[t].reduce((a, v) => a + v, 0)) > (ART_W[b][r] / ART_W[b].reduce((a, v) => a + v, 0))) b = t; return SITES.find(z => z.tier === b); };   // the site where a rarity turns up most often
 function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pixel clear of the slot's edge): small art is blown up by whole steps, big art shrunk with crisp edges; pale art gets a soft outline so it shows on the cream
@@ -183,9 +183,9 @@ HUD.p_log = function () {
   const gx = 7 + 4, gy = 30 + 4, slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
   const per = cols * rows, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
-  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Collection Log</b><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
+  let h = `<b class="ct" style="${cp(6, 4, W - 66, 12)}">Collection Log</b><button class="cach" data-act="hlogach" aria-label="Achievements" title="Achievements" style="${cp(W - 62, 4, 13, 13)}"><img src="assets/ui/hud/ic_ach.png" alt=""></button><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   const tw = Math.floor((W - 18 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
-  CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}"${id === 'ach' ? ' aria-label="Awards" title="Awards"' : ''} style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
+  CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
   list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
     h += `<button class="cslot${i.id === HP.detail ? ' on' : ''}${show ? '' : ' dim'}${ok && logDone(i.id) ? ' done' : ''}${S.logNew && S.logNew[i.id] ? ' new' : ''}" data-act="hlogsel:${i.id}" title="${show ? esc(i.name) : '???'}" style="${slotAt(k)}">${clogPic(i.id, bestTier(i.id), 12)}</button>`; });
   for (let k = list.slice(pg * per, pg * per + per).length; k < per; k++) h += `<span class="cslot empty" style="${slotAt(k)}"></span>`;   // (the rest of the page: empty slots)
@@ -377,7 +377,8 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'wpg': WIN.page[p1] = (WIN.page[p1] | 0) + +p2; if (WIN.redraw) WIN.redraw(); return true;
     case 'hcomtab': HP.ctab = p1; HUD.p_com(); return true;
     case 'hcomex': HP.cex = +p1; HUD.p_com(); sfx('pop'); return true;
-    case 'hlogtab': if (p1 === 'ach') { UI.openAch(); return true; } HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
+    case 'hlogach': UI.openAch(); return true;
+    case 'hlogtab': HP.tab = p1; HP.detail = null; HP.tier = 0; HUD.p_log(); return true;
     case 'hshow': UI.close(); showOff(p1, +p2); return true;
     case 'hlogsel': HP.detail = p1; HP.tier = 0; if (S.logNew && S.logNew[p1]) { delete S.logNew[p1]; saveState(); HUD.drawLogBadge(); } HUD.p_log(); return true;
     case 'hlogback': HP.detail = null; HUD.p_log(); return true;

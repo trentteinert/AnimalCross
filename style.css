@@ -732,3 +732,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .tico{height:1.1em;width:auto;image-rendering:pixelated;vertical-align:-0.15em;margin-right:0.3em}
 .ctab .tico{height:calc(var(--cu)*7);margin:0}
 .achpic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated}.achpic.dim{filter:grayscale(1) brightness(.75);opacity:.45}
+.clog .cach{background:url(assets/ui/clog/slot.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .cach img{width:calc(var(--cu)*9);height:calc(var(--cu)*9);image-rendering:pixelated}.clog .cach:active{transform:translateY(var(--cu))}
