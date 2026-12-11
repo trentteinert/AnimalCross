@@ -300,6 +300,7 @@ function edChange(e) {
   else if (t.id === 'edNext') { if (!t.value) return; const [pn, item] = t.value.split('|'); ED.place = { k: 'mprop', pn, item: item || undefined, n: pn }; ED.tool = 'place'; updateBar(); }
   else if (ED.sel && t.id === 'edMItem') { const v = t.value || null; if (v) ED.sel.src.item = v; else delete ED.sel.src.item; delete ED.sel.src.st; rebuildAndSelect(ED.sel.src); commit(); }
   else if (ED.sel && t.id === 'edMSt') { const v = +t.value; if (v) ED.sel.src.st = v; else delete ED.sel.src.st; rebuildAndSelect(ED.sel.src); commit(); }
+  else if (ED.sel && t.id === 'edFLock') { if (t.value) ED.sel.src.lock = t.value; else delete ED.sel.src.lock; rebuildAndSelect(ED.sel.src); commit(); }
   else if (ED.sel && t.id === 'edSignT') { ED.sel.src.text = t.value.slice(0, 140); commit(); }
   else if (ED.sel && t.id === 'edPTo') { ED.sel.src.to = t.value.trim().toLowerCase(); ED.sel.to = ED.sel.src.to; commit(); }
   else if (ED.sel && (t.id === 'edPSx' || t.id === 'edPSy')) { const k = t.id === 'edPSx' ? 'sx' : 'sy'; ED.sel.src[k] = Math.round(+t.value) || 0; ED.sel[k] = ED.sel.src[k]; commit(); }
@@ -496,6 +497,8 @@ function refreshInspector(quick) {
     if (it && it.stages) extra += `<label>Built so far<select id="edMSt"><option value="0">Finished</option>${it.stages.map((_, i) => `<option value="${i + 1}" ${i + 1 === (src.st | 0) ? 'selected' : ''}>Stage ${i + 1} of ${it.stages.length + 1}</option>`).join('')}</select></label>`;
   }
   if (k === 'sign') extra = `<label>What it says<textarea id="edSignT" rows="3" maxlength="140">${esc2(src.text || '')}</textarea></label>`;
+  if (k === 'fence') { const g = typeof GATES !== 'undefined' && GATES.find(q => q.pieces.some(o => o.src === src)), auto = g ? 'auto: ' + ((ZONES.find(z => z.id === g.zone) || {}).n || g.zone) : 'auto: stays';
+    extra = `<label>Opens with<select id="edFLock"><option value="">${esc2(auto)}</option><option value="none" ${src.lock === 'none' ? 'selected' : ''}>Never (always stays)</option>${ZONES.map(z => `<option value="${esc2(z.id)}" ${src.lock === z.id ? 'selected' : ''}>${esc2(z.n)}</option>`).join('')}</select></label><p class="mut">A fence line comes down once you can dig in its zone. One piece of a line sets the whole line.</p>`; }
   if (k === 'bldg') extra = '<p class="mut">Placed by the middle of its door, on the ground line. You walk in through the door.</p>';
   if (k === 'patch') extra = '<p class="mut">Flowers are scattered on grass inside this circle.</p>';
   el.innerHTML = `<b>${LABELS[k] || k}</b><div id="edCoords" class="mut">x ${s.x}  y ${s.y}</div>${extra}<button data-ed="del" class="danger">Delete</button>`;

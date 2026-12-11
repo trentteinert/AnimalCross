@@ -1,0 +1,94 @@
+'use strict';
+// Gates: the fences that close a zone off until you can dig there (the lines round the Wetlands, the Cliffside and the Deep Dig; the barricades
+// across the bridges out to the Shores). Fence pieces that touch post to post make one line. Each line belongs to the zone just beyond it:
+//   a line of several pieces: the first zone you meet going on past it, away from the spawn;
+//   a single piece (a barricade): the side its bridge (deck) is on, followed out to the first zone.
+// A fence's `lock` in the map sets it by hand: a zone id, or 'none' for a fence that always stays (the editor's "Opens with").
+// While its zone is shut a line is solid, and its open ends run on unseen into the shallows, so nobody wades round the end of it.
+// Once the zone opens (zoneOpen: the right mattock, and the zone's level if it has one) the line comes down for good, in a puff of dust.
+// An empty signpost next to a shut gate says what it needs.
+const GATES = [];
+const GATE_RUN = 220, GATE_LAND = 24;   // px: how far an open end runs on unseen (over at most GATE_LAND of dry ground before the water)
+const gateZone = id => ZONES.find(z => z.id === id) || null;
+function gateIsOpen(gt) { const z = gateZone(gt.zone); if (!z) return true; return zoneOpen(z) && (z.lvl | 0) <= levelOf(S.xp).L; }
+function gateNeeds(z) { const lv = z.lvl | 0, tool = zoneOpen(z) ? '' : toolFor(z.tier); return [tool, lv > levelOf(S.xp).L ? 'level ' + lv : ''].filter(Boolean).join(' and '); }
+function zoneIdAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null; const z = ZONE[ty * MW + tx]; return z ? ZONES[z - 1].id : null; }
+
+function gateBuild() {
+  GATES.length = 0; if (W.theme === 'museum' || typeof ZONES === 'undefined' || !ZONES.length) return;
+  const F = W.objs.filter(o => o.k === 'fence' && o.spr && o.spr.f);
+  const ends = o => { const f = o.spr.f; return [[o.x, o.y], [o.x + f.b[0] - f.a[0], o.y + f.b[1] - f.a[1]]]; };
+  const near = (p, q) => Math.abs(p[0] - q[0]) <= 8 && Math.abs(p[1] - q[1]) <= 8;
+  const grp = F.map((_, i) => i), root = i => { while (grp[i] !== i) i = grp[i] = grp[grp[i]]; return i; };
+  const pts = o => { const [a, b] = ends(o), n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+  const touch = (o, m) => { const A = pts(o), B = pts(m); return A.some(p => B.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 12)); };   // (pieces whose rails come within a post's width: one line)
+  for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) if (touch(F[i], F[j])) grp[root(i)] = root(j);
+  const lines = new Map(); F.forEach((o, i) => { const r = root(i); if (!lines.has(r)) lines.set(r, []); lines.get(r).push(o); });
+  const sp = MAPDATA.spawn || { x: PW / 2, y: PH / 2 }, home = (typeof nearZoneAt === 'function' && nearZoneAt(sp.x, sp.y) || {}).id || zoneIdAt(sp.x, sp.y);
+  const deck = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return tx >= 0 && ty >= 0 && tx < MW && ty < MH && !!DECK[ty * MW + tx]; };
+  const march = (x, y, dx, dy) => { for (let r = 8; r <= 480; r += 8) { const z = zoneIdAt(x + dx * r, y + dy * r); if (z && z !== home) return z; } return null; };
+  for (const pieces of lines.values()) {
+    const set = pieces.find(o => o.src && o.src.lock); let zone = set ? set.src.lock : null;
+    const P = pieces.flatMap(ends), cx = P.reduce((t, p) => t + p[0], 0) / P.length, cy = P.reduce((t, p) => t + p[1], 0) / P.length;
+    if (!zone) {
+      if (pieces.length === 1) {   // a barricade: the side with the bridge on it, then on out to its zone
+        const [a, b] = ends(pieces[0]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+        const onDeck = s => { let n = 0; for (let r = 6; r <= 48; r += 6) if (deck(cx + nx * s * r, cy + ny * s * r)) n++; return n; };
+        const s = onDeck(1) >= onDeck(-1) ? 1 : -1; zone = onDeck(s) ? march(cx, cy, nx * s, ny * s) : null;
+        if (onDeck(s)) {   // the bridge beyond it is shut with its zone (the ground beside the bridge's foot can't take you round onto it)
+          const t0 = Math.floor((cx + nx * s * 14) / TS) + Math.floor((cy + ny * s * 14) / TS) * MW, q = [t0], seen = new Set([t0]);
+          for (let h = 0; h < q.length && h < 400; h++) { const i = q[h], x = i % MW, y = (i / MW) | 0;
+            for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + ax, Y = y + ay, j = Y * MW + X; if (X < 0 || Y < 0 || X >= MW || Y >= MH || seen.has(j) || !DECK[j]) continue;
+              const bx = (X + 0.5) * TS - cx, by = (Y + 0.5) * TS - cy; if (bx * nx * s + by * ny * s < 4) continue; seen.add(j); q.push(j); } }   // (only the deck on its far side)
+          pieces[0].deckShut = seen;
+        }
+        if (!zone) { const dl = Math.hypot(cx - sp.x, cy - sp.y) || 1; zone = march(cx, cy, (cx - sp.x) / dl, (cy - sp.y) / dl); }
+      } else { const dl = Math.hypot(cx - sp.x, cy - sp.y) || 1; zone = march(cx, cy, (cx - sp.x) / dl, (cy - sp.y) / dl); }
+    }
+    if (!zone || zone === 'none' || !gateZone(zone)) continue;
+    const gt = { zone, pieces, x: cx, y: cy, extra: [], open: false, deck: pieces[0].deckShut || null };
+    if (pieces.length > 1) {   // the open ends (a post no other piece meets) run on into the water, the way the last piece points
+      for (const o of pieces) { const [a, b] = ends(o);
+        for (const [p, q] of [[a, b], [b, a]]) {
+          if (pieces.some(m => m !== o && pts(m).some(e => Math.hypot(e[0] - p[0], e[1] - p[1]) <= 12))) continue;
+          const L = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, dx = (p[0] - q[0]) / L, dy = (p[1] - q[1]) / L; let land = 0;
+          const sv = W.solids; W.solids = [];   // (the ground and the water only: not the fence itself)
+          for (let r = 3; r <= GATE_RUN; r += 3) { const x = p[0] + dx * r, y = p[1] + dy * r, t = typeAt(x, y);
+            if (blockedAt(x, y, 1, 1, true)) break; if (t !== 0 && t !== 1 && (land += 3) > GATE_LAND) break;
+            gt.extra.push({ k: 'fencebit', x: Math.round(x), y: Math.round(y), box: [-2, -2, 4, 4], gate: gt }); }
+          W.solids = sv;
+        } }
+      W.solids.push(...gt.extra);
+    }
+    GATES.push(gt);
+  }
+  gateTick(true);
+}
+function gateTick(quiet) {   // (every second or so, and once when the island is built: shut gates whose zone has opened come down)
+  if (!GATES.length || (typeof EDIT !== 'undefined' && EDIT)) return; const said = new Set();
+  for (const gt of GATES) {
+    if (gt.open || !gateIsOpen(gt)) continue; gt.open = true;
+    const gone = new Set(gt.pieces); W.objs = W.objs.filter(o => !gone.has(o)); W.solids = W.solids.filter(o => !(gone.has(o) || gone.has(o.owner) || gone.has(o.inst) || o.gate === gt));
+    if (quiet) continue;
+    for (const o of gt.pieces) { const f = o.spr.f; burst(o.x + (f.b[0] - f.a[0]) / 2, o.y + (f.b[1] - f.a[1]) / 2 - 6, '#b9a58a', 10, 30, 0.6, 50, 2); }
+    const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are down. Go and dig!`); sfx('level'); }, 600 + said.size * 2200); }   // (once per zone, one after another)
+  }
+}
+function gateNear(x, y, R) { let best = null, bd = R; for (const gt of GATES) for (const o of gt.pieces) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = gt; } } return best; }
+function gateSign(o) {   // an empty signpost by a gate: what it needs (or that it is open)
+  const gt = gateNear(o.x, o.y, 64); if (!gt) return null; const z = gateZone(gt.zone);
+  return gt.open ? `The ${z.n}: open. Good digging!` : `The ${z.n}: closed for now. Opens with ${gateNeeds(z) || 'a little more experience'}.`;
+}
+// A zone with a shut gate is shut all round: you can't walk (or wade) into it from outside, so the shallows are no way round a gate.
+// (Already inside one somehow, you can walk out.) Bumping into it says what it needs, now and then.
+let GATE_SAID = 0;
+function zoneShutAt(x, y) {
+  if (!GATES.length || (typeof EDIT !== 'undefined' && EDIT)) return null; const id = zoneIdAt(x, y), ti = Math.floor(x / TS) + Math.floor(y / TS) * MW;
+  for (const gt of GATES) if (!gt.open && (gt.zone === id || (gt.deck && gt.deck.has(ti)))) return gt; return null;
+}
+function gateStop(e, nx, ny) {
+  if (e !== ME || !GATES.length) return false; const up = ME.elevZ || 0, gt = zoneShutAt(nx, ny - up); if (!gt || zoneShutAt(e.x, e.y - up)) return false;
+  const now = performance.now(); if (now - GATE_SAID > 4000) { GATE_SAID = now; const z = gateZone(gt.zone); UI.toast(`${z.n}: closed for now. Opens with ${gateNeeds(z) || 'a little more experience'}`, 'info'); }
+  return true;
+}
+setInterval(() => { if (typeof W !== 'undefined' && W.theme !== 'museum') gateTick(false); }, 1000);

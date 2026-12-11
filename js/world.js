@@ -403,7 +403,7 @@ function instantiate(s) {
       for (const st of sp.stairs) W.objs.push({ k: 'cliffstair', spr: st, x: s.x, y: s.y, top: s.y, foot: Y + st.fy, back: Y + st.tb, where: st.where, sy: s.y + 0.48, nosel: true });   // (its drawing order is set each frame by where you are: js/game.js)
       break; }
     case 'cstair': o = { k: 'cstair', spr: cliffStairArt() }; break;   // a stair down a painted plateau's east or west side (js/cliffs.js fits it to the edge)
-    case 'rope': { const sp = ropeSprite(s.v || 't'); if (!sp) return; o = { k: 'rope', spr: sp }; break; }   // a rope barrier piece (s.v: tl t tr l r bl b br short): scenery, you walk past it
+    case 'rope': { const sp = ropeSprite(s.v || 't'); if (!sp) return; o = { k: 'rope', spr: sp }; break; }   // a rope barrier piece (s.v: tl t tr l r bl b br short): solid from outside its dig site (see ropeSolids)
     case 'cliff': { const sp = cliffSprite(clamp(s.w | 0 || 6, 2, 40), clamp(s.h | 0 || 4, 2, 40)); if (!sp) return; o = { k: 'cliff', spr: sp, box: sp.box }; break; }
     case 'anvil': if (!SPR.anvil) return; o = { k: 'anvil', spr: SPR.anvil }; break;
     case 'hammer': if (!SPR.hammer) return; o = { k: 'hammer', spr: SPR.hammer }; break;
@@ -427,7 +427,7 @@ function instantiate(s) {
   o.x = s.x; o.y = s.y; o.src = s;
   if (sd) { o.box = sd[0]; if (sd[1]) o.ia = sd[1]; }
   W.objs.push(o); if (o.box) W.solids.push(o);
-  if (o.k === 'bldg') addBuilding(s, o); if (o.k === 'fence') addFence(s, o);
+  if (o.k === 'bldg') addBuilding(s, o); if (o.k === 'fence') addFence(s, o); if (o.k === 'rope') ropeSolids(s, o);
   if (o.k === 'museum') for (const [part, sy] of [['ground', -400], ['back', -21], ['cols', -11]]) W.objs.push({ k: 'museum' + part, x: o.x, y: o.y, sy: o.y + sy, spr: o.spr[part] || o.spr, part, owner: o });   // the building is drawn in three pieces at their own depths: the ground, the wall and roof (in front of you when you are south of the wall), the columns
   if (o.k === 'furnace') W.solids.push({ k: 'furnace', x: o.x, y: o.y, box: [-39, -8, 20, 8] });   // the conveyor belt beside it is solid too
   if (o.k === 'mprop' && isArch(o.n) && SPR.mprop[o.n + '_tip']) W.objs.push({ k: 'mprop', x: o.x, y: o.y, sy: o.y - 6, spr: SPR.mprop[o.n + '_tip'], n: o.n + '_tip', nosel: true });   // the top of the arch is drawn over you when you are in the doorway: you walk under it
@@ -445,7 +445,7 @@ function rebuildObjects() {
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
   for (const b of W.objs.filter(o => o.k === 'bldg' && o.X0 != null)) { const out = o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > b.X0 - 3 && o.x < b.X1 + 3 && o.y > b.Y0 - 3 && o.y < b.Y1 + 3); W.objs = W.objs.filter(out); W.solids = W.solids.filter(out); }   // nor inside a building (they would show over its floor)
-  cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof bridgeObjs === 'function') bridgeObjs();
+  cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof gateBuild === 'function') gateBuild(); if (typeof bridgeObjs === 'function') bridgeObjs();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);
 function computeStairs() {   // a stairs arch with no rope across it can be walked up: you climb from the floor into the doorway and on into the corridor beyond
@@ -692,6 +692,12 @@ function museumSolidPix(x, y) {   // the museum's walls and frame are solid wher
 // solid except under the arch. No collider sits on the dark top.
 const wallZone = (px, py) => { const L = MAPDATA && MAPDATA.walls; if (L) for (const z of L) if (px >= z.x0 && px < z.x1 && py >= z.top && py < z.f1) return z; return null; };
 const wallZoneBlocks = (z, px, py) => py < z.f0 ? !(px >= z.open[0] && px < z.open[1]) : !(px >= z.door[0] && px < z.door[1]);
+const ROPE_LINE = { tl: [2, -1, 30, -17], t: [2, -1, 30, -1], tr: [2, -17, 30, -1], l: [14, -18, 14, -1], r: [1, -18, 1, -1], bl: [2, -17, 30, -1], b: [2, -1, 30, -1], br: [2, -1, 30, -17], short: [2, -1, 14, -1] };   // each rope piece's two posts' feet (from its cell's bottom left)
+function ropeSolids(s, o) {   // a rope barrier: solid along the line from post to post, for anyone up on the ground (not down in the dig site it rings)
+  const L = ROPE_LINE[s.v || 't']; if (!L) return; const dx = L[2] - L[0], dy = L[3] - L[1], n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+  for (let i = 0; i <= n; i++) W.solids.push({ k: 'ropebit', rope: true, x: o.x, y: o.y, box: [L[0] + Math.round(dx * i / n) - 2, L[1] + Math.round(dy * i / n) - 2, 4, 3], owner: o });
+}
+let ROPE_IN = false;   // set by moveEnt: whoever is moving is down in a dig site, where the ropes round its rim are no bother
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;
   const free = collFree(x, y);   // (a free area painted in the editor: the ground and the museum's walls don't stop you there)
@@ -706,6 +712,7 @@ function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk
   for (const o of W.solids) {
     const bx = o.x + o.box[0], by = o.y + o.box[1]; if (x < bx - 16 || x > bx + o.box[2] + 16 || y < by - 16 || y > by + o.box[3] + 16) continue;   // only the solids near you (judged by their own edges, so a wide building is not skipped)
     if (o.owner && o.owner.gate && o.owner.open > 0.5) continue;   // (a fence gate standing open)
+    if (o.rope && (ROPE_IN || pitZ(x, y) > 0.05)) continue;   // (a rope: only from up on the ground)
     if (x1 > bx && x0 < bx + o.box[2] && y1 > by && y0 < by + o.box[3] && (!o.shape || collShapeHit(o, x0, y0, x1, y1))) return true;   // (a round or lassoed collider: js/collide.js)
   }
   return false;
@@ -727,7 +734,7 @@ function zoneAt(x, y, cur, slack) {   // raised ground (cliff tops and their sta
   return ramp != null ? ramp : best;
 }
 function moveEnt(e, dx, dy) {
-  let moved = false;
+  let moved = false; ROPE_IN = pitZ(e.x, e.y) > 0.05;
   if (e === ME && ((W.zones && W.zones.length) || CLIFF_GH)) {   // where there are cliffs: up on one you walk only on its top and its stairs; on the ground, as usual (its sides are solid)
     const sl = 0;
     if (CLIFF_GH) {   // your height always matches where you stand (on a stair: its slope; elsewhere on painted ground: its level), so you can't get caught between the two
@@ -746,12 +753,12 @@ function moveEnt(e, dx, dy) {
         if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;
       }   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
-    const step = (nx, ny) => { const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
+    const step = (nx, ny) => { if (typeof gateStop === 'function' && gateStop(e, nx, ny)) return false; const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
     if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;
   }
-  const wd = e === ME;
-  if (dx && !blockedAt(e.x + dx, e.y, 3, 3, wd) && !cliffStep(e, e.x + dx, e.y)) { e.x += dx; moved = true; }
-  if (dy && !blockedAt(e.x, e.y + dy, 3, 3, wd) && !cliffStep(e, e.x, e.y + dy)) { e.y += dy; moved = true; }
+  const wd = e === ME, shut = (x, y) => typeof gateStop === 'function' && gateStop(e, x, y);   // (a zone shut behind its gate: js/gates.js)
+  if (dx && !blockedAt(e.x + dx, e.y, 3, 3, wd) && !cliffStep(e, e.x + dx, e.y) && !shut(e.x + dx, e.y)) { e.x += dx; moved = true; }
+  if (dy && !blockedAt(e.x, e.y + dy, 3, 3, wd) && !cliffStep(e, e.x, e.y + dy) && !shut(e.x, e.y + dy)) { e.y += dy; moved = true; }
   return moved;
 }
 function distToBox(x, y, o) {

@@ -195,3 +195,10 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - UI.listWin: rows scroll (shops show 4: LIST_SHOPS), no more pages; o.talk puts a bordered talk box at the top (face, name, line; tap for the next line: 'talknext').
 - KEEPERS (Bits, Bob, Market Stall; Matt at Equipment, Kudo at the Wardrobe, Fossil Fran, the Curator): a line of the day, more on tap; Bits reacts to what you sell (keeperReact: rarer, gilded, decorated, very clean or battered). Faces are stand-ins cut from the player art until portraits are drawn (KEEPERS[x].face could point at a png).
 - Finds the museum still needs: highlighted, "Museum needs this!", listed first, and selling one takes a second tap ("Sell?").
+
+## Gates, ropes, express collectors (11 Dec)
+- **Gates** (js/gates.js): fence pieces that touch make a line; each line belongs to the zone beyond it (a line: the first zone past it, away from the spawn; a single barricade: the side its bridge deck is on). Set by hand with the editor's fence "Opens with" (map `lock`: a zone id or 'none').
+  While the zone is shut: the line is solid, its open ends run on unseen into the shallows, and the zone itself can't be walked or waded into (nor the bridge deck past a barricade). It opens with the zone (zoneOpen: the mattock, plus the zone's `lvl` if set): the fences go in a puff of dust, one note per zone. An empty signpost by a gate says what it needs.
+- **Ropes** (rope pieces round the dig sites): solid along post to post, only for someone up on the ground (ROPE_LINE in world.js; skipped when you're down in a pit).
+- **Express collectors** (js/express.js): the yellow, pink and blue stalls (k shop/gear/ward) out in the zones. Goldie, Rosie, Skye send your finds to the museum for EXPRESS_CUT (60%) of the coins, kudos and XP.
+- Stalls, signs and tip notes on a cliff top are drawn on it (cliffLift). tools/scatter.py keeps scenery off decks and away from fences, ropes, signs and notes.

@@ -68,7 +68,7 @@ UI.renderShop = function (tab) {
 };
 // A list window in the shop's pieces: title (with a count beside it), maybe the shopkeeper talking (o.talk), tabs, rows of slot + name + pill button
 // (they scroll: o.vis of them show, 4 in a shop), a wide button along the bottom.
-const LIST_SHOPS = new Set(['shop', 'equip', 'ward', 'fragshop', 'donate']);   // (11 Dec: shops show 4 rows and scroll, instead of pages)
+const LIST_SHOPS = new Set(['shop', 'equip', 'ward', 'fragshop', 'donate', 'express']);   // (11 Dec: shops show 4 rows and scroll, instead of pages)
 UI.listWin = function (type, o) {
   const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? 36 : 0, top = (tabs.length ? 30 : 20) + tk;
   const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), fh = foot || o.footSpace ? 15 : 0, nh = o.noteH || 0,

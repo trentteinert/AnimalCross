@@ -17,7 +17,22 @@ def noise(x, y, s, k):   # smooth value noise in tiles: clumps of trees, open me
     def h(i, j): return (math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453) % 1
     fx, fy = x / s, y / s; ix, iy = math.floor(fx), math.floor(fy); u, v = fx - ix, fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
     return (h(ix, iy) * (1 - u) + h(ix + 1, iy) * u) * (1 - v) + (h(ix, iy + 1) * (1 - u) + h(ix + 1, iy + 1) * u) * v
-keep = {'shop', 'gear', 'ward', 'museum', 'camp', 'bench', 'campfire', 'anvil', 'hammer', 'furnace'}
+keep = {'shop', 'gear', 'ward', 'museum', 'camp', 'bench', 'campfire', 'anvil', 'hammer', 'furnace', 'bldg', 'well', 'board'}
+# fences, rope barriers, signposts and tip notes: points along them that scenery keeps clear of (fence rails and rope lines from their art: js/buildings.js, js/world.js)
+import os
+_bj = os.path.join(os.path.dirname(P), '..', 'assets', 'bldg', 'bldg.json'); FENCE = json.load(open(_bj))['fence'] if os.path.exists(_bj) else {}
+ROPE = {'tl': [2, -1, 30, -17], 't': [2, -1, 30, -1], 'tr': [2, -17, 30, -1], 'l': [14, -18, 14, -1], 'r': [1, -18, 1, -1], 'bl': [2, -17, 30, -1], 'b': [2, -1, 30, -1], 'br': [2, -1, 30, -17], 'short': [2, -1, 14, -1]}
+marks = []
+for o in m['objects']:
+    seg = None
+    if o['k'] == 'fence' and o.get('v', 'h') in FENCE: f = FENCE[o.get('v', 'h')]; seg = (o['x'], o['y'], o['x'] + f['b'][0] - f['a'][0], o['y'] + f['b'][1] - f['a'][1])
+    elif o['k'] == 'rope' and o.get('v', 't') in ROPE: L = ROPE[o.get('v', 't')]; seg = (o['x'] + L[0], o['y'] + L[1], o['x'] + L[2], o['y'] + L[3])
+    elif o['k'] in ('sign', 'tip'): seg = (o['x'], o['y'], o['x'], o['y'])
+    if seg:
+        n = max(1, int(math.hypot(seg[2] - seg[0], seg[3] - seg[1]) // 6))
+        marks.extend((seg[0] + (seg[2] - seg[0]) * i / n, seg[1] + (seg[3] - seg[1]) * i / n) for i in range(n + 1))
+deck = [r for r in m.get('deck', ['0' * W] * H)]
+def by_marks(x, y, d): return any((x - a) ** 2 + (y - b) ** 2 < d * d for a, b in marks)
 stairs = [o for o in m['objects'] if o['k'] == 'cstair']; buildings = [o for o in m['objects'] if o['k'] in keep]
 def stand_cell(o):   # the cell a thing stands on (on a painted top: that top's cell)
     tx = int(o['x'] // 16)
@@ -36,7 +51,7 @@ for o in m['objects']:
         if FRESH: removed += 1; continue
         tx, ty, k = stand_cell(o); tt = t(tx, ty)
         near_stair = any(abs(o['x'] - s['x']) < 28 and -12 < o['y'] - s['y'] < 40 for s in stairs)
-        if tt in (0, 1, 6) or pit(tx, ty) or (o['k'] == 'tree' and tt == 4) or near_stair or (k == 0 and c(tx, ty) == 0 and hidden(tx, ty)):
+        if tt in (0, 1, 6) or pit(tx, ty) or (o['k'] == 'tree' and tt == 4) or near_stair or (k == 0 and c(tx, ty) == 0 and hidden(tx, ty)) or deck[ty][tx] != '0' or by_marks(o['x'], o['y'], 18 if o['k'] == 'tree' else 10):
             removed += 1; continue
     objs.append(o)
 placed = [o for o in objs if o['k'] in ('decor', 'tree')]
@@ -58,6 +73,7 @@ def ok_spot(tx, ty, tree):   # -> (x, y) to put it at, or None
     for b in buildings:
         if abs(x - b['x']) < 90 and -40 < y - b['y'] < 70: return None
     if (x - m['spawn']['x']) ** 2 + (y - m['spawn']['y']) ** 2 < 56 ** 2: return None
+    if deck[ty][tx] != '0' or by_marks(x, y, 22 if tree else 12): return None
     for s in stairs:   # (a tree's crown reaches far up: keep trees well south of a stair, and clear of its sides)
         if abs(x - s['x']) < (56 if tree else 32) and -30 < y - s['y'] < (130 if tree else 50): return None
     return x, y
@@ -81,7 +97,7 @@ for tx, ty in cells:   # the small things: flowers in little patches of one kind
     if tt == 4:
         if pit(tx, ty) or (k == 0 and hidden(tx, ty)): continue
         x, y = tx * 16 + rnd.randint(2, 14), ty * 16 + DY[k] + rnd.randint(4, 15)
-        if not clear_of(x, y, 40): continue
+        if not clear_of(x, y, 40) or deck[ty][tx] != '0' or by_marks(x, y, 12): continue
         o = {'k': 'decor', 'd': rnd.choice(['pebble0', 'pebble1', 'pebble2', 'rock0']), 'x': x, 'y': y}
     else:
         s = ok_spot(tx, ty, False)

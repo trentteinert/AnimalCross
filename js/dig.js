@@ -106,6 +106,7 @@ const STATION = { furnace: { title: 'Furnace', hint: 'Press to smelt', icon: 'ca
 const ICON = { camp: 'camp', dig: 'beach' };
 function targetInfo(t) {
   if (t.kind === 'camp') return { icon: 'camp', hint: 'Press to open camp' };
+  if (STALL_KINDS.includes(t.kind) && t.ref && t.ref.k === t.kind) return { icon: 'bag', hint: 'Press to send finds to the museum' };
   if (t.kind === 'shop') return { icon: 'bag', hint: t.desk ? (t.desk.tab === 'sell' ? 'Press to sell to ' : 'Press to buy from ') + t.desk.who : 'Press to browse the shop' };
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'well') return { icon: 'bag', hint: 'Press to look in the wishing well' };
@@ -149,7 +150,7 @@ function findTarget() {
   for (const o of W.objs) {
     if (Math.abs(o.x - px) > 60 || Math.abs(o.y - py) > 60) continue;
     if (o.k === 'museum') { if (Math.abs(px - o.x) < 24 && py > o.y - 24 && py < o.y + 8) consider('museum', o, o.x, o.y - 30, Math.hypot(px - o.x, py - (o.y - 14)) * 0.5, 40, -14); continue; }   // the door is in the middle of the steps
-    if (SHOPK.includes(o.k)) { const bd = distToBox(px, py, o), bx = o.x - px, by = o.y - 4 - py, bl = Math.hypot(bx, by) || 1; if (bd < 6 || (bx / bl * fv[0] + by / bl * fv[1]) > 0.1) consider(o.k, o, o.x, o.y, bd, o.ia, -14); }   // a station you are close to and facing wins over the ground beside it
+    if (SHOPK.includes(o.k)) { if (o.lv && !sameLv(o)) continue; const fo = o.lv ? { x: o.x, y: footY(o), box: o.box } : o, bd = distToBox(px, py, fo), bx = o.x - px, by = fo.y - 4 - py, bl = Math.hypot(bx, by) || 1; if (bd < 6 || (bx / bl * fv[0] + by / bl * fv[1]) > 0.1) consider(o.k, o, o.x, fo.y, bd, o.ia, -14); }   // a station you are close to and facing wins over the ground beside it
   }
   if (typeof museumTargets === 'function') museumTargets(px, py, consider);
   if (typeof boardTargets === 'function') boardTargets(px, py, consider);   // the task board and the leaderboard (js/boards.js)
@@ -242,6 +243,7 @@ function digFrameE(a) {
 function startAction() {
   if (A || UI.isOpen || !target) return; const t = target; faceTo(t); ME.face = FACE_OF_DIR[ME.dir]; ME.faceDir = ME.dir; ME.hold = null;
   if (t.kind === 'camp') { held = false; UI.openCamp('process'); return; }
+  if (STALL_KINDS.includes(t.kind) && t.ref && t.ref.k === t.kind) { held = false; UI.openExpress(t.ref); return; }   // a stall out in the zones: an express collector (js/express.js)
   if (t.kind === 'shop') { held = false; if (t.desk) UI.openShop(t.desk.tab, t.desk.title, true); else UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }   // (Bits 'n Bobs: Bits buys your finds, Bob sells the lunchbox, thermos, refills and backpacks)
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'well') { held = false; wellUse(); return; }

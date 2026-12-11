@@ -35,20 +35,20 @@ function bestDonations() {   // for "Donate all": the most valuable copy of each
   const by = {}; S.arts.forEach((a, i) => { const st = donState(a); if (st === 'have' || st === 'order') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
 }
 function donateAll() { if (!bestDonations().length) { sfx('no'); return; } const k0 = S.kudos | 0, c0 = S.coins | 0; let n = 0; UI.donQuiet = true; for (let g = 0; g < 99; g++) { const b = bestDonations().sort((p, q) => q.i - p.i); if (!b.length) break; donate(b[0].i); n++; } UI.donQuiet = false; UI.toast(n + ' donated!  +' + (S.coins - c0) + ' coins, +' + (S.kudos - k0) + ' kudos', 'gold'); UI.refresh(); UI.openDonate(); }
-function donate(i) {
-  const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have' || st === 'order') { sfx('no'); return; }
-  const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.max(0, val - (donK(a.id) || 0));
+function donate(i, cut) {   // cut: what share of the coins, kudos and XP you get (an express collector keeps the rest: js/express.js)
+  const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have' || st === 'order') { sfx('no'); return; } cut = cut == null ? 1 : cut;
+  const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.round(Math.max(0, val - (donK(a.id) || 0)) * cut), pay = Math.round(DONATE_PAY[st] * cut);
   S.don = S.don || {}; S.donP = S.donP || {}; S.donK = S.donK || {}; const old = st === 'swap' && S.donP[a.id] != null ? { id: a.id, pct: S.donP[a.id], tier: S.don[a.id] || 1 } : null;
   S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);
   if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)
-  S.coins += DONATE_PAY[st]; S.kudos = k0 + gain; gainXP(DONATE_XP[st]);
+  S.coins += pay; S.kudos = k0 + gain; gainXP(Math.round(DONATE_XP[st] * cut));
   if (typeof TASKS !== 'undefined') TASKS.ev('donate'); S.season = S.season || {}; S.season.dons = (S.season.dons | 0) + 1; S.season.kudos = (S.season.kudos | 0) + gain;   // (this season's part in the community window)
   if (typeof AUG_SLOTS !== 'undefined') AUG_SLOTS.forEach((k, i) => { if (k > k0 && k <= S.kudos) setTimeout(() => { UI.note('Augment slot unlocked', `Slot ${i + 1} at the workbench`); sfx('level'); }, 1600); });   // (lifetime kudos open augment slots: js/gear.js)
   SITES.forEach(z => { if (z.kudos > k0 && z.kudos <= S.kudos && mattock().tier >= z.tier) setTimeout(() => { UI.note('New dig site open', z.n); HUD.tipFlash(`${z.n} is open: look for its marked ground`); }, 900); }); sfx(st === 'fresh' ? 'level' : 'coin');
   (UI.newShow = UI.newShow || []).push(a.id);   // (its case sparkles once the window is closed: js/museum.js)
   if (UI.donQuiet) return;
-  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show! The old one is back in your bag.') + '  +' + DONATE_PAY[st] + ' coins, +' + gain + ' kudos', 'gold');
-  UI.refresh(); UI.openDonate();
+  UI.toast((st === 'fresh' ? ITEM[a.id].name + ' donated!' : 'Better ' + ITEM[a.id].name + ' on show! The old one is back in your bag.') + '  +' + pay + ' coins, +' + gain + ' kudos', 'gold');
+  UI.refresh(); if (UI.cur === 'express' && UI.xpObj) UI.openExpress(UI.xpObj); else UI.openDonate();
 }
 // ---- the steps ------------------------------------------------------------------------------------------------------------------------------
 const inMuseum = () => W.theme === 'museum';

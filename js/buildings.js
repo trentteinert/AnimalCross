@@ -268,7 +268,7 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
     else if (o.k === 'sign' && sameLv(o)) { const fy = footY(o), dx = Math.abs(o.x - px), dy = py - fy; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, fy - 8, dy + dx * 0.3, 26, -10); }
   }
 }
-function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }
+function signRead(o) { const t = (o.src && o.src.text || '').trim(), g = !t && typeof gateSign === 'function' ? gateSign(o) : null; UI.note('Sign', t || g || '(nothing written on it yet)'); sfx('pop'); }
 function bldgHas(o, x, y) { return x > o.X0 && x < o.X1 && y > (o.Yback != null ? o.Yback - 4 : o.Yin != null ? Math.min(o.Yin, o.Y0 - 2) : o.Y0 - 2) && y < o.Y1 - (o.spr.m.art ? 3 : -1.5); }   // is this spot inside building o (the same test that fades its roof)
 function bldgIn(x, y) { for (const o of W.objs) if (o.k === 'bldg' && o.X0 !== undefined && bldgHas(o, x, y)) return o; return null; }   // the building a spot is inside, or null outdoors
 function tagSeen(o) { return o === ME || !ME || typeof W === 'undefined' || bldgIn(o.x, o.y) === bldgIn(ME.x, ME.y); }   // a name, level, chat line or emote shows only if you are on the same side of a wall: both outdoors, or both in the same building
