@@ -533,7 +533,7 @@ function render(now) {
     if (top != null) n.sy = top + 0.0005;
   }
   ME.behindWall = false; L.sort((a, b) => (a.sy == null ? a.y : a.sy) - (b.sy == null ? b.y : b.sy)); LORD = L; for (const o of L) drawEnt(o, cx, cy, now); drawCrowns(cx, cy, now); drawGhost(L, cx, cy);
-  drawMarker(cx, cy, now);
+  try { drawMarker(cx, cy, now); } catch (e) { console.error(e); }   // (an extra over the world must never stop the frame before its tint and lights)
   entEnd(cx, cy, now); if (typeof skyDraw === 'function') skyDraw(cx, cy, now);   // (birds and clouds' shadows: js/sky.js)   // tint that layer, add the light on props and people, lay it over the ground
   { const tcn = FEATURES.light ? nightTint() : null; for (const p of PT) { if (p.behind) continue; g.globalAlpha = clamp(p.life / (p.max * 0.5), 0, 1); g.fillStyle = tcn ? tintHex(p.col, tcn) : p.col; g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.sz, p.sz); } g.globalAlpha = 1; }   // dust and leaves, drawn over the finished scene in the night's tint
   if (FEATURES.fx) {   // lighting and atmosphere (off for now, see FEATURES in data.js)

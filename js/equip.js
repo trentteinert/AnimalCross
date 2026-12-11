@@ -122,6 +122,7 @@ UI.renderWardrobe = function () {
 const _onClick2e = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
   if (a === 'ubuy') { utilBuy(p1, p2); return; }
+  if (a === 'buff' && p1 === 'big') { const B = S.big; if (B) UI.toast(B.dug.length >= 4 ? `Big dig in ${bigIn(B.place)}: dig the find for fragments before time runs out` : `Big dig in ${bigIn(B.place)}: dig the 4 corners to uncover it`, 'gold'); sfx('pop'); return; }
   if (a === 'buff') { UI.toast(buffTxt(p1), 'gold'); sfx('pop'); return; }
   if (a === 'etab') { UI.etab = p1; UI.renderEquip(); sfx('pop'); return; }
   if (a === 'wtab') { UI.wtab = p1; UI.renderWardrobe(); sfx('pop'); return; }
