@@ -10,8 +10,9 @@
 const GATES = [];
 const GATE_RUN = 220, GATE_LAND = 24;   // px: how far an open end runs on unseen (over at most GATE_LAND of dry ground before the water)
 const gateZone = id => ZONES.find(z => z.id === id) || null;
-function gateIsOpen(gt) { const z = gateZone(gt.zone); if (!z) return true; return zoneOpen(z) && (z.lvl | 0) <= levelOf(S.xp).L; }
-function gateNeeds(z) { const lv = z.lvl | 0, tool = zoneOpen(z) ? '' : toolFor(z.tier); return [tool, lv > levelOf(S.xp).L ? 'level ' + lv : ''].filter(Boolean).join(' and '); }
+function gateIsOpen(gt) { const z = gateZone(gt.zone); if (!z) return true; return (z.lvl | 0) <= levelOf(S.xp).L; }   // (11 Dec: the gates open with the level alone: you can walk in and look; digging there still needs the zone's mattock, js/dig.js spotOpen)
+function gateNeeds(z) { const lv = z.lvl | 0; return lv > levelOf(S.xp).L ? 'level ' + lv : ''; }   // what the gate wants (the level only)
+function zoneNeeds(z) { const lv = z.lvl | 0, tool = zoneOpen(z) ? '' : toolFor(z.tier); return [tool, lv > levelOf(S.xp).L ? 'level ' + lv : ''].filter(Boolean).join(' and '); }   // what digging there wants: the mattock and the level
 function zoneIdAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null; const z = ZONE[ty * MW + tx]; return z ? ZONES[z - 1].id : null; }
 
 function gateBuild() {
@@ -71,13 +72,13 @@ function gateTick(quiet) {   // (every second or so, and once when the island is
     const gone = new Set(gt.pieces); W.objs = W.objs.filter(o => !gone.has(o)); W.solids = W.solids.filter(o => !(gone.has(o) || gone.has(o.owner) || gone.has(o.inst) || o.gate === gt));
     if (quiet) continue;
     for (const o of gt.pieces) { const f = o.spr.f; burst(o.x + (f.b[0] - f.a[0]) / 2, o.y + (f.b[1] - f.a[1]) / 2 - 6, '#b9a58a', 10, 30, 0.6, 50, 2); }
-    const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are down. Go and dig!`); sfx('level'); }, 600 + said.size * 2200); }   // (once per zone, one after another)
+    const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are down. ` + (zoneOpen(z) ? 'Go and dig!' : `Dig there with ${toolFor(z.tier)}`)); sfx('level'); }, 600 + said.size * 2200); }   // (once per zone, one after another)
   }
 }
 function gateNear(x, y, R) { let best = null, bd = R; for (const gt of GATES) for (const o of gt.pieces) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = gt; } } return best; }
 function gateSign(o) {   // an empty signpost by a gate: what it needs (or that it is open)
   const gt = gateNear(o.x, o.y, 64); if (!gt) return null; const z = gateZone(gt.zone);
-  return gt.open ? `The ${z.n}: open. Good digging!` : `The ${z.n}: closed for now. Opens with ${gateNeeds(z) || 'a little more experience'}.`;
+  const tool = zoneOpen(z) ? '' : ` Digging there needs ${toolFor(z.tier)}.`; return gt.open ? (tool ? `The ${z.n}: open.${tool}` : `The ${z.n}: open. Good digging!`) : `The ${z.n}: opens at ${gateNeeds(z) || 'a higher level'}.${tool}`;
 }
 // A zone with a shut gate is shut all round: you can't walk (or wade) into it from outside, so the shallows are no way round a gate.
 // (Already inside one somehow, you can walk out.) Bumping into it says what it needs, now and then.
@@ -88,7 +89,7 @@ function zoneShutAt(x, y) {
 }
 function gateStop(e, nx, ny) {
   if (e !== ME || !GATES.length) return false; const up = ME.elevZ || 0, gt = zoneShutAt(nx, ny - up); if (!gt || zoneShutAt(e.x, e.y - up)) return false;
-  const now = performance.now(); if (now - GATE_SAID > 4000) { GATE_SAID = now; const z = gateZone(gt.zone); UI.toast(`${z.n}: closed for now. Opens with ${gateNeeds(z) || 'a little more experience'}`, 'info'); }
+  const now = performance.now(); if (now - GATE_SAID > 4000) { GATE_SAID = now; const z = gateZone(gt.zone); UI.toast(`${z.n}: opens at ${gateNeeds(z) || 'a higher level'}` + (zoneOpen(z) ? '' : ` (digging there needs ${toolFor(z.tier)})`), 'info'); }
   return true;
 }
 setInterval(() => { if (typeof W !== 'undefined' && W.theme !== 'museum') gateTick(false); }, 1000);

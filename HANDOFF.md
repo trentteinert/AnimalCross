@@ -236,3 +236,9 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Shores zone lvl 5 (maps/island.json): its gates need level 5 as well as the Bronze Mattock (gateIsOpen); signs and the bump toast say 'level 5'.
 - Mattocks need a level as well as coins (MATTOCKS lv): Bronze none (walkthrough), Steel lv 10 / 2,000, Gold lv 20 / 6,000, Diamond lv 30 / 12,000 (testing). The workbench button shows 'Lv N' until then.
 - Zones (island.json): Shores Bronze lv 5, Wetlands Steel lv 10, Cliffside Gold lv 20 (was Steel), Deep Gold lv 20. Diamond opens no zone yet: 2 attachment slots, +1 augment slot, catch green x1.15 (cap 0.46). Matt's lines updated.
+- (later 11 Dec) Gates open with the zone's LEVEL alone (gateIsOpen); digging there still needs its mattock (spotOpen / zone tier). zoneNeeds(z) = mattock + level.
+  Diamond: no extra augment slot after all (augments: kudos only); it keeps 2 attachment slots and the wider catch green.
+- Attachments belong to zones (ATTACH zone): Meadows Pottery; Shores Weaponry; Wetlands Jewelry, Swift; Cliffside Precision; Deep Fossil, Ritual.
+  1 in ATT_DIG (90, was 150 anywhere) digs in that zone; ones you don't have come up 3x as often. The workbench says where each turns up.
+- Permanent exhibits belong to zones (ZONE_EXHIBIT in js/data.js): Meadows Vases, Shores Statue, Wetlands Monument, Deep Ritual site; Cliffside none yet.
+  Off-zone ground turns up no exhibit pieces. The Collection Log says the zone.

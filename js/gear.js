@@ -17,15 +17,18 @@ const EQ_CFG = {
   augPct: [2, 4, 7]          // what each strength gives, in %
 };
 const ATTACH = [   // cat: the artifact group it favours (ART_CATS), +25% relative, the group's share normalised so the odds still add up
-  { id: 'pottery', n: 'Pottery Attachment', cat: 'pottery', d: 'Turns up pottery more often (+25%)', need: 1, cost: 400 },
-  { id: 'weaponry', n: 'Weaponry Attachment', cat: 'weaponry', d: 'Turns up weaponry more often (+25%)', need: 1, cost: 400 },
-  { id: 'fossil', n: 'Fossil Attachment', cat: 'fossil', d: 'Turns up fossils more often (+25%). No fossils on the island yet', need: 1, cost: 400 },
-  { id: 'jewelry', n: 'Jewelry Attachment', cat: 'jewelry', d: 'Turns up jewelry more often (+25%)', need: 2, cost: 900 },
-  { id: 'ritual', n: 'Ritual Attachment', cat: 'ritual', d: 'Turns up ritual & arts finds more often (+25%)', need: 2, cost: 900 },
-  { id: 'swift', n: 'Swift Attachment', speed: 15, tier: -15, d: 'Digs 15% faster, but decorated and gilded finds are 15% rarer', need: 2, cost: 900 },
-  { id: 'precision', n: 'Precision Attachment', speed: -10, tier: 15, d: 'Decorated and gilded finds are 15% more likely, but digs are 10% slower', need: 2, cost: 900 }];
+  // zone: the dig zone it turns up in (11 Dec: each attachment belongs to a zone, so the later ones wait for the zones that open later). need: its grade, for Matt's fee
+  { id: 'pottery', n: 'Pottery Attachment', cat: 'pottery', d: 'Turns up pottery more often (+25%)', zone: 'meadows', need: 1, cost: 400 },
+  { id: 'weaponry', n: 'Weaponry Attachment', cat: 'weaponry', d: 'Turns up weaponry more often (+25%)', zone: 'shores', need: 1, cost: 400 },
+  { id: 'jewelry', n: 'Jewelry Attachment', cat: 'jewelry', d: 'Turns up jewelry more often (+25%)', zone: 'wetlands', need: 2, cost: 900 },
+  { id: 'swift', n: 'Swift Attachment', speed: 15, tier: -15, d: 'Digs 15% faster, but decorated and gilded finds are 15% rarer', zone: 'wetlands', need: 2, cost: 900 },
+  { id: 'precision', n: 'Precision Attachment', speed: -10, tier: 15, d: 'Decorated and gilded finds are 15% more likely, but digs are 10% slower', zone: 'cliffside', need: 2, cost: 900 },
+  { id: 'fossil', n: 'Fossil Attachment', cat: 'fossil', d: 'Turns up fossils more often (+25%). No fossils on the island yet', zone: 'deep', need: 2, cost: 900 },
+  { id: 'ritual', n: 'Ritual Attachment', cat: 'ritual', d: 'Turns up ritual & arts finds more often (+25%)', zone: 'deep', need: 2, cost: 900 }];
+const attZone = a => typeof ZONES !== 'undefined' ? ZONES.find(z => z.id === a.zone) : null;
+const attReach = a => { const z = attZone(a); return !z || (zoneOpen(z) && (z.lvl | 0) <= levelOf(S.xp).L); };   // (you can dig where it turns up: the zone's mattock and level, js/gates.js)
 const ATT = {}; ATTACH.forEach(a => ATT[a.id] = a);
-const ATT_DIG = 150, ATT_FIX = [0, 60, 180], ATT_SELL = [0, 80, 220];   // 1 in this many digs; Matt's fee and what he pays for a spare, by the attachment's need (Bronze 1, Steel 2)
+const ATT_DIG = 90, ATT_FIX = [0, 60, 180], ATT_SELL = [0, 80, 220];   // 1 in this many digs in a zone that has attachments (11 Dec: was 150, anywhere); Matt's fee and what he pays for a spare, by the attachment's need (Bronze 1, Steel 2)
 const CAT_BOOST = 25;   // % for a group attachment
 const AUGS = [
   { id: 'swift', n: 'Swift Hands', d: v => `Dig ${v}% faster` },
@@ -48,9 +51,9 @@ function eqState() {
   return S;
 }
 const attSlots = () => (S.gear.mattock | 0) >= 4 ? 2 : 1;   // (DIAMOND: declared below)   // (two on the Diamond Mattock)
-const DIAMOND = 4;   // the Diamond Mattock (MATTOCKS index): no new zone (yet); a second attachment slot, one more augment slot, a wider green in the catch (DIAMOND_ZONE)
+const DIAMOND = 4;   // the Diamond Mattock (MATTOCKS index): no new zone (yet); a second attachment slot and a wider green in the catch (DIAMOND_ZONE)
 const DIAMOND_ZONE = 1.15;
-const augSlots = () => AUG_SLOTS.filter(k => (S.kudos | 0) >= k).length + ((S.gear.mattock | 0) >= DIAMOND ? 1 : 0);
+const augSlots = () => AUG_SLOTS.filter(k => (S.kudos | 0) >= k).length;   // (kudos only)
 const augVal = id => S.aug && S.aug.best && S.aug.best[id] != null && S.aug.on.includes(id) ? EQ_CFG.augPct[S.aug.best[id]] : 0;
 
 // ---- the numbers ----
@@ -74,9 +77,9 @@ EQ.catOdds = function (rar) {   // the share of each group among the finds of on
 };
 
 // ---- attachments from the ground ----
-function attDig() {   // after a dig: now and then a broken attachment, one your mattock can find
-  if ((S.tut | 0) < 99 || Math.random() * ATT_DIG >= 1) return; eqState(); const pool = ATTACH.filter(a => a.need <= (S.gear.mattock | 0)); if (!pool.length) return;
-  const a = pool[Math.floor(Math.random() * pool.length)]; S.att.broken.push(a.id); saveState(); sfx('rare');
+function attDig(zone) {   // after a dig in a zone: now and then a broken attachment, one of that zone's (ones you don't have yet come up three times as often)
+  if ((S.tut | 0) < 99 || !zone || Math.random() * ATT_DIG >= 1) return; eqState(); const pool = ATTACH.filter(a => a.zone === zone); if (!pool.length) return;
+  const a = pool[pickW(pool.map(q => S.att.own.includes(q.id) || S.att.broken.includes(q.id) ? 1 : 3))]; S.att.broken.push(a.id); saveState(); sfx('rare');
   setTimeout(() => UI.note('A broken ' + a.n + '!', `Take it to Matt at Mattocks 'n More to fix it up`), 900);
 }
 function attRepair() {   // at Matt's counter: he deals with one broken attachment you brought (fixes it for a fee, or buys a spare). true if he did something
@@ -93,7 +96,7 @@ function buyMattock() {
   const k = (S.gear.mattock | 0) + 1, m = MATTOCKS[k]; if (m && (m.lv | 0) > levelOf(S.xp).L) { UI.toast(`The ${m.n} needs level ${m.lv} (you're level ${levelOf(S.xp).L})`, 'info'); sfx('no'); return; } if (!m || S.coins < m.cost) { sfx('no'); return; }
   S.coins -= m.cost; S.gear.mattock = k; sfx('level'); UI.toast(`${m.n}! Digs now take ${m.t} s`, 'gold'); saveState();
   const zn = m.tier > MATTOCKS[k - 1].tier ? ZONES.filter(q => q.tier === m.tier && (q.lvl | 0) <= levelOf(S.xp).L).map(q => q.n).join(', ') : '';   // (a zone that also wants a higher level opens when you get there: js/gates.js) if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
-  if (k === 4) setTimeout(() => UI.toast('Diamond: two attachment slots, one more augment slot, and a wider green when you catch!', 'gold'), 2200); UI.refresh();
+  if (k === 4) setTimeout(() => UI.toast('Diamond: two attachment slots, and a wider green when you catch!', 'gold'), 2200); UI.refresh();
 }
 function buyAttach(id) {
   const a = ATT[id]; eqState(); if (!a || S.att.own.includes(id) || (S.gear.mattock | 0) < a.need || S.coins < a.cost) { sfx('no'); return; }
@@ -168,7 +171,7 @@ UI.openBench = function (mode, again) {
     h += `<span class="beff" style="${cp(3, 48, 48, 14)}">${ea.join('<br>')}</span><span class="beff r" style="${cp(55, 118, 54, 10)}">${eg.join(' · ')}</span>`;
   }
   // the slots: attachments, or augments and then a crate
-  const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: cur < a.need || !S.att.own.includes(a.id) }))
+  const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: !S.att.own.includes(a.id) }))
     : AUGS.map(a => ({ id: a.id, ic: S.aug.best[a.id] != null ? AUG_IC[a.id] : '?', on: S.aug.on.includes(a.id), have: S.aug.best[a.id] != null, dim: S.aug.best[a.id] == null, t: S.aug.best[a.id] })).concat([{ id: 'crate', crate: true }]);
   let sel = GP.sel[md]; if (!items.some(q => q.id === sel)) sel = GP.sel[md] = (items.find(q => q.on) || items.find(q => q.have) || items.find(q => q.crate) || items[0] || {}).id;
   h += im('slots', 7 + sx, Y.sy, 114, 42);
@@ -178,10 +181,10 @@ UI.openBench = function (mode, again) {
   let nm = '', sub = '', act = null;
   if (tut) { nm = 'Your mattock'; sub = 'Attachments and augments open after the walkthrough'; }
   else if (md === 'att') {
-    const a = ATT[sel], q = items.find(i => i.id === sel), locked = cur < a.need, broken = S.att.broken.includes(a.id);
+    const a = ATT[sel], q = items.find(i => i.id === sel), locked = !attReach(a), broken = S.att.broken.includes(a.id), zn = (attZone(a) || {}).n || 'its zone';
     nm = esc(a.n); sub = esc(a.d);
-    act = locked ? { label: 'Needs ' + MATTOCKS[a.need].n.split(' ')[0], dis: true } : q.on ? { label: 'Remove', act: 'atog:' + a.id } : q.have ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go' } : { label: broken ? 'To Matt' : 'Dig it up', dis: true };
-    if (!q.have && !locked) sub = broken ? 'Found broken: Matt at the counter can fix it' : 'Not found yet: dig, and one may turn up';
+    act = locked ? { label: 'Locked', dis: true } : q.on ? { label: 'Remove', act: 'atog:' + a.id } : q.have ? { label: 'Fit', act: 'atog:' + a.id, cls: 'go' } : { label: broken ? 'To Matt' : 'Dig it up', dis: true };
+    if (!q.have) sub = broken ? 'Found broken: Matt at the counter can fix it' : locked ? `Turns up in the ${esc(zn)} (needs ${esc(zoneNeeds(attZone(a)))})` : `Not found yet: dig in the ${esc(zn)}, and one may turn up`;
   } else if (sel === 'crate') {
     nm = 'Augment crate'; sub = 'One random augment: a new one, or one you have goes up a strength'; act = { label: coin(EQ_CFG.crate), act: 'crate', dis: S.coins < EQ_CFG.crate, cls: 'go' };
   } else {

@@ -71,6 +71,7 @@ const ARTIFACTS = [   // collectible finds: each one is found with a "% intact" 
   { id: 'ruby_amulet', art: 'ruby_amulet', name: 'Ruby Amulet', r: 2, desc: 'Red and, somehow, still warm.' },
   { id: 'diamond_amulet', art: 'diamond_amulet', name: 'Diamond Amulet', r: 2, desc: 'Clear as a promise.' }];
 const ART_BY_R = [0, 1, 2].map(r => ARTIFACTS.filter(a => a.r === r));   // a find first picks its rarity (by dig site tier and depth), then which one of that rarity
+const ZONE_EXHIBIT = { meadows: 'Vases', shores: 'Statue', wetlands: 'Monument', deep: 'Ritual site' };   // the dig zone each permanent exhibit's pieces turn up in (11 Dec). The Cliffside has none yet
 const EXHIBITS = [   // pieces of the museum's permanent exhibits: found while digging like artifacts, but a piece is simply collected (no 'percent intact'). `art` is the piece in assets/museum/pieces.json
   { id: 'cerimonial_vase', art: 'cerimonial_vase', name: 'Ceremonial Vase', set: 'Vases', ex: true, r: 1, desc: 'Plain, patient, and waiting for flowers.' },
   { id: 'painted_cerimonial_vase', art: 'painted_cerimonial_vase', name: 'Painted Ceremonial Vase', set: 'Vases', ex: true, r: 1, desc: 'Painted for an occasion long since over.' },

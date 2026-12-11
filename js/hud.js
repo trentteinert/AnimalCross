@@ -203,7 +203,7 @@ HUD.p_log = function () {
     `<span>${rar ? rar.n : ''}${it.ex ? ' · Exhibit: ' + esc(it.set) : it.cat ? ' · ' + esc(CAT_NAME[it.cat]) : ''}</span>`,
     `<span>${rec ? `Best <b>${it.ex ? 'found' : rec.best + '%'}</b> · found ${rec.n}` : 'Not found yet'}</span>`,
     worth != null ? `<span>Worth about <b>${worth}g</b></span>` : `<span>For the ${esc(it.set)} exhibit</span>`,
-    `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
+    `<span>${it.ex ? (z => z ? 'Turns up in the ' + esc(z.n) : '')(ZONES.find(q => ZONE_EXHIBIT[q.id] === it.set)) : at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
   h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 65)}">${show ? esc(it.desc || '') : ''}</p>`;
   const fresh = UI.cur !== 'hlog', lk = pk + ':' + pg;

@@ -56,13 +56,14 @@ function zoneWatch() {   // the zones aren't drawn: walking into one says so (it
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
   const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
 }
-function rollDig(tier, depth, wild, pool) {   // pool: only these artifacts (the dig zone's list)   // depth: how far down the dug spot is (units): deeper strata give rarer finds that are better preserved. wild: ordinary ground, not a marked site
+function rollDig(tier, depth, wild, pool, dzone) {   // dzone: the painted dig zone's id (its permanent exhibit: ZONE_EXHIBIT)   // pool: only these artifacts (the dig zone's list)   // depth: how far down the dug spot is (units): deeper strata give rarer finds that are better preserved. wild: ordinary ground, not a marked site
   depth = depth || 0;
   const st = S.stats, F = wild ? WILD_FINDS : DIG_FINDS; let kind;
   if (!wild && (!st.sdigs || st.dry >= 3)) kind = 'artifact';   // at a marked site the very first dig, and every fourth dry one, always turns up an artifact
   else { const r = Math.random(); kind = r < F.artifact ? 'artifact' : r < F.artifact + (SALVAGE_ON ? F.salvage : 0) ? 'salvage' : 'dirt'; }
-  if (kind === 'artifact' && st.sdigs && Math.random() < (wild ? 0.03 : 0.14)) {   // now and then the find is a piece of one of the museum's permanent exhibits (no percent: you simply get it; pieces you do not have yet turn up more often)
-    const ex = EXHIBITS.map(e => found(e.id) ? 1 : 3); let e = EXHIBITS[pickW(ex)];
+  const exSet = ZONE_EXHIBIT[dzone], exList = exSet ? EXHIBITS.filter(e => e.set === exSet) : [];   // (11 Dec: each permanent exhibit turns up in its own zone only)
+  if (kind === 'artifact' && st.sdigs && exList.length && Math.random() < (wild ? 0.03 : 0.14)) {   // now and then the find is a piece of the zone's permanent exhibit (no percent: you simply get it; pieces you do not have yet turn up more often)
+    const ex = exList.map(e => found(e.id) ? 1 : 3); let e = exList[pickW(ex)];
     const ch = chainOf(e.id); if (ch) { const nx = ch.find(id => !found(id)); if (nx) e = ITEM[nx]; }   // (the statue and the monument turn up in order: legs, torso, arms, head; base, middle, top)
     return { kind: 'artifact', ex: true, id: e.id, pct: 100, potential: 100, wild };
   }
@@ -96,7 +97,7 @@ function recordFind(res) {
     if (gem) S.gems = (S.gems | 0) + 1; else S.coins += c;
     setTimeout(() => { floater(ME.x, ME.y - 30, gem ? 'Second Look: +1 gem' : `Second Look: +${c} coins`, gem ? '#9ad8f0' : '#f0d070'); sfx('coin'); HUD.drawStats(); }, 1200);
   }
-  if (typeof attDig === 'function') attDig();   // now and then a broken mattock attachment turns up too (js/gear.js)
+  if (typeof attDig === 'function') attDig(res.dzone);   // now and then a broken mattock attachment turns up too (js/gear.js)
   if (typeof TASKS !== 'undefined') { TASKS.ev('dig', { zone: res.dzone }); if (res.kind === 'artifact' && !res.ex && !res.lost) TASKS.ev('find', { zone: res.dzone, tier: (res.tier | 0) || 1, pct: res.pct }); }   // daily and weekly tasks, achievements (js/tasks.js)
 }
 
@@ -318,7 +319,7 @@ function updateAct(dt) {
     if (A.d >= A.dur) {
       if (A.fossil) { bigWork(A); if (S.big && !A.pressed) { A.t = A.hit; A.d = 0; A.lf = -1; return; } if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // digging at a big find: on and on, until you move, press again or it ends (js/bigfind.js)
       if (bigDig(A)) { if (digAnim(A.dir)) A.rise = 0; else endAct(); return; }   // one of a big find's spots, or the start of one: no ordinary find   // a go at a big find, or one of its spots (js/bigfind.js): no ordinary find
-      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y)); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
+      const res = TUT.on() ? TUT.find() : rollDig(SITES[A.zone].tier, A.depth, !A.zone, zonePool(A.x, A.y), (digZoneAt(A.x, A.y) || {}).id); res.zone = A.zone | 0; { const dz = digZoneAt(A.x, A.y); if (dz) res.dzone = dz.id; }   // (the first four digs are scripted: js/tutorial.js)
       HOLES.push({ tx: A.tx, ty: A.ty, t: 0, e: A.e || 0 }); A.holed = true; NET.dug(A); const hx = A.x, hy = A.y;
       if (res.kind !== 'dirt') { A.res = res; if (UI.catchPrep) UI.catchPrep(res); A.ph = 'nudge'; A.nt = 0; A.nw = TUT.on() ? rnd(0.3, 0.6) : rnd(NUDGE.wait[0], NUDGE.wait[1]); A.bit = false; A.fx = 0; A.rv = 0; return; }   // something is down there: wait for it to show itself
       recordFind(res); if (digAnim(A.dir)) A.rise = 0; else endAct();
@@ -333,7 +334,7 @@ function winCatch() {   // caught: how long it spent in the green sets how intac
   UI.catchBar(null); a.ph = 'reward'; a.rt = 0; TUT.found(); if (typeof TASKS !== 'undefined') TASKS.ev('brush');
 }
 function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and the streak starts again
-  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; if (typeof TASKS !== 'undefined') TASKS.ev('dig', { zone: a.res.dzone }); if (typeof attDig === 'function') attDig(); UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
+  const a = A; S.stats.streak = 0; S.stats.digs = (S.stats.digs | 0) + 1; if (!a.res.wild) S.stats.sdigs = (S.stats.sdigs | 0) + 1; if (typeof TASKS !== 'undefined') TASKS.ev('dig', { zone: a.res.dzone }); if (typeof attDig === 'function') attDig(a.res && a.res.dzone); UI.catchBar(null); floater(a.x, a.y - 12, msg, '#ff9a8a'); sfx('no'); vib([10, 30, 10]);
   if (digAnim(a.dir)) { a.ph = null; a.res = null; a.rise = 0; } else endAct();
   UI.refresh();
 }
