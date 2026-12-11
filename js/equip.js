@@ -101,8 +101,8 @@ UI.renderEquip = function () {
       return { pic: uPic(w.icon), name: esc(w.n), sub: boostTxt(w.b) + (on ? ' · wearing' : ''), warn: on,
         btn: on ? { label: 'Take off', act: 'wear:' + w.id, w: 27 } : has ? { label: 'Wear', act: 'wear:' + w.id, cls: 'go', w: 27 } : { label: coin(w.cost), act: 'wbuy:' + w.id, dis: S.coins < w.cost, w: 27 } }; });
   }
-  const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => BOOST_TXT[k](v)).join(', ') : 'No boosts yet', dis: true, cls: 'note' };
-  UI.listWin('equip', { title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, fit: Math.max(BRUSHES.length, ...WEAR_SLOTS.map(([k]) => WEAR.filter(w => w.slot === k).length)), pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
+  const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => `+${v}% ${{ pres: 'intact', dig: 'dig speed', speed: 'walk' }[k]}`).join(' · ') : 'No boosts yet', dis: true, cls: 'note' };   // (short: it has to fit on the bar)
+  UI.listWin('equip', { talk: keeperTalk('Matt'), title: 'Equipment', count: coin(S.coins | 0), tabs: EQUIP_TABS, tab, tabAct: 'etab', rows, foot, fit: Math.max(BRUSHES.length, ...WEAR_SLOTS.map(([k]) => WEAR.filter(w => w.slot === k).length)), pk: 'equip/' + tab }); WIN.redraw = UI.renderEquip;
 };
 function wearBuy(id) {
   const w = WEARS[id]; if (!w || S.coins < w.cost || (S.owned || []).includes(id)) { sfx('no'); return; }
@@ -116,7 +116,7 @@ const WARD_SOON = { hat: ['Bucket Hat', 'Beret', 'Flower Crown'], top: ['Striped
 UI.openWardrobe = function (tab) { UI.wtab = WARD_TABS.some(t => t[0] === tab) ? tab : (UI.wtab || 'hat'); UI.renderWardrobe(); sfx('pop'); };
 UI.renderWardrobe = function () {
   const tab = UI.wtab, rows = WARD_SOON[tab].map(n => ({ pic: '', name: n, sub: 'Coming soon', dim: true, btn: { label: 'Soon', dis: true } }));
-  UI.listWin('ward', { title: 'Wardrobe', count: coin(S.coins | 0), tabs: WARD_TABS, tab, tabAct: 'wtab', rows, fit: Math.max(...WARD_TABS.map(([k]) => WARD_SOON[k].length)), foot: { label: 'Change your look', act: 'hedit', cls: 'go' }, pk: 'ward/' + tab }); WIN.redraw = UI.renderWardrobe;
+  UI.listWin('ward', { talk: keeperTalk('Kudo'), title: 'Wardrobe', count: coin(S.coins | 0), tabs: WARD_TABS, tab, tabAct: 'wtab', rows, fit: Math.max(...WARD_TABS.map(([k]) => WARD_SOON[k].length)), foot: { label: 'Change your look', act: 'hedit', cls: 'go' }, pk: 'ward/' + tab }); WIN.redraw = UI.renderWardrobe;
 };
 
 const _onClick2e = UI.onClick2;

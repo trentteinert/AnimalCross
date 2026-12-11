@@ -724,3 +724,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .sneed{background:rgba(231,160,60,.28);box-shadow:inset 0 0 0 var(--cu) rgba(200,110,40,.55)}
 .shop2 .stx small.need{color:#b0402f;font-weight:700}
 .shop2 .spill.bad{color:#b0402f;font-weight:700}
+.shop2 .spill.wide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

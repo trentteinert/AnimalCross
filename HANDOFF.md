@@ -193,5 +193,5 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 
 ## Shops: shopkeeper talk, scrolling lists, museum-needed finds (11 Dec) — js/shop.js
 - UI.listWin: rows scroll (shops show 4: LIST_SHOPS), no more pages; o.talk puts a bordered talk box at the top (face, name, line; tap for the next line: 'talknext').
-- KEEPERS (Bits, Bob, Market Stall): a line of the day, more on tap; Bits reacts to what you sell (keeperReact: rarer, gilded, decorated, very clean or battered). Faces are stand-ins cut from the player art until portraits are drawn (KEEPERS[x].face could point at a png).
+- KEEPERS (Bits, Bob, Market Stall; Matt at Equipment, Kudo at the Wardrobe, Fossil Fran, the Curator): a line of the day, more on tap; Bits reacts to what you sell (keeperReact: rarer, gilded, decorated, very clean or battered). Faces are stand-ins cut from the player art until portraits are drawn (KEEPERS[x].face could point at a png).
 - Finds the museum still needs: highlighted, "Museum needs this!", listed first, and selling one takes a second tap ("Sell?").

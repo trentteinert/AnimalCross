@@ -15,12 +15,20 @@ const KEEPERS = {
       'The deeper you dig, the older it gets. And the older it gets, the more I pay.', 'Pottery, pottery, pottery. Bring me something shiny for once!'] },
   Bob: { n: 'Bob', look: { hair: '#b8b0a0', skin: '#e0b08a', shirt: '#3a6a8a', jeans: '#4a4030', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Need a bigger bag? Everyone does, eventually.', 'A hot coffee keeps the hands steady. Trust me.', 'Lunch! Never dig on an empty stomach.', 'Bits does the buying. I do the selling. Works out.'] },
+  Matt: { n: 'Matt', look: { hair: '#2a2a2a', skin: '#c88a5a', shirt: '#5a4a3a', jeans: '#3a3a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Good tools make good finds. Bad tools make dust.', 'That brush of yours seen better days? I\'ve got better.', 'Gloves, boots, a hat: you\'d be surprised what a little kit does for you.', 'The furnace is hungry today. Need anything fixed, just ask.'] },
+  Kudo: { n: 'Kudo', look: { hair: '#c8a060', skin: '#e0b08a', shirt: '#6a4a8a', jeans: '#4a4a6a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['New clothes are on the way. Very fashionable. Very soon.', 'You can always change your look for free, darling.', 'Mud is not an accessory. Well. Sometimes.'] },
+  Fran: { n: 'Fossil Fran', look: { hair: '#8a8a7a', skin: '#d4a07a', shirt: '#7a6a3a', jeans: '#4a4030', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Bone shards! Bring me bone shards!', 'Every big dig turns up a few. I can make something of them, soon.', 'The T-Rex is coming together. Can you feel it?'] },
+  Curator: { n: 'Curator', look: { hair: '#4a3a2a', skin: '#c88a5a', shirt: '#2a3a5a', jeans: '#2a2a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Every piece tells a story. Let\'s hear yours.', 'A cleaner copy? I\'ll swap it gladly.', 'The cases are filling up nicely. Keep it up.', 'Mind the stars on the cases: the cleaner the find, the more it shines.'] },
   'Market Stall': { n: 'Merchant', look: { hair: '#5a3a22', skin: '#d49a6a', shirt: '#6a5a2a', jeans: '#34455f', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Fresh from the ground? Let\'s have a look.', 'Prices are fair. Mostly.', 'The museum gets first pick, I get the rest. That\'s the deal.'] } };
 const TALK = { who: null, i: 0, say: null };   // say: a line about what you just sold (instead of the day's lines)
 function keeperFace(who) { const k = KEEPERS[who]; if (!k) return ''; if (k.face) return k.face; try { const sp = heroSprite(0, 0, k.look), c = mk(20, 20); c.g.imageSmoothingEnabled = false; c.g.fillStyle = '#cfe0c0'; c.g.fillRect(0, 0, 20, 20); const d = sp.g.getImageData(0, 0, sp.width, sp.height).data; let top = 0; find: for (let y = 0; y < sp.height; y++) for (let x = 0; x < sp.width; x++) if (d[(y * sp.width + x) * 4 + 3]) { top = y; break find; } c.g.drawImage(sp, Math.round(10 - sp.width / 2), 3 - top); k.face = c.toDataURL(); } catch (e) { k.face = ''; } return k.face; }
-function keeperTalk() {   // what goes in the window's talk box
-  const who = UI.stitle, k = KEEPERS[who]; if (!k) return null;
+function keeperTalk(who) {   // what goes in the window's talk box (who: the shopkeeper; the shop's own one if not given)
+  who = who || UI.stitle; const k = KEEPERS[who]; if (!k) return null;
   if (TALK.who !== who) { TALK.who = who; TALK.say = null; const d = Math.floor(Date.now() / 86400000); TALK.i = d % k.lines.length; TALK.n = 0; }   // (a new day, a new first line)
   const text = TALK.say || k.lines[(TALK.i + TALK.n) % k.lines.length];
   return { name: k.n, face: keeperFace(who), text: '"' + esc(text) + '"', more: !TALK.say };
