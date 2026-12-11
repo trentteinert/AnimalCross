@@ -247,3 +247,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Blank signs fill themselves in (js/gates.js signDir): by a gate, its level and the zone's mattock; else directions found by walking the paths
   (where the path leaves 5 tiles round the sign): arrow_l/arrow_r name what lies that way, plain signs the nearest 3 places with compass words.
   Places: dig zones (not the Shores, not the sign's own zone), Town (the well), Museum. Text typed in the editor always wins.
+- tools/pace_sim.py: pacing simulation (a bot plays the real dig/find/donate/sell/level code; casual/average/keen). Optional 2nd arg tries other level gates. Results 11 Dec: levels gate everything, coins pile up (see chat).
