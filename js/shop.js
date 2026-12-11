@@ -5,7 +5,36 @@ const coinTxt = n => `<span class="coins">${n | 0}</span>`;
 // line under it, the price on a pill button, a divider), page arrows and Sell all at the foot. Built from pieces like the collection log, about two thirds of the screen.
 // The merchant opens it on Sell (or Utility when you carry nothing); the anvil on Mattocks, the workbench on Brushes.
 const SHOP_TABS = [['sell', 'Sell'], ['util', 'Utility']];   // (tools are at the equipment stall now: js/equip.js)
-UI.openShop = function (tab, title, only) { UI.stitle = title || 'Market Stall'; UI.sonly = only ? tab : null; UI.stab = SHOP_TABS.some(t => t[0] === tab) ? tab : (S.arts.length ? 'sell' : 'util'); UI.renderShop(UI.stab); sfx('pop'); };   // only: just that tab (a shopkeeper who only buys, or only sells)
+UI.openShop = function (tab, title, only) { UI.stitle = title || 'Market Stall'; UI.sellAsk = null; if (TALK.who === UI.stitle) { TALK.say = null; TALK.n = (TALK.n | 0) + 1; } UI.sonly = only ? tab : null; UI.stab = SHOP_TABS.some(t => t[0] === tab) ? tab : (S.arts.length ? 'sell' : 'util'); UI.renderShop(UI.stab); sfx('pop'); };   // only: just that tab (a shopkeeper who only buys, or only sells)
+// The shopkeeper talks at the top of the shop window: a line of the day when you come in (tap for the next), and a word on what you sell them.
+// (faces: a stand-in cut from the player art until the portraits are drawn)
+const KEEPERS = {
+  Bits: { n: 'Bits', look: { hair: '#3a2a22', skin: '#c88a5a', shirt: '#8a3a3a', jeans: '#34455f', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Back again? What have you dug up for me today?', 'Heard the ground rumbles out in the Meadows some days. Big things down there, mark my words.',
+      'Anything the museum doesn\'t need, I\'ll take off your hands.', 'Clean finds sell better. Mind your brush.', 'Fran\'s been asking about bone shards. Odd woman. Good customer.',
+      'The deeper you dig, the older it gets. And the older it gets, the more I pay.', 'Pottery, pottery, pottery. Bring me something shiny for once!'] },
+  Bob: { n: 'Bob', look: { hair: '#b8b0a0', skin: '#e0b08a', shirt: '#3a6a8a', jeans: '#4a4030', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Need a bigger bag? Everyone does, eventually.', 'A hot coffee keeps the hands steady. Trust me.', 'Lunch! Never dig on an empty stomach.', 'Bits does the buying. I do the selling. Works out.'] },
+  'Market Stall': { n: 'Merchant', look: { hair: '#5a3a22', skin: '#d49a6a', shirt: '#6a5a2a', jeans: '#34455f', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['Fresh from the ground? Let\'s have a look.', 'Prices are fair. Mostly.', 'The museum gets first pick, I get the rest. That\'s the deal.'] } };
+const TALK = { who: null, i: 0, say: null };   // say: a line about what you just sold (instead of the day's lines)
+function keeperFace(who) { const k = KEEPERS[who]; if (!k) return ''; if (k.face) return k.face; try { const sp = heroSprite(0, 0, k.look), c = mk(20, 20); c.g.imageSmoothingEnabled = false; c.g.fillStyle = '#cfe0c0'; c.g.fillRect(0, 0, 20, 20); const d = sp.g.getImageData(0, 0, sp.width, sp.height).data; let top = 0; find: for (let y = 0; y < sp.height; y++) for (let x = 0; x < sp.width; x++) if (d[(y * sp.width + x) * 4 + 3]) { top = y; break find; } c.g.drawImage(sp, Math.round(10 - sp.width / 2), 3 - top); k.face = c.toDataURL(); } catch (e) { k.face = ''; } return k.face; }
+function keeperTalk() {   // what goes in the window's talk box
+  const who = UI.stitle, k = KEEPERS[who]; if (!k) return null;
+  if (TALK.who !== who) { TALK.who = who; TALK.say = null; const d = Math.floor(Date.now() / 86400000); TALK.i = d % k.lines.length; TALK.n = 0; }   // (a new day, a new first line)
+  const text = TALK.say || k.lines[(TALK.i + TALK.n) % k.lines.length];
+  return { name: k.n, face: keeperFace(who), text: '"' + esc(text) + '"', more: !TALK.say };
+}
+function keeperReact(a) {   // Bits says something about what you sold: more for rarer, fancier or cleaner finds
+  const it = ITEM[a.id], r = it.r | 0, nm = nameOf(a), pick = l => l[Math.floor(Math.random() * l.length)];
+  let t;
+  if (a.tier >= 3 || r >= 3) t = pick([`A ${nm}?! Now that's something special. Careful, careful...`, `I've waited years to see a ${nm}. You've made my week.`, `Gilded and everything! I'll put this one up front.`]);
+  else if (r >= 2) t = pick([`Ooh, a ${nm}. Don't see many of these.`, `A ${nm}! Somebody's going to love this.`, `Now that's a find. This ${nm} won't stay on my shelf long.`]);
+  else if (a.tier === 2) t = pick([`Look at the detail on this ${nm}. Lovely.`, `Decorated, too. Nice.`]);
+  else t = pick([`A ${nm}. Always need a few of these.`, `Thanks! I'll find a home for it.`, `Another ${nm}? I'll take it.`, `Good, good. Keep them coming.`]);
+  if (a.pct >= 95 && r < 2) t += ' Barely a scratch on it!'; else if (a.pct < 40) t += ' Bit worse for wear, mind.';
+  TALK.say = t;
+}
 const spareArts = () => S.arts.map((a, i) => ({ a, i })).filter(q => typeof donState !== 'function' || donState(q.a) === 'have');   // what the museum doesn't want: safe to sell
 const coin = n => `<img class="sc" src="assets/ui/hud/ic_gold.png" alt="">${n}`;
 UI.renderShop = function (tab) {
@@ -13,7 +42,10 @@ UI.renderShop = function (tab) {
   tab = UI.stab = SHOP_TABS.some(t => t[0] === tab) ? tab : (UI.stab || 'sell'); let rows = [], foot = null;
   if (tab === 'sell') {
     rows = S.arts.map((a, i) => ({ a, i })).sort((p, q) => sellArt(q.a) - sellArt(p.a)).map(({ a, i }) => { const st = typeof donState === 'function' ? donState(a) : 'have';
-      return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub: `${a.pct}% intact${st === 'fresh' ? ' · museum wants' : st === 'swap' ? ' · better copy' : ''}`, warn: st !== 'have', btn: { label: coin(sellArt(a)), act: 'shopsell:a' + i } }; });
+      const need = st === 'fresh', ask = UI.sellAsk === i;   // the museum still needs it: marked out, and selling takes a second tap
+      return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub: need ? `${a.pct}% intact · Museum needs this!` : `${a.pct}% intact${st === 'swap' ? ' · better than the museum\'s' : ''}`, warn: st === 'swap', need,
+        btn: ask ? { label: 'Sell?', act: 'shopsell:a' + i, cls: 'bad' } : { label: coin(sellArt(a)), act: need ? 'shopask:' + i : 'shopsell:a' + i } }; })
+      .sort((p, q) => (q.need ? 1 : 0) - (p.need ? 1 : 0));
     if (SALVAGE_ON) Object.keys(SELL_MAT).filter(id => (S.mats[id] | 0) > 0).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: '×' + S.mats[id], btn: { label: coin(SELL_MAT[id]), act: 'shopsell:m' + id } }));
     const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0); foot = sp.length ? { label: `Sell all spares ${coin(tot)}`, act: 'shopsellall' } : { label: 'Sell all spares', dis: true };
   } else {
@@ -23,27 +55,35 @@ UI.renderShop = function (tab) {
       btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
   }
-  UI.listWin('shop', { title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: UI.sonly ? [] : SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 5),   // (Utility shows at most five rows: refill and upgrade for the lunchbox and the thermos, the backpack)
+  UI.listWin('shop', { talk: keeperTalk(), title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: UI.sonly ? [] : SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 5),   // (Utility shows at most five rows: refill and upgrade for the lunchbox and the thermos, the backpack)
     pk: 'shop/' + tab, empty: tab === 'sell' ? 'Nothing to sell. Go dig!' : 'Nothing here yet' }); WIN.redraw = () => UI.renderShop();
 };
-// A list window in the shop's pieces: title (with a count beside it), tabs, rows of slot + name + pill button, a wide button along the bottom and page arrows.
+// A list window in the shop's pieces: title (with a count beside it), maybe the shopkeeper talking (o.talk), tabs, rows of slot + name + pill button
+// (they scroll: o.vis of them show, 4 in a shop), a wide button along the bottom.
+const LIST_SHOPS = new Set(['shop', 'equip', 'ward', 'fragshop', 'donate']);   // (11 Dec: shops show 4 rows and scroll, instead of pages)
 UI.listWin = function (type, o) {
-  const rows = o.rows, foot = o.foot, tabs = o.tabs || [], top = tabs.length ? 30 : 20;
-  const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), ph = Math.min(sz.H - 7 - top, 4 + fit * 22 + (foot || o.footSpace ? 15 : 0) + 1 + (o.noteH || 0)), H = top + ph + 7, pw = W - 14,   // (as tall as its fullest tab needs, up to two thirds of the screen)
-    per = Math.max(2, Math.floor((ph - 4 - (foot || o.footSpace ? 15 : 0) - (o.noteH || 0)) / 22))   /* noteH: room kept for the note under the rows */, n = Math.max(1, Math.ceil(rows.length / per)), pk = o.pk, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
+  const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? 36 : 0, top = (tabs.length ? 30 : 20) + tk;
+  const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), fh = foot || o.footSpace ? 15 : 0, nh = o.noteH || 0,
+    want = Math.max(2, Math.min(fit, o.vis || (LIST_SHOPS.has(type) ? 4 : fit))), roomRows = Math.max(2, Math.floor((sz.H + tk - 7 - top - 4 - fh - nh) / 22)),
+    vis = Math.min(want, roomRows), ph = 4 + vis * 22 + fh + 1 + nh, H = top + ph + 7, pw = W - 14, rh = vis * 22;
   const tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
-  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
-    + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`).join('')
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`;
+  if (o.talk) { const t = o.talk;   // the shopkeeper: face, name and what they're saying, in a bordered box at the top; tap it for their next line
+    h += `<div class="ctalk" data-act="talknext" style="${cp(7, 18, pw, 32)}"><span class="tface" style="${cp(3, 3, 26, 26)}">${t.face ? `<img src="${t.face}" alt="">` : ''}</span><b style="${cp(33, 3, pw - 38, 7)}">${esc(t.name)}</b><p style="${cp(33, 10, pw - 38, 21)}">${t.text}</p>${t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : ''}</div>`; }
+  h += tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21 + tk, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, top, pw, ph)}"></i>`;
-  rows.slice(pg * per, pg * per + per).forEach((r, k) => { const y = top + 4 + k * 22, bw = r.btn ? r.btn.w || 23 : -2, tx = r.pic == null ? 11 : 30;   // (a row with no pic or no button: its text takes the room)
-    h += (r.pic == null ? '' : `<span class="sslot" style="${cp(11, y, 16, 16)}">${r.pic}</span>`) + `<div class="stx${r.dim ? ' dim' : ''}" style="${cp(tx, y, W - 15 - tx - bw, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}">${r.sub || ''}</small></div>`
-      + (!r.btn ? '' : `<button class="spill${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 13 - bw, y + 2, bw, 11)}">${r.btn.label}</button>`) + `<i class="sline" style="${cp(tx, y + 18, W - 11 - tx, 1)}"></i>`; });
-  if (o.note) h += `<p class="cnote" style="${cp(12, top + 4 + Math.min(per, rows.length) * 22 + 1, pw - 10, ph - 8 - Math.min(per, rows.length) * 22 - (foot ? 15 : 0))}">${o.note}</p>`;
-  if (!rows.length) h += `<p class="cempty" style="${cp(12, top + 6, pw - 10, 30)}">${o.empty || 'Nothing here yet'}</p>`;
+  let rh2 = '';
+  rows.forEach((r, k) => { const y = 2 + k * 22, bw = r.btn ? r.btn.w || 23 : -2, tx = r.pic == null ? 4 : 23;   // (a row with no pic or no button: its text takes the room)   (x and y here: inside the scrolling box, which starts 7 in and 2 down)
+    rh2 += (r.need ? `<i class="sneed" style="${cp(1, y - 1, pw - 4, 20)}"></i>` : '') + (r.pic == null ? '' : `<span class="sslot" style="${cp(4, y, 16, 16)}">${r.pic}</span>`) + `<div class="stx${r.dim ? ' dim' : ''}" style="${cp(tx, y, W - 22 - tx - bw, 16)}"><b>${r.name}</b><small class="${r.warn ? 'w' : ''}${r.need ? ' need' : ''}">${r.sub || ''}</small></div>`
+      + (!r.btn ? '' : `<button class="spill${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}" ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 20 - bw, y + 2, bw, 11)}">${r.btn.label}</button>`) + `<i class="sline" style="${cp(tx, y + 18, W - 18 - tx, 1)}"></i>`; });
+  if (rows.length) h += `<div class="srows${rows.length > vis ? ' more' : ''}" data-pk="${o.pk || type}" style="${cp(7, top + 2, pw, rh + 2)}">${rh2}<i class="send" style="${cp(0, 2 + rows.length * 22, 1, 1)}"></i></div>`;
+  if (o.note) h += `<p class="cnote" style="${cp(12, top + 4 + Math.min(vis, rows.length) * 22 + 1, pw - 10, ph - 8 - Math.min(vis, rows.length) * 22 - (foot ? 15 : 0))}">${o.note}</p>`;
+  if (!rows.length) h += `<p class="cempty" style="${cp(12, top + 6, pw - 10, Math.min(30, rh))}">${o.empty || 'Nothing here yet'}</p>`;
   const fy = top + ph - 15;
-  if (foot) h += `<button class="spill wide${foot.dis ? ' dis' : ''}${foot.cls ? ' ' + foot.cls : ''}" ${foot.dis ? '' : `data-act="${foot.act}"`} style="${cp(11, fy, n > 1 ? W - 63 : W - 22, 11)}">${foot.label}</button>`;
-  if (n > 1) h += `<button class="carr" data-act="wpg:${pk}:-1" style="${cp(W - 49, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_l.png" alt=""></button><span class="cpg" style="${cp(W - 38, fy + 1, 16, 9)}">${pg + 1}/${n}</span><button class="carr" data-act="wpg:${pk}:1" style="${cp(W - 21, fy + 1, 10, 9)}"><img src="assets/ui/clog/arrow_r.png" alt=""></button>`;
+  if (foot) h += `<button class="spill wide${foot.dis ? ' dis' : ''}${foot.cls ? ' ' + foot.cls : ''}" ${foot.dis ? '' : `data-act="${foot.act}"`} style="${cp(11, fy, W - 22, 11)}">${foot.label}</button>`;
+  const same = UI.isOpen && UI.cur === type, sc = same && document.querySelector('#modal .srows'), keep = sc && sc.dataset.pk === (o.pk || type) ? sc.scrollTop : 0;
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+  const sc2 = document.querySelector('#modal .srows'); if (sc2 && sc2.scrollTop !== keep) sc2.scrollTop = keep;   // (a new tab starts at its top; the same list keeps its place as you sell)
 };
 function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: sp.length }); UI.refresh(); }
 function shopBuy(what) {
@@ -58,7 +98,7 @@ function shopBuy(what) {
 }
 function shopSell(what) {
   let gain = 0;
-  if (what[0] === 'a') { const i = +what.slice(1), a = S.arts[i]; if (!a) { sfx('no'); return; } gain = sellArt(a); S.arts.splice(i, 1); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: 1 }); }
+  UI.sellAsk = null; if (what[0] === 'a') { const i = +what.slice(1), a = S.arts[i]; if (!a) { sfx('no'); return; } gain = sellArt(a); if (KEEPERS[UI.stitle]) keeperReact(a); S.arts.splice(i, 1); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: 1 }); }
   else { const id = what.slice(1); if (!(S.mats[id] > 0)) { sfx('no'); return; } gain = SELL_MAT[id]; S.mats[id]--; }
   S.coins += gain; sfx('coin'); UI.toast('+' + gain + ' coins', 'gold'); UI.refresh();
 }

@@ -190,3 +190,8 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Server (needs deploying): 'inspect', 'freq', 'facc', 'fon', 'report'; pub() adds fk (friendKey: a hash of the account/guest key); 'stat' also stores dn, lv, sn.
 - Reports go to REPORT_WEBHOOK (a Cloudflare secret: a Discord webhook for a mods channel) if set, else a thread in the bug-report forum (BUG_WEBHOOK). One report a minute a player.
 - Save: S.since, S.friends, S.muted, S.blocked ({ fk: name }). Muted: no chat or emotes from them. Blocked: muted and not drawn; their requests ignored.
+
+## Shops: shopkeeper talk, scrolling lists, museum-needed finds (11 Dec) — js/shop.js
+- UI.listWin: rows scroll (shops show 4: LIST_SHOPS), no more pages; o.talk puts a bordered talk box at the top (face, name, line; tap for the next line: 'talknext').
+- KEEPERS (Bits, Bob, Market Stall): a line of the day, more on tap; Bits reacts to what you sell (keeperReact: rarer, gilded, decorated, very clean or battered). Faces are stand-ins cut from the player art until portraits are drawn (KEEPERS[x].face could point at a png).
+- Finds the museum still needs: highlighted, "Museum needs this!", listed first, and selling one takes a second tap ("Sell?").
