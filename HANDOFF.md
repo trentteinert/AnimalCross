@@ -232,3 +232,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - "Your account is in use" has "Play logged out": AUTH.guestHere drops this device's session without pushing its save or calling the server log-out (that would end the
   other device's session too), then starts a guest game.
 - Fossil Fran (FRAG_SHOP) moved beside the season exhibit: (606, 322) in the museum's north room.
+- Season exhibit moved back to the room's back wall (museum.json y 188, as in Museum_inside_expanded.aseprite); Fran (606, 282). SEASON_TEST = 0.55 in js/bigfind.js forces the T-Rex to 55% everywhere for testing: set null for the real count.

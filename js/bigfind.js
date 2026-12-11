@@ -20,7 +20,8 @@ const bigFrag = n => { S.frag = (S.frag | 0) + n; S.fragAll = (S.fragAll | 0) + 
 function bigSeason() { if (!S.bigS || S.bigS.id !== BIGS.id) S.bigS = { id: BIGS.id, carry: [], given: {} }; return S.bigS; }
 const bigMine = () => Object.values(bigSeason().given).reduce((a, b) => a + b, 0);   // fragments you have brought in
 const bigTotal = () => BIGS.island && BIGS.island.id === BIGS.id ? BIGS.island.n | 0 : bigMine();   // the island's (online), else your own
-const bigPct = () => Math.min(1, bigTotal() / BIGS.goal);
+const SEASON_TEST = 0.55;   // TESTING (11 Dec): the season's T-Rex shows this far built everywhere (the exhibit, the community bar, the curator). null for the real count
+const bigPct = () => SEASON_TEST != null ? SEASON_TEST : Math.min(1, bigTotal() / BIGS.goal);
 function bigSeasGot(z) { if (!z || z.id !== BIGS.id) return; BIGS.island = z; if (UI.isOpen && UI.cur === 'hcom' && WIN.redraw) WIN.redraw(); }   // (js/net.js: 'seas' and the welcome)
 function bigDue() {
   if (BIG_TEST) return true;
@@ -154,7 +155,7 @@ if (typeof UI !== 'undefined' && UI.openTalk) { const talk = UI.openTalk; UI.ope
 if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Big digs turn up fragments of it: bring them to the curator and the whole island fills in the skeleton.'; SEASON.pic = trexPic; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
 if (BIG_TEST) setTimeout(() => UI.toast('Big find test is on: your next dig turns one up', 'gold'), 4000);
 // ---- the fragment shop (placeholder, 10 Dec): Fossil Fran stands by the curator. Season-only rewards for bone fragments are coming: for now she shows what is planned.
-const FRAG_SHOP = { x: 606, y: 322,   /* (beside the season exhibit, in the room north of the entrance hall: js/season.js) */ name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
+const FRAG_SHOP = { x: 606, y: 282,   /* (beside the season exhibit, in the room north of the entrance hall: js/season.js) */ name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
 let FRAG_NPC = null;
 function fragNpc() {   // (js/game.js adds her to the people drawn, in the museum)
   if (AREA !== 'museum') return null;
