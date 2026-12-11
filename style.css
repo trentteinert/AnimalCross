@@ -691,7 +691,7 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .bench2 .bslot{border:0;padding:0;background:transparent;display:grid;place-items:center;cursor:pointer;position:absolute;isolation:isolate}
 .bench2 .bslot .lbr{font-size:max(9px,calc(var(--cu)*5.4))}.bench2 .bslot.dim .lbr{opacity:.35}
 .bench2 .bimg.half{opacity:.5}
-.bench2 .bslot .gic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated;max-width:none}.bench2 .bslot.dim .gic{opacity:.35;filter:grayscale(.6)}
+.bench2 .bslot .gic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated;max-width:none}.bench2 .bslot.dim .gic{filter:brightness(0);opacity:.35}
 .bench2 .bslot.on::before{content:"";position:absolute;inset:var(--cu);background:rgba(231,192,100,.45);z-index:-1}
 .bench2 .bslot.sel{outline:var(--cu) solid #a85a16;outline-offset:calc(var(--cu)*-1)}
 .bench2 .bslot .sc.big{width:calc(var(--cu)*9);height:calc(var(--cu)*9);image-rendering:pixelated}

@@ -160,7 +160,7 @@ UI.openBench = function (mode, again) {
   let sel = GP.sel[md]; if (!items.some(q => q.id === sel)) sel = GP.sel[md] = (items.find(q => q.on) || items.find(q => q.have) || items.find(q => q.crate) || items[0] || {}).id;
   h += im('slots', 7 + sx, Y.sy, 114, 42);
   items.forEach((q, k) => { const x = 11 + sx + 18 * (k % 6), y = Y.sy + 4 + 18 * Math.floor(k / 6);
-    h += `<button class="bslot${q.id === sel ? ' sel' : ''}${q.on ? ' on' : ''}${q.dim ? ' dim' : ''}" data-act="bsel:${q.id}" style="${cp(x, y, 16, 16)}">${q.crate ? '<img class="sc big" src="assets/ui/hud/ic_gold.png" alt="">' : q.ic === '?' ? glyph(q.ic, '') : `<img class="gic" src="assets/ui/gear/${md}_${q.id}.png" alt="">`}${q.t != null ? `<i class="bst s${q.t}"></i>` : ''}</button>`; });
+    h += `<button class="bslot${q.id === sel ? ' sel' : ''}${q.on ? ' on' : ''}${q.dim ? ' dim' : ''}" data-act="bsel:${q.id}" style="${cp(x, y, 16, 16)}">${q.crate ? '<img class="sc big" src="assets/ui/hud/ic_gold.png" alt="">' : `<img class="gic" src="assets/ui/gear/${md}_${q.id}.png" alt="">`}${q.t != null ? `<i class="bst s${q.t}"></i>` : ''}</button>`; });
   // the line above the slots: the one you picked
   let nm = '', sub = '', act = null;
   if (tut) { nm = 'Your mattock'; sub = 'Attachments and augments open after the walkthrough'; }
