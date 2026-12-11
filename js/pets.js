@@ -7,6 +7,7 @@ const PETS = new Map();   // owner -> pet
 const PET_IMG = {};
 const PET_WALK = 50, PET_ROAM = 26, PET_FAR = 260;   // px/s: his walk (a little quicker to catch up), his amble when he wanders; past PET_FAR away he just appears by you
 const PET_LEASH = 40, PET_NEAR = 30;   // px: he sets off after you once you are this far away, and wanders within PET_NEAR of you while you stand still
+function petMeta(id) { const M = NPCART.meta && NPCART.meta.pets && NPCART.meta.pets[id]; if (!M) return null; if (!PET_IMG[id]) { PET_IMG[id] = new Image(); PET_IMG[id].src = 'assets/chars/pet_' + id + '.png'; } return PET_IMG[id].complete && PET_IMG[id].naturalWidth ? M : null; }
 function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks after its owner, or wanders about near them
   const owners = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(o => o && PET_OF(o === ME ? S.name : o.name));
   for (const [o] of PETS) if (!owners.includes(o)) PETS.delete(o);

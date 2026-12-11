@@ -414,7 +414,7 @@ function drawEnt(o, cx, cy, now) {
     case 'hole': drawHoleAt(o.h, cx, cy); return;
     case 'well': drawWell(o, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
     case 'holeA': drawHoleOpening(cx, cy); return;
-    case 'pet': drawPet(o, cx, cy, now); return;   // (js/pets.js)
+    case 'pet': try { drawPet(o, cx, cy, now); } catch (e) { console.error(e); } return;   // (js/pets.js; a pet must never stop the frame)
     case 'me': case 'npc': {
       const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - Math.round((o === ME ? ME.elev : o.elev) || 0); g.save();
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
