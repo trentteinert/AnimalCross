@@ -110,7 +110,7 @@ UI.onClick2 = function (a, p1, p2, p3) {
 
 // ---- the permanent exhibits as pictures (the journal's community page): each built from its pieces where they stand in the museum, the pieces you
 // do not have yet in grey under them
-const EXHIBIT_SETS = [['Statue', 'STATUE'], ['Monument', 'MONUMENT'], ['Ritual site', 'RITUAL SITE'], ['Vases', 'VASES']];
+const EXHIBIT_SETS = [['Statue', 'STATUE'], ['Monument', 'MONUMENT'], ['Ritual site', 'RITUAL SITE'], ['Vases', 'VASES'], ['Deep Dig exhibit', 'DEEP DIG (SOON)']];
 let MUSEUM_OBJS = null, MUSEUM_OBJS_LOADING = false; const EXPIC = {};
 function museumObjs() {
   if (W.theme === 'museum' && MAPDATA) return MAPDATA.objects;
@@ -120,7 +120,11 @@ function museumObjs() {
 const EXHIBIT_REVEAL = false;   // testing: true shows every exhibit piece as if found
 const exFound = id => EXHIBIT_REVEAL || !!(S.don && S.don[id]);   // an exhibit piece stands in its exhibit once the curator has it (found is not enough: it comes through your bag)
 function exhibitPic(set) {   // a canvas of the whole exhibit (null until the museum's map is loaded)
-  const objs = museumObjs(); if (!objs || !SPR.mprop) return null;
+  const objs = museumObjs(); if (!objs || !SPR.mprop) return null; const al = EX_ALIAS[set];
+  if (al) { const own = id => id.replace(al[1], al[2]), src = objs.filter(o => o.show && ITEM[o.show] && ITEM[o.show].set === al[0]).map(o => Object.assign({}, o, { show: own(o.show) })); return exhibitPicOf(set, src); }   // (a placeholder: another exhibit's picture, with its own pieces found or not)
+  return exhibitPicOf(set, objs);
+}
+function exhibitPicOf(set, objs) {
   const seenV = new Set(), ps = objs.filter(o => o.show && ITEM[o.show] && ITEM[o.show].set === set && SPR.mprop[o.n] && (set !== 'Vases' || (!seenV.has(o.show) && seenV.add(o.show)))).sort((a, b) => (a.sy != null ? a.sy : a.y) - (b.sy != null ? b.sy : b.y));
   if (!ps.length) return null;
   const key = set + ps.map(o => exFound(o.show) ? 1 : 0).join(''); if (EXPIC[key]) return EXPIC[key];

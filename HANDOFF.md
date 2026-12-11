@@ -242,3 +242,5 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   1 in ATT_DIG (90, was 150 anywhere) digs in that zone; ones you don't have come up 3x as often. The workbench says where each turns up.
 - Permanent exhibits belong to zones (ZONE_EXHIBIT in js/data.js): Meadows Vases, Shores Statue, Wetlands Monument, Deep Ritual site; Cliffside none yet.
   Off-zone ground turns up no exhibit pieces. The Collection Log says the zone.
+- (later) ZONE_EXHIBIT now: Meadows Monument, Wetlands Vases, Shores Ritual site, Cliffside Statue, Deep "Deep Dig exhibit" = PLACEHOLDER copy of the Monument
+  (ex_deep_base/middle/top, Monument art; EX_ALIAS borrows the Monument's picture in the community window; no stand in the museum yet).

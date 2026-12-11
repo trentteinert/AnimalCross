@@ -71,7 +71,8 @@ const ARTIFACTS = [   // collectible finds: each one is found with a "% intact" 
   { id: 'ruby_amulet', art: 'ruby_amulet', name: 'Ruby Amulet', r: 2, desc: 'Red and, somehow, still warm.' },
   { id: 'diamond_amulet', art: 'diamond_amulet', name: 'Diamond Amulet', r: 2, desc: 'Clear as a promise.' }];
 const ART_BY_R = [0, 1, 2].map(r => ARTIFACTS.filter(a => a.r === r));   // a find first picks its rarity (by dig site tier and depth), then which one of that rarity
-const ZONE_EXHIBIT = { meadows: 'Vases', shores: 'Statue', wetlands: 'Monument', deep: 'Ritual site' };   // the dig zone each permanent exhibit's pieces turn up in (11 Dec). The Cliffside has none yet
+const ZONE_EXHIBIT = { meadows: 'Monument', wetlands: 'Vases', shores: 'Ritual site', cliffside: 'Statue', deep: 'Deep Dig exhibit' };   // the dig zone each permanent exhibit's pieces turn up in (11 Dec)
+const EX_ALIAS = { 'Deep Dig exhibit': ['Monument', 'ex_monument_', 'ex_deep_'] };   // PLACEHOLDER (11 Dec): the Deep Dig's exhibit is a copy of the Monument until its own art comes: [the set it borrows its picture from, that set's id prefix, its own]
 const EXHIBITS = [   // pieces of the museum's permanent exhibits: found while digging like artifacts, but a piece is simply collected (no 'percent intact'). `art` is the piece in assets/museum/pieces.json
   { id: 'cerimonial_vase', art: 'cerimonial_vase', name: 'Ceremonial Vase', set: 'Vases', ex: true, r: 1, desc: 'Plain, patient, and waiting for flowers.' },
   { id: 'painted_cerimonial_vase', art: 'painted_cerimonial_vase', name: 'Painted Ceremonial Vase', set: 'Vases', ex: true, r: 1, desc: 'Painted for an occasion long since over.' },
@@ -84,6 +85,9 @@ const EXHIBITS = [   // pieces of the museum's permanent exhibits: found while d
   { id: 'ex_monument_base', art: 'ex_monument_base', name: 'Monument Base', set: 'Monument', ex: true, r: 1, desc: 'Heavy enough to hold up a legend.' },
   { id: 'ex_monument_middle', art: 'ex_monument_middle', name: 'Monument Middle', set: 'Monument', ex: true, r: 1, desc: 'Carved with something important.' },
   { id: 'ex_monument_top', art: 'ex_monument_top', name: 'Monument Top', set: 'Monument', ex: true, r: 1, desc: 'The crown of the carved monument.' },
+  { id: 'ex_deep_base', art: 'ex_monument_base', name: 'Deep Relic Base', set: 'Deep Dig exhibit', ex: true, r: 1, desc: 'Placeholder: a new exhibit is on its way.' },   // (PLACEHOLDER: the Monument's art, EX_ALIAS)
+  { id: 'ex_deep_middle', art: 'ex_monument_middle', name: 'Deep Relic Middle', set: 'Deep Dig exhibit', ex: true, r: 1, desc: 'Placeholder: a new exhibit is on its way.' },
+  { id: 'ex_deep_top', art: 'ex_monument_top', name: 'Deep Relic Top', set: 'Deep Dig exhibit', ex: true, r: 1, desc: 'Placeholder: a new exhibit is on its way.' },
   { id: 'ex_ritual_center', art: 'ex_ritual_center', name: 'Ritual Centerpiece', set: 'Ritual site', ex: true, r: 1, desc: 'The heart of the circle.' },
   { id: 'ex_ritual_stone1', art: 'ex_ritual_stone1', name: 'Ritual Stone 1', set: 'Ritual site', ex: true, r: 1, desc: 'The first of nine that keep the circle.' },
   { id: 'ex_ritual_stone2', art: 'ex_ritual_stone2', name: 'Ritual Stone 2', set: 'Ritual site', ex: true, r: 1, desc: 'The second of nine that keep the circle.' },
@@ -122,7 +126,8 @@ const BRUSHES = [    // one in use at a time, bought once at the equipment stall
   { id: 'auto', n: 'Automatic Brush', wide: 1, lo: 0.5, hi: 1, auto: 0.55, cost: 1200, d: 'Brushes for you: no tapping, a fair result (less than brushing well)', col: '#c0a0e0' }];
 const STATUE_ORDER = ['ex_statue_left_leg', 'ex_statue_right_leg', 'ex_statue_torso', 'ex_statue_left_arm', 'ex_statue_right_arm', 'ex_statue_head'];   // the statue is found, and donated, from the feet up
 const MONUMENT_ORDER = ['ex_monument_base', 'ex_monument_middle', 'ex_monument_top'];   // the carving, from the bottom up
-const EX_CHAINS = [STATUE_ORDER, MONUMENT_ORDER], chainOf = id => EX_CHAINS.find(c => c.includes(id));   // exhibits built in order
+const DEEP_ORDER = ['ex_deep_base', 'ex_deep_middle', 'ex_deep_top'];
+const EX_CHAINS = [STATUE_ORDER, MONUMENT_ORDER, DEEP_ORDER], chainOf = id => EX_CHAINS.find(c => c.includes(id));   // exhibits built in order
 const STALL_KINDS = ['shop', 'gear', 'ward'];   // the market stalls: the merchant, the equipment stall, the wardrobe (tools/stalls_export.py)
 const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
 const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
