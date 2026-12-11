@@ -86,7 +86,7 @@ UI.listWin = function (type, o) {
     want = Math.max(2, Math.min(fit, o.vis || (LIST_SHOPS.has(type) ? 4 : fit))), roomRows = Math.max(2, Math.floor((sz.H + tk - 7 - top - 4 - fh - nh) / 22)),
     vis = Math.min(want, roomRows), ph = 4 + vis * 22 + fh + 1 + nh, H = top + ph + 7, pw = W - 14, rh = vis * 22;
   const tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
-  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`;
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${o.icon ? `<img class="tico" src="${o.icon}" alt="">` : ''}${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`;
   if (o.talk) h += talkBox(o.talk, pw);   // the shopkeeper: face, name, what they're saying and your replies, in a bordered box at the top
   h += tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21 + tk, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, top, pw, ph)}"></i>`;

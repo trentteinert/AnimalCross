@@ -189,7 +189,7 @@ TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S
 };
 setInterval(() => {   // the notices: one at a time, and never while you are digging or brushing
   if (!TASKS.q.length || (typeof A !== 'undefined' && A) || performance.now() - TASKS.qt < 2800 || (UI.isOpen && UI.cur !== 'tasks' && UI.cur !== 'ach')) return;
-  TASKS.qt = performance.now(); UI.toast(TASKS.q.shift(), 'gold'); sfx('coin'); if (UI.isOpen && UI.cur === 'tasks') UI.openTasks(true);
+  TASKS.qt = performance.now(); { const t = TASKS.q.shift(); /^\d* ?[Aa]chievement/.test(t) ? UI.pop(`<img class="tico" src="assets/ui/hud/ic_ach.png" alt="">${esc(t)}`, 'gold') : UI.toast(t, 'gold'); } sfx('coin'); if (UI.isOpen && UI.cur === 'tasks') UI.openTasks(true);
 }, 400);
 TASKS.init = function () {   // once the save is loaded: counters the game didn't keep before, and achievements already earned
   if (TASKS.loaded) return; TASKS.loaded = true; const st = S.stats;
@@ -220,9 +220,9 @@ const AW = { tab: 'dig' };
 UI.openAch = function (again) {
   TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
   const rows = list.map(a => { const done = !!(S.ach && S.ach[a.id]), v = Math.min(a.goal, a.val() | 0), rw = [a.c ? a.c + ' coins' : a.x ? a.x + ' XP' : '', a.extra || '', a.pts + ' rank pt' + (a.pts > 1 ? 's' : '')].filter(Boolean).join(' · ');
-    return { pic: `<span class="lbr${done ? ' t1' : ''}">${done ? '✓' : '·'}</span>`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) : ''}${esc(a.d)} · ${esc(rw)}`, btn: { label: done ? 'Done' : a.goal > 1 ? `${v}/${a.goal}` : '0/1', act: 'lbnop', w: 30, cls: done ? 'go' : '' } }; });
+    return { pic: `<img class="achpic${done ? '' : ' dim'}" src="assets/ui/hud/ic_ach.png" alt="${done ? 'Earned' : 'Not yet'}">`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) : ''}${esc(a.d)} · ${esc(rw)}`, btn: { label: done ? 'Done' : a.goal > 1 ? `${v}/${a.goal}` : '0/1', act: 'lbnop', w: 30, cls: done ? 'go' : '' } }; });
   const got = ACH.filter(a => S.ach && S.ach[a.id]).length;
-  UI.listWin('ach', { title: 'Achievements', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
+  UI.listWin('ach', { title: 'Achievements', icon: 'assets/ui/hud/ic_ach.png', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
     note: `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
   if (!again) sfx('pop');
 };

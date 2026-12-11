@@ -208,3 +208,9 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - **Tasks are claimed at the Task Board**: finishing one says "Task complete: … Claim your reward at the Task Board" (t.ready); the board shows a bobbing "!" while anything waits; Claim pays the gems and XP; the all-done bonus is claimed from the window's foot (set.bonusReady). Old saves' done tasks were already paid.
 - **Dialogue with replies** (js/dialog.js): after a keeper's line of the day you pick a reply (up to 3 buttons in the talk box); TREES[who] = node -> { say, opts: [[label, next]] }, 'back' returns to the first replies, 'bye' closes a chat-only window (Remy). Bits, Bob, Matt, Kudo, Remy, Fran, the curator and Sam have trees.
 - **Season exhibit in the museum** (js/season.js, tools/season_export.py from the 'Seasonal exhibit' layers of tools/src/Museum_inside_expanded.aseprite): the stand north of the entrance hall (map object k:'season' in maps/museum.json), the T-Rex in 8 steps and the stand's bar, both from bigPct() (the community panel's count). Press at it for the count.
+
+## Achievement trophy + talking heads
+- tools/src/UI.aseprite layer "Achievment icon" -> assets/ui/hud/ic_ach.png (tools/ui_export.py). Used for: the Collection Log's Awards tab (icon only), the Achievements window title,
+  each achievement row (gold when earned, grey when not), and achievement notices (TASKS.q lines starting "Achievement").
+- Talk-box faces (js/express.js faceCut): each townsfolk's most head-on frame, head centred. KEEPERS.X.part = [building, part tag, frame, dy] from that shop's parts atlas
+  (Matt 1, Bob 1 with dy -7 for his hat, Bits 0, Remy 1); Sam/Fran/Curator use k.artFr 1 of assets/chars. Kudo has no sprite of his own yet (still the generated one).

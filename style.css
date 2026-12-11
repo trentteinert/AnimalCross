@@ -727,3 +727,8 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .spill.wide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .shop2 .ctalk .topt{box-sizing:border-box;border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;color:#3a2618;font:inherit;font-size:max(8px,calc(var(--cu)*3.6));line-height:1;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.shop2 .ctalk .topt:active{filter:brightness(.92)}
+
+/* the achievement trophy (assets/ui/hud/ic_ach.png): the Awards tab, the achievements window's title and rows, achievement notices */
+.tico{height:1.1em;width:auto;image-rendering:pixelated;vertical-align:-0.15em;margin-right:0.3em}
+.ctab .tico{height:calc(var(--cu)*7);margin:0}
+.achpic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated}.achpic.dim{filter:grayscale(1) brightness(.75);opacity:.45}
