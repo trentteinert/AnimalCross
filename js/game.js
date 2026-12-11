@@ -22,12 +22,18 @@ function tintAt(h) {
 // ---- audio ----------------------------------------------------------------
 let AC = null;
 function audioInit() {
-  if (!S.sound) return; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (!S.sound) return; if (AC && AC.state === 'closed') AC = null;
+  if (!AC) { try { if (typeof APP !== 'undefined' && APP.on && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }   // (the iPhone app: sound plays with the silent switch on, like the app's own audio setting)
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } AC.onstatechange = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed' && !document.hidden) AC.resume().catch(() => { }); }; }   // (iOS pauses the sound for calls, Siri, other apps: start it again)
   if (AC.state !== 'running') AC.resume().catch(() => { });
   if (!audioInit.kicked && AC.state === 'running') { audioInit.kicked = true; try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0); } catch (e) { } }   // (Safari only fully opens the sound once something has played inside the tap)
 }
 audioInit();   // try straight away: where the browser allows sound without a tap (a site you play often, the installed app) it starts at once; otherwise it waits, and the first tap, click or key opens it
-document.addEventListener('visibilitychange', () => { if (!document.hidden) audioInit(); });
+function audioWake() {   // back in the game: start the sound again; if iOS left it stuck (a known Safari/app bug after the background), make a fresh one
+  if (document.hidden) return; audioInit(); const ac = AC; if (!ac) return;
+  setTimeout(() => { if (AC === ac && ac.state !== 'running' && !document.hidden) { try { ac.close(); } catch (e) { } AC = null; audioInit.kicked = false; audioInit(); } }, 500);
+}
+document.addEventListener('visibilitychange', audioWake); addEventListener('pageshow', audioWake); addEventListener('focus', audioWake);
 function tone(f, d, type, v, t0, f2) {
   const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime + (t0 || 0); o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); gn.gain.setValueAtTime(v || 0.04, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
