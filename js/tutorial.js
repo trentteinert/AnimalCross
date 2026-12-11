@@ -57,7 +57,7 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
   if (t < 4) return null;   // (the digs use the hand and the usual hints)
   const exitPt = () => { const o = W.objs.find(q => q.k === 'mexit'); return o && { x: o.x, y: o.y - 8 }; };
   const objPt = k => {   // a stall; or, in a shop building, its door from outside and the place that does the job once you are in (the counter, or the Mattocks workbench: js/buildings.js)
-    const st = W.objs.find(q => q.k === k); if (st) return { x: st.x, y: st.y - 20 };
+    const st = W.objs.find(q => q.k === k && !STALL_KINDS.includes(q.k)); if (st) return { x: st.x, y: st.y - 20 };   // (not Speedy Sam's spots: the old stall kinds are his now, out in the zones)
     const spot = k === 'bench' ? W.objs.find(q => q.k === 'bcounter' && q.kind === 'bench') : null, b = spot ? spot.owner : typeof bldgFor === 'function' && bldgFor(k); if (!b) return null;
     if (typeof bldgHas === 'function' && ME && !bldgHas(b, ME.x, ME.y)) { const sp = b.spr, m = sp && sp.m; if (m) return { x: b.x - sp.ax + (m.d0 + m.d1) / 2, y: b.y - 6 }; }
     const c = spot || b.counter; return c && (c.mark ? { x: c.mark[0], y: c.mark[1] } : { x: c.x, y: c.y - 20 });
