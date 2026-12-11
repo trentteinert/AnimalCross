@@ -23,7 +23,7 @@ function tintAt(h) {
 let AC = null;
 function audioInit() {
   if (!S.sound) return; if (AC && AC.state === 'closed') AC = null;
-  if (!AC) { try { if (typeof APP !== 'undefined' && APP.on && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }   // (the iPhone app: sound plays with the silent switch on, like the app's own audio setting)
+  if (!AC) {   // (in the iPhone app the silent-switch setting is the app's own audio session: app/ios AppDelegate.swift. Not navigator.audioSession 'playback': that shows a "now playing" sound badge on the phone)
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } AC.onstatechange = () => { if (AC && AC.state !== 'running' && AC.state !== 'closed' && !document.hidden) AC.resume().catch(() => { }); }; }   // (iOS pauses the sound for calls, Siri, other apps: start it again)
   if (AC.state !== 'running') AC.resume().catch(() => { });
   if (!audioInit.kicked && AC.state === 'running') { audioInit.kicked = true; try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0); } catch (e) { } }   // (Safari only fully opens the sound once something has played inside the tap)
