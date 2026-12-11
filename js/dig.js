@@ -332,7 +332,7 @@ function failCatch(msg) {   // missed: the find is lost (the hole stays dug) and
 }
 function cancelAct() {   // pushing the stick walks away: during the catch (or before tapping the "!") the find is lost
   if (A && A.k === 'dig' && A.res && (A.ph === 'nudge' || A.ph === 'catch')) { failCatch('Walked away'); endAct(); return; }
-  if (A && A.k === 'dig' && A.res && A.ph === 'reward') { const r = A.res, hx = A.x, hy = A.y; endAct(); recordFind(r); showFind(r, hx, hy); return; }
+  if (A && A.k === 'dig' && A.res && A.ph === 'reward') return;   // got it: you always stop and hold it up (a moment; then walking puts it away). Walking used to skip the pose and show the name bigger, floating
   endAct();
 }
 function actState() {

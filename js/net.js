@@ -27,7 +27,15 @@ const NET_AFK = 60;   // seconds with no input before you count as away
 function netDev() { try { let d = localStorage.getItem('littledig.dev'); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('littledig.dev', d); } return d; } catch (e) { return ''; } }   // this device (not in the save: a save moves between devices with your account)
 NET.input = function () { const now = Date.now(); NET.inT = now; if (NET.on && now - (NET.actT || 0) > 10000) { NET.actT = now; NET.send({ t: 'act' }); } };
 ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, NET.input, { capture: true, passive: true })); NET.inT = Date.now();
-setInterval(() => { if (A || (ME && ME.moving)) NET.inT = Date.now(); if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing; so does walking, as a finger held on the joystick sends no new touches)
+// Switching to another app and back is not "away": the game says goodbye while hidden (freeing the account, as being away does) and on coming back says hello again quietly, no window, no reload
+NET.visT = Date.now();
+document.addEventListener('visibilitychange', () => {
+  const now = Date.now(); NET.visT = now; NET.inT = now;
+  if (document.hidden) { NET.hidT = now; return; }
+  if (!NET.kicked && !NET.ws && NET_URL) { NET.retry = 0.5; setTimeout(() => { if (!NET.ws && !NET.kicked) NET.connect(); }, 50); }   // (the phone dropped the connection while the game was in the background: straight back)
+});
+setInterval(() => { if (document.hidden || Date.now() - NET.visT < 5000) { NET.inT = Math.max(NET.inT, Date.now() - 1000); return; }   // (hidden, or just back: the clock for being away starts now)
+  if (A || (ME && ME.moving)) NET.inT = Date.now(); if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing; so does walking, as a finger held on the joystick sends no new touches)
 const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L) });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 const netSelf = n => !!n && n === S.name;   // a copy of you (your own game open elsewhere, or a connection the server has not dropped yet): not shown
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
