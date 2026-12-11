@@ -104,6 +104,7 @@ const joy = { id: null, sx: 0, sy: 0, moved: false, t0: 0, vx: 0, vy: 0, mag: 0 
 const keys = {};
 const inp = $('#inp'), joyEl = $('#joy'), knob = $('#knob');
 inp.addEventListener('pointerdown', e => {
+  if (joy.id !== null && e.isPrimary) joyDrop();   // a new first finger: the stick was never let go of (its finger's lift got lost), so it lets go now
   if (EDIT || joy.id !== null || UI.isOpen || !$('#loading').classList.contains('hidden')) return; audioInit();   // (not while loading)
   joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.kx = joy.ky = 0; joy.lx = joy.ly = null; joy.moved = false; joy.t0 = performance.now(); joy.vx = joy.vy = joy.mag = 0; joy.act = false;
   if (A && actEl.classList.contains('show') && !actEl.classList.contains('idle')) { joy.act = true; actDown(); }   // in the middle of an action (brushing): pressing anywhere is pressing the action button
@@ -135,6 +136,10 @@ function joyEnd(e) {
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);
+function joyDrop() { if (joy.id == null) return; if (joy.act) actUp(); joy.id = null; joy.mag = 0; joy.moved = false; joyEl.classList.remove('on'); knob.style.transform = ''; }   // let go of the stick without a tap (a lifted finger that never reached it, e.g. under the fade going through a door)
+['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, e => { if (e.pointerId === joy.id && e.target !== inp) joyDrop(); }, true));
+['touchend', 'touchcancel'].forEach(ev => addEventListener(ev, e => { if (joy.id != null && !e.touches.length) setTimeout(() => { if (joy.id != null) joyDrop(); }, 0); }, true));   // (no finger left on the screen: the stick can't still be held)
+addEventListener('blur', joyDrop); document.addEventListener('visibilitychange', () => { if (document.hidden) joyDrop(); });
 document.addEventListener('contextmenu', e => e.preventDefault());
 (function () {   // iPhone: no pinch-zoom, no text selection loupe (double-tap zoom is off through touch-action in style.css, which keeps quick taps on buttons working); text fields are left alone
   const isField = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
