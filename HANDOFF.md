@@ -175,3 +175,6 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - app/: Capacitor 9 shell (bundle com.kudoskeepdigging.app) that loads https://kudoskeepdigging.com, so site pushes update the app. See app/README.md.
 - js/app.js: in the app, Google/Apple sign-in opens in a Safari sheet and comes back via com.kudoskeepdigging.app://auth; vib() uses Haptics.
 - Account panel: Google + Apple buttons. Supabase: Apple provider (Services ID com.kudoskeepdigging.web + secret JWT, renew every 6 months) and redirect URL com.kudoskeepdigging.app://auth.
+
+## New augments (10 Dec)
+- Scholar (+XP from finds), Second Look (2x% chance per find of a coin pouch, 1 in 10 a gem), Keen Eye (finds a few % more intact). js/gear.js AUGS; hooks in js/dig.js (finalPct, recordFind). Icons still letters: Sc, SL, KE.

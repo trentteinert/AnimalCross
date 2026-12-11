@@ -31,7 +31,10 @@ const AUGS = [
   { id: 'swift', n: 'Swift Hands', d: v => `Dig ${v}% faster` },
   { id: 'luck', n: 'Lucky Find', d: v => `Decorated and gilded finds ${v}% more likely` },
   { id: 'gentle', n: 'Gentle Hands', d: v => `Green zone ${v}% wider when brushing` },   // (the brief's "Steady Brush": renamed, a daily task has that name)
-  { id: 'haggle', n: 'Haggler', d: v => `${v}% more coins when you sell finds` }];       // (the brief's "Museum Patron": renamed, an achievement has that name)
+  { id: 'haggle', n: 'Haggler', d: v => `${v}% more coins when you sell finds` },       // (the brief's "Museum Patron": renamed, an achievement has that name)
+  { id: 'scholar', n: 'Scholar', d: v => `${v}% more XP from your finds` },
+  { id: 'second', n: 'Second Look', d: v => `${v * 2}% chance of a bonus coin pouch (or a gem) with each find` },
+  { id: 'keen', n: 'Keen Eye', d: v => `Finds come up ${v}% more intact` }];   // (10 Dec: Scholar, Second Look, Keen Eye added)       // (the brief's "Museum Patron": renamed, an achievement has that name)
 const AUG = {}; AUGS.forEach(a => AUG[a.id] = a);
 const AUG_SLOTS = [100, 400, 550];   // lifetime kudos for each augment slot (10 Dec: the third was 800, more than the museum can really give)
 const AUG_STR = ['Common', 'Uncommon', 'Rare'];
@@ -126,7 +129,7 @@ function useBrush(id) { const k = BRUSHES.findIndex(b => b.id === id); eqState()
 const GP = { mode: 'att', sel: {} };
 const glyph = (t, cls) => `<span class="lbr gly${cls ? ' ' + cls : ''}">${t}</span>`;
 const pctTxt = v => (v > 0 ? '+' : '') + Math.round(v) + '%';
-const ATT_IC = { pottery: 'Po', weaponry: 'We', fossil: 'Fo', jewelry: 'Je', ritual: 'Ri', swift: 'Sw', precision: 'Pr' }, AUG_IC = { swift: 'SH', luck: 'LF', gentle: 'GH', haggle: 'Hg' };
+const ATT_IC = { pottery: 'Po', weaponry: 'We', fossil: 'Fo', jewelry: 'Je', ritual: 'Ri', swift: 'Sw', precision: 'Pr' }, AUG_IC = { swift: 'SH', luck: 'LF', gentle: 'GH', haggle: 'Hg', scholar: 'Sc', second: 'SL', keen: 'KE' };
 function activeTxt() {   // what your equipment does right now, in plain words
   const c = EQ.calc(), out = [`digs take ${c.digTime.toFixed(1)} s`];
   if (c.tierMult !== 1) out.push(`decorated and gilded ${pctTxt((c.tierMult - 1) * 100)}`);

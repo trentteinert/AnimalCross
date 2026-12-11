@@ -75,7 +75,7 @@ function rollDig(tier, depth, wild, pool) {   // pool: only these artifacts (the
   if (kind === 'salvage') return { kind, id: SALV_IDS[pickW(SALV_W)], n: 1 + (Math.random() < 0.4 ? 1 : 0), wild };
   return { kind, wild };
 }
-const finalPct = (potential, P) => { const e = EQ.calc(); return clamp(Math.round(potential * (e.lo + (e.hi - e.lo) * P) + (P > 0.9 ? (P - 0.9) * 100 : 0)), 5, 100); };   // (the brush sets lo and hi: js/gear.js) careful brushing keeps the find intact (P is 0 to 1); a near perfect brush adds a little extra
+const finalPct = (potential, P) => { const e = EQ.calc(); return clamp(Math.round((potential * (e.lo + (e.hi - e.lo) * P) + (P > 0.9 ? (P - 0.9) * 100 : 0)) * (1 + augVal('keen') / 100)), 5, 100); };   // (Keen Eye: a few % more intact)   // (the brush sets lo and hi: js/gear.js) careful brushing keeps the find intact (P is 0 to 1); a near perfect brush adds a little extra
 function recordFind(res) {
   const st = S.stats; st.digs++; if (!res.wild) st.sdigs = (st.sdigs | 0) + 1;
   if (res.kind === 'artifact' && !res.ex) { st.afound = (st.afound | 0) + 1; if (res.pct >= 80) st.great = (st.great | 0) + 1; } else if (res.kind === 'salvage') st.salv = (st.salv | 0) + res.n;   // counters for the journal's tasks
@@ -90,7 +90,12 @@ function recordFind(res) {
   } else { if (!res.wild) st.dry++; if (res.kind === 'salvage') { st.seen = st.seen || {}; res.isNew = !st.seen[res.id]; st.seen[res.id] = 1; if (bagFits(res.id)) S.mats[res.id] = (S.mats[res.id] | 0) + res.n; else res.lost = true; } }
   if (res.id && (res.isNew || res.isNewTier)) { S.logNew = S.logNew || {}; S.logNew[res.id] = 1; if (typeof HUD !== 'undefined') HUD.drawLogBadge(); }   // new in the collection log: it glows there (and the log button shows a "!") until you look at it
   if (res.id && S.col[res.id] && res.zone != null) { const c = S.col[res.id], k = SITES[res.zone].id; c.at = c.at || {}; c.at[k] = (c.at[k] | 0) + 1; }   // where it was found (the collection log's site tabs)
-  gainXP(findXP(res) * (res.mult || 1));
+  gainXP(findXP(res) * (res.mult || 1) * (1 + augVal('scholar') / 100));   // (Scholar: more XP)
+  const sl = augVal('second'); if (sl && !res.wild && Math.random() * 100 < sl * 2) {   // Second Look: now and then a little extra with the find
+    const gem = Math.random() < 0.1, c = gem ? 0 : 5 + Math.floor(Math.random() * 6) * (1 + (res.zone | 0));
+    if (gem) S.gems = (S.gems | 0) + 1; else S.coins += c;
+    setTimeout(() => { floater(ME.x, ME.y - 30, gem ? 'Second Look: +1 gem' : `Second Look: +${c} coins`, gem ? '#9ad8f0' : '#f0d070'); sfx('coin'); HUD.drawStats(); }, 1200);
+  }
   if (typeof attDig === 'function') attDig();   // now and then a broken mattock attachment turns up too (js/gear.js)
   if (typeof TASKS !== 'undefined') { TASKS.ev('dig', { zone: res.dzone }); if (res.kind === 'artifact' && !res.ex && !res.lost) TASKS.ev('find', { zone: res.dzone, tier: (res.tier | 0) || 1, pct: res.pct }); }   // daily and weekly tasks, achievements (js/tasks.js)
 }
