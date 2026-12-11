@@ -2,8 +2,25 @@
 // Walk up to one and press the action button: the note opens big, with a hint written on its lines. Tap it for the next page (or to close).
 // Unread notes catch the light now and then. A note you have read is gone from the ground for good (S.tipsRead).
 // A note's `id` picks its text from TIPS below. A note placed in the editor with no id gets the first tip not already lying somewhere.
-const TIPS = {
-  offpath: 'Dig off the beaten path for better odds of a find.'
+const TIPS = {   // (Trenton's tips, 11 Dec; each note on the map names its id)
+  offpath: 'Dig off the beaten path for better odds of a find.',
+  swap: 'Found a better copy? The curator will swap it in and hand back the old one to sell.',
+  stars: 'The stars on a case show how clean the piece in it is.',
+  bits: 'The mad man Bits buys anything the museum doesn\'t need. Don\'t make him think you want to chat.',
+  bigdig: 'Big Digs happen about once every hour. If you find one, you get an extra little bonus.',
+  bigholes: 'Bigger holes allow for bigger rewards.',
+  gates: 'These gates open once you become more versed in the art of digging.',
+  bench: 'Matt\'s Workbench in town can upgrade your mattock.',
+  heart: 'A mattock is the heart and soul of any archaeologist\'s toolkit.',
+  tasks: 'The task board opens up new tasks every day. Check it out in the town center.',
+  sandwich: 'Someone buried a sandwich here... please stop burying sandwiches.',
+  faster: 'Every new mattock digs faster than the last. Your arms will thank you.',
+  effort: 'The ground can tell when you\'ve made an effort.',
+  pottery: 'Bolt a Pottery attachment on your mattock and the ground coughs up more pots. Nobody knows why. Don\'t ask the ground.',
+  story: 'The curator says every piece tells a story. Most of them are "I was a pot."',
+  seagull: 'Speedy Sam once raced a seagull to the museum. The seagull is still recovering.',
+  diamond: 'Rumour has it Matt\'s Diamond Mattock has never actually touched dirt.',
+  building: 'You can\'t dig in a building. We\'ve checked. Thoroughly. Kudo was not pleased.'
 };
 const TIP = { pages: null, page: 0, k: 2, img: null };
 const tipText = o => TIPS[o.tid] || '';
