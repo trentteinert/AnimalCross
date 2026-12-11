@@ -22,6 +22,8 @@ const TIPS = {   // (Trenton's tips, 11 Dec; each note on the map names its id)
   diamond: 'Rumour has it Matt\'s Diamond Mattock has never actually touched dirt.',
   building: 'You can\'t dig in a building. We\'ve checked. Thoroughly. Kudo was not pleased.'
 };
+const TIP_ALL = ['swap', 'stars', 'bits', 'bigdig', 'bigholes', 'gates', 'bench', 'heart', 'tasks', 'sandwich', 'faster', 'effort', 'pottery', 'story', 'seagull', 'diamond', 'building'];   // the notes lying about (island and museum): reading them all is an achievement ('notes', js/tasks.js)
+const tipsFound = () => TIP_ALL.filter(k => S.tipsRead && S.tipsRead[k]).length;
 const TIP = { pages: null, page: 0, k: 2, img: null };
 const tipText = o => TIPS[o.tid] || '';
 function tipAssign() {   // notes with no id (fresh from the editor): the tips not lying anywhere yet, in order
@@ -68,7 +70,7 @@ UI.openTip = function (o) {
   if (pages.length === 1 && pages[0].length > 1) { const n = pages[0].length; let w = maxW; while (w > 30 * k) { const p2 = tipWrap(text, fs, w - 4 * k); if (p2.length > 1 || p2[0].length > n) break; w -= 4 * k; pages = p2; } }   // (lines of even length: no lonely last word)
   TIP.fs = fs; TIP.pages = pages; TIP.page = 0; TIP.obj = o;
   if (typeof joyReset === 'function') joyReset(); UI.cur = 'tip'; UI.isOpen = true; const m = $('#modal'); m.innerHTML = `<div class="tipwrap">${tipRender()}</div>`; m.classList.remove('hidden');
-  if (!S.tipsRead) S.tipsRead = {}; S.tipsRead[o.tid] = 1; sfx('pop');
+  if (!S.tipsRead) S.tipsRead = {}; S.tipsRead[o.tid] = 1; sfx('pop'); if (typeof TASKS !== 'undefined') TASKS.achCheck();
 };
 UI.tipClick = function (p) {
   if (p !== 'next') return false; if (TIP.page < TIP.pages.length - 1) { TIP.page++; const w = document.querySelector('#modal .tipwrap'); if (w) w.innerHTML = tipRender(); sfx('ui'); } else UI.close(); return true;

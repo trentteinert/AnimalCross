@@ -56,6 +56,7 @@ const exhibitDone = () => EXHIBIT_SETS.some(([set]) => { const ps = EXHIBITS.fil
 const ACH = [
   ['tut', 'dig', 'Learning the Ropes', 'Finish the walkthrough', 1, () => (S.tut | 0) >= 99 ? 1 : 0, [25, 25], 1],   // (the walkthrough's own reward, given as it ends)
   ['dig1', 'dig', 'First Dig', 'Dig once', 1, () => S.stats.digs, [0, 10], 1],
+  ['notes', 'dig', 'Well Read', 'Find and read every tip note on the island (and the one in the museum)', TIP_ALL.length, () => tipsFound(), [75, 50], 2],
   ['dig25', 'dig', 'Getting Started', 'Dig 25 times', 25, () => S.stats.digs, [5, 25], 1],
   ['dig100', 'dig', 'Digging In', 'Dig 100 times', 100, () => S.stats.digs, [20, 50], 2],
   ['dig500', 'dig', 'Seasoned Excavator', 'Dig 500 times', 500, () => S.stats.digs, 120, 4],
