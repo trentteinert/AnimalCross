@@ -12,6 +12,10 @@ function boardSpr(v) {
 function drawBoard(o, cx, cy) {
   const s = o.spr; if (!s) return; G0.globalAlpha = 0.35; G0.drawImage(shadowSpr(30, 5), Math.round(o.x - 15 - cx), Math.round(o.y - 3 - cy)); G0.globalAlpha = 1;   // (a soft shadow on the ground under its legs)
   g.drawImage(s, Math.round(o.x - s.ax - cx), Math.round(o.y - s.ay - cy));
+  if (o.v === 'task' && typeof taskUnclaimed === 'function' && taskUnclaimed()) {   // a reward waiting: a bobbing "!" over the board
+    const x = Math.round(o.x - cx), y = Math.round(o.y - s.ay - cy - 12 + Math.sin(performance.now() / 180) * 1.5);
+    g.fillStyle = '#2a1c1c'; g.fillRect(x - 2, y - 1, 4, 8); g.fillRect(x - 2, y + 8, 4, 4); g.fillStyle = '#ffd877'; g.fillRect(x - 1, y, 2, 6); g.fillRect(x - 1, y + 9, 2, 2);   // (a little pixel "!", dark-edged)
+  }
 }
 function boardTargets(px, py, consider) {   // called from findTarget: in front of a board (south of it), facing it
   for (const o of W.objs) if (o.k === 'board' && o.v !== 'chalk') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 16 && dy > -2 && dy < 26) consider('board', o, o.x, o.y - 8, dy + dx * 0.3, 30, -14); }

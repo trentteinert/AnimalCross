@@ -164,12 +164,19 @@ TASKS.ev = function (type, e) {
       const zone = t.zone || D.zone; if (zone && e.zone !== zone) continue; if (D.test && !D.test(e)) continue;
       if (D.spread) { if (!e.zone) continue; t.zs = t.zs || {}; t.zs[e.zone] = (t.zs[e.zone] | 0) + 1; t.p = Object.values(t.zs).filter(v => v >= D.spread).length; }
       else t.p += type === 'sell' ? (e.n | 0) : 1;
-      if (t.p >= taskGoal(t)) { t.p = taskGoal(t); t.done = 1; taskPay(D.c, `${D.n} done`); }
+      if (t.p >= taskGoal(t)) { t.p = taskGoal(t); t.done = 1; t.ready = 1; TASKS.q.push(`Task complete: ${taskName(t)}! Claim your reward at the Task Board`); saveState(); }   // (paid when you claim it at the board: taskClaim)
     }
-    if (!set.bonus && set.list.every(t => t.done)) { set.bonus = 1; taskPay(TASK_BONUS[per], per === 'day' ? 'All daily tasks done' : 'All weekly tasks done'); }
+    if (!set.bonus && !set.bonusReady && set.list.every(t => t.done)) { set.bonusReady = 1; TASKS.q.push(per === 'day' ? 'All daily tasks done! Claim the bonus at the Task Board' : 'All weekly tasks done! Claim the bonus at the Task Board'); saveState(); }
   }
   TASKS.achCheck();
 };
+const taskUnclaimed = () => { const s = taskSets(); return ['day', 'week'].reduce((n, k) => n + s[k].list.filter(t => t.ready).length + (s[k].bonusReady ? 1 : 0), 0); };   // rewards waiting at the board (it shows a "!")
+function taskClaim(per, i) {   // at the board: a finished task's reward (i: its row), or 'bonus' for finishing them all
+  const set = taskSets()[per]; if (!set) return;
+  if (i === 'bonus') { if (!set.bonusReady || set.list.some(t => t.ready)) return; set.bonusReady = 0; set.bonus = 1; taskPay(TASK_BONUS[per], per === 'day' ? 'Daily bonus' : 'Weekly bonus'); sfx('level'); }
+  else { const t = set.list[+i]; if (!t || !t.ready) return; t.ready = 0; taskPay(TASK_DEF[t.id].c, taskName(t)); sfx('coin'); }
+  TASKS.qt = 0; UI.openTasks(true);
+}
 function taskPay(c, msg) { const g = c ? taskGems(c) : 0; if (c) { S.gems = (S.gems | 0) + g; gainXP(c * TASK_XPK); } TASKS.q.push(msg + (c ? `: +${g} gem${g > 1 ? 's' : ''}, +${c * TASK_XPK} XP` : '')); saveState(); }
 TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S.ach remembers them)
   if ((S.tut | 0) < 99) return;   // (none during the walkthrough: they are credited, in one notice, when it ends)
@@ -198,10 +205,12 @@ const pbar = f => `<i class="tkbar"><b style="width:${Math.round(clamp(f, 0, 1) 
 UI.openTasks = function (again) {
   const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
   const rows = set.list.map(t => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done;
-    return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, btn: { label: done ? 'Done' : gem(taskGems(D.c)), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
+    return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${t.ready ? 'Done! Claim your reward' : done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, need: !!t.ready,
+      btn: t.ready ? { label: 'Claim', act: `tclaim:${k}:${set.list.indexOf(t)}`, w: 27, cls: 'go' } : { label: done ? 'Done' : gem(taskGems(D.c)), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
   const left = set.list.filter(t => !t.done).length, B = TASK_BONUS[k];
-  UI.listWin('tasks', { title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,
-    note: (set.bonus ? `All done! Bonus paid: ${taskGems(B)} gems.` : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${taskGems(B)} gem bonus.`) + ` Tasks pay XP too. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
+  const bfoot = set.bonusReady ? { label: set.list.some(t => t.ready) ? 'Claim your tasks first' : `Claim the bonus: ${taskGems(B)} gems`, act: `tclaim:${k}:bonus`, cls: 'go', dis: set.list.some(t => t.ready) } : null;
+  UI.listWin('tasks', { foot: bfoot, footSpace: !!bfoot, title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,
+    note: (set.bonus ? `All done! Bonus paid: ${taskGems(B)} gems.` : set.bonusReady ? 'All done! Claim the bonus below.' : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${taskGems(B)} gem bonus.`) + ` Tasks pay XP too. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
   if (!again) sfx('pop');
 };
 
@@ -216,8 +225,9 @@ UI.openAch = function (again) {
     note: `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
   if (!again) sfx('pop');
 };
-UI.taskClick = function (a, p) {
+UI.taskClick = function (a, p, p2) {
   if (a === 'tbtab') { TB.tab = p; UI.openTasks(true); return true; }
+  if (a === 'tclaim') { taskClaim(p, p2); return true; }
   if (a === 'achtab') { AW.tab = p; UI.openAch(true); return true; }
   return false;
 };
