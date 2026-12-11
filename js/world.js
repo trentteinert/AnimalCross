@@ -419,6 +419,7 @@ function instantiate(s) {
     case 'fence': { const sp = fenceSpr(s.v || 'h'); if (!sp) return; o = { k: 'fence', v: s.v || 'h', spr: sp }; break; }
     case 'well': { const sp = wellSpr(); if (!sp) return; o = { k: 'well', spr: sp, box: BL.meta.well.solid.slice() }; break; }   // the wishing well (js/buildings.js)
     case 'sign': { const sp = signSpr(s.v || 'one'); if (!sp) return; o = { k: 'sign', v: s.v || 'one', spr: sp, box: [-2, -2, 4, 2] }; break; }
+    case 'season': o = { k: 'season', spr: Object.assign(mk(121, 107), { ax: 0, ay: 0 }), box: [6, 64, 106, 43], sy: s.y + 105 }; break;   // the season's exhibit in the museum (js/season.js)
     case 'tip': o = { k: 'tip', spr: tipSpr() || mk(1, 1), sy: s.y - 60, ph: hash2(s.x | 0, s.y | 0, 7) * 3.2 }; break;   // a tip note on the ground (js/tips.js): flat, so it is drawn under anyone standing on it
     default: return;
   }

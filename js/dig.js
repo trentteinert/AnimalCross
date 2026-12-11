@@ -109,6 +109,7 @@ function targetInfo(t) {
   if (STALL_KINDS.includes(t.kind) && t.ref && t.ref.k === t.kind) return { icon: 'bag', hint: 'Press to send finds to the museum' };
   if (t.kind === 'shop') return { icon: 'bag', hint: t.desk ? (t.desk.tab === 'sell' ? 'Press to sell to ' : 'Press to buy from ') + t.desk.who : 'Press to browse the shop' };
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
+  if (t.kind === 'season') return { icon: 'book', hint: 'Press to look at the exhibit' };
   if (t.kind === 'well') return { icon: 'bag', hint: 'Press to look in the wishing well' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'phone') return { icon: 'bag', hint: 'Press to talk' };
@@ -158,7 +159,8 @@ function findTarget() {
   if (typeof bldgTargets === 'function') bldgTargets(px, py, consider);   // the counters in the shops, signs (js/buildings.js)
   if (typeof bigTargets === 'function') bigTargets(px, py, consider);
   if (typeof fragTargets === 'function') fragTargets(px, py, consider);   // the fragment shop by the curator (js/bigfind.js)   // an uncovered big find to work (js/bigfind.js)
-  if (typeof tipTargets === 'function') tipTargets(px, py, consider);   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
+  if (typeof tipTargets === 'function') tipTargets(px, py, consider);
+  if (typeof seasonTargets === 'function') seasonTargets(px, py, consider);   // the season's exhibit in the museum (js/season.js)   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
     for (const dn of ['u', 'd', 'l', 'r']) { const v = DV[dn];
@@ -256,6 +258,7 @@ function startAction() {
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }
   if (t.kind === 'board') { held = false; boardUse(t.ref); return; }
   if (t.kind === 'tip') { held = false; UI.openTip(t.ref); return; }
+  if (t.kind === 'season') { held = false; seasonUse(); return; }
   if (t.kind === 'furnace' && collectBar()) { held = false; return; }
   if (t.kind === 'bench') { held = false; UI.openBench(); return; }
   if (STATION[t.kind]) { held = false; UI.openCamp(t.kind === 'furnace' ? 'process' : 'craft', t.kind); return; }
