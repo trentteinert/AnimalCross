@@ -689,6 +689,7 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .bench2 .bmode{border:0;padding:0;background:none 0 0/100% 100% no-repeat;image-rendering:pixelated;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;opacity:.6;font:inherit;color:#fff;line-height:1}
 .bench2 .bmode b{font-size:max(9px,calc(var(--cu)*4.6));font-weight:600;text-shadow:0 var(--cu) 0 rgba(0,0,0,.25)}.bench2 .bmode small{font-size:max(9px,calc(var(--cu)*3.8));opacity:.9}
 .bench2 .bmode.on{opacity:1;filter:drop-shadow(0 0 0 #fff) drop-shadow(var(--cu) 0 0 #fff) drop-shadow(calc(var(--cu)*-1) 0 0 #fff) drop-shadow(0 var(--cu) 0 #fff) drop-shadow(0 calc(var(--cu)*-1) 0 #fff)}
+.bench2 .beff{position:absolute;font-size:max(9px,calc(var(--cu)*3.6));line-height:1.15;color:#5a3a2a;pointer-events:none}.bench2 .beff.r{text-align:right}
 .bench2 .bslot{border:0;padding:0;background:transparent;display:grid;place-items:center;cursor:pointer;position:absolute;isolation:isolate}
 .bench2 .bslot .lbr{font-size:max(9px,calc(var(--cu)*5.4))}.bench2 .bslot.dim .lbr{opacity:.35}
 .bench2 .bimg.off{visibility:hidden}

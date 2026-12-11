@@ -113,7 +113,8 @@ function openCrate() {
 }
 function toggleAug(id) {
   eqState(); if (S.aug.best[id] == null) return; const i = S.aug.on.indexOf(id);
-  if (i >= 0) S.aug.on.splice(i, 1); else if (S.aug.on.length < augSlots()) S.aug.on.push(id); else { UI.toast(augSlots() ? 'Your augment slots are full: take one off first' : `Augment slots open at ${AUG_SLOTS[0]} kudos`, 'info'); sfx('no'); return; }
+  if (i >= 0) S.aug.on.splice(i, 1); else if (augSlots()) { S.aug.on.push(id); if (S.aug.on.length > augSlots()) S.aug.on.shift(); }   // (slots full: the oldest one comes off, like attachments)
+  else { UI.toast(`Augment slots open at ${AUG_SLOTS[0]} kudos`, 'info'); sfx('no'); return; }
   sfx('pop'); saveState(); UI.refresh();
 }
 function buyBrush(id) {
@@ -137,8 +138,8 @@ function activeTxt() {   // what your equipment does right now, in plain words
   if (c.sellMult > 1) out.push(`selling ${pctTxt((c.sellMult - 1) * 100)}`); if (c.zone !== 1) out.push(`green zone ${pctTxt((c.zone - 1) * 100)}`);
   return out.join(', ');
 }
-const BW = 128, BH = 213;   // upright: the mat on top, the slots and the upgrade under it
-const BENCH_L = { W: 243, H: 120, sx: 115, iy: 18, sy: 40, uy: 86 }, BENCH_P = { W: BW, H: BH, sx: 0, iy: 118, sy: 140, uy: 185 };   // sideways (a wide, short screen): the mat on the left, the slots and the upgrade on the right
+const BW = 128, BH = 223;   // upright: the mat on top, the slots and the upgrade under it
+const BENCH_L = { W: 243, H: 128, sx: 115, iy: 18, sy: 40, uy: 86 }, BENCH_P = { W: BW, H: BH, sx: 0, iy: 128, sy: 150, uy: 195 };   // (10 Dec: 10 taller for what your gear is doing, under the two buttons)   // sideways (a wide, short screen): the mat on the left, the slots and the upgrade on the right
 function benchK(Y) {   // its pixel size: what fits. (A phone mid-turn can report its screen as 0 tall for a moment: never below 1, and the window looks again once it has settled)
   const k = Math.min(HUD.wpx || 3, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W); return isFinite(k) ? Math.max(1, k) : 2;
 }
@@ -147,6 +148,8 @@ function benchPreload() {   // the grips and gems in every colour, loaded once, 
   if (benchPreload.done) return; benchPreload.done = []; for (const a of ATTACH) { const i = new Image(); i.src = 'assets/ui/bench/wrap_' + a.id + '.png'; benchPreload.done.push(i); }
   for (const a of AUGS) { const i = new Image(); i.src = 'assets/ui/bench/gem_' + a.id + '.png'; benchPreload.done.push(i); }
 }
+const ATT_FX = { pottery: '+25% pottery', weaponry: '+25% weaponry', fossil: '+25% fossils', jewelry: '+25% jewelry', ritual: '+25% ritual & arts', swift: '+15% dig speed, −15% gilded', precision: '+15% gilded, −10% dig speed' };
+const AUG_FX = { swift: v => `+${v}% dig speed`, luck: v => `+${v}% gilded`, gentle: v => `+${v}% brush zone`, haggle: v => `+${v}% sell price`, scholar: v => `+${v}% XP`, second: v => `${v * 2}% bonus pouch`, keen: v => `+${v}% intact` };
 UI.openBench = function (mode, again) {
   eqState(); const Y = benchLay(), sx = Y.sx, tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
   if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
@@ -159,6 +162,8 @@ UI.openBench = function (mode, again) {
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
+    const ea = S.att.on.map(id => ATT_FX[id]).filter(Boolean), eg = S.aug.on.filter(id => S.aug.best[id] != null).map(id => AUG_FX[id](EQ_CFG.augPct[S.aug.best[id]]));   // what your gear is doing, in a few words, under its button
+    h += `<span class="beff" style="${cp(3, 48, 48, 14)}">${ea.join('<br>')}</span><span class="beff r" style="${cp(55, 118, 54, 10)}">${eg.join(' · ')}</span>`;
   }
   // the slots: attachments, or augments and then a crate
   const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: cur < a.need || !S.att.own.includes(a.id) }))
