@@ -244,3 +244,6 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   Off-zone ground turns up no exhibit pieces. The Collection Log says the zone.
 - (later) ZONE_EXHIBIT now: Meadows Monument, Wetlands Vases, Shores Ritual site, Cliffside Statue, Deep "Deep Dig exhibit" = PLACEHOLDER copy of the Monument
   (ex_deep_base/middle/top, Monument art; EX_ALIAS borrows the Monument's picture in the community window; no stand in the museum yet).
+- Blank signs fill themselves in (js/gates.js signDir): by a gate, its level and the zone's mattock; else directions found by walking the paths
+  (where the path leaves 5 tiles round the sign): arrow_l/arrow_r name what lies that way, plain signs the nearest 3 places with compass words.
+  Places: dig zones (not the Shores, not the sign's own zone), Town (the well), Museum. Text typed in the editor always wins.

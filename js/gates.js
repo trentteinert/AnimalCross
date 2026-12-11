@@ -78,7 +78,7 @@ function gateTick(quiet) {   // (every second or so, and once when the island is
 function gateNear(x, y, R) { let best = null, bd = R; for (const gt of GATES) for (const o of gt.pieces) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = gt; } } return best; }
 function gateSign(o) {   // an empty signpost by a gate: what it needs (or that it is open)
   const gt = gateNear(o.x, o.y, 64); if (!gt) return null; const z = gateZone(gt.zone);
-  const tool = zoneOpen(z) ? '' : ` Digging there needs ${toolFor(z.tier)}.`; return gt.open ? (tool ? `The ${z.n}: open.${tool}` : `The ${z.n}: open. Good digging!`) : `The ${z.n}: opens at ${gateNeeds(z) || 'a higher level'}.${tool}`;
+  const tool = zoneOpen(z) ? '' : ` Digging there needs ${toolFor(z.tier)}.`; const nm = z.n.replace(/\s*\(.*\)\s*$/, ''); return gt.open ? (tool ? `The ${nm}: open.${tool}` : `The ${nm}: open. Good digging!`) : `The ${nm}: opens at ${gateNeeds(z) || 'a higher level'}.${tool}`;
 }
 // A zone with a shut gate is shut all round: you can't walk (or wade) into it from outside, so the shallows are no way round a gate.
 // (Already inside one somehow, you can walk out.) Bumping into it says what it needs, now and then.
@@ -93,3 +93,43 @@ function gateStop(e, nx, ny) {
   return true;
 }
 setInterval(() => { if (typeof W !== 'undefined' && W.theme !== 'museum') gateTick(false); }, 1000);
+// Signposts with nothing written on them (11 Dec): by a gate, what it needs (gateSign); anywhere else, which way things are. The way is the way you would walk,
+// not a straight line: a search over the walkable tiles from the sign, and each place's direction is where that path leaves a circle SIGN_R tiles round the sign.
+// An arrow sign (arrow_l / arrow_r) names the places whose path leaves on its side; a plain one names the nearest few, with their directions.
+// Places: the dig zones (not the Shores, which ring the whole island, nor the zone you are in), the town (the well) and the museum.
+const SIGN_R = 5, SIGN_WAYS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+let SIGN_GRID = null;
+function signGrid() {   // walkable tiles (shut gates count as walkable: the sign still points past them), once
+  if (SIGN_GRID && SIGN_GRID.w === MW) return SIGN_GRID; const g = new Uint8Array(MW * MH);
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const x = (tx + 0.5) * TS, y = (ty + 0.5) * TS; g[tx + ty * MW] = !blockedAt(x, y, 3, 3, true) || !!gateNear(x, y, 14) ? 1 : 0; }
+  return SIGN_GRID = { g, w: MW };
+}
+function signPlaces() {
+  const out = [], seen = {}, add = (n, x, y) => out.push({ n, tx: Math.floor(x / TS), ty: Math.floor(y / TS) });
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { const id = ZONE[tx + ty * MW]; if (id) (seen[id] = seen[id] || []).push(tx + ty * MW); }
+  const well = W.objs.find(o => o.k === 'well'), mus = W.objs.find(o => o.k === 'museum');
+  if (well) add('Town', well.x, well.y + 20); if (mus) add('Museum', mus.x, mus.y + 30);
+  return { out, zoneTiles: seen };
+}
+function signDir(o) {
+  if (o.dirTxt !== undefined) return o.dirTxt; if (typeof ZONE === 'undefined' || !ZONES.length) return null;
+  const { g } = signGrid(), sx = Math.floor(o.x / TS), sy = Math.floor((o.y + 10) / TS), own = digZoneAt(o.x, o.y + 10), P = signPlaces();
+  const want = new Map(); P.out.forEach(p => want.set(p.tx + p.ty * MW, p.n));   // (a town or museum tile)
+  const zname = {}; ZONES.forEach((z, i) => { if (z.id !== 'shores' && (!own || z.id !== own.id)) zname[i + 1] = z.n.replace(/\s*\(.*\)\s*$/, ''); });
+  const par = new Int32Array(MW * MH).fill(-1), start = sx + sy * MW, q = [start], dist = new Int32Array(MW * MH); par[start] = start; const got = {};
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], tx = i % MW, ty = (i / MW) | 0, zn = zname[ZONE[i]], pn = want.get(i) || (Math.abs(tx - sx) + Math.abs(ty - sy) <= 2 ? null : null);
+    for (const n of [zn, pn]) if (n && !got[n]) got[n] = i;
+    if (Object.keys(got).length >= Object.keys(zname).length + P.out.length) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = tx + dx, ny = ty + dy, j = nx + ny * MW; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || par[j] >= 0 || !g[j]) continue; par[j] = i; dist[j] = dist[i] + 1; q.push(j); }
+  }
+  const res = Object.entries(got).map(([n, i]) => {   // where its path leaves the circle round the sign
+    const path = []; for (let k = i; k !== start; k = par[k]) path.push(k); path.reverse();
+    const out = path.find(k => Math.hypot(k % MW - sx, ((k / MW) | 0) - sy) >= SIGN_R) ?? i, ox = out % MW - sx, oy = ((out / MW) | 0) - sy;
+    return { n, d: dist[i], k: ((Math.round(Math.atan2(oy, ox) / (Math.PI / 4)) % 8) + 8) % 8, ox };
+  }).filter(r => r.d > 3).sort((a, b) => a.d - b.d);
+  let txt = null;
+  if (o.v === 'arrow_l' || o.v === 'arrow_r') { const L = o.v === 'arrow_l', on = res.filter(r => L ? r.ox < 0 : r.ox > 0).slice(0, 2).map(r => r.n); if (on.length) txt = L ? '← ' + on.join(', ') : on.join(', ') + ' →'; }
+  else if (res.length) txt = res.slice(0, 3).map(r => `${r.n}: ${SIGN_WAYS[r.k]}`).join(' · ');
+  return o.dirTxt = txt;
+}
