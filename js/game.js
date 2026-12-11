@@ -400,7 +400,7 @@ function wallClip(cx, cy) {   // rectangles (on screen) where the wall of an ope
 const PIT_DIM = 0.9;   // down in a dig site you are in its shade: each level this much darker (like the floor)
 function pitDim(z) { if ('filter' in g) g.filter = 'brightness(' + Math.pow(PIT_DIM, z).toFixed(3) + ')'; }   // (on the context's state: the caller's save/restore clears it)
 const NAME_Y = 39;   // the name's baseline above your feet
-const nameRank = o => typeof RANKS === 'undefined' ? -1 : o === ME ? (S.ach ? rankOf(rankPts()) : 0) : (+o.rk | 0);   // the rank (js/tasks.js) shown as a coloured square by a name
+const nameRank = o => typeof RANKS === 'undefined' || o.art ? -1 : o === ME ? (S.ach ? rankOf(rankPts()) : 0) : (+o.rk | 0);   // the rank (js/tasks.js) shown as a coloured square by a name (players only: not townsfolk like Fran)
 const nameLv = o => o === ME ? levelOf(S.xp).L : (+o.lv | 0);   // the level shown after a name (0: not known, an older game)
 function bankOver(o, cx, cy) {   // wading up to a grass bank to your south: its edge is drawn over your legs
   const ty = Math.floor((o.y + 3) / TS), tx = Math.floor(o.x / TS); if (ty < 0 || ty >= MH || GRID[ty * MW + tx] !== 3 && GRID[ty * MW + Math.floor((o.x - 6) / TS)] !== 3 && GRID[ty * MW + Math.floor((o.x + 6) / TS)] !== 3) return;
