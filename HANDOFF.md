@@ -178,3 +178,8 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 
 ## New augments (10 Dec)
 - Scholar (+XP from finds), Second Look (2x% chance per find of a coin pouch, 1 in 10 a gem), Keen Eye (finds a few % more intact). js/gear.js AUGS; hooks in js/dig.js (finalPct, recordFind). Icons still letters: Sc, SL, KE.
+
+## Workbench art (10 Dec)
+- tools/src/Mattock_upgrade.aseprite updated: `python3 tools/bench_export.py` (shadow, handle, grip handle, gem + gem shadow), then `python3 tools/gear_icons_export.py` (tools/src/Itemtest.aseprite → assets/ui/gear/ att_*, aug_*, shop_* icons, and recoloured wrap_<attachment>.png / gem_<augment>.png).
+- The mattock on the mat: no grip and no gem by default; the first fitted attachment shows as the grip in its colours, the first augment on shows as the gem in its colours. Slots show the icons (unfound augments stay "?").
+- shop_* icons (lunchbox, thermos, coffee, lunch, backpack, headlamp, explorer hat, gloves, boots) are exported but not used yet.
