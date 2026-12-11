@@ -1,25 +1,15 @@
 'use strict';
-// Express collectors: the stalls out in the zones (yellow, pink and blue: map objects k 'shop', 'gear', 'ward'). Their keeper takes your finds to the
+// Express collectors: Speedy Sam, out in the zones (map objects k 'shop', 'gear', 'ward': once stalls, now just Sam: js/npcart.js). He takes your finds to the
 // museum for you, so you can stay out digging, and keeps a share for the trip: you get EXPRESS_CUT of the coins, kudos and XP the curator would give.
 // The finds go on show just the same (a new piece, or a better copy swapped in; the old copy comes back to your bag).
 const EXPRESS_CUT = 0.6;
-const EXPRESS = {   // the keeper of each colour of stall
-  shop: { who: 'Goldie', title: 'Express Collector', lines: ['Saves you the walk back to town! I only keep a little for my trouble.', 'Straight to the curator, safe and sound. Well, mostly sound.', 'You dig, I deliver. That\'s the deal.', 'The museum\'s a long way off. My legs are younger than yours.'] },
-  gear: { who: 'Rosie', title: 'Express Collector', lines: ['Hand it over, I\'ll run it up to the museum for you!', 'A small cut for a long walk. Fair, I\'d say.', 'Stay out here and keep digging. I\'ve got this.', 'The curator knows my knock by now.'] },
-  ward: { who: 'Skye', title: 'Express Collector', lines: ['Express delivery to the museum! Cheap, quick, mostly careful.', 'Why walk all the way back? I\'m going anyway.', 'Fragile? I\'ll wrap it twice.', 'The cases fill up faster with a little help.'] },
-};
-for (const k in EXPRESS) { const e = EXPRESS[k]; KEEPERS[e.who] = { n: e.who, lines: e.lines, stall: k }; }   // (their faces: the head of the stall's own stallholder art)
+const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I only keep a little for my trouble.',
+  'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
+KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator';   // (faces from their own art: js/npcart.js)
 const _keeperFace = keeperFace;
-keeperFace = function (who) {
-  const k = KEEPERS[who]; if (!k || !k.stall) return _keeperFace(who); if (k.face != null) return k.face;
-  try { const m = SPR[k.stall] && SPR[k.stall].merchant; if (!m) return ''; const d = m.g.getImageData(0, 0, m.width, m.height).data; let x0 = m.width, x1 = -1, y0 = -1;
-    for (let y = 0; y < m.height && y0 < 0; y++) for (let x = 0; x < m.width; x++) if (d[(y * m.width + x) * 4 + 3]) { y0 = y; break; }
-    for (let y = y0; y < y0 + 12; y++) for (let x = 0; x < m.width; x++) if (d[(y * m.width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
-    const c = mk(20, 20); c.g.imageSmoothingEnabled = false; c.g.fillStyle = '#cfe0c0'; c.g.fillRect(0, 0, 20, 20); c.g.drawImage(m, Math.round(10 - (x0 + x1 + 1) / 2), 2 - y0); k.face = c.toDataURL();
-  } catch (e) { k.face = ''; } return k.face;
-};
+keeperFace = function (who) { const k = KEEPERS[who]; if (k && k.art && typeof npcArtFace === 'function') { const f = npcArtFace(k.art); if (f) return f; } return _keeperFace(who); };
 UI.openExpress = function (o) {
-  UI.xpObj = o; const E = EXPRESS[o.k] || EXPRESS.shop, cut = EXPRESS_CUT, order = ['fresh', 'swap', 'order', 'have'];
+  UI.xpObj = o; const E = EXPRESS, cut = EXPRESS_CUT, order = ['fresh', 'swap', 'order', 'have'];
   const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
     const k = kudosOf(a), d = donK(a.id) || 0, give = n => Math.round(n * cut);
     const sub = st === 'fresh' ? `${a.pct}% · new · +${give(DONATE_PAY.fresh)} coins, +${give(k)} kudos` : st === 'swap' ? `${a.pct}% · better than the one on show · +${give(k - d)} kudos`
