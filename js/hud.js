@@ -412,13 +412,19 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
   }
   return false;
 };
+function bigDir(B) {   // which way the big dig is from you, in eighths of a turn (0 = east, 2 = south...), and how far (px); null in another area
+  if (!B || typeof ME === 'undefined' || !ME || B.area !== AREA) return null; const dx = (B.bx + 1) * TS - ME.x, dy = (B.by + 1) * TS - (ME.y - (ME.elevZ || 0));
+  return { k: ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8, d: Math.hypot(dx, dy) };
+}
+const BIG_WAY = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+function bigPointer(B) { const w = bigDir(B); if (!w) return ''; if (w.d < 40) return '<i class="bdir here"></i>'; return `<i class="bdir" style="transform:rotate(${w.k * 45}deg)"></i>`; }   // an arrow on the pill toward it (a dot once you are there)
 HUD.buffs = function () {   // the boosts running now, under the clock: the lunch pack and the coffee with their minutes left; tap one for what it does
   const el = document.getElementById('buffs'); if (!el || typeof CONT === 'undefined') return;
   const h = Object.keys(CONT).filter(k => { const c = S.cont && S.cont[k]; return c && c.n && c.until > Date.now(); })
     .map(k => `<button class="buff" data-act="buff:${k}" aria-label="${CONT[k].n}"><img src="assets/ui/shop/${CONT[k].fill}.png" alt=""><b>${minsLeft(S.cont[k].until)}m</b>${S.cont[k].n > 1 ? `<i>×${S.cont[k].n}</i>` : ''}</button>`).join('');
   const B = typeof S !== 'undefined' && S.big && S.big.until > Date.now() ? S.big : null; let bh = '';   // a big find going on: how far along, first the four corners dug, then the time left (js/bigfind.js)
   if (B) { const n = B.dug.length, left = Math.max(0, B.until - Date.now()), open = n >= 4, f = open ? left / (BIG.life * 1000) : n / 4, ss = Math.ceil(left / 1000);
-    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${open ? `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')}` : `${n}/4 dug`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span></button>`; }
+    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${open ? `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')}` : `${n}/4 dug`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span>${bigPointer(B)}</button>`; }
   const all = bh + h; if (all !== HUD.buffsH) { HUD.buffsH = all; el.innerHTML = all; }
 };
 // the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)

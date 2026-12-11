@@ -103,7 +103,8 @@ UI.onClick2 = function (a, p1, p2, p3) {
   if (a === 'caselog') { if (typeof HUD !== 'undefined') HUD.openLogAt(p1); return; }
   if (a === 'donate') { donate(+p1); return; }
   if (a === 'donateall') { donateAll(); return; }
-  if (a === 'talknext') { const t = UI.talk; if (t && t.i < t.lines.length - 1) { t.i++; UI.renderTalk(); } else { UI.talk = null; UI.close(); } return; }
+  if (a === 'talknext' && UI.cur === 'talk') { const t = UI.talk;   // (the curator's old talk window only: a shop's talk box is js/dig.js)
+    if (t && t.i < t.lines.length - 1) { t.i++; UI.renderTalk(); } else { UI.talk = null; UI.close(); } return; }
   if (_onClick2) _onClick2(a, p1, p2, p3);
 };
 

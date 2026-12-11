@@ -111,7 +111,7 @@ function targetInfo(t) {
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'well') return { icon: 'bag', hint: 'Press to look in the wishing well' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
-  if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
+  if (t.kind === 'ward') return { icon: 'bag', hint: t.ref && t.ref.k === 'bldg' ? 'Press to talk to Kudo' : 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
   if (t.kind === 'bench') return { icon: 'mattock' + (S.gear.mattock | 0), hint: 'Press to use the workbench' };
   if (STATION[t.kind]) return { icon: STATION[t.kind].icon, hint: STATION[t.kind].hint };
@@ -248,7 +248,7 @@ function startAction() {
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'well') { held = false; wellUse(); return; }
   if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
-  if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
+  if (t.kind === 'ward') { held = false; if (t.ref && t.ref.k === 'bldg') { UI.openChat('Kudo', "Kudo's Thrift"); sfx('pop'); return; } UI.openWardrobe(); return; }   // (Kudo, in the thrift shop: on his phone, only a word or two)
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }
   if (t.kind === 'case') { held = false; UI.openCase(t.ref); return; }
   if (t.kind === 'curator') { held = false; UI.openTalk(t.ref); return; }

@@ -725,3 +725,8 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .stx small.need{color:#b0402f;font-weight:700}
 .shop2 .spill.bad{color:#b0402f;font-weight:700}
 .shop2 .spill.wide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* the big dig pill's arrow toward the dig (js/hud.js bigPointer): a small triangle pointing east, turned; a dot once you are there */
+.buff.bigb .bdir{position:relative;flex:none;width:calc(var(--ui)*5);height:calc(var(--ui)*5);margin-left:calc(var(--ui)*1);display:inline-block}
+.buff.bigb .bdir::before{content:'';position:absolute;left:calc(var(--ui)*1);top:calc(var(--ui)*0.5);border-style:solid;border-width:calc(var(--ui)*2) 0 calc(var(--ui)*2) calc(var(--ui)*3.5);border-color:transparent transparent transparent #ffd877;filter:drop-shadow(0 0 1px #2a1c1c)}
+.buff.bigb .bdir.here::before{left:calc(var(--ui)*1.5);top:calc(var(--ui)*1.5);border:0;width:calc(var(--ui)*2);height:calc(var(--ui)*2);background:#ffd877;border-radius:50%}

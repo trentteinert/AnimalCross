@@ -17,8 +17,9 @@ const KEEPERS = {
     lines: ['Need a bigger bag? Everyone does, eventually.', 'A hot coffee keeps the hands steady. Trust me.', 'Lunch! Never dig on an empty stomach.', 'Bits does the buying. I do the selling. Works out.'] },
   Matt: { n: 'Matt', look: { hair: '#2a2a2a', skin: '#c88a5a', shirt: '#5a4a3a', jeans: '#3a3a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Good tools make good finds. Bad tools make dust.', 'That brush of yours seen better days? I\'ve got better.', 'Gloves, boots, a hat: you\'d be surprised what a little kit does for you.', 'The furnace is hungry today. Need anything fixed, just ask.'] },
-  Kudo: { n: 'Kudo', look: { hair: '#c8a060', skin: '#e0b08a', shirt: '#6a4a8a', jeans: '#4a4a6a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
-    lines: ['New clothes are on the way. Very fashionable. Very soon.', 'You can always change your look for free, darling.', 'Mud is not an accessory. Well. Sometimes.'] },
+  Kudo: { n: 'Kudo', look: { hair: '#c8a060', skin: '#e0b08a', shirt: '#6a4a8a', jeans: '#4a4a6a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },   // (behind the thrift counter, on his phone: you only get a word out of him)
+    lines: ['Mm-hm. Yeah. Totally... sorry, did you say something?', 'Hang on, I\'m about to beat my high score.', 'Everything\'s on the racks. Prices are... somewhere. Probably.', '*scroll* *scroll* ...oh. You\'re still here.',
+      'My battery\'s at 3%. This is a crisis.', 'Can\'t talk, there\'s a video of a cat digging a hole and it\'s honestly incredible.', 'Yeah, new clothes soon. Or whatever. *tap tap*', 'Did you know you can just... not dig? Anyway.'] },
   Fran: { n: 'Fossil Fran', look: { hair: '#8a8a7a', skin: '#d4a07a', shirt: '#7a6a3a', jeans: '#4a4030', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Bone shards! Bring me bone shards!', 'Every big dig turns up a few. I can make something of them, soon.', 'The T-Rex is coming together. Can you feel it?'] },
   Curator: { n: 'Curator', look: { hair: '#4a3a2a', skin: '#c88a5a', shirt: '#2a3a5a', jeans: '#2a2a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
@@ -92,6 +93,13 @@ UI.listWin = function (type, o) {
   const same = UI.isOpen && UI.cur === type, sc = same && document.querySelector('#modal .srows'), keep = sc && sc.dataset.pk === (o.pk || type) ? sc.scrollTop : 0;
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   const sc2 = document.querySelector('#modal .srows'); if (sc2 && sc2.scrollTop !== keep) sc2.scrollTop = keep;   // (a new tab starts at its top; the same list keeps its place as you sell)
+};
+UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: just the talk box (tap it for their next line)
+  const t = keeperTalk(who); if (!t) return; const sz = HUD.comSize(), W = sz.W, pw = W - 14, H = 18 + 32 + 7;
+  const h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(title || t.name)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
+    + `<div class="ctalk" data-act="talknext" style="${cp(7, 18, pw, 32)}"><span class="tface" style="${cp(3, 3, 26, 26)}">${t.face ? `<img src="${t.face}" alt="">` : ''}</span><b style="${cp(33, 3, pw - 38, 7)}">${esc(t.name)}</b><p style="${cp(33, 10, pw - 38, 21)}">${t.text}</p>${t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : ''}</div>`;
+  UI.open('chat', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+  WIN.redraw = () => UI.openChat(who, title);
 };
 function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: sp.length }); UI.refresh(); }
 function shopBuy(what) {

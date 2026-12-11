@@ -16,7 +16,7 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     if (!p || p.id !== id) { p = { k: 'pet', id, x: o.x - 12, y: o.y + 2, dir: 's', moving: false, t: 0, st: {}, goal: null, rest: now + 1 }; PETS.set(o, p); }
     p.elev = o === ME ? (ME.elev || 0) : (o.elev || 0); p.area = o === ME ? AREA : o.a;
     const far = Math.hypot(o.x - p.x, o.y - p.y);
-    if (far > PET_FAR) { p.x = o.x - 12; p.y = o.y + 2; p.goal = null; p.moving = false; continue; }
+    if (far > PET_FAR) { p.x = o.x; p.y = o.y; p.goal = null; p.moving = false; continue; }
     if (far > PET_LEASH && (!p.goal || !p.goal.follow)) p.goal = { follow: true };   // you've walked off: after you
     if (!p.goal && now > p.rest) {   // standing about: now and then a little wander somewhere near you
       const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * (PET_NEAR - 12); p.goal = { x: o.x + Math.cos(a) * r, y: o.y + Math.sin(a) * r * 0.6 + 2 };
@@ -28,7 +28,10 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy);
     if (d < 2 || (p.goal.follow && far < PET_LEASH * 0.55 && d < 8)) { p.goal = null; p.moving = false; p.t = 0; p.v = 0; p.rest = now + 2 + Math.random() * 5; continue; }   // there: he stops, facing the way he was going
     const want = p.goal.follow ? PET_WALK * (far > 56 ? 1.5 : 1) : PET_ROAM; p.v = (p.v || 0) + (want - (p.v || 0)) * (1 - Math.exp(-dt * 6));   // (he speeds up and slows down smoothly)
-    const sp = Math.min(p.v, d / dt); p.x += dx / d * sp * dt; p.y += dy / d * sp * dt; p.moving = true; p.t += dt * Math.max(0.5, sp / PET_WALK);   // (his steps keep pace with his speed)
+    const sp = Math.min(p.v, d / dt), mx = dx / d * sp * dt, my = dy / d * sp * dt, free = (x, y) => (o === ME ? (ME.elevZ || 0) > 0.5 : (o.elev || 0) > 0.5) || !blockedAt(x, y, 2, 2, true);   // (he goes round furniture and walls like you; up on a cliff top he just follows)
+    if (free(p.x + mx, p.y + my)) { p.x += mx; p.y += my; p.stuck = 0; } else if (mx && free(p.x + mx, p.y)) { p.x += mx; p.stuck = 0; } else if (my && free(p.x, p.y + my)) { p.y += my; p.stuck = 0; }
+    else if ((p.stuck = (p.stuck || 0) + dt) > 1.2) { p.goal = null; p.stuck = 0; if (far > PET_LEASH) { p.x = o.x; p.y = o.y; } continue; }   // (boxed in: give up the wander; well behind you, he catches up at your side)
+    p.moving = true; p.t += dt * Math.max(0.5, sp / PET_WALK);   // (his steps keep pace with his speed)
     const ax = Math.abs(dx), ay = Math.abs(dy), side = p.dir === 'w' || p.dir === 'e';   // which way he faces: it only changes once the other way clearly wins (no flicker going diagonally)
     if (side ? ay > ax * 1.4 : ax > ay * 1.4) p.dir = side ? (dy < 0 ? 'n' : 's') : (dx < 0 ? 'w' : 'e'); else if (side) p.dir = dx < 0 ? 'w' : 'e'; else p.dir = dy < 0 ? 'n' : 's';
   }
