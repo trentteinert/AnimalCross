@@ -143,13 +143,19 @@ function benchK(Y) {   // its pixel size: what fits. (A phone mid-turn can repor
   const k = Math.min(HUD.wpx || 3, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W); return isFinite(k) ? Math.max(1, k) : 2;
 }
 function benchLay() { const vw = HUD.vw(), vh = HUD.vh(), fit = L => Math.min(HUD.wpx, (vh - 8) / L.H, (vw - 8) / L.W); return vw > vh && fit(BENCH_L) >= fit(BENCH_P) ? BENCH_L : BENCH_P; }
+function benchPreload() {   // the grips and gems in every colour, loaded once, so swapping one in shows at once
+  if (benchPreload.done) return; benchPreload.done = []; for (const a of ATTACH) { const i = new Image(); i.src = 'assets/ui/bench/wrap_' + a.id + '.png'; benchPreload.done.push(i); }
+  for (const a of AUGS) { const i = new Image(); i.src = 'assets/ui/bench/gem_' + a.id + '.png'; benchPreload.done.push(i); }
+}
 UI.openBench = function (mode, again) {
   eqState(); const Y = benchLay(), sx = Y.sx, tut = (S.tut | 0) < 99, cur = S.gear.mattock | 0, nx = MATTOCKS[cur + 1];
   if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
   const P = 'assets/ui/bench/', im = (f, x, y, w, h, cls) => `<img class="bimg${cls ? ' ' + cls : ''}" src="${P}${f}.png" alt="" style="${cp(x, y, w, h)}">`;
   let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(Y.W - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(Y.W - 16, 4, 12, 12)}"></button>`;
   const fa = !tut && S.att.on[0], fg = !tut && S.aug.on[0];   // the mattock wears what you have on: the grip in the fitted attachment's colours (two: the two blended), the gem in the first augment's (tools/gear_icons_export.py)
-  h += im('mat', 14, 13, 100, 100) + im('shadow', 29, 21, 76, 76) + im(fa ? 'wrap_' + fa : 'handle', 29, 21, 76, 76) + (fa && S.att.on[1] ? im('wrap_' + S.att.on[1], 29, 21, 76, 76, 'half') : '') + im('head' + cur, 29, 21, 76, 76) + (fg ? im('gemsh', 29, 21, 76, 76) + im('gem_' + fg, 29, 21, 76, 76) : '');
+  const fb = fa && S.att.on[1]; benchPreload();   // (every piece is always there, hidden when not worn, so fitting one changes only a picture and its visibility: the window doesn't rebuild and flash)
+  h += im('mat', 14, 13, 100, 100) + im('shadow', 29, 21, 76, 76) + im(fa ? 'wrap_' + fa : 'handle', 29, 21, 76, 76) + im('wrap_' + (fb || 'pottery'), 29, 21, 76, 76, fb ? 'half' : 'half off') + im('head' + cur, 29, 21, 76, 76)
+    + im('gemsh', 29, 21, 76, 76, fg ? '' : 'off') + im('gem_' + (fg || 'swift'), 29, 21, 76, 76, fg ? '' : 'off');
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
