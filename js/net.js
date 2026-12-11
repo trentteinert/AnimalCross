@@ -41,7 +41,7 @@ const netSelf = n => !!n && n === S.name;   // a copy of you (your own game open
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   if (netSelf(p.name)) { NET.peers.delete(p.id); return null; }
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
-  Object.assign(o, { name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
+  Object.assign(o, { fk: p.fk || o.fk || '', acct: !!p.acct, name: p.name || 'Digger', look: cleanLook(p.look || {}), rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
   if (o.x == null) { o.x = p.x; o.y = p.y; } o.seen = performance.now(); o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
@@ -61,7 +61,8 @@ NET.handle = function (m) {
     case 'big': if (typeof bigGot === 'function') bigGot(m); return;   // the island's big find (js/bigfind.js)
     case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof bigGot === 'function' && 'big' in m) bigGot({ b: m.big, join: true }); if (typeof bigSeasGot === 'function' && m.seas) bigSeasGot(m.seas); if (typeof LB !== 'undefined') LB.push(true); return;
     case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;
-    case 'chat': if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // chat, and your name (js/chat.js)
+    case 'chat': if (typeof FR !== 'undefined' && p && FR.muted(p.fk)) return; if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // (muted or blocked: their chat isn't shown)
+    case 'inspect': case 'freq': case 'friend': case 'fon': case 'report': if (typeof FR !== 'undefined') FR.got(m); return;   // inspecting players, friends (js/friends.js)   // chat, and your name (js/chat.js)
     case 'chat-no': if (typeof CHAT !== 'undefined') CHAT.no(m); return;
     case 'namechk': if (typeof CHAT !== 'undefined') CHAT.nameAnswer(m); return;
     case 'rename': if (typeof CHAT !== 'undefined') CHAT.renamed(m); return;
@@ -71,7 +72,7 @@ NET.handle = function (m) {
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { p.seen = performance.now(); const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
     case 'look': if (p && netSelf(m.name)) { NET.peers.delete(m.id); return; } if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
-    case 'emo': if (p) { p.bubble = m.e; p.bt = 2.6; } return;
+    case 'emo': if (p && !(typeof FR !== 'undefined' && FR.muted(p.fk))) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'show': if (p && ITEM[m.item]) {
       const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
       HUD.chat(p.name, it.ex ? `is showing off a piece of the ${esc(it.set)}: <i style="color:${col}">${esc(name)}</i>` : `is showing off a <i style="color:${col}">${esc(name)}</i> (${m.pct | 0}%)`);
@@ -118,6 +119,7 @@ NET.tick = function (dt) {
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), k = Math.min(1, dt * 10); p.x += dx * k; p.y += dy * k;   // glide towards where they were last seen
     p.moving = p.m || d > 0.6; if (p.moving) p.t += dt; p.face = null;
     const wd = wetAt(p.x, p.y - 1) && !(p.elev > 0.5), tgt = wd ? waterDepth(p.x, p.y - 1) / WADE_MAX : 0; p.sub += (tgt - p.sub) * Math.min(1, dt * 8);   // wading: from the water where they stand
+    if (typeof FR !== 'undefined' && FR.blocked(p.fk)) continue;   // (someone you blocked: not shown)
     NPCS.push(p);
   }
 };

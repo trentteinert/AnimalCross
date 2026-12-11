@@ -24,11 +24,11 @@ function boardUse(o) { if (o.v === 'lead') UI.openLeaders(); else UI.openTasks()
 // ---- the leaderboard ----
 const LB = { data: null, tab: 'xp', per: 'week', sent: '', t: 0, wait: false };   // per: this week's board (what each player gained since Monday, Texas time) or all time
 const LB_TABS = [['xp', 'Level'], ['ku', 'Kudos'], ['fi', 'Finds'], ['fr', 'Fragments']];
-function lbMine() { return { xp: S.xp | 0, ku: S.kudos | 0, fi: Object.values(S.col || {}).filter(c => c && c.n > 0).length, fr: S.fragAll | 0 }; }   // finds: how many different things you have found
+function lbMine() { return { dn: Object.keys(S.don || {}).length, xp: S.xp | 0, ku: S.kudos | 0, fi: Object.values(S.col || {}).filter(c => c && c.n > 0).length, fr: S.fragAll | 0 }; }   // finds: how many different things you have found
 LB.push = function (force) {   // your totals to the server, when they have changed (at most every 20 s)
   if (typeof NET === 'undefined' || !NET.on) return; const m = lbMine(), k = JSON.stringify(m), now = performance.now();
   if (!force && (k === LB.sent || now - LB.t < 20000)) return; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); }
-  LB.sent = k; LB.t = now; NET.send({ t: 'stat', pid: S.pid, xp: m.xp, ku: m.ku, fi: m.fi, fr: m.fr });
+  LB.sent = k; LB.t = now; NET.send({ t: 'stat', pid: S.pid, xp: m.xp, ku: m.ku, fi: m.fi, fr: m.fr, dn: Object.keys(S.don || {}).length, lv: levelOf(S.xp).L, sn: Math.floor(S.since || 0) });   // (dn, lv, sn: shown when someone inspects you, js/friends.js)
 };
 setInterval(() => LB.push(false), 5000);
 LB.got = function (m) { LB.data = m; LB.wait = false; if (UI.isOpen && UI.cur === 'lead') UI.openLeaders(true); };

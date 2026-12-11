@@ -183,3 +183,10 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - tools/src/Mattock_upgrade.aseprite updated: `python3 tools/bench_export.py` (shadow, handle, grip handle, gem + gem shadow), then `python3 tools/gear_icons_export.py` (tools/src/Itemtest.aseprite → assets/ui/gear/ att_*, aug_*, shop_* icons, and recoloured wrap_<attachment>.png / gem_<augment>.png).
 - The mattock on the mat: no grip and no gem by default; the fitted attachment shows as the grip in its colours (two fitted: blended), the first augment on shows as the gem in its colours. Slots show the icons; ones not unlocked yet are dark silhouettes like the collection log.
 - shop_* icons (lunchbox, thermos, coffee, lunch, backpack, headlamp, explorer hat, gloves, boots) are exported but not used yet.
+
+## Players: inspect, friends, mute/block/report (11 Dec) — js/friends.js
+- Tap another player: their card (look in a little meadow scene, name ribbon, level, finds, museum donations, kudos, fragments, digging since). Buttons: Add friend / Asked / Accept / Friends ✓, Mute, Block, Report (Rude chat / Bad name / Cheating).
+- Tap the players-online count by the clock: the friends list (requests, friends online/offline and where, blocked players to unblock).
+- Server (needs deploying): 'inspect', 'freq', 'facc', 'fon', 'report'; pub() adds fk (friendKey: a hash of the account/guest key); 'stat' also stores dn, lv, sn.
+- Reports go to REPORT_WEBHOOK (a Cloudflare secret: a Discord webhook for a mods channel) if set, else a thread in the bug-report forum (BUG_WEBHOOK). One report a minute a player.
+- Save: S.since, S.friends, S.muted, S.blocked ({ fk: name }). Muted: no chat or emotes from them. Blocked: muted and not drawn; their requests ignored.

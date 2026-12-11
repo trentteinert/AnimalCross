@@ -7,6 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's HOLE_LIFE, js/dig.js)
 const LOCK_LIFE = 60000;
+function friendKey(k) { let a = 0x811c9dc5, b = 0x01000193; for (let i = 0; i < k.length; i++) { const c = k.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b + c, 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }   // a short stand-in for an account's key
 const AFK_MS = 60000;   // ms without input after which a game counts as away (the game's NET_AFK, js/net.js): another device may then take the account over
 const BIG_LIFE = 300000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
 const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
@@ -170,7 +171,8 @@ export class Island extends DurableObject {
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
   others(ws) { return this.ctx.getWebSockets().filter(w => w !== ws && w.deserializeAttachment().ready); }
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
-  pub(p) { return { acct: !!p.uid, id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
+  byId(id) { for (const w of this.ctx.getWebSockets()) { const q = w.deserializeAttachment(); if (q && q.ready && q.id === id) return w; } return null; }
+  pub(p) { return { acct: !!p.uid, fk: p.fk || '', id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
   seasPub() { const z = this.seas && this.seas.id === SEASON_ID ? this.seas : { id: SEASON_ID, n: 0, g: {} }; return { id: z.id, n: z.n, g: z.g }; }   // the season exhibit: fragments brought in, in all and by piece
   bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
     const b = this.big; if (!b || b.until <= Date.now()) return null;
@@ -190,7 +192,7 @@ export class Island extends DurableObject {
     if (m.t === 'hello') {
       p.uid = m.tok ? await verifyToken(m.tok, this.env) : null;   // (a guest, or a checked account)
       Object.assign(p, { ready: true, name: cleanName(m.name), look: cleanLook(m.look), x: num(m.x, 0, 1e5) || 0, y: num(m.y, 0, 1e5) || 0, d: word(m.d, 1) || 'd', m: false, a: AREAS.has(m.a) ? m.a : 'island', e: num(m.e, 0, 200) || 0 });
-      p.key = p.uid ? 'u:' + p.uid : word(m.pid, 40) ? 'g:' + m.pid : null; p.gkey = word(m.pid, 40) ? 'g:' + m.pid : null;
+      p.key = p.uid ? 'u:' + p.uid : word(m.pid, 40) ? 'g:' + m.pid : null; p.gkey = word(m.pid, 40) ? 'g:' + m.pid : null; p.fk = p.key ? friendKey(p.key) : '';   // (fk: who you are to friends, mutes and blocks, without giving away your account's id)
       p.dev = word(m.dev, 40) || null; p.act = Date.now();
       if (p.uid) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key && q.dev !== p.dev && Date.now() - (q.act || 0) < AFK_MS) { this.send(ws, { t: 'inuse' }); try { ws.close(1000, 'inuse'); } catch (e) { } return; } }   // (10 Dec) your account is being played on another device right now: not here too (it frees up when that one logs out or goes a minute without input)
       if (p.key) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key) { this.send(w, { t: 'kicked' }); this.gone(w); w.serializeAttachment(Object.assign(q, { ready: false, id: null })); } }   // the same player in another window or device: that one is closed (one of you on the island at a time)
@@ -214,7 +216,8 @@ export class Island extends DurableObject {
         const xp = int(m.xp, 0, 1e9), ku = int(m.ku, 0, 1e9), fi = int(m.fi, 0, 10000), fr = int(m.fr, 0, 1e9) || 0; if (xp == null || ku == null || fi == null) return;
         await this.lbLoad(); const old = this.lb[key], wk = weekOf(Date.now());
         const wb = !old ? { xp: 0, ku: 0, fi: 0, fr: 0 } : old.wk === wk && old.wb ? old.wb : { xp: old.xp | 0, ku: old.ku | 0, fi: old.fi | 0, fr: old.fr | 0 };   // (where each total stood when this week began: a new week starts from last week's totals; a new player from zero)
-        this.lb[key] = { n: p.name, xp, ku, fi, fr, t: Date.now(), wk, wb }; p.lbk = key; ws.serializeAttachment(p);
+        const co = int(m.co, 0, 10000) || 0, dn = int(m.dn, 0, 10000) || 0, lv = int(m.lv, 0, 999) || 0, sn = int(m.sn, 0, 4e12) || (old && old.sn) || Date.now();   // (for the inspect window: collection log, museum donations, level, playing since)
+        this.lb[key] = { n: p.name, xp, ku, fi, fr, co, dn, lv, sn, t: Date.now(), wk, wb }; p.lbk = key; ws.serializeAttachment(p);
         const keys = Object.keys(this.lb); if (keys.length > LB_MAX) { keys.sort((a, b) => this.lb[a].t - this.lb[b].t); for (const k of keys.slice(0, keys.length - LB_MAX)) delete this.lb[k]; }   // (the ones not seen for longest drop off first)
         this.lbDirty = true; if (Date.now() - (this.lbSaved || 0) > 15000) this.lbSave(); return;
       }
@@ -224,6 +227,32 @@ export class Island extends DurableObject {
         const all = Object.entries(this.lb).filter(([, e]) => per === 'all' || e.wk === wk), out = { t: 'lb', per, n: all.length, top: {}, me: {}, mv: {} };
         for (const f of LB_KEYS) { all.sort((a, b) => val(b[1], f) - val(a[1], f) || a[1].t - b[1].t); out.top[f] = all.filter(([, e]) => per === 'all' || val(e, f) > 0).slice(0, 10).map(([k, e]) => ({ n: e.n, v: val(e, f), me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; out.mv[f] = i >= 0 ? val(all[i][1], f) : 0; }
         this.send(ws, out); return;
+      }
+      case 'inspect': {   // tapping another player: their name, look and totals (from the leaderboard's entry for them)
+        const w = this.byId(m.id); if (!w) { this.send(ws, { t: 'inspect', id: m.id, gone: true }); return; } const q = w.deserializeAttachment(); await this.lbLoad(); const e = (q.lbk && this.lb[q.lbk]) || {};
+        this.send(ws, { t: 'inspect', id: q.id, fk: q.fk || '', n: q.name, look: q.look, acct: !!q.uid, lv: e.lv | 0, xp: e.xp | 0, ku: e.ku | 0, fi: e.fi | 0, fr: e.fr | 0, co: e.co | 0, dn: e.dn | 0, sn: e.sn || 0 }); return;
+      }
+      case 'freq': {   // a friend request: to them if they're on the island (they answer with facc)
+        const w = this.byId(m.id); if (!w || w === ws || !p.fk) return; const q = w.deserializeAttachment(); if (!q.fk) return;
+        this.send(w, { t: 'freq', id: p.id, n: p.name, fk: p.fk }); return;
+      }
+      case 'facc': {   // yes to a friend request: both of you get each other
+        const w = this.byId(m.id); if (!w || w === ws || !p.fk) return; const q = w.deserializeAttachment(); if (!q.fk) return;
+        this.send(ws, { t: 'friend', n: q.name, fk: q.fk }); this.send(w, { t: 'friend', n: p.name, fk: p.fk }); return;
+      }
+      case 'fon': {   // which of my friends are on now, and where
+        const ks = new Set((Array.isArray(m.ks) ? m.ks : []).slice(0, 200).map(k => word(k, 20)).filter(Boolean)), on = {};
+        for (const w of this.ctx.getWebSockets()) { const q = w.deserializeAttachment(); if (q && q.ready && q.fk && ks.has(q.fk)) on[q.fk] = { n: q.name, a: q.a }; }
+        this.send(ws, { t: 'fon', on }); return;
+      }
+      case 'report': {   // reporting a player: to the moderators' Discord channel (REPORT_WEBHOOK, or a thread in the bug reports forum)
+        const w = this.byId(m.id), q = w ? w.deserializeAttachment() : null, why = String(m.why || '').replace(/[\u0000-\u001f<>@]/g, '').slice(0, 300), last = (this.rep || (this.rep = new Map())).get(p.id) || 0;
+        if (!q || now - last < 60000) { this.send(ws, { t: 'report', ok: false }); return; } this.rep.set(p.id, now);
+        const hook = this.env.REPORT_WEBHOOK || this.env.BUG_WEBHOOK; if (!hook) { this.send(ws, { t: 'report', ok: false }); return; }
+        const text = `Player report: **${q.name}** (${q.uid ? 'account' : 'guest'}, ${q.fk}) reported by ${p.name}${why ? '\n> ' + why : ''}`;
+        const body = this.env.REPORT_WEBHOOK ? { content: text, allowed_mentions: { parse: [] } } : { content: text, thread_name: ('Player report: ' + q.name).slice(0, 90), allowed_mentions: { parse: [] } };
+        try { const r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); this.send(ws, { t: 'report', ok: r.ok }); } catch (e) { this.send(ws, { t: 'report', ok: false }); }
+        return;
       }
       case 'namechk': {   // is this name free (and allowed)? asked before a player takes it
         const want = cleanName(m.name), why = nameBad(want) || ((await this.nameOwner(want, p)) ? 'taken' : null); this.send(ws, { t: 'namechk', name: want, ok: !why, why }); return;

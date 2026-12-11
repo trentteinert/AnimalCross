@@ -138,7 +138,7 @@ function nearHud(x, y) {   // a tap just beside the side buttons, the action but
 function joyEnd(e) {
   if (EDIT || e.pointerId !== joy.id) return;
   if (joy.act) actUp();
-  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && !(typeof tapCase === 'function' && tapCase(e)) && actEl.classList.contains('show') && !actEl.classList.contains('idle')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
+  else if (!joy.moved && performance.now() - joy.t0 < 450 && !UI.isOpen && !nearHud(e.clientX, e.clientY) && !tapBar(e) && !(typeof tapCase === 'function' && tapCase(e)) && !(typeof tapPlayer === 'function' && tapPlayer(e)) && actEl.classList.contains('show') && !actEl.classList.contains('idle')) { actDown(); actUp(); }   // a tap anywhere does what the action button shows (dig, or use what you are next to)
   joy.id = null; joy.mag = 0; joyEl.classList.remove('on'); knob.style.transform = '';
 }
 inp.addEventListener('pointerup', joyEnd); inp.addEventListener('pointercancel', joyEnd);

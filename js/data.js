@@ -163,6 +163,7 @@ function defaultState() {
     gear: { mattock: 0, brush: 0 }, eqv: 2,              // indexes into MATTOCKS / BRUSHES (eqv: the equipment layout of this save: js/gear.js)
     stats: { digs: 0, dry: 0 },
     coins: 0,                                            // money, from selling finds to the merchant
+    since: Date.now(), friends: {}, muted: {}, blocked: {},   // (friends.js: when you started; your friends, mutes and blocks, by friend key)
     mv5: 1, frag: 0, fragAll: 0, big: null, bigAt: 0, bigHint: 0, bigS: null,                 // the big community find (js/bigfind.js): bone fragments, the find you are uncovering, when the next can turn up, the first-time note shown, this season's pieces carried and giventhis season's pieces carried and given
     tut: 0, don: {}, donP: {}, donK: {}, kudos: 0,                           // the first-time walkthrough's step (js/tutorial.js); what you have donated: id -> tier, id -> % intact
     xp: 0, gems: 0,                                      // experience (levels, js/hud.js) and gems (one per level up; nothing to spend them on yet)
@@ -179,6 +180,7 @@ function loadState() {
     const o = JSON.parse(j), d = defaultState();
     S = Object.assign(d, o);
     S.mats = Object.assign(d.mats, o.mats || {}); S.gear = Object.assign(d.gear, o.gear || {});
+    if (!o.since) S.since = Date.now(); for (const k of ['friends', 'muted', 'blocked']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
     if (!o.mv5) { S.mv5 = 1; if (o.eqv && ((o.gear && o.gear.mattock) | 0) >= 3) S.gear.mattock = 4; }   // (10 Dec: the Gold Mattock went in before the Diamond one, so a Diamond Mattock is now number 4)
     if (!o.eqv) { S.eqv = 2; const m = (o.gear && o.gear.mattock) | 0; S.gear.mattock = (o.tut | 0) >= 99 ? [0, 1, 2, 4][Math.min(3, m + 1)] : 0; S.gear.brush = 0; S.brushes = ['std']; }   // (from before the Stone mattock: Bronze, Iron, Steel move up to Bronze, Steel, Diamond; the Specialty Brush is gone; mid-walkthrough: Stone)
     S.look = Object.assign(d.look, o.look || {});

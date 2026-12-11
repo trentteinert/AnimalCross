@@ -1,0 +1,104 @@
+'use strict';
+// Players: tap someone to inspect them (their look, level and totals), add them as a friend, mute, block or report them.
+// Who someone is to these is their friend key (fk: the server's short stand-in for their account or guest id, server/src/index.js friendKey), so it
+// stays the same when they change their name. Kept in the save: S.friends / S.muted / S.blocked = { fk: name }.
+// Friends: a request goes to them if they're on the island ('freq'); they say yes ('facc') and the server tells you both ('friend').
+// The friends list opens from the players-online count by the clock: who's on now and where ('fon').
+const FR = { cur: null, info: null, asked: {}, inc: {}, on: {}, rep: false, timer: 0 };
+FR.muted = fk => !!fk && !!(S.muted && S.muted[fk] || S.blocked && S.blocked[fk]);
+FR.blocked = fk => !!fk && !!(S.blocked && S.blocked[fk]);
+const FR_AREA = { island: 'on the island', museum: 'in the museum' };
+
+function tapPlayer(e) {   // a tap on another player opens their card
+  if (UI.isOpen || !NPCS.length) return false; const wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
+  const p = NPCS.filter(n => n.k === 'npc' && n.id && Math.abs(n.x - wx) < 9 && wy > n.y - 32 && wy < n.y + 3).sort((a, b) => Math.hypot(a.x - wx, a.y - 14 - wy) - Math.hypot(b.x - wx, b.y - 14 - wy))[0];
+  if (!p) return false; FR.open(p); return true;
+}
+FR.open = function (p) {
+  FR.cur = { id: p.id, fk: p.fk, n: p.name, look: p.look, acct: p.acct }; FR.info = null; FR.rep = false; sfx('pop');
+  if (NET.on) NET.send({ t: 'inspect', id: p.id }); UI.openInspect();
+};
+FR.got = function (m) {
+  if (m.t === 'inspect') { if (!FR.cur || m.id !== FR.cur.id) return; if (m.gone) { FR.info = { gone: true }; } else { FR.info = m; FR.cur.fk = m.fk || FR.cur.fk; FR.cur.n = m.n; FR.cur.look = m.look || FR.cur.look; } if (UI.cur === 'insp') UI.openInspect(); return; }
+  if (m.t === 'freq') { if (!m.fk || FR.blocked(m.fk)) return; if (S.friends[m.fk]) { NET.send({ t: 'facc', id: m.id }); return; }   // (already friends here: just say yes)
+    FR.inc[m.fk] = { id: m.id, n: m.n }; UI.toast(`${m.n} wants to be friends: tap them, or the players online by the clock`, 'gold'); sfx('pop'); FR.redraw(); return; }
+  if (m.t === 'friend') { if (!m.fk) return; const was = !!S.friends[m.fk]; S.friends[m.fk] = m.n; delete FR.inc[m.fk]; delete FR.asked[m.fk]; saveState(); if (!was) { UI.toast(`You and ${m.n} are friends now`, 'gold'); sfx('rare'); } FR.redraw(); return; }
+  if (m.t === 'fon') { FR.on = m.on || {}; if (UI.cur === 'friends') UI.openFriends(); return; }
+  if (m.t === 'report') { UI.toast(m.ok ? 'Thanks: your report went to the moderators' : 'That report could not be sent right now', m.ok ? 'gold' : 'info'); return; }
+};
+FR.redraw = () => { if (UI.cur === 'insp') UI.openInspect(); else if (UI.cur === 'friends') UI.openFriends(); };
+
+// ---- the player card ----
+function frScene(c, look) {   // a little meadow behind them, and them standing in it
+  const g2 = c.getContext('2d'), w = c.width, h = c.height; g2.imageSmoothingEnabled = false;
+  const band = (y0, y1, col) => { g2.fillStyle = col; g2.fillRect(0, y0, w, y1 - y0); };
+  band(0, 12, '#9fd0ec'); band(12, 22, '#b6dcef'); band(22, 30, '#cfe7ef');
+  g2.fillStyle = '#f6e08a'; g2.fillRect(w - 22, 5, 7, 7); g2.fillStyle = '#fbeeb4'; g2.fillRect(w - 21, 6, 5, 5);   // the sun
+  g2.fillStyle = '#ffffff'; g2.fillRect(14, 7, 9, 2); g2.fillRect(16, 6, 5, 1); g2.fillRect(w - 52, 10, 8, 2);   // clouds
+  for (let x = 0; x < w; x++) { const hy = 28 + Math.round(3 * Math.sin(x / 9) + 2 * Math.sin(x / 4.3)); g2.fillStyle = '#8dae78'; g2.fillRect(x, hy, 1, h - hy); }   // far hills
+  band(36, h, '#9bbd6a'); g2.fillStyle = '#a8c876'; for (let x = 3; x < w; x += 11) g2.fillRect(x, 39 + (x % 3), 2, 1);   // the grass
+  g2.fillStyle = '#b57b55'; g2.fillRect(0, 42, w, 2); g2.fillStyle = '#c48a5f'; g2.fillRect(0, 44, w, h - 44);   // the path they stand on
+  g2.fillStyle = 'rgba(40,30,20,.25)'; g2.fillRect(Math.round(w / 2) - 6, 41, 12, 2);   // their shadow
+  try { const sp = heroSprite(0, 0, look); g2.drawImage(sp, Math.round(w / 2 - sp.width / 2), 42 - sp.height); } catch (e) { }
+}
+const frMonth = t => { const d = new Date(t); return d.toLocaleString('en-US', { month: 'short' }) + ' ' + d.getFullYear(); };
+UI.openInspect = function () {
+  const c = FR.cur; if (!c) return; const i = FR.info, W = 136, fk = c.fk, fr = fk && S.friends[fk], mute = !!(fk && S.muted[fk]);
+  let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">Player</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
+    + `<i class="cpanel" style="${cp(7, 19, W - 14, 50)}"></i><canvas id="frscene" width="${W - 18}" height="46" style="${cp(9, 21, W - 18, 46)}"></canvas>`
+    + `<b class="frname" style="${cp(W / 2 - 36, 64, 72, 12)}">${esc(c.n)}</b>`;
+  const chip = (x, y, w, t, ic) => `<span class="frchip" style="${cp(x, y, w, 11)}">${ic ? `<img src="assets/ui/hud/${ic}.png" alt="">` : ''}${t}</span>`;
+  if (!i) h += `<span class="frsub" style="${cp(8, 84, W - 16, 8)}">Looking them up…</span>`;
+  else if (i.gone) h += `<span class="frsub" style="${cp(8, 84, W - 16, 8)}">They've left the island</span>`;
+  else { const cw = (W - 18) / 3;
+    h += chip(8, 81, cw, `Lv ${i.lv || 1}`) + chip(9 + cw, 81, cw, `${i.fi} finds`) + chip(10 + 2 * cw, 81, cw, `${i.dn} in museum`)
+      + chip(8 + cw / 2, 94, cw, `${i.ku} kudos`, 'ic_kudos') + chip(10 + cw * 1.5, 94, cw, `${i.fr} fragments`, 'ic_frag')
+      + `<span class="frsub" style="${cp(8, 107, W - 16, 8)}">${i.sn ? 'Digging since ' + frMonth(i.sn) : ''}${i.acct ? '' : (i.sn ? ' · ' : '') + 'Playing as a guest'}</span>`; }
+  const big = fr ? { l: 'Friends ✓', a: 'frx' } : FR.inc[fk] ? { l: 'Accept friend request', a: 'fracc', cls: 'go' } : FR.asked[fk] ? { l: 'Asked', dis: true } : { l: 'Add friend', a: 'fradd', cls: 'go' };
+  h += `<button class="spill${big.cls ? ' ' + big.cls : ''}${big.dis || !fk || !NET.on ? ' dis' : ''}" ${big.a && fk && NET.on ? `data-act="${big.a}"` : ''} style="${cp(8, 117, W - 16, 12)}">${big.l}</button>`;
+  const bw = (W - 20) / 3;
+  if (FR.rep) h += `<span class="frsub" style="${cp(8, 132, W - 16, 7)}">Report for:</span>` + [['chat', 'Rude chat'], ['name', 'Bad name'], ['cheat', 'Cheating']].map(([k, l], n) => `<button class="spill" data-act="frrep:${k}" style="${cp(8 + n * (bw + 2), 140, bw, 11)}">${l}</button>`).join('')
+    + `<button class="spill" data-act="frrep:" style="${cp(8, 153, W - 16, 11)}">Cancel</button>`;
+  else h += `<button class="spill" data-act="frmute" style="${cp(8, 133, bw, 11)}">${mute ? 'Unmute' : 'Mute'}</button><button class="spill frbad" data-act="frblock" style="${cp(10 + bw, 133, bw, 11)}">Block</button><button class="spill" data-act="frreport" style="${cp(12 + 2 * bw, 133, bw, 11)}">Report</button>`;
+  const H = FR.rep ? 169 : 149;
+  UI.open('insp', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'frw'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+  const cv = document.getElementById('frscene'); if (cv) frScene(cv, c.look);
+};
+
+// ---- the friends list ----
+UI.openFriends = function () {
+  const W = 136, fs = Object.entries(S.friends || {}), inc = Object.entries(FR.inc), bl = Object.entries(S.blocked || {});
+  const rows = []; let y = 22;
+  const line = (t, cls) => { rows.push(`<span class="frhead${cls ? ' ' + cls : ''}" style="${cp(9, y, W - 18, 8)}">${t}</span>`); y += 9; };
+  if (inc.length) { line('Friend requests'); for (const [fk, r] of inc) { rows.push(`<span class="frrow" style="${cp(9, y, W - 64, 11)}">${esc(r.n)}</span><button class="spill go" data-act="fraccl:${fk}" style="${cp(W - 54, y, 22, 11)}">Yes</button><button class="spill" data-act="frno:${fk}" style="${cp(W - 30, y, 21, 11)}">No</button>`); y += 13; } y += 2; }
+  line(`Friends (${fs.length})`);
+  if (!fs.length) { rows.push(`<span class="frsub l" style="${cp(9, y, W - 18, 14)}">None yet. Tap someone on the island to see their card and add them.</span>`); y += 16; }
+  fs.sort((a, b) => (FR.on[b[0]] ? 1 : 0) - (FR.on[a[0]] ? 1 : 0) || a[1].localeCompare(b[1]));
+  for (const [fk, n] of fs) { const o = FR.on[fk]; rows.push(`<span class="frrow" style="${cp(9, y, W - 46, 11)}"><i class="frdot${o ? ' on' : ''}"></i>${esc(o ? o.n : n)}<small>${o ? FR_AREA[o.a] || 'online' : 'offline'}</small></span><button class="spill" data-act="frrm:${fk}" style="${cp(W - 36, y, 27, 11)}">Remove</button>`); y += 13; }
+  if (bl.length) { y += 2; line(`Blocked (${bl.length})`); for (const [fk, n] of bl) { rows.push(`<span class="frrow" style="${cp(9, y, W - 46, 11)}">${esc(n)}</span><button class="spill" data-act="frunb:${fk}" style="${cp(W - 36, y, 27, 11)}">Unblock</button>`); y += 13; } }
+  const H = Math.max(80, y + 8);
+  const h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">Friends</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(5, 18, W - 10, H - 22)}"></i>` + rows.join('');
+  UI.open('friends', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'frw'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
+  if (!FR.timer) FR.timer = setInterval(() => { if (UI.cur !== 'friends') { clearInterval(FR.timer); FR.timer = 0; return; } FR.ask(); }, 10000);
+};
+FR.ask = () => { const ks = Object.keys(S.friends || {}); if (NET.on && ks.length) NET.send({ t: 'fon', ks }); };
+FR.openList = () => { FR.ask(); UI.openFriends(); sfx('pop'); };
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#hon') && !UI.isOpen) { e.preventDefault(); e.stopPropagation(); FR.openList(); } }, true);   // (the players-online count by the clock opens the friends list; the rest of that box still opens the map)
+
+UI.friendsClick = function (a, p1) {
+  const c = FR.cur, fk = c && c.fk;
+  switch (a) {
+    case 'fradd': if (!fk) return true; FR.asked[fk] = true; NET.send({ t: 'freq', id: c.id }); UI.toast(`Friend request sent to ${c.n}`, 'gold'); UI.openInspect(); return true;
+    case 'fracc': { const r = FR.inc[fk]; if (r) NET.send({ t: 'facc', id: r.id }); return true; }
+    case 'fraccl': { const r = FR.inc[p1]; if (r) NET.send({ t: 'facc', id: r.id }); return true; }
+    case 'frno': delete FR.inc[p1]; UI.openFriends(); return true;
+    case 'frx': UI.toast(`You and ${c.n} are friends. Remove them from the friends list by the clock`, 'info'); return true;
+    case 'frrm': delete S.friends[p1]; saveState(); UI.openFriends(); return true;
+    case 'frunb': delete S.blocked[p1]; saveState(); UI.openFriends(); return true;
+    case 'frmute': if (!fk) return true; if (S.muted[fk]) delete S.muted[fk]; else S.muted[fk] = c.n; saveState(); UI.toast(S.muted[fk] ? `${c.n} is muted: you won't see their chat or emotes` : `${c.n} isn't muted any more`, 'info'); UI.openInspect(); return true;
+    case 'frblock': if (!fk) return true; S.blocked[fk] = c.n; delete S.friends[fk]; delete FR.inc[fk]; saveState(); UI.close(); UI.toast(`${c.n} is blocked: you won't see them or their chat. Unblock in the friends list by the clock`, 'info'); return true;
+    case 'frreport': FR.rep = true; UI.openInspect(); return true;
+    case 'frrep': FR.rep = false; if (p1 && c) { NET.send({ t: 'report', id: c.id, why: { chat: 'Rude chat', name: 'Bad name', cheat: 'Cheating' }[p1] }); } UI.openInspect(); return true;
+  }
+  return false;
+};
