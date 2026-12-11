@@ -282,7 +282,7 @@ function updateAct(dt) {
       A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
       if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
       if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
-      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * EQ.calc().zone, 0.15, 0.42), auto: EQ.calc().auto, f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
+      if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * EQ.calc().zone, 0.15, 0.46), auto: EQ.calc().auto, f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
       if (A.bit && A.nt - A.bt0 > NUDGE.window && !TUT.on()) failCatch('Too slow, it crumbled away');   // (while learning it waits for you)
       return;
     }

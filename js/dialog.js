@@ -23,8 +23,8 @@ const TREES = {
   },
   Matt: {
     start: [['Which mattock?', 'mattock'], ['Attachments?', 'att'], ['The furnace?', 'furnace']],
-    mattock: { say: 'Stone, Bronze, Steel, Gold, Diamond. Each one digs faster and opens new ground. Steel gets you into the Wetlands and the Cliffside.', opts: [['And Gold?', 'gold'], BACK] },
-    gold: { say: 'Gold opens the Deep Dig. Diamond\'s for show-offs. I have one.', opts: [BACK] },
+    mattock: { say: 'Stone, Bronze, Steel, Gold, Diamond. Each one digs faster and opens new ground. Steel gets you into the Wetlands. You need the levels for them too, mind.', opts: [['And Gold?', 'gold'], BACK] },
+    gold: { say: 'Gold opens the Cliffside and the Deep Dig. Diamond opens nothing new yet, but it\'s quick, it\'s kind to your timing, and it fits an extra attachment and augment.', opts: [BACK] },
     att: { say: 'Bolt something onto your mattock and it digs differently. Augments too, once the museum likes you enough: kudos open the slots.', opts: [['Kudos?', 'kudos'], BACK] },
     kudos: { say: 'The curator\'s thanks. Every piece you put on show earns some. Ask the curator, he loves explaining it.', opts: [BACK] },
     furnace: { say: 'She runs hot and she runs all day. Don\'t touch the bars till they\'ve cooled. Learned that one the hard way.', opts: [BACK] },

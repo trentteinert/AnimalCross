@@ -47,8 +47,10 @@ function eqState() {
   S.aug.on = S.aug.on.filter((id, i, a) => AUG[id] && S.aug.best[id] != null && a.indexOf(id) === i).slice(0, augSlots());
   return S;
 }
-const attSlots = () => (S.gear.mattock | 0) >= 4 ? 2 : 1;   // (two on the Diamond Mattock)
-const augSlots = () => AUG_SLOTS.filter(k => (S.kudos | 0) >= k).length;
+const attSlots = () => (S.gear.mattock | 0) >= 4 ? 2 : 1;   // (DIAMOND: declared below)   // (two on the Diamond Mattock)
+const DIAMOND = 4;   // the Diamond Mattock (MATTOCKS index): no new zone (yet); a second attachment slot, one more augment slot, a wider green in the catch (DIAMOND_ZONE)
+const DIAMOND_ZONE = 1.15;
+const augSlots = () => AUG_SLOTS.filter(k => (S.kudos | 0) >= k).length + ((S.gear.mattock | 0) >= DIAMOND ? 1 : 0);
 const augVal = id => S.aug && S.aug.best && S.aug.best[id] != null && S.aug.on.includes(id) ? EQ_CFG.augPct[S.aug.best[id]] : 0;
 
 // ---- the numbers ----
@@ -59,7 +61,7 @@ EQ.calc = function () {   // everything equipment does, worked out in one place
   const speed = Math.max(0.25, stack(EQ_CFG.speedStack, speeds)), tiers = [m.bonus].concat(on.filter(a => a.tier).map(a => a.tier), [augVal('luck')]).filter(Boolean);
   const cat = {}; on.filter(a => a.cat).forEach(a => cat[a.cat] = 1 + CAT_BOOST / 100);
   return { digTime: m.t / speed, speedMult: speed, speeds, tierMult: Math.max(0.1, stack(EQ_CFG.tierStack, tiers)), tiers, cat,
-    zone: b.wide * (1 + augVal('gentle') / 100), lo: b.lo, hi: b.hi, auto: b.auto || 0, sellMult: 1 + augVal('haggle') / 100 };
+    zone: b.wide * (1 + augVal('gentle') / 100) * ((S.gear.mattock | 0) >= 4 ? 1.15 : 1),   /* (the Diamond Mattock: DIAMOND_ZONE) */ lo: b.lo, hi: b.hi, auto: b.auto || 0, sellMult: 1 + augVal('haggle') / 100 };
 };
 EQ.catW = a => (EQ.calc().cat[a.cat] || 1);   // an artifact's weight from attachments (1 = no change)
 EQ.tierOdds = function (site, depth, wild) {   // the plain / decorated / gilded odds for a dig, as rollTier works them out (for the debug window)
@@ -91,7 +93,7 @@ function buyMattock() {
   const k = (S.gear.mattock | 0) + 1, m = MATTOCKS[k]; if (m && (m.lv | 0) > levelOf(S.xp).L) { UI.toast(`The ${m.n} needs level ${m.lv} (you're level ${levelOf(S.xp).L})`, 'info'); sfx('no'); return; } if (!m || S.coins < m.cost) { sfx('no'); return; }
   S.coins -= m.cost; S.gear.mattock = k; sfx('level'); UI.toast(`${m.n}! Digs now take ${m.t} s`, 'gold'); saveState();
   const zn = m.tier > MATTOCKS[k - 1].tier ? ZONES.filter(q => q.tier === m.tier && (q.lvl | 0) <= levelOf(S.xp).L).map(q => q.n).join(', ') : '';   // (a zone that also wants a higher level opens when you get there: js/gates.js) if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
-  if (k === 3) setTimeout(() => UI.toast('Two attachment slots now!', 'gold'), 2200); UI.refresh();
+  if (k === 4) setTimeout(() => UI.toast('Diamond: two attachment slots, one more augment slot, and a wider green when you catch!', 'gold'), 2200); UI.refresh();
 }
 function buyAttach(id) {
   const a = ATT[id]; eqState(); if (!a || S.att.own.includes(id) || (S.gear.mattock | 0) < a.need || S.coins < a.cost) { sfx('no'); return; }
