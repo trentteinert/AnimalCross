@@ -148,8 +148,8 @@ UI.openBench = function (mode, again) {
   if (mode === 'att' || mode === 'aug') GP.mode = mode; const md = GP.mode;
   const P = 'assets/ui/bench/', im = (f, x, y, w, h, cls) => `<img class="bimg${cls ? ' ' + cls : ''}" src="${P}${f}.png" alt="" style="${cp(x, y, w, h)}">`;
   let h = `<b class="ct" style="${cp(6, 4, 70, 12)}">Workbench</b><span class="ccount" style="${cp(Y.W - 52, 4, 33, 12)}">${coin(S.coins | 0)}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(Y.W - 16, 4, 12, 12)}"></button>`;
-  const fa = !tut && S.att.on[0], fg = !tut && S.aug.on[0];   // the mattock wears what you have on: the grip in the first fitted attachment's colours, the gem in the first augment's (tools/gear_icons_export.py)
-  h += im('mat', 14, 13, 100, 100) + im('shadow', 29, 21, 76, 76) + im(fa ? 'wrap_' + fa : 'handle', 29, 21, 76, 76) + im('head' + cur, 29, 21, 76, 76) + (fg ? im('gemsh', 29, 21, 76, 76) + im('gem_' + fg, 29, 21, 76, 76) : '');
+  const fa = !tut && S.att.on[0], fg = !tut && S.aug.on[0];   // the mattock wears what you have on: the grip in the fitted attachment's colours (two: the two blended), the gem in the first augment's (tools/gear_icons_export.py)
+  h += im('mat', 14, 13, 100, 100) + im('shadow', 29, 21, 76, 76) + im(fa ? 'wrap_' + fa : 'handle', 29, 21, 76, 76) + (fa && S.att.on[1] ? im('wrap_' + S.att.on[1], 29, 21, 76, 76, 'half') : '') + im('head' + cur, 29, 21, 76, 76) + (fg ? im('gemsh', 29, 21, 76, 76) + im('gem_' + fg, 29, 21, 76, 76) : '');
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
