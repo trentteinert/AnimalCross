@@ -13,14 +13,15 @@ NET.connect = function () {
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
   ws.onclose = () => { if (NET.kicked) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
-NET.stop = function (title, text, btn) {   // this window stops (no more saving here, no more trying to reconnect) and shows why, with a button that starts it again
+NET.stop = function (title, text, btn, alt) {   // this window stops (no more saving here, no more trying to reconnect) and shows why, with a button that starts it again (alt: [label, fn], a second, quieter button)
   NET.kicked = true; SAVE_LOCK = true; if (typeof AUTH !== 'undefined') AUTH.ready = false; try { NET.ws && NET.ws.close(); } catch (e) { }
   const old = document.getElementById('kicked'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'kicked';
-  d.innerHTML = `<div class="kbox"><b>${title}</b><p>${text}</p><button>${btn}</button></div>`;
-  d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);   // (starting again loads the newest save: js/auth.js)
+  d.innerHTML = `<div class="kbox"><b>${title}</b><p>${text}</p><button>${btn}</button>${alt ? `<button class="kalt">${alt[0]}</button>` : ''}</div>`;
+  d.querySelector('button').onclick = () => location.reload(); if (alt) d.querySelector('.kalt').onclick = alt[1]; document.body.appendChild(d);   // (starting again loads the newest save: js/auth.js)
 };
 NET.kickedOut = () => NET.stop('You are playing somewhere else', 'Kudos was opened in another window on this device, so this one has stopped.', 'Play here instead');
-NET.inUse = () => NET.stop('Your account is in use', 'Someone is playing on your account on another device right now. It frees up when they log out, or after a minute away from the game there.', 'Try again');
+NET.inUse = () => NET.stop('Your account is in use', 'Someone is playing on your account on another device right now. It frees up when they log out, or after a minute away from the game there.', 'Try again',
+  ['Play logged out', () => { if (typeof AUTH !== 'undefined' && AUTH.guestHere) AUTH.guestHere(); }]);
 // (10 Dec) One active game an account: the server turns away a second device while the first is in use (server/src/index.js: 'inuse'). A game with no input
 // for NET_AFK leaves the island (you stay signed in) and frees the account; tapping "Keep playing" starts it again. The same device (netDev) just takes over.
 const NET_AFK = 60;   // seconds with no input before you count as away

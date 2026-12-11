@@ -52,6 +52,16 @@ AUTH.fromLink = function () {   // back from the confirmation email, or from Goo
   AUTH.keep({ at: q.get('access_token'), rt: q.get('refresh_token'), exp: +q.get('expires_at') || Date.now() / 1000 + (+q.get('expires_in') || 3600), user: null });
   history.replaceState(null, '', location.pathname + location.search); return true;
 };
+AUTH.guestHere = function () {   // (the "in use" window) play here as a guest: this device lets go of the account WITHOUT sending its save up (the other device has the newest
+  // progress: nothing here may overwrite it) and without the server's log-out (that would sign the other device out too), then starts a new game. Log in again later to pick up your progress.
+  if (!confirm('Play logged out?\n\nYour account and its progress stay safe on the other device. This device starts a new guest game until you log in again.')) return;
+  AUTH.keep(null); AUTH.ready = false; AUTH.adopt(null);
+};
+AUTH.oauthBack = function () {   // the sign-in sheet (or page) closed without signing in: the buttons work again
+  if (!AUTH.busy || !/^Opening /.test(AUTH.note || '')) return; AUTH.busy = false; AUTH.note = ''; if (UI.cur === 'hacct') HUD.p_acct();
+};
+addEventListener('pageshow', e => { if (e.persisted) AUTH.oauthBack(); });   // (the web: back from Google or Apple with the browser's back button)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => AUTH.oauthBack(), 1200); });   // (back from a sign-in that didn't finish: had it, the page would have started again by now)
 AUTH.afterLogin = async function () { AUTH.syncing = true; try { await AUTH.sync(true); } finally { AUTH.syncing = false; } };
 const playTime = d => (d && d.stats && d.stats.time) || 0, mins = d => Math.round(playTime(d) / 60);
 AUTH.adopt = function (data) {   // play from this save: written to the device, then the page starts again. Nothing may save over it on the way out (SAVE_LOCK), or push this device's old save to the cloud

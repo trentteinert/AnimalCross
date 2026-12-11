@@ -227,3 +227,7 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   (The old "player named Trent" rule is gone.)
 - Bone fragments show in the stats panel after kudos. Collection Log: an "Achievements ›" bar along the bottom (a grid row fewer), no trophy button.
 - Bob's face: face_export.py draws only Bob + the lamp (parts 12, 14) on the talk box green.
+## Sign-in fixes (11 Dec)
+- Closing the Google/Apple sheet without signing in left AUTH.busy on (all buttons grey): AUTH.oauthBack clears it (app: Browser 'browserFinished'; web: pageshow / visibility).
+- "Your account is in use" has "Play logged out": AUTH.guestHere drops this device's session without pushing its save or calling the server log-out (that would end the
+  other device's session too), then starts a guest game.
