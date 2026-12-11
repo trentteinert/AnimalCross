@@ -6,7 +6,7 @@
 //      Walls are solid all round except the door. The rooms are stand-ins until the real interior art comes.
 //   {k:'fence', v:'h' | 'h2' | 'v' | 'vopen' | 'dd' | 'ddopen' | 'du' | 'hgate'}  fence pieces; x, y = the foot of the piece's first post. Placed next to each other in the
 //      editor their ends snap together. 'hgate' is a gate: it swings open when someone walks up to it.
-//   {k:'sign', v:'one' | 'two', text}  a signpost stuck in the ground; press at it to read it (the text is set in the editor).
+//   {k:'sign', v:'one' | 'arrow_l' | 'arrow_r' | 'small' ('two', the old two-sign picture, still shows where it was placed), text}  a signpost stuck in the ground; press at it to read it (the text is set in the editor).
 //   Bridges: the decking style 7 ("Bridge") draws a run of decking two tiles deep with the new bridge art (rails and posts), see drawBridges.
 const BLDG = {
   // the shopkeeper sells at the desk top left (mark: over his head); the table at the front right is the workbench (spots: other places to use, a rect and where the hand points, in the picture's pixels)
@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -63,7 +63,7 @@ function drawWell(o, cx, cy) {   // its shadow on the ground (under anyone near 
   g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));
 }
 function wellUse() { UI.note('The Wishing Well', 'Soon you can toss coins in here, together with everyone on the island, to wish for new things for the island.'); sfx('coin'); }
-function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
+function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.sign && BL.meta.sign[v]; c.ax = M && M.ax != null ? M.ax : Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
 
 // ---- putting them in the world (called from addObject in js/world.js) ----
 function addBuilding(s, o) {   // o: the building's object, already in W.objs; its walls, its room and what stands in it
@@ -265,7 +265,7 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
     if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.kind || o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
     else if (o.k === 'well') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 30 && dy > -4 && dy < 20) consider('well', o, o.x, o.y - 10, dy + dx * 0.3, 30, -10); }
-    else if (o.k === 'sign') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, o.y - 8, dy + dx * 0.3, 26, -10); }
+    else if (o.k === 'sign' && sameLv(o)) { const fy = footY(o), dx = Math.abs(o.x - px), dy = py - fy; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, fy - 8, dy + dx * 0.3, 26, -10); }
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(); UI.note('Sign', t || '(nothing written on it yet)'); sfx('pop'); }

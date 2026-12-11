@@ -25,7 +25,7 @@ function drawTip(o, cx, cy, now) {   // flat on the ground (drawn before people:
   if (f) { g.fillStyle = 'rgba(255,250,228,0.7)'; g.fillRect(gx - 1, gy, 3, 1); g.fillRect(gx, gy - 1, 1, 3); }
 }
 function tipTargets(px, py, consider) {   // called from findTarget: a note at your feet or just in front of you
-  for (const o of W.objs) if (o.k === 'tip' && !o.gone && !(S.tipsRead && S.tipsRead[o.tid])) { const d = Math.hypot(o.x - px, o.y - 3 - py); if (d < 26) consider('tip', o, o.x, o.y - 3, d, 22, -8); }
+  for (const o of W.objs) if (o.k === 'tip' && !o.gone && !(S.tipsRead && S.tipsRead[o.tid])) { if (!sameLv(o)) continue; const fy = footY(o), d = Math.hypot(o.x - px, fy - 3 - py); if (d < 26) consider('tip', o, o.x, fy - 3, d, 22, -8); }   // (up on a top: measured where you walk up there)
 }
 // The note's ruled lines (in the art, assets/ui/tip_note.png): where each starts and ends (x, y at that end); they slope up to the right
 TIP.LINES = [[13, 15, 119, 11], [15, 25, 119, 20], [16, 35, 120, 29]];

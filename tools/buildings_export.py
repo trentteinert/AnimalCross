@@ -157,6 +157,16 @@ for n, (i, a, b) in FENCE.items():
     bb = save(i, 'fence_' + n); meta['fence'][n] = {'a': a, 'b': b, 'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
 for n, i in (('one', 21), ('two', 22)):
     bb = save(i, 'sign_' + n); meta['sign'][n] = {'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
+# the two-sign picture (layer 22) split into its own signs: the arrow (pointing left), the same arrow turned round, and the small plain one under it.
+# ax: the post's foot, from the picture's left (where it stands)
+two = F[0][22].crop(F[0][22].getbbox())
+def cut_sign(im, name):
+    bb = im.getbbox(); im = im.crop(bb); im.save('%s/sign_%s.png' % (OUT, name))
+    foot = [x for x in range(im.width) if im.getpixel((x, im.height - 1))[3]][0]
+    meta['sign'][name] = {'w': im.width, 'h': im.height, 'ax': foot}
+gap = next(y for y in range(two.height) if not any(two.getpixel((x, y))[3] for x in range(two.width)))   # the empty row between them
+arrow = two.crop((0, 0, two.width, gap))
+cut_sign(arrow, 'arrow_l'); cut_sign(arrow.transpose(Image.FLIP_LEFT_RIGHT), 'arrow_r'); cut_sign(two.crop((0, gap, two.width, two.height)), 'small')
 deck = save(2, 'bridge_deck'); rail = save(3, 'bridge_rail'); post = save(4, 'bridge_post')
 meta['bridge'] = {'rail': [rail[0] - deck[0], rail[1] - deck[1]], 'post': [post[0] - deck[0], post[1] - deck[1]]}   # the rails and posts, placed against the deck
 # the wishing well (10 Dec art): its shadow (Layer 6), and the well itself (the stone ring, its front, the posts and rope, the roof, the vines), anchored at the middle of its foot

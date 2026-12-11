@@ -161,8 +161,8 @@ function liftSort(o) { const k = o.lv, r = Math.floor((o.y - 1 - CLIFF_DY[k]) / 
 function cliffLift() {
   W.lsolids = [];
   for (const o of W.objs) {
-    if (!['decor', 'tree', 'rock', 'patch'].includes(o.k)) continue; const k = cliffTopAt(o.x, o.y); if (!k) continue;
-    o.lv = k; liftSort(o);
+    if (!['decor', 'tree', 'rock', 'patch', 'tip', 'sign'].includes(o.k)) continue; const k = cliffTopAt(o.x, o.y); if (!k) continue;   // (tip notes and signposts too: up on a top they are drawn on it, not under it)
+    o.lv = k; liftSort(o); if (o.k === 'tip') o.sy0 = o.sy;
     const si = W.solids.indexOf(o); if (si >= 0) { W.solids.splice(si, 1); W.lsolids.push({ x: o.x, y: o.y + CLIFF_HT[k], box: o.box, lv: k }); }
   }
   liftShadows();

@@ -517,6 +517,7 @@ function render(now) {
     const pull = y => y < ME.y - 0.03 ? y : ME.y - 0.03 + Math.min(0.02, Math.max(0, y - ME.y + 0.03) * 1e-5);   // (drawn before you, keeping their own order among themselves)
     for (const o of W.objs) {
       if (o.k === 'cliffrun') o.sy = o.lv <= up ? pull(o.y) : undefined;
+      else if (o.k === 'tip' && o.lv && o.sy0 != null) o.sy = o.lv <= up ? pull(o.sy0) : o.sy0;   // a note lying on a top: under you when you walk on it, like the top itself
       else if ((o.k === 'cstair' || o.k === 'cstairtop') && o.sy0 != null) { const s = o.k === 'cstair' ? o : o.stair; o.sy = ez > s.lo + 0.5 ? pull(o.sy0) : o.sy0; }   // (above its foot, on it or beside its top: a stair is under you)
     }
     if (up > 0) {   // a higher level's row south of you that a row of yours (pulled in front of it above) should cover: pulled too, so their order stays as it was (unless it stands over you)
