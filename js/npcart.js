@@ -4,7 +4,7 @@
 // NPC_FRAME seconds each, now and then, and between spurts it stands still on its first frame. Sam turns round every so often.
 const NPC_FRAME = 0.3;
 const NPCART = { meta: null, img: {}, face: {} };
-fetch('assets/chars/npc.json').then(r => r.json()).then(j => { NPCART.meta = j; for (const id in j) { const im = new Image(); im.src = 'assets/chars/npc_' + id + '.png'; NPCART.img[id] = im; } }).catch(() => { });
+fetch('assets/chars/npc.json').then(r => r.json()).then(j => { NPCART.meta = j; for (const id in j) { if (id === 'pets') continue; const im = new Image(); im.src = 'assets/chars/npc_' + id + '.png'; NPCART.img[id] = im; } }).catch(() => { });
 const npcArtOk = id => !!(NPCART.meta && NPCART.meta[id] && NPCART.img[id] && NPCART.img[id].complete && NPCART.img[id].naturalWidth);
 function npcArtFrame(st, now, n) {   // st: this one's own timing (kept on its object). A spurt: the frames through once or twice, then a rest of 2 to 6 s
   if (st.next == null) st.next = now + 0.5 + Math.random() * 4;

@@ -445,6 +445,7 @@ function rebuildObjects() {
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
   for (const b of W.objs.filter(o => o.k === 'bldg' && o.X0 != null)) { const out = o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > b.X0 - 3 && o.x < b.X1 + 3 && o.y > b.Y0 - 3 && o.y < b.Y1 + 3); W.objs = W.objs.filter(out); W.solids = W.solids.filter(out); }   // nor inside a building (they would show over its floor)
+  for (const b of W.objs.filter(o => o.k === 'bldg')) { const off = o => o.k === 'tree' && Math.abs(o.x - b.x) < 84 && o.y > b.y - 200 && o.y < b.y + 60; W.objs = W.objs.filter(o => !off(o)); W.solids = W.solids.filter(o => !off(o)); }   // nor a tree on a building, or with its crown over one (a building stands about 180 px tall and 110 wide over its door)
   cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof gateBuild === 'function') gateBuild(); if (typeof bridgeObjs === 'function') bridgeObjs();
 }
 const isArch = n => /^arch/.test(n) && !/_tip$/.test(n);

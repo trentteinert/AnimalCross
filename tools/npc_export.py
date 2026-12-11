@@ -19,3 +19,19 @@ for cid, lname in CHARS.items():
     meta[cid] = {'w': w, 'h': h, 'n': len(fr), 'ax': round((min(xs) + max(xs) + 1) / 2) if xs else w // 2, 'ay': h}
 json.dump(meta, open('assets/chars/npc.json', 'w'))
 print(meta)
+# pets: one layer per way it faces (and its idle), three frames each -> assets/chars/pet_<id>.png: a row per pose (PET_ROWS order), every cell the same size,
+# the feet at the middle of the cell's bottom. npc.json 'pets': {id: {w, h, n, rows}}
+PETS = {'bones': {'w': 'Bones w', 'e': 'Pones e', 's': 'Bones s', 'n': 'Bones n', 'idle': 'Bones idle'}}
+meta['pets'] = {}
+for pid, rows in PETS.items():
+    lay = {k: next(i for i, l in enumerate(L) if l['name'] == n) for k, n in rows.items()}
+    boxes = {k: [f[li].getbbox() for f in F if f.get(li) is not None and f[li].getbbox()] for k, li in lay.items()}
+    cw = max(max(b[2] for b in bs) - min(b[0] for b in bs) for bs in boxes.values()) + 2; ch = max(max(b[3] for b in bs) - min(b[1] for b in bs) for bs in boxes.values())
+    order = list(rows); out = Image.new('RGBA', (cw * len(F), ch * len(order)))
+    for r, k in enumerate(order):
+        bs = boxes[k]; x0 = min(b[0] for b in bs); x1 = max(b[2] for b in bs); y1 = max(b[3] for b in bs)
+        for i, f in enumerate(F):
+            im = f[lay[k]].crop((x0, y1 - ch, x1, y1)); out.alpha_composite(im, (i * cw + (cw - (x1 - x0)) // 2, r * ch))
+    out.save('assets/chars/pet_%s.png' % pid); meta['pets'][pid] = {'w': cw, 'h': ch, 'n': len(F), 'rows': order}
+json.dump(meta, open('assets/chars/npc.json', 'w'))
+print(meta['pets'])

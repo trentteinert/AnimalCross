@@ -227,7 +227,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof petsTick === 'function') petsTick(dt, performance.now() / 1000); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -414,6 +414,7 @@ function drawEnt(o, cx, cy, now) {
     case 'hole': drawHoleAt(o.h, cx, cy); return;
     case 'well': drawWell(o, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
     case 'holeA': drawHoleOpening(cx, cy); return;
+    case 'pet': drawPet(o, cx, cy, now); return;   // (js/pets.js)
     case 'me': case 'npc': {
       const z = pitZ(o.x, o.y), zo = Math.round(z * PIT_U) - Math.round((o === ME ? ME.elev : o.elev) || 0); g.save();
       if (z > 0.01) { const ry = rimY(o.x, o.y); if (ry != null) { g.beginPath(); g.rect(o.x - cx - 40, -1000, 80, ry - cy + 1000); g.clip(); } }   // in a pit, the rim in front hides your feet
@@ -506,7 +507,7 @@ function render(now) {
   const L = [];
   for (const o of W.objs) if (onScreen(o, cx, cy)) L.push(o);   // (by the whole picture, so a big building does not pop in when its foot comes into view)
   for (const l of LEAVES) if (l.x > cx - 10 && l.x < cx + VW + 10 && l.y > cy - 10 && l.y < cy + VH + 10) L.push({ k: 'leaf', x: l.x, y: l.gy, l });   // leaves sort with everything else by where they will land, so they pass behind you or in front like anything on the ground
-  L.push(ME); for (const n of NPCS) if (n.x > cx - 30 && n.x < cx + VW + 30 && n.y > cy - 10 && n.y < cy + VH + 60) L.push(n); if (typeof fragNpc === 'function') { const f = fragNpc(); if (f) L.push(f); }   // (Fossil Fran, the fragment shop: js/bigfind.js)
+  L.push(ME); for (const n of NPCS) if (n.x > cx - 30 && n.x < cx + VW + 30 && n.y > cy - 10 && n.y < cy + VH + 60) L.push(n); if (typeof fragNpc === 'function') { const f = fragNpc(); if (f) L.push(f); } if (typeof petsDrawList === 'function') petsDrawList(L, cx, cy);   // (Fossil Fran, the fragment shop: js/bigfind.js)
   for (const p of PT) if (p.behind) { g.globalAlpha = clamp(p.life / (p.max * 0.5), 0, 1); g.fillStyle = p.col; g.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), p.sz, p.sz); } g.globalAlpha = 1;   // the dust of your footsteps lies on the ground: under you and everything else
   lightGround(cx, cy, now);   // night tint and the glow on the ground (light.js), then the things standing on it are drawn on their own layer
   entBegin();

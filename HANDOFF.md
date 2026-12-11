@@ -203,3 +203,5 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - **Express collectors** (js/express.js): the yellow, pink and blue stalls (k shop/gear/ward) out in the zones. Goldie, Rosie, Skye send your finds to the museum for EXPRESS_CUT (60%) of the coins, kudos and XP.
 - Stalls, signs and tip notes on a cliff top are drawn on it (cliffLift). tools/scatter.py keeps scenery off decks and away from fences, ropes, signs and notes.
 - **Townsfolk art** (js/npcart.js, tools/npc_export.py from tools/src/Characters.aseprite): Speedy Sam (replaces the express stalls: he stands where they were, turns round now and then), the curator, Fossil Fran. Frames at 0.3 s, in spurts with rests of 2-6 s. Their talk-box faces come from the same art.
+- **Pets** (js/pets.js): Bones follows its player (walks w/e/s/n, idles in spurts). For now only the player named Trent (PET_OF), seen by everyone, worked out from the name. Art: 'Bones *' layers in Characters.aseprite -> assets/chars/pet_bones.png.
+- No tree stands on a building or with its crown over one (scatter.py on_bldg, and at load in rebuildObjects).
