@@ -231,3 +231,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Closing the Google/Apple sheet without signing in left AUTH.busy on (all buttons grey): AUTH.oauthBack clears it (app: Browser 'browserFinished'; web: pageshow / visibility).
 - "Your account is in use" has "Play logged out": AUTH.guestHere drops this device's session without pushing its save or calling the server log-out (that would end the
   other device's session too), then starts a guest game.
+- Fossil Fran (FRAG_SHOP) moved beside the season exhibit: (606, 322) in the museum's north room.

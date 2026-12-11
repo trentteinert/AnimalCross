@@ -154,7 +154,7 @@ if (typeof UI !== 'undefined' && UI.openTalk) { const talk = UI.openTalk; UI.ope
 if (typeof SEASON !== 'undefined') { SEASON.name = 'The T-Rex'; SEASON.desc = 'Something big is buried on the island. Big digs turn up fragments of it: bring them to the curator and the whole island fills in the skeleton.'; SEASON.pic = trexPic; Object.defineProperty(SEASON, 'pct', { get: () => Math.max(0.02, bigPct()) }); }   // the community window's season bar (js/hud.js): for now, the pieces you have brought in
 if (BIG_TEST) setTimeout(() => UI.toast('Big find test is on: your next dig turns one up', 'gold'), 4000);
 // ---- the fragment shop (placeholder, 10 Dec): Fossil Fran stands by the curator. Season-only rewards for bone fragments are coming: for now she shows what is planned.
-const FRAG_SHOP = { x: 578, y: 494, name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
+const FRAG_SHOP = { x: 606, y: 322,   /* (beside the season exhibit, in the room north of the entrance hall: js/season.js) */ name: 'Fossil Fran', items: [['T-Rex Hat', 'A hat with teeth. Season only'], ['Fossil Pet', 'A little dino that follows you around'], ['Dino Mattock Skin', 'Your mattock, but prehistoric'], ['Fossil Attachment', 'Fossils turn up more often']] };
 let FRAG_NPC = null;
 function fragNpc() {   // (js/game.js adds her to the people drawn, in the museum)
   if (AREA !== 'museum') return null;
