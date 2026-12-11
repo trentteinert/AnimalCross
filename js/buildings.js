@@ -13,7 +13,7 @@ const BLDG = {
   matt: { n: "Mattocks 'n More", role: 'gear', bench: true, mark: [20, 41], spots: [{ kind: 'bench', rect: [59, 145, 34, 23], mark: [76, 141] }], brick: ['#456a5b', '#64865d', '#304d56'] },   // brick: the inside walls' colours (brick, a lighter brick, mortar), from the front
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
-  thrift: { n: "Kudo's Thrift", role: 'ward', brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
+  thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
 const BLDG_IMGS = ['well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];

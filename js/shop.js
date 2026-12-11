@@ -17,9 +17,11 @@ const KEEPERS = {
     lines: ['Need a bigger bag? Everyone does, eventually.', 'A hot coffee keeps the hands steady. Trust me.', 'Lunch! Never dig on an empty stomach.', 'Bits does the buying. I do the selling. Works out.'] },
   Matt: { n: 'Matt', look: { hair: '#2a2a2a', skin: '#c88a5a', shirt: '#5a4a3a', jeans: '#3a3a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Good tools make good finds. Bad tools make dust.', 'That brush of yours seen better days? I\'ve got better.', 'Gloves, boots, a hat: you\'d be surprised what a little kit does for you.', 'The furnace is hungry today. Need anything fixed, just ask.'] },
-  Kudo: { n: 'Kudo', look: { hair: '#c8a060', skin: '#e0b08a', shirt: '#6a4a8a', jeans: '#4a4a6a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },   // (behind the thrift counter, on his phone: you only get a word out of him)
+  Kudo: { n: 'Kudo', look: { hair: '#c8a060', skin: '#e0b08a', shirt: '#6a4a8a', jeans: '#4a4a6a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
+    lines: ['New clothes are on the way. Very fashionable. Very soon.', 'You can always change your look for free, darling.', 'Mud is not an accessory. Well. Sometimes.'] },
+  Remy: { n: 'Remy', part: ['thrift', 'sitter'],   // (on the chair in the back of the thrift shop, on his phone; his face is cut from the shop's own art)
     lines: ['Mm-hm. Yeah. Totally... sorry, did you say something?', 'Hang on, I\'m about to beat my high score.', 'Everything\'s on the racks. Prices are... somewhere. Probably.', '*scroll* *scroll* ...oh. You\'re still here.',
-      'My battery\'s at 3%. This is a crisis.', 'Can\'t talk, there\'s a video of a cat digging a hole and it\'s honestly incredible.', 'Yeah, new clothes soon. Or whatever. *tap tap*', 'Did you know you can just... not dig? Anyway.'] },
+      'My battery\'s at 3%. This is a crisis.', 'Can\'t talk, there\'s a video of a cat digging a hole and it\'s honestly incredible.', 'Kudo says I\'m "helping." *tap tap*', 'Did you know you can just... not dig? Anyway.'] },
   Fran: { n: 'Fossil Fran', look: { hair: '#8a8a7a', skin: '#d4a07a', shirt: '#7a6a3a', jeans: '#4a4030', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },
     lines: ['Bone shards! Bring me bone shards!', 'Every big dig turns up a few. I can make something of them, soon.', 'The T-Rex is coming together. Can you feel it?'] },
   Curator: { n: 'Curator', look: { hair: '#4a3a2a', skin: '#c88a5a', shirt: '#2a3a5a', jeans: '#2a2a3a', eyes: '#2a2a30', boots: '#2a2a30', hairStyle: 'default' },

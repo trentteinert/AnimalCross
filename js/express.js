@@ -7,7 +7,8 @@ const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express 
   'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
 KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator';   // (faces from their own art: js/npcart.js)
 const _keeperFace = keeperFace;
-keeperFace = function (who) { const k = KEEPERS[who]; if (k && k.art && typeof npcArtFace === 'function') { const f = npcArtFace(k.art); if (f) return f; } return _keeperFace(who); };
+keeperFace = function (who) { const k = KEEPERS[who];
+  if (k && k.part && !k.face) { try { const [b, tag] = k.part, im = ASSET.img['bl_' + b + '_parts'], pr = BL.meta.b[b].parts.find(q => q[6] === tag); if (im && pr) { const c = mk(20, 20); c.g.imageSmoothingEnabled = false; c.g.fillStyle = '#cfe0c0'; c.g.fillRect(0, 0, 20, 20); c.g.drawImage(im, pr[4], 0, pr[2], pr[3], Math.round(10 - pr[2] / 2), 3, pr[2], pr[3]); k.face = c.toDataURL(); } } catch (e) { } }   /* (a face cut from a shop's own art: the head of that piece) */ if (k && k.art && typeof npcArtFace === 'function') { const f = npcArtFace(k.art); if (f) return f; } return _keeperFace(who); };
 UI.openExpress = function (o) {
   UI.xpObj = o; const E = EXPRESS, cut = EXPRESS_CUT, order = ['fresh', 'swap', 'order', 'have'];
   const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
