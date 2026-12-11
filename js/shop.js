@@ -32,9 +32,11 @@ const TALK = { who: null, i: 0, say: null };   // say: a line about what you jus
 function keeperFace(who) { const k = KEEPERS[who]; if (!k) return ''; if (k.face) return k.face; try { const sp = heroSprite(0, 0, k.look), c = mk(20, 20); c.g.imageSmoothingEnabled = false; c.g.fillStyle = '#cfe0c0'; c.g.fillRect(0, 0, 20, 20); const d = sp.g.getImageData(0, 0, sp.width, sp.height).data; let top = 0; find: for (let y = 0; y < sp.height; y++) for (let x = 0; x < sp.width; x++) if (d[(y * sp.width + x) * 4 + 3]) { top = y; break find; } c.g.drawImage(sp, Math.round(10 - sp.width / 2), 3 - top); k.face = c.toDataURL(); } catch (e) { k.face = ''; } return k.face; }
 function keeperTalk(who) {   // what goes in the window's talk box (who: the shopkeeper; the shop's own one if not given)
   who = who || UI.stitle; const k = KEEPERS[who]; if (!k) return null;
-  if (TALK.who !== who) { TALK.who = who; TALK.say = null; const d = Math.floor(Date.now() / 86400000); TALK.i = d % k.lines.length; TALK.n = 0; }   // (a new day, a new first line)
-  const text = TALK.say || k.lines[(TALK.i + TALK.n) % k.lines.length];
-  return { name: k.n, face: keeperFace(who), text: '"' + esc(text) + '"', more: !TALK.say };
+  if (TALK.who !== who) { TALK.who = who; TALK.say = null; TALK.node = null; const d = Math.floor(Date.now() / 86400000); TALK.i = d % k.lines.length; TALK.n = 0; }   // (a new day, a new first line)
+  if (!UI.isOpen) TALK.node = null;   // (a window just opening: the conversation starts over)
+  const tr = typeof TREES !== 'undefined' && TREES[who], node = tr && TALK.node ? tr[TALK.node] : null, say = node && node.say;   // replies to pick from (js/dialog.js)
+  const text = TALK.say || (say ? (Array.isArray(say) ? say[(TALK.n | 0) % say.length] : say) : k.lines[(TALK.i + TALK.n) % k.lines.length]);
+  return { name: k.n, face: keeperFace(who), text: '"' + esc(text) + '"', more: !tr && !TALK.say, opts: tr ? (node ? node.opts : tr.start).map(o => o[0]) : null };
 }
 function keeperReact(a) {   // Bits says something about what you sold: more for rarer, fancier or cleaner finds
   const it = ITEM[a.id], r = it.r | 0, nm = nameOf(a), pick = l => l[Math.floor(Math.random() * l.length)];
@@ -72,15 +74,20 @@ UI.renderShop = function (tab) {
 // A list window in the shop's pieces: title (with a count beside it), maybe the shopkeeper talking (o.talk), tabs, rows of slot + name + pill button
 // (they scroll: o.vis of them show, 4 in a shop), a wide button along the bottom.
 const LIST_SHOPS = new Set(['shop', 'equip', 'ward', 'fragshop', 'donate', 'express']);   // (11 Dec: shops show 4 rows and scroll, instead of pages)
+const talkH = t => t.opts && t.opts.length ? 45 : 32;   // the talk box's height: taller with a row of replies
+function talkBox(t, pw) {   // face, name and line; then your replies (tap one), or with none, tap the box for their next line
+  const n = t.opts ? t.opts.length : 0, gw = n ? Math.floor((pw - 6 - (n - 1) * 2) / n) : 0;
+  return `<div class="ctalk"${n ? '' : ' data-act="talknext"'} style="${cp(7, 18, pw, talkH(t))}"><span class="tface" style="${cp(3, 3, 26, 26)}">${t.face ? `<img src="${t.face}" alt="">` : ''}</span><b style="${cp(33, 3, pw - 38, 7)}">${esc(t.name)}</b><p style="${cp(33, 10, pw - 38, 21)}">${t.text}</p>`
+    + (t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : '') + (n ? t.opts.map((l, i) => `<button class="topt" data-act="talkopt:${i}" style="${cp(3 + i * (gw + 2), 32, gw, 10)}">${esc(l)}</button>`).join('') : '') + '</div>';
+}
 UI.listWin = function (type, o) {
-  const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? 36 : 0, top = (tabs.length ? 30 : 20) + tk;
+  const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? talkH(o.talk) + 4 : 0, top = (tabs.length ? 30 : 20) + tk;
   const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), fh = foot || o.footSpace ? 15 : 0, nh = o.noteH || 0,
     want = Math.max(2, Math.min(fit, o.vis || (LIST_SHOPS.has(type) ? 4 : fit))), roomRows = Math.max(2, Math.floor((sz.H + tk - 7 - top - 4 - fh - nh) / 22)),
     vis = Math.min(want, roomRows), ph = 4 + vis * 22 + fh + 1 + nh, H = top + ph + 7, pw = W - 14, rh = vis * 22;
   const tw = tabs.length ? Math.floor((W - 18 - (tabs.length - 1)) / tabs.length) : 0;
   let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(o.title)}</b>${o.count != null ? `<span class="ccount" style="${cp(W - 52, 4, 33, 12)}">${o.count}</span>` : ''}<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`;
-  if (o.talk) { const t = o.talk;   // the shopkeeper: face, name and what they're saying, in a bordered box at the top; tap it for their next line
-    h += `<div class="ctalk" data-act="talknext" style="${cp(7, 18, pw, 32)}"><span class="tface" style="${cp(3, 3, 26, 26)}">${t.face ? `<img src="${t.face}" alt="">` : ''}</span><b style="${cp(33, 3, pw - 38, 7)}">${esc(t.name)}</b><p style="${cp(33, 10, pw - 38, 21)}">${t.text}</p>${t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : ''}</div>`; }
+  if (o.talk) h += talkBox(o.talk, pw);   // the shopkeeper: face, name, what they're saying and your replies, in a bordered box at the top
   h += tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), 21 + tk, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, top, pw, ph)}"></i>`;
   let rh2 = '';
@@ -97,9 +104,8 @@ UI.listWin = function (type, o) {
   const sc2 = document.querySelector('#modal .srows'); if (sc2 && sc2.scrollTop !== keep) sc2.scrollTop = keep;   // (a new tab starts at its top; the same list keeps its place as you sell)
 };
 UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: just the talk box (tap it for their next line)
-  const t = keeperTalk(who); if (!t) return; const sz = HUD.comSize(), W = sz.W, pw = W - 14, H = 18 + 32 + 7;
-  const h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(title || t.name)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
-    + `<div class="ctalk" data-act="talknext" style="${cp(7, 18, pw, 32)}"><span class="tface" style="${cp(3, 3, 26, 26)}">${t.face ? `<img src="${t.face}" alt="">` : ''}</span><b style="${cp(33, 3, pw - 38, 7)}">${esc(t.name)}</b><p style="${cp(33, 10, pw - 38, 21)}">${t.text}</p>${t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : ''}</div>`;
+  const t = keeperTalk(who); if (!t) return; const sz = HUD.comSize(), W = sz.W, pw = W - 14, H = 18 + talkH(t) + 7;
+  const h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">${esc(title || t.name)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>` + talkBox(t, pw);
   UI.open('chat', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   WIN.redraw = () => UI.openChat(who, title);
 };

@@ -726,3 +726,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .spill.bad{color:#b0402f;font-weight:700}
 .shop2 .spill.wide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.shop2 .ctalk .topt{box-sizing:border-box;border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;color:#3a2618;font:inherit;font-size:max(8px,calc(var(--cu)*3.6));line-height:1;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.shop2 .ctalk .topt:active{filter:brightness(.92)}

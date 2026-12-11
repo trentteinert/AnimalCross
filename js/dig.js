@@ -716,6 +716,7 @@ UI.onClick2 = function (a, p1) {
     case 'shopbuy': shopBuy(p1); break;
     case 'shopsell': shopSell(p1); break;
     case 'shopask': UI.sellAsk = +p1; UI.toast('The museum still needs this one. Tap Sell? to sell it anyway', 'info'); sfx('no'); UI.renderShop(); break;
+    case 'talkopt': talkOpt(p1); break;
     case 'talknext': if (TALK.say) TALK.say = null; else TALK.n = (TALK.n | 0) + 1; sfx('pop'); if (WIN.redraw) WIN.redraw(); break;
     case 'shopsellall': shopSellAll(); break;
   }
