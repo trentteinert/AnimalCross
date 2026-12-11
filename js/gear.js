@@ -88,9 +88,9 @@ function attRepair() {   // at Matt's counter: he deals with one broken attachme
 
 // ---- buying and switching ----
 function buyMattock() {
-  const k = (S.gear.mattock | 0) + 1, m = MATTOCKS[k]; if (!m || S.coins < m.cost) { sfx('no'); return; }
+  const k = (S.gear.mattock | 0) + 1, m = MATTOCKS[k]; if (m && (m.lv | 0) > levelOf(S.xp).L) { UI.toast(`The ${m.n} needs level ${m.lv} (you're level ${levelOf(S.xp).L})`, 'info'); sfx('no'); return; } if (!m || S.coins < m.cost) { sfx('no'); return; }
   S.coins -= m.cost; S.gear.mattock = k; sfx('level'); UI.toast(`${m.n}! Digs now take ${m.t} s`, 'gold'); saveState();
-  const zn = m.tier > MATTOCKS[k - 1].tier ? ZONES.filter(q => q.tier === m.tier).map(q => q.n).join(', ') : ''; if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
+  const zn = m.tier > MATTOCKS[k - 1].tier ? ZONES.filter(q => q.tier === m.tier && (q.lvl | 0) <= levelOf(S.xp).L).map(q => q.n).join(', ') : '';   // (a zone that also wants a higher level opens when you get there: js/gates.js) if (zn) setTimeout(() => { UI.note('New area unlocked', zn); HUD.tipFlash(`${zn} ${zn.includes(',') ? 'are' : 'is'} open to you now`); }, 900);
   if (k === 3) setTimeout(() => UI.toast('Two attachment slots now!', 'gold'), 2200); UI.refresh();
 }
 function buyAttach(id) {
@@ -193,9 +193,9 @@ UI.openBench = function (mode, again) {
   h += `<div class="stx" style="${cp(9 + sx, Y.iy, BW - 21 - aw, 20)}"><b>${nm}</b><small>${sub}</small></div>` + (act ? pill(act, sx + BW - 9 - aw, Y.iy + 4, aw) : '');
   // the upgrade
   h += `<i class="cpanel" style="${cp(7 + sx, Y.uy, 114, 22)}"></i><span class="sslot" style="${cp(10 + sx, Y.uy + 3, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
-  if (nx) { const zn = nx.tier > MATTOCKS[cur].tier ? ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ') : '';   // (only a mattock of a higher tier opens new zones: Diamond opens none after Gold)
-    h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}</small></div>`
-      + pill({ label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
+  if (nx) { const lvLow = (nx.lv | 0) > levelOf(S.xp).L, zn = nx.tier > MATTOCKS[cur].tier ? ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ') : '';   // (only a mattock of a higher tier opens new zones: Diamond opens none after Gold)
+    h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}${lvLow ? ` · <b>needs level ${nx.lv}</b>` : ''}</small></div>`
+      + pill(lvLow ? { label: 'Lv ' + nx.lv, act: 'mbuy', dis: true } : { label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
   else h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
   UI.open('bench', h); const sh = document.querySelector('#modal .sheet');
   if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'bench2'); const k = benchK(Y);

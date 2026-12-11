@@ -234,3 +234,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Fossil Fran (FRAG_SHOP) moved beside the season exhibit: (606, 322) in the museum's north room.
 - Season exhibit moved back to the room's back wall (museum.json y 188, as in Museum_inside_expanded.aseprite); Fran (606, 282). SEASON_TEST = 0.55 in js/bigfind.js forces the T-Rex to 55% everywhere for testing: set null for the real count.
 - Shores zone lvl 5 (maps/island.json): its gates need level 5 as well as the Bronze Mattock (gateIsOpen); signs and the bump toast say 'level 5'.
+- Mattocks need a level as well as coins (MATTOCKS lv): Bronze none (walkthrough), Steel lv 10 / 2,000, Gold lv 20 / 6,000, Diamond lv 30 / 12,000 (testing). The workbench button shows 'Lv N' until then.
