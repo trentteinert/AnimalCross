@@ -214,3 +214,16 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   each achievement row (gold when earned, grey when not), and achievement notices (TASKS.q lines starting "Achievement").
 - Talk-box faces (js/express.js faceCut): each townsfolk's most head-on frame, head centred. KEEPERS.X.part = [building, part tag, frame, dy] from that shop's parts atlas
   (Matt 1, Bits 0, Remy 1; frames are w+1 apart in the atlas). Bob: assets/chars/face_bob.png, cut from the room as drawn (peek frame 3, behind the hanging lamp) by tools/face_export.py; Sam/Fran/Curator use k.artFr 1 of assets/chars. Kudo has no sprite of his own yet (still the generated one).
+
+## Big dig: dig together (11 Dec)
+- 2.5 min (BIG.life 150 / server BIG_LIFE). No corner spots: the 2x2 is open from the start; anyone digs at it, every go gives fragments.
+- "Uncovered" bar: BIG.need = 180 seconds of digging. The server credits each player the seconds since their last go (max 2.5) / sqrt(players digging in the last 4 s),
+  so N diggers fill it sqrt(N)x as fast: 1 alone tops out ~83% (never), 2 ~2:07, 3 ~1:44, 5 ~1:21, 20 ~0:39. Tune BIG_NEED / BIG.need together.
+- Uncovered: ends 5 s later; finder gets the piece (curator -> season), everyone who dug gets +5 fragments and S.bigWins (achievements Many Hands 1, Dig Crew 10).
+  Not uncovered: sinks back, you keep your fragments. Bone squares show 1 -> 4 as it fills; a small bar floats over it; the HUD pill shows time and %.
+- Needs the new server/src/index.js deployed ('bigwork'); on an old server only your own share counts.
+## Pets for fragments / HUD
+- PET_INFO (js/pets.js): Bones, 10 fragments (testing price), bought at Fossil Fran's Fragment Shop; S.pets owned, S.petOut out (Send home / Bring out). Goes to others in netLook.pet.
+  (The old "player named Trent" rule is gone.)
+- Bone fragments show in the stats panel after kudos. Collection Log: an "Achievements ›" bar along the bottom (a grid row fewer), no trophy button.
+- Bob's face: face_export.py draws only Bob + the lamp (parts 12, 14) on the talk box green.

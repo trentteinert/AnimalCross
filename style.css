@@ -573,9 +573,9 @@ body.lefty #act.round{right:auto;left:calc(var(--salm,var(--sal)) + 12px + var(-
 .shop2 .stx{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--cu)*.6);overflow:hidden}.shop2 .stx.dim{opacity:.55}
 .shop2 .stx b{font-size:max(11px,calc(var(--cu)*4.6*var(--tx,1)));font-weight:600;color:#22283b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shop2 .stx small{font-size:max(11px,calc(var(--cu)*3.6*var(--tx,1)));color:#5d4a3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shop2 .stx small.w{color:#8a5216;font-weight:600}
-.shop2 .spill{border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;padding:0 var(--cu);font:inherit;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));font-weight:600;color:#22283b;display:flex;align-items:center;justify-content:center;gap:calc(var(--cu)*.8);white-space:nowrap;cursor:pointer}
-.shop2 .spill.dis{color:#a8977e;cursor:default}.shop2 .spill:not(.dis):active{transform:translateY(var(--cu))}
-.shop2 .spill.wide{justify-content:center}
+.shop2 .spill,.clog .spill{border:solid transparent;border-width:0;border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--cu)*3) stretch;image-rendering:pixelated;background:none;padding:0 var(--cu);font:inherit;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));font-weight:600;color:#22283b;display:flex;align-items:center;justify-content:center;gap:calc(var(--cu)*.8);white-space:nowrap;cursor:pointer}
+.shop2 .spill.dis{color:#a8977e;cursor:default}.shop2 .spill:not(.dis):active,.clog .spill:active{transform:translateY(var(--cu))}
+.shop2 .spill.wide,.clog .spill.wide{justify-content:center}
 .shop2 .sc{width:calc(var(--cu)*5);height:calc(var(--cu)*5);image-rendering:pixelated}
 .shop2 .ccount{gap:var(--cu)}.shop2 .ccount .sc{margin-right:var(--cu)}
 .shop2 .sline{background:#764a44}
@@ -733,3 +733,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .ctab .tico{height:calc(var(--cu)*7);margin:0}
 .achpic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated}.achpic.dim{filter:grayscale(1) brightness(.75);opacity:.45}
 .clog .cach{background:url(assets/ui/clog/slot.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .cach img{width:calc(var(--cu)*9);height:calc(var(--cu)*9);image-rendering:pixelated}.clog .cach:active{transform:translateY(var(--cu))}
+.petpic{width:calc(var(--cu)*14);height:auto;image-rendering:pixelated}

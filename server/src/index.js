@@ -1,7 +1,7 @@
 // The Little Dig multiplayer server: a Cloudflare Worker that hands each island to one Durable Object (one copy of `Island`, wherever it runs).
 // The island keeps everyone on it, the holes they have dug (until they refill) and the dig spots someone is digging right now (a lock: one digger per spot).
 // Clients connect with a websocket to /island/<name> and speak small JSON messages (see the game's js/net.js):
-//   client -> server: hello {name, look, x, y, d, a, pid, dev, tok}, stat {pid, xp, ku, fi, fr}, lb {per: 'week' | 'all'}, act, bigstart, bigdug, bigturn {id, k: [piece keys]}, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
+//   client -> server: hello {name, look, x, y, d, a, pid, dev, tok}, stat {pid, xp, ku, fi, fr}, lb {per: 'week' | 'all'}, act, bigstart, bigdug, bigwork, bigturn {id, k: [piece keys]}, chat {text}, namechk {name}, mv {x, y, d, m, a, e}, emo {e}, show {id, tier, pct}, dig {tx, ty, a, e}, dug {tx, ty, a, e}, undig {tx, ty, a}
 //   server -> client: welcome {id, players, holes, locks}, lb {n, top, me}, chat {id, name, text, a}, chat-no {why}, rename {name, was, why}, namechk {name, ok, why}, join {p}, leave {id}, mv, emo, show (each with the sender's id), dig-ok / dig-no {why}, hole, lock, unlock
 import { DurableObject } from 'cloudflare:workers';
 
@@ -9,7 +9,8 @@ const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's 
 const LOCK_LIFE = 60000;
 function friendKey(k) { let a = 0x811c9dc5, b = 0x01000193; for (let i = 0; i < k.length; i++) { const c = k.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b + c, 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }   // a short stand-in for an account's key
 const AFK_MS = 60000;   // ms without input after which a game counts as away (the game's NET_AFK, js/net.js): another device may then take the account over
-const BIG_LIFE = 300000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
+const BIG_LIFE = 150000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
+const BIG_NEED = 180, BIG_ACTIVE = 4000, BIG_GAP = 2.5, BIG_AFTER = 5000;   // its uncovered bar (the game's BIG.need ...): seconds of digging to fill; N players digging at once (a go within BIG_ACTIVE ms) count sqrt(N) times one; one go credits at most BIG_GAP s; once full it stays BIG_AFTER ms
 const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
 const SEASON_ID = 'trex', SEASON_KEYS = ['head', 'larm', 'rarm', 'lleg', 'rleg', 'tail'];   // the season's exhibit: everyone's fragments brought to the curator add up here (the game's BIGS, js/bigfind.js)
 
@@ -176,7 +177,8 @@ export class Island extends DurableObject {
   seasPub() { const z = this.seas && this.seas.id === SEASON_ID ? this.seas : { id: SEASON_ID, n: 0, g: {} }; return { id: z.id, n: z.n, g: z.g }; }   // the season exhibit: fragments brought in, in all and by piece
   bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
     const b = this.big; if (!b || b.until <= Date.now()) return null;
-    return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - Date.now(), who: b.who };
+    const now = Date.now(), n = Object.values(b.last || {}).filter(t => now - t < BIG_ACTIVE).length;
+    return { a: b.a, p: b.p, bx: b.bx, by: b.by, place: b.place, dug: b.dug, left: b.until - now, who: b.who, prog: Math.min(1, (b.prog || 0) / BIG_NEED), n, won: !!b.won };
   }
   holeList() { const now = Date.now(); return Object.values(this.holes).map(h => ({ tx: h.tx, ty: h.ty, a: h.a, e: h.e, left: h.until - now })); }
   lockList() { return Object.values(this.locks).map(l => ({ tx: l.tx, ty: l.ty, a: l.a, by: l.by })); }
@@ -270,7 +272,7 @@ export class Island extends DurableObject {
         const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
         const a = AREAS.has(m.a) ? m.a : null, bx = int(m.bx, 0, 4096), by = int(m.by, 0, 4096), pc = int(m.p, 0, BIG_PIECES - 1); if (!a || bx == null || by == null || pc == null) return;
         const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
-        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, who: p.name }; this.ctx.storage.put('big', this.big);
+        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, who: p.name, prog: 0, last: {}, won: false }; this.ctx.storage.put('big', this.big);
         this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
       }
       case 'bigturn': {   // fragments of the season's find brought to the curator: they count for the whole island (at most 3 at a time)
@@ -278,6 +280,15 @@ export class Island extends DurableObject {
         if (!this.seas || this.seas.id !== SEASON_ID) this.seas = { id: SEASON_ID, n: 0, g: {} };
         for (const k of ks) { this.seas.n++; this.seas.g[k] = (this.seas.g[k] | 0) + 1; } this.ctx.storage.put('seas', this.seas);
         const out = { t: 'seas', s: this.seasPub() }; this.send(ws, out); this.cast(ws, out); return;
+      }
+      case 'bigwork': {   // a go at the big find: credit the seconds since this player's last go (at most BIG_GAP), shared out over everyone digging now (sqrt: more hands, faster, but not instantly)
+        const b = this.big; if (!this.bigPub() || b.won) return; const now = Date.now(), k = p.key || p.id; b.last = b.last || {};
+        const c = b.last[k] ? Math.min(BIG_GAP, (now - b.last[k]) / 1000) : 1; b.last[k] = now;
+        const n = Math.max(1, Object.values(b.last).filter(t => now - t < BIG_ACTIVE).length), was = Math.floor((b.prog || 0) / BIG_NEED * 100);
+        b.prog = (b.prog || 0) + c / Math.sqrt(n); if (b.prog >= BIG_NEED) { b.won = true; b.until = Math.min(b.until, now + BIG_AFTER); }
+        this.ctx.storage.put('big', b);
+        if (b.won || Math.floor(b.prog / BIG_NEED * 100) !== was || now - (b.castAt || 0) > 1500) { b.castAt = now; const out = { t: 'big', b: this.bigPub() }; this.send(ws, out); this.cast(ws, out); }   // (everyone hears at each whole percent, or every 1.5 s, and when it's uncovered)
+        return;
       }
       case 'bigdug': {   // one of its spots dug
         const b = this.bigPub(), tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096); if (!b || tx == null || ty == null || tx < b.bx || tx > b.bx + 1 || ty < b.by || ty > b.by + 1) return;

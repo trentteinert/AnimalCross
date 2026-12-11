@@ -1,18 +1,30 @@
 'use strict';
 // Pets: a little creature that follows its player around (art: tools/src/Characters.aseprite -> tools/npc_export.py -> assets/chars/pet_<id>.png).
-// Four ways to walk (w e s n) and an idle that plays in spurts. For now only Bones, and only for the player named Trent (a test):
-// everyone sees it, yours and other players' (worked out from the name, so nothing goes over the network yet).
-const PET_OF = name => /^trent$/i.test(String(name || '').split('#')[0].trim()) ? 'bones' : null;   // (later: what the player owns and has out)
+// Four ways to walk (w e s n) and an idle that plays in spurts. Bought from Fossil Fran for bone fragments (PET_INFO; S.pets: the ones you own, S.petOut: the one with you).
+// Everyone sees it: yours goes out with your look (js/net.js netLook 'pet'), so other players' pets come in on theirs (o.pet).
+const PET_INFO = { bones: { n: 'Bones', d: 'A little fossil dog who follows you around', frag: 10 } };   // (10 fragments: a price for testing)
+const PET_OF = o => { const id = o === ME ? S.petOut : o && o.pet; return id && PET_INFO[id] ? id : null; };
+function petPic(id) {   // his picture for a shop row: facing you, the first frame (a data URL; '' until his art is in)
+  const M = petMeta(id); if (!M) return ''; if (PET_INFO[id].pic) return PET_INFO[id].pic; const r = Math.max(0, M.rows.indexOf('s')), c = mk(M.w, M.h); c.g.drawImage(PET_IMG[id], 0, r * M.h, M.w, M.h, 0, 0, M.w, M.h); return PET_INFO[id].pic = c.toDataURL();
+}
+function petBuy(id) {
+  const P = PET_INFO[id]; if (!P) return; S.pets = S.pets || {};
+  if (S.pets[id]) { S.petOut = S.petOut === id ? null : id; UI.toast(S.petOut ? P.n + ' is with you' : P.n + ' is resting at home', 'info'); }
+  else if ((S.frag | 0) < P.frag) { UI.toast(`${P.n} costs ${P.frag} bone fragments (you have ${S.frag | 0})`, 'info'); sfx('no'); return; }
+  else { S.frag -= P.frag; S.pets[id] = Date.now(); S.petOut = id; UI.banner(P.n + ' is yours!', 'He follows you everywhere. Fran can send him home and back'); sfx('rare'); }
+  saveState(); HUD.drawStats(); UI.openFragShop(true);
+}
+{ const tc = UI.taskClick; UI.taskClick = function (a, p, p2) { if (a === 'petbuy') { petBuy(p); return true; } return tc ? tc(a, p, p2) : false; }; }
 const PETS = new Map();   // owner -> pet
 const PET_IMG = {};
 const PET_WALK = 50, PET_ROAM = 26, PET_FAR = 260;   // px/s: his walk (a little quicker to catch up), his amble when he wanders; past PET_FAR away he just appears by you
 const PET_LEASH = 40, PET_NEAR = 30;   // px: he sets off after you once you are this far away, and wanders within PET_NEAR of you while you stand still
 function petMeta(id) { const M = NPCART.meta && NPCART.meta.pets && NPCART.meta.pets[id]; if (!M) return null; if (!PET_IMG[id]) { PET_IMG[id] = new Image(); PET_IMG[id].src = 'assets/chars/pet_' + id + '.png'; } return PET_IMG[id].complete && PET_IMG[id].naturalWidth ? M : null; }
 function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks after its owner, or wanders about near them
-  const owners = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(o => o && PET_OF(o === ME ? S.name : o.name));
+  const owners = [ME, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(o => o && PET_OF(o));
   for (const [o] of PETS) if (!owners.includes(o)) PETS.delete(o);
   for (const o of owners) {
-    let p = PETS.get(o); const id = PET_OF(o === ME ? S.name : o.name);
+    let p = PETS.get(o); const id = PET_OF(o);
     if (!p || p.id !== id) { p = { k: 'pet', id, x: o.x - 12, y: o.y + 2, dir: 's', moving: false, t: 0, st: {}, goal: null, rest: now + 1 }; PETS.set(o, p); }
     p.elev = o === ME ? (ME.elev || 0) : (o.elev || 0); p.area = o === ME ? AREA : o.a;
     const far = Math.hypot(o.x - p.x, o.y - p.y);

@@ -122,7 +122,7 @@ UI.renderWardrobe = function () {
 const _onClick2e = UI.onClick2;
 UI.onClick2 = function (a, p1, p2, p3) {
   if (a === 'ubuy') { utilBuy(p1, p2); return; }
-  if (a === 'buff' && p1 === 'big') { const B = S.big; if (B) { const w = typeof bigDir === 'function' && bigDir(B), way = !w ? '' : w.d < 40 ? ' (right here!)' : ` (${BIG_WAY[w.k]} of you)`; UI.toast((B.dug.length >= 4 ? `Big dig in ${bigIn(B.place)}${way}: dig the find for fragments before time runs out` : `Big dig in ${bigIn(B.place)}${way}: dig the 4 corners to uncover it`), 'gold'); } sfx('pop'); return; }
+  if (a === 'buff' && p1 === 'big') { const B = S.big; if (B) { const w = typeof bigDir === 'function' && bigDir(B), way = !w ? '' : w.d < 40 ? ' (right here!)' : ` (${BIG_WAY[w.k]} of you)`; UI.toast(B.won ? `The big dig in ${bigIn(B.place)} is uncovered!` : `Big dig in ${bigIn(B.place)}${way}: ${Math.round(bigProg() * 100)}% uncovered${B.n > 1 ? `, ${B.n} digging` : ''}. Dig together before time runs out!`, 'gold'); } sfx('pop'); return; }
   if (a === 'buff') { UI.toast(buffTxt(p1), 'gold'); sfx('pop'); return; }
   if (a === 'etab') { UI.etab = p1; UI.renderEquip(); sfx('pop'); return; }
   if (a === 'wtab') { UI.wtab = p1; UI.renderWardrobe(); sfx('pop'); return; }

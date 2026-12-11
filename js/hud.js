@@ -24,8 +24,8 @@ const HUD = { u: 3, el: {} };
 const setTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };   // (only touch what changed)
 HUD.drawStats = function () {   // Lv and the XP bar on top, coins and gems below
   const e = HUD.el; if (!e.lv) return; const lv = levelOf(S.xp);
-  setTxt(e.lv, 'Lv. ' + lv.L); e.xp.style.width = (100 * lv.xp / lv.need).toFixed(1) + '%'; setTxt(e.co, shortNum(S.coins)); setTxt(e.ge, shortNum(S.gems)); setTxt(e.ku, shortNum(S.kudos));
-  e.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems · ${S.kudos | 0} kudos`;
+  setTxt(e.lv, 'Lv. ' + lv.L); e.xp.style.width = (100 * lv.xp / lv.need).toFixed(1) + '%'; setTxt(e.co, shortNum(S.coins)); setTxt(e.ge, shortNum(S.gems)); setTxt(e.ku, shortNum(S.kudos)); if (e.fr) setTxt(e.fr, shortNum(S.frag | 0));
+  e.stats.title = `Level ${lv.L} (${lv.xp}/${lv.need} XP) · ${S.coins | 0} coins · ${S.gems | 0} gems · ${S.kudos | 0} kudos · ${S.frag | 0} bone fragments`;
 };
 HUD.drawClock = function () {   // the sun by day, the moon by night, and the time (12 hour)
   const e = HUD.el; if (!e.time) return; const hr = hourNow(), H = Math.floor(hr) % 24, day = H >= 6 && H < 19;
@@ -107,12 +107,12 @@ HUD.fit = function () {
 HUD.init = function () {
   const tl = document.querySelector('#hud .tl'), tr = document.querySelector('#hud .tr');
   tl.insertAdjacentHTML('afterbegin', `<div id="hstats" class="hbox show"><div class="r"><b id="hlv"></b><div class="xpb"><i id="hxp"></i></div></div>
-    <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span></div></div>
+    <div class="r"><img src="assets/ui/hud/ic_gold.png" alt=""><span id="hco"></span><img src="assets/ui/hud/ic_gem.png" alt=""><span id="hge"></span><img src="assets/ui/hud/ic_kudos.png" alt=""><span id="hku"></span><img src="assets/ui/hud/ic_frag.png" alt=""><span id="hfr"></span></div></div>
     <div id="htip" class="hbox"><img src="assets/ui/hud/ic_tip.png" alt=""><span></span></div><div id="pops"></div>`);
   tr.insertAdjacentHTML('afterbegin', '<div id="hmini" class="hbox show" role="button" tabindex="0" aria-label="Map" title="Tap for the map"><div class="mrow"><span class="mt"><img id="hsky" alt=""><b id="htime"></b></span><span id="hon" title="Players online"><i></i><b></b></span><span class="mchev"></span></div><canvas id="hmap"></canvas></div><div id="buffs"></div>');   // the minimap, with the time and who's online under it (js/minimap.js)
   $('#menu').innerHTML = SIDE_BTNS.map(([k, n, img]) => `<button class="sq" data-act="hpanel:${k}" aria-label="${n}" title="${n}"><img src="assets/ui/hud/${img}.png" alt="">${k === 'bag' ? '<span id="hbagn" class="cnt"></span>' : ''}</button>`).join('');
   if (typeof MINI !== 'undefined') MINI.init();
-  HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
+  HUD.el = { stats: $('#hstats'), lv: $('#hlv'), xp: $('#hxp'), co: $('#hco'), ge: $('#hge'), ku: $('#hku'), fr: $('#hfr'), time: $('#htime'), sky: $('#hsky'), tip: $('#htip'), bagn: $('#hbagn') };
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
   HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)
   addEventListener('orientationchange', () => [300, 900].forEach(t => setTimeout(() => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }, t)));   // (a phone turning: Safari's sizes settle a little after the turn, so the HUD and an open window fit again then)
@@ -173,17 +173,17 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
 HUD.clogSize = function () {   // the collection log fills most of the screen at the menus' pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
   const u = HUD.wpx, aw = Math.floor(Math.max(HUD.vw() * 0.92, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 0.8, 155 * u) / u);
-  const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.vw() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18), 3, 14);
-  const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 };
+  const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.vw() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18) - 1, 3, 13);   // (a row fewer than fits: room for the Achievements bar along the bottom)
+  const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 + 14 };
 };
 HUD.p_log = function () {
   const all = ALL_ART, got = all.filter(i => found(i.id)).length;
   const list = HP.tab === 'all' || !CLOG_TABS.some(t => t[0] === HP.tab) ? (HP.tab = 'all', all) : all.filter(i => S.col[i.id] && S.col[i.id].at && S.col[i.id].at[HP.tab]);
-  const { W, H, cols, rows, pw, ph } = HUD.clogSize(), PB = H - 65;   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
+  const { W, H, cols, rows, pw, ph } = HUD.clogSize(), PB = H - 79;   // (the bottom 14: the Achievements bar)   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
   const gx = 7 + 4, gy = 30 + 4, slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
   const per = cols * rows, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
-  let h = `<b class="ct" style="${cp(6, 4, W - 66, 12)}">Collection Log</b><button class="cach" data-act="hlogach" aria-label="Achievements" title="Achievements" style="${cp(W - 62, 4, 13, 13)}"><img src="assets/ui/hud/ic_ach.png" alt=""></button><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Collection Log</b><button class="spill wide" data-act="hlogach" style="${cp(11, H - 15, W - 22, 11)}">Achievements ›</button><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i>`;
   const tw = Math.floor((W - 18 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
   CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
   list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
@@ -196,7 +196,7 @@ HUD.p_log = function () {
   [1, 2, 3].forEach((q, k) => { if (tiered || q === 1) h += `<button class="ctier${q === t ? ' on' : ''}${tierRec(it.id, q) ? ' got' : ''}${logDone(it.id) ? ' done' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" ${tiered ? `data-act="hlogtier:${q}"` : ''} style="${cp(5 + k * 14, PB + 48, 12, 12)}">${clogPic(it.id, q, 8)}</button>`; });
   const at = c && c.at ? Object.keys(c.at).sort((a, b) => c.at[b] - c.at[a]).map(k => (SITES.find(z => z.id === k) || {}).n).filter(Boolean) : [];
   const worth = it.ex ? null : sellArt({ id: it.id, tier: t, pct: rec ? rec.best : 60 }), on = S.donP && S.donP[it.id] != null;
-  if (rec) h += `<button class="cshow" data-act="hshow:${it.id}:${t}" style="${cp(W - 38, H - 15, 32, 11)}">Show off</button>`;   // (hold it up over your head, and say so in chat)
+  if (rec) h += `<button class="cshow" data-act="hshow:${it.id}:${t}" style="${cp(W - 38, H - 29, 32, 11)}">Show off</button>`;   // (hold it up over your head, and say so in chat)
   h += `<b class="cn" style="${cp(7, PB, W - 54, 9)};color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered && tierName(it.id, t) ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`;
   const lines = [
     `<span class="cst">${logDone(it.id) ? 'Complete!' : tiered ? [1, 2, 3].filter(q => tierRec(it.id, q)).length + ' of 3 tiers found' : ''}</span>`,
@@ -205,7 +205,7 @@ HUD.p_log = function () {
     worth != null ? `<span>Worth about <b>${worth}g</b></span>` : `<span>For the ${esc(it.set)} exhibit</span>`,
     `<span>${at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
-  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
+  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 65)}">${show ? esc(it.desc || '') : ''}</p>`;
   const fresh = UI.cur !== 'hlog', lk = pk + ':' + pg;
   UI.open('hlog', h); if (!fresh && HP.logKey !== lk) document.querySelectorAll('#modal .cslot.new').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });   // (the new finds' ring brightens once more when you turn to another page or tab, not when you just pick a find)
   HP.logKey = lk; const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
@@ -423,8 +423,8 @@ HUD.buffs = function () {   // the boosts running now, under the clock: the lunc
   const h = Object.keys(CONT).filter(k => { const c = S.cont && S.cont[k]; return c && c.n && c.until > Date.now(); })
     .map(k => `<button class="buff" data-act="buff:${k}" aria-label="${CONT[k].n}"><img src="assets/ui/shop/${CONT[k].fill}.png" alt=""><b>${minsLeft(S.cont[k].until)}m</b>${S.cont[k].n > 1 ? `<i>×${S.cont[k].n}</i>` : ''}</button>`).join('');
   const B = typeof S !== 'undefined' && S.big && S.big.until > Date.now() ? S.big : null; let bh = '';   // a big find going on: how far along, first the four corners dug, then the time left (js/bigfind.js)
-  if (B) { const n = B.dug.length, left = Math.max(0, B.until - Date.now()), open = n >= 4, f = open ? left / (BIG.life * 1000) : n / 4, ss = Math.ceil(left / 1000);
-    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${open ? `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')}` : `${n}/4 dug`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span></button>`; }
+  if (B) { const left = Math.max(0, B.until - Date.now()), f = B.won ? 1 : bigProg(), ss = Math.ceil(left / 1000);   // (the time left, then the bar: how much is uncovered)
+    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${B.won ? 'Uncovered!' : `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')} · ${Math.round(f * 100)}%`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span></button>`; }
   const all = bh + h; if (all !== HUD.buffsH) { HUD.buffsH = all; el.innerHTML = all; }
 };
 // the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)

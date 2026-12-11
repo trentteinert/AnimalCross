@@ -123,7 +123,7 @@ function targetInfo(t) {
   if (t.kind === 'board') return boardInfo(t.ref);
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
   if (t.kind === 'fragshop') return { icon: 'bag', hint: 'Press to talk to ' + FRAG_SHOP.name };
-  if (t.kind === 'fossil') return { icon: 'beach', hint: 'Press to dig at the ' + BIGS.pieces[S.big.p][1] + ' (' + bigClock(bigLeft()) + ' left)' };
+  if (t.kind === 'fossil') return { icon: 'beach', hint: S.big.won ? 'Uncovered! Dig for a few more fragments' : 'Press to dig at the big find (' + Math.round(bigProg() * 100) + '% uncovered, ' + bigClock(bigLeft()) + ' left)' };
   if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
