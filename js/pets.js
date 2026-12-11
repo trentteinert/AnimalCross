@@ -23,18 +23,21 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     }
     if (!p.goal) { p.moving = false; continue; }
     let gx = p.goal.x, gy = p.goal.y;
-    if (p.goal.follow) { const back = DV[o.dir || 'd'] || [0, 1]; gx = o.x - back[0] * 16; gy = o.y - back[1] * 11 + 1; }   // (a spot just behind you)
+    if (p.goal.follow) { const back = DV[o.dir || 'd'] || [0, 1], bx = o.x - back[0] * 16, by = o.y - back[1] * 11 + 1, k = 1 - Math.exp(-dt * 3);   // (a spot just behind you; eased, so turning on the spot doesn't yank him round)
+      p.fx = p.fx == null ? bx : p.fx + (bx - p.fx) * k; p.fy = p.fy == null ? by : p.fy + (by - p.fy) * k; gx = p.fx; gy = p.fy; } else { p.fx = p.fy = null; }
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy);
-    if (d < 2 || (p.goal.follow && far < PET_LEASH * 0.55 && d < 8)) { p.goal = null; p.moving = false; p.t = 0; p.rest = now + 2 + Math.random() * 5; continue; }   // there: he stops, facing the way he was going
-    const sp = Math.min(p.goal.follow ? PET_WALK * (far > 56 ? 1.5 : 1) : PET_ROAM, d / dt);
-    p.x += dx / d * sp * dt; p.y += dy / d * sp * dt; p.moving = true; p.t += dt * sp / PET_WALK;   // (his steps keep pace with his speed)
-    p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'w' : 'e') : (dy < 0 ? 'n' : 's');
+    if (d < 2 || (p.goal.follow && far < PET_LEASH * 0.55 && d < 8)) { p.goal = null; p.moving = false; p.t = 0; p.v = 0; p.rest = now + 2 + Math.random() * 5; continue; }   // there: he stops, facing the way he was going
+    const want = p.goal.follow ? PET_WALK * (far > 56 ? 1.5 : 1) : PET_ROAM; p.v = (p.v || 0) + (want - (p.v || 0)) * (1 - Math.exp(-dt * 6));   // (he speeds up and slows down smoothly)
+    const sp = Math.min(p.v, d / dt); p.x += dx / d * sp * dt; p.y += dy / d * sp * dt; p.moving = true; p.t += dt * Math.max(0.5, sp / PET_WALK);   // (his steps keep pace with his speed)
+    const ax = Math.abs(dx), ay = Math.abs(dy), side = p.dir === 'w' || p.dir === 'e';   // which way he faces: it only changes once the other way clearly wins (no flicker going diagonally)
+    if (side ? ay > ax * 1.4 : ax > ay * 1.4) p.dir = side ? (dy < 0 ? 'n' : 's') : (dx < 0 ? 'w' : 'e'); else if (side) p.dir = dx < 0 ? 'w' : 'e'; else p.dir = dy < 0 ? 'n' : 's';
   }
 }
 function petsDrawList(L, cx, cy) { for (const p of PETS.values()) if ((p.area == null || p.area === AREA) && p.x > cx - 20 && p.x < cx + VW + 20 && p.y > cy - 10 && p.y < cy + VH + 30) L.push(p); }
 function drawPet(p, cx, cy, now) {
-  const M = petMeta(p.id); if (!M) return; const still = !p.moving, front = still && p.dir === 's', row = M.rows.indexOf(front ? 'idle' : p.dir), f = !still ? Math.floor(p.t / 0.16) % M.n : front ? npcArtFrame(p.st, now, M.n) : 0;   // stopped: he stays facing that way (the idle is facing you; idles for the other ways to come)
+  const M = petMeta(p.id); if (!M) return; const still = !p.moving, row = M.rows.indexOf(still ? 'idle' : p.dir), f = !still ? Math.floor(p.t / 0.16) % M.n : npcArtFrame(p.st, now, M.n);   // stopped: his idle (it faces you; idles for the other ways to come)
   const x = Math.round(p.x - cx), y = Math.round(p.y - cy + pitZ(p.x, p.y) * PIT_U - (p.elev || 0));
   g.fillStyle = 'rgba(30,24,20,0.22)'; g.beginPath(); g.ellipse(x, y - 1, 5, 1.6, 0, 0, Math.PI * 2); g.fill();
-  g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h, M.w, M.h);
+  g.save(); g.translate(snapDev(p.x - Math.round(p.x)), snapDev(p.y - Math.round(p.y)));   // (between whole pixels like you are, so walking beside you he doesn't shimmer a pixel back and forth)
+  g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h, M.w, M.h); g.restore();
 }
