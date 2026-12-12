@@ -176,7 +176,7 @@ const FRAG_SHOP = { x: 606, y: 282,   /* (beside the season exhibit, in the room
 let FRAG_NPC = null;
 function fragNpc() {   // (js/game.js adds her to the people drawn, in the museum)
   if (AREA !== 'museum') return null;
-  if (!FRAG_NPC) FRAG_NPC = { k: 'npc', art: 'fran', id: 'fran', t: 0, bubble: null, bt: 0, sub: 0, name: FRAG_SHOP.name, look: cleanLook({ hair: '#9a968c', skin: '#d49a6a', eyes: '#4a7a4a', shirt: '#2f8a7a', jeans: '#6b5a4a', boots: '#4a3326', hairStyle: 'default' }), rk: 0, lv: 0, a: 'museum', x: FRAG_SHOP.x, y: FRAG_SHOP.y, tx: FRAG_SHOP.x, ty: FRAG_SHOP.y, dir: 'd', m: false, elev: 0, ac: '', shop: true };
+  if (!FRAG_NPC) FRAG_NPC = { k: 'npc', art: 'fran', id: 'fran', noTag: true,   /* (no name over her head: shopkeepers don't have one, 12 Dec) */ t: 0, bubble: null, bt: 0, sub: 0, name: FRAG_SHOP.name, look: cleanLook({ hair: '#9a968c', skin: '#d49a6a', eyes: '#4a7a4a', shirt: '#2f8a7a', jeans: '#6b5a4a', boots: '#4a3326', hairStyle: 'default' }), rk: 0, lv: 0, a: 'museum', x: FRAG_SHOP.x, y: FRAG_SHOP.y, tx: FRAG_SHOP.x, ty: FRAG_SHOP.y, dir: 'd', m: false, elev: 0, ac: '', shop: true };
   return FRAG_NPC;
 }
 function fragTargets(px, py, consider) { const f = fragNpc(); if (!f) return; const d = Math.hypot(f.x - px, f.y - py); consider('fragshop', f, f.x, f.y - 6, d, 26, -10); }
