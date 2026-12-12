@@ -166,7 +166,7 @@ UI.openBench = function (mode, again) {
     + im('gemsh', 29, 21, 76, 76, fg ? '' : 'off') + im('gem_' + (fg || 'swift'), 29, 21, 76, 76, fg ? '' : 'off');
   if (!tut) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
-    h += btn('att', 'att', 8, 24, 'Attach', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
+    h += btn('att', 'att', 9, 27, 'Attachments', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
     const ea = S.att.on.map(id => ATT_FX[id]).filter(Boolean), eg = S.aug.on.filter(id => S.aug.best[id] != null).map(id => AUG_FX[id](EQ_CFG.augPct[S.aug.best[id]]));   // what your gear is doing, in a few words, under its button
     h += `<span class="beff" style="${cp(3, 48, 48, 14)}">${ea.join('<br>')}</span><span class="beff r" style="${cp(55, 118, 54, 10)}">${eg.join(' · ')}</span>`;
   }

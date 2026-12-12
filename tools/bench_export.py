@@ -15,7 +15,7 @@ def stack(names, box):
     for n in names: im.alpha_composite(lay(n))
     return im.crop(box)
 stack(['Layer 4', 'Layer 12'], (14, 13, 114, 113)).save(OUT + '/mat.png')
-lay('Attachments').crop((8, 24, 38, 47)).save(OUT + '/att.png'); lay('Augments').crop((77, 94, 107, 117)).save(OUT + '/aug.png')
+lay('Attachments').crop((9, 27, 39, 50)).save(OUT + '/att.png'); lay('Augments').crop((77, 94, 107, 117)).save(OUT + '/aug.png')
 stack(['Layer 2 (7)', 'Layer 3'], (7, 123, 121, 165)).save(OUT + '/slots.png')
 MB = (29, 21, 105, 97)   # the mattock's box on the mat (all its pieces, shadows included)
 # (10 Dec, new file) pieces: the shadow on the mat (head 'Layer 10' + handle 'Layer 13 (2)'), the plain handle ('Handle'), the handle with its grip ('Handle (2)': shown with an attachment fitted),
