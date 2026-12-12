@@ -738,3 +738,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .wbar{display:block;height:calc(var(--cu)*3);background:#c9b896;margin:calc(var(--cu)*1) 0;border-radius:1px;overflow:hidden}.wbar>i{display:block;height:100%;background:#e0a03a}
 
 .shop2 .stx[data-act]{cursor:pointer}.shop2 .stx.on b{color:#8a5216}
+.shop2 .smore{margin:0;font-size:max(11px,calc(var(--cu)*3.6*var(--tx,1)));line-height:1.35;color:#5d4a3c;overflow:hidden}
