@@ -20,9 +20,10 @@ const TIPS = {   // (Trenton's tips, 11 Dec; each note on the map names its id)
   story: 'The curator says every piece tells a story. Most of them are "I was a pot."',
   seagull: 'Speedy Sam once raced a seagull to the museum. The seagull is still recovering.',
   diamond: 'Rumour has it Matt\'s Diamond Mattock has never actually touched dirt.',
-  building: 'You can\'t dig in a building. We\'ve checked. Thoroughly. Kudo was not pleased.'
+  building: 'You can\'t dig in a building. We\'ve checked. Thoroughly. Kudo was not pleased.',
+  ranks: 'Achievements pay out coins and XP, and rank points too. Earn enough and you climb the ranks: Beginner, Novice, Apprentice, all the way to Grandmaster. Your rank\'s colour shows by your name.'   // (12 Dec)
 };
-const TIP_ALL = ['swap', 'stars', 'bits', 'bigdig', 'bigholes', 'gates', 'bench', 'heart', 'tasks', 'sandwich', 'faster', 'effort', 'pottery', 'story', 'seagull', 'diamond', 'building'];   // the notes lying about (island and museum): reading them all is an achievement ('notes', js/tasks.js)
+const TIP_ALL = ['swap', 'stars', 'bits', 'bigdig', 'bigholes', 'gates', 'bench', 'heart', 'tasks', 'sandwich', 'faster', 'effort', 'pottery', 'story', 'seagull', 'diamond', 'building', 'ranks'];   // the notes lying about (island and museum): reading them all is an achievement ('notes', js/tasks.js)
 const tipsFound = () => TIP_ALL.filter(k => S.tipsRead && S.tipsRead[k]).length;
 const TIP = { pages: null, page: 0, k: 2, img: null };
 const tipText = o => TIPS[o.tid] || '';

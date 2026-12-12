@@ -77,7 +77,7 @@ function gateTick(quiet) {   // (every frame or so, and once when the island is 
     if (!gt.open) { if (!gateIsOpen(gt)) return; gt.open = true;
       const p = new Set(gt.pieces); W.solids = W.solids.filter(o => !(p.has(o) || p.has(o.owner) || p.has(o.inst) || o.gate === gt));   // (walkable straight away)
       if (first && quiet) up[key] = 1;
-      if (!quiet) { const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are up. ` + (zoneOpen(z) ? 'Go and dig!' : `Dig there with ${toolFor(z.tier)}`)); sfx('level'); }, 600 + said.size * 2200); } }   // (once per zone, one after another)
+      if (!quiet) { const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => zoneSplash(z), 1400 + said.size * 4200); } }   // (once per zone, one after another)
     }
     if (up[key]) { gone(); return; }
     if (!gateOnScreen(gt)) return;   // (open, waiting for you to come and see it)
@@ -143,4 +143,14 @@ function signDir(o) {
   if (o.v === 'arrow_l' || o.v === 'arrow_r') { const L = o.v === 'arrow_l', on = res.filter(r => L ? r.ox < 0 : r.ox > 0).slice(0, 2).map(r => r.n); if (on.length) txt = L ? '← ' + on.join(', ') : on.join(', ') + ' →'; }
   else if (res.length) txt = res.slice(0, 3).map(r => `${r.n}: ${SIGN_WAYS[r.k]}`).join(' · ');
   return o.dirTxt = txt;
+}
+
+// (12 Dec) a zone opening, in the middle of the screen: its name big, what you need to dig there. Tap to close; it goes on its own after a few seconds
+function zoneSplash(z) {
+  const nm = z.n.replace(/\s*\(.*\)\s*$/, ''), are = /s$/.test(nm) ? 'are' : 'is', old = document.getElementById('zonesplash'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'zonesplash'; el.className = 'zonesplash';
+  el.innerHTML = `<div class="zsbox"><small>New zone unlocked!</small><b>The ${esc(nm)}</b><span>${are} open: the gates are up</span><em>${zoneOpen(z) ? 'Go and dig!' : 'Dig there with ' + esc(toolFor(z.tier))}</em></div>`;
+  document.body.appendChild(el); sfx('level'); vib([20, 40, 60]); requestAnimationFrame(() => el.classList.add('in'));
+  const bye = () => { if (!el.isConnected) return; el.classList.remove('in'); setTimeout(() => el.remove(), 350); };
+  el.addEventListener('click', e => { e.stopPropagation(); bye(); }); setTimeout(bye, 5500);
 }

@@ -57,6 +57,8 @@ function zoneWatch() {   // the zones aren't drawn: walking into one says so (it
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
   const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
 }
+const TUT_DOWN = { finds: 10, k: 0.25 };   // (12 Dec) the walkthrough's finds (the jug, the bowl): a quarter as likely for your next 10 finds after it, so the first few are something new
+const tutDown = x => TUT_FINDS.some(f => f.id === x.id) && (S.stats.afound | 0) < TUT_FINDS.length + TUT_DOWN.finds ? TUT_DOWN.k : 1;   /* (TUT_FINDS: js/tutorial.js, loaded later) */
 function rollDig(tier, depth, wild, pool, dzone) {   // dzone: the painted dig zone's id (its permanent exhibit: ZONE_EXHIBIT)   // pool: only these artifacts (the dig zone's list)   // depth: how far down the dug spot is (units): deeper strata give rarer finds that are better preserved. wild: ordinary ground, not a marked site
   depth = depth || 0;
   const st = S.stats, F = wild ? WILD_FINDS : DIG_FINDS; let kind;
@@ -70,7 +72,7 @@ function rollDig(tier, depth, wild, pool, dzone) {   // dzone: the painted dig z
   }
   if (kind === 'artifact') {
     const w = (wild ? ART_WILD : ART_W[tier] || ART_W[1]).slice(); w[0] *= Math.max(0.2, 1 - 0.25 * depth); w[2] *= 1 + 0.8 * depth;
-    const rar = pickW(pool && pool.length ? w.map((v, r) => pool.some(p => p.r === r) ? v : 0) : w), sub = pool && pool.length ? pool.filter(p => p.r === rar) : ART_BY_R[rar], a = !wild && !st.sdigs ? ITEM.jug : sub[pickW(sub.map(EQ.catW))];   // (rarity first, by the zone's tier; then one of the zone's own items of that rarity: a zone's list sets what it holds, not how rare things are)   // (in a dig zone with its own list: one of those, the rarer ones less often)
+    const rar = pickW(pool && pool.length ? w.map((v, r) => pool.some(p => p.r === r) ? v : 0) : w), sub = pool && pool.length ? pool.filter(p => p.r === rar) : ART_BY_R[rar], a = !wild && !st.sdigs ? ITEM.jug : sub[pickW(sub.map(x => EQ.catW(x) * tutDown(x)))];   // (rarity first, by the zone's tier; then one of the zone's own items of that rarity: a zone's list sets what it holds, not how rare things are)   // (in a dig zone with its own list: one of those, the rarer ones less often)
     const potential = clamp(Math.round((wild ? rnd(28, 66) : rnd(40, 88)) - a.r * 4 + boost('pres') + depth * 6), 5, 100);   // the best this find could be: rarer things are a little more fragile, brushes help. How well you brush decides how much of it you keep
     return { kind, id: a.id, pct: potential, potential, wild, tier: hasTiers(a.id) ? rollTier(tier, depth, wild) : 1 };
   }
