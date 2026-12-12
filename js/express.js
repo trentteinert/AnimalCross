@@ -6,7 +6,10 @@ const EXPRESS_CUT = 0.6;
 const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I only keep a little for my trouble.',
   'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
 KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator'; KEEPERS.Sam.artFr = KEEPERS.Fran.artFr = KEEPERS.Curator.artFr = 1;
-KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Bob.face = 'assets/chars/face_bob.png'; KEEPERS.Kudo.img = 'assets/chars/kudo_front.png';   // (Kudo: his front-facing frame from Characters.aseprite, tools/npc_export.py) KEEPERS.Bits.part = ['bits', 'bits', 0]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame each; Kudo has no sprite of his own yet)   // (faces from their own art: js/npcart.js)
+KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame of their own shop art)
+KEEPERS.Bob.face = 'assets/chars/face_bob.png';   // (peeking round the lamp: tools/face_export.py)
+KEEPERS.Kudo.img = 'assets/chars/kudo_front.png'; KEEPERS.Bits.img = 'assets/chars/bits_front.png';   // (drawn facing you in Characters.aseprite: tools/npc_export.py)
+for (const k of Object.values(KEEPERS)) if (k.img) { k.imgEl = new Image(); k.imgEl.onload = () => { if (UI.isOpen && WIN.redraw) WIN.redraw(); }; k.imgEl.src = k.img; }   // (loaded at the start, so the first talk already has them)
 /* Talking heads: each townsfolk's most head-on frame of their own art, its head centred in the 20 x 20 talk-box picture.
    k.part = [building, part tag, frame] (from that shop's parts atlas, the tallest part with the tag); k.art + k.artFr (js/npcart.js) */
 function faceCut(img, sx, sy, w, h, dy) {   // dy: up or down from the head's top at 3 (not used now; kept for a tall hat)

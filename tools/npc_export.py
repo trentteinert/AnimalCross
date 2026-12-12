@@ -36,10 +36,13 @@ for pid, rows in PETS.items():
 json.dump(meta, open('assets/chars/npc.json', 'w'))
 print(meta['pets'])
 
-# Kudo's face for the talk box (12 Dec): the layer "Kudo )", its middle frame (him facing you) -> assets/chars/kudo_front.png (js/express.js KEEPERS.Kudo.img)
+# Talk-box faces drawn facing you (12 Dec): a layer's frame where it has one (the middle) -> assets/chars/<id>_front.png (js/express.js KEEPERS.<name>.img)
+FRONTS = {'kudo': 'Kudo', 'bits': 'Bits'}   # file id: the layer's name starts with this
 try:
     from ase_frames import read_frames as _rf
     _W, _H, _L, _F, _d = _rf('tools/src/Characters.aseprite')
-    _k = [i for i, l in enumerate(_L) if l['name'].startswith('Kudo')]
-    if _k and _k[0] in _F[1]: _im = _F[1][_k[0]]; _im.crop(_im.getbbox()).save('assets/chars/kudo_front.png'); print('kudo_front', _im.getbbox())
-except Exception as e: print('kudo_front: skipped', e)
+    for fid, pre in FRONTS.items():
+        _k = [i for i, l in enumerate(_L) if l['name'].strip().startswith(pre)]
+        _fr = [f for f in (1, 0, 2) if _k and _k[0] in _F[f] and _F[f][_k[0]].getbbox()]
+        if _fr: _im = _F[_fr[0]][_k[0]]; _im.crop(_im.getbbox()).save('assets/chars/%s_front.png' % fid); print(fid + '_front', _im.getbbox())
+except Exception as e: print('fronts: skipped', e)

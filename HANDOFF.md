@@ -258,3 +258,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Indoors (js/light.js): the building you're in is cut out of the night tint (INDOOR), so shops are lit at night; Bits 'n Bobs' tube flickers (flickerK: stutters, brown-outs, a rare near-blackout).
 - Kudo's talk face: Characters.aseprite layer 'Kudo )', middle frame (facing you) -> assets/chars/kudo_front.png (npc_export.py), KEEPERS.Kudo.img. Clog Achievements bar back at the bottom, as wide as the frame (x 7, pw).
 - Indoor light: cut to the room's own outline (inside art + front wall, solid pixels; indoorMask), so no lit grass rim; at night the room gets a warm tint (INDOOR_TINT, scaled by darkness). Bits' flicker is ~35% as strong by day.
+- Bits' talk face: Characters.aseprite layer 'Bits' (straight on) -> assets/chars/bits_front.png (npc_export.py FRONTS). Fixed a mid-line // in js/express.js that had switched off Remy's face (and would have Bits'). Front faces preload at start.
