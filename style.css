@@ -762,3 +762,5 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .crmark::before,.crmark::after{content:'';position:absolute;left:-5px;border:6px solid transparent}
 .crmark::before{top:-1px;border-top-color:#ffd24a}.crmark::after{bottom:-1px;border-bottom-color:#ffd24a}
 .crhint{display:block;margin-top:9px;font-size:13px;color:#8a7560;font-weight:700}
+.shop2 .rslot .rsoon{font-style:normal;font-size:max(8px,calc(var(--cu)*2.6*var(--tx,1)));line-height:1.05;text-align:center;color:#8a5216;font-weight:700;text-transform:uppercase;letter-spacing:.02em;padding:0 8%}
+.shop2 .rkline{display:flex;align-items:center;gap:.5em;font-style:normal;white-space:nowrap}.shop2 .rkbar{flex:1;display:flex}.shop2 .rkbar .tkbar{flex:1;width:auto}
