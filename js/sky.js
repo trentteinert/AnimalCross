@@ -10,7 +10,7 @@ const SKY_CFG = {
   ducks: [3, 6],          // how many ducks in a V
   alt: [55, 80],          // px: how high they fly (how far their shadow is below them)
   cloudGap: [25, 70],     // seconds between clouds
-  cloudShade: 0.22,       // how dark a cloud's shadow is at noon
+  cloudShade: 0.11,       // how dark a cloud's shadow is at noon (12 Dec: half as dark, was 0.22)
   wind: [11, 3]           // px/s the clouds drift
 };
 const BIRD_ART = { blue: { y: 0, w: 13, h: 10, face: -1 }, red: { y: 10, w: 13, h: 10, face: -1 }, tan: { y: 20, w: 13, h: 10, face: -1 }, duck: { y: 30, w: 21, h: 16, face: 1 } };   // (face: which way the art looks: the small birds left, the duck right)
