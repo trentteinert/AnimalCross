@@ -112,10 +112,35 @@ function openCrate() {
   eqState(); if (S.coins < EQ_CFG.crate) { sfx('no'); return; }
   S.coins -= EQ_CFG.crate; const a = AUGS[Math.floor(Math.random() * AUGS.length)], s = pickW(EQ_CFG.crateOdds), had = S.aug.best[a.id];
   let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); } else if (had < 2) { S.aug.best[a.id] = had + 1; res = 'better'; } else res = 'dup';   // a new augment: a random strength (60/30/10); one you have again: up one strength, to Rare; one already Rare: nothing
-  const got = S.aug.best[a.id]; EQ.last = { id: a.id, s: got, res, had };
+  const got = S.aug.best[a.id]; EQ.last = { id: a.id, s: got, res, had }; saveState(); UI.refresh();   // (kept the moment you pay: the reel below only shows it)
+  crateSpin(a.id, s, () => {
   UI.toast(res === 'new' ? `${AUG_STR[got]} ${a.n} (${EQ_CFG.augPct[got]}%): new!` : res === 'better' ? `${a.n} again: up to ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%)!` : `${a.n} again: yours is already Rare (${EQ_CFG.augPct[2]}%)`, res === 'dup' ? 'info' : 'gold');
-  sfx(res === 'dup' ? 'pop' : 'rare'); saveState(); UI.refresh();
+  sfx(res === 'dup' ? 'pop' : 'rare'); });
 }
+// ---- the crate reel (12 Dec): a strip of augment cards spins past the marker, slows, and stops on what you got (like opening a case). Tap to skip.
+const CRATE_REEL = { n: 42, win: 36, dur: 5.2, cardW: 62, gap: 4 };   // cards in the strip, the one you get, seconds it spins, card width and gap (px)
+const RAR_COL = ['#9aa6b2', '#9b5fd6', '#e8b030'];   // Common, Uncommon, Rare
+function crateSpin(id, str, done) {
+  const old = document.getElementById('crateov'); if (old) old.remove();
+  const R = CRATE_REEL, cards = [];
+  for (let i = 0; i < R.n; i++) cards.push(i === R.win ? [id, str] : [AUGS[Math.floor(Math.random() * AUGS.length)].id, pickW(EQ_CFG.crateOdds)]);
+  const ov = document.createElement('div'); ov.id = 'crateov'; ov.className = 'crateov';
+  ov.innerHTML = `<div class="crbox"><b class="crt">Augment crate</b><div class="crwin"><div class="crstrip">${cards.map(([c, t]) => `<div class="crc" style="--rc:${RAR_COL[t]}"><img src="assets/ui/gear/aug_${c}.png" alt=""><span>${AUG[c].n}</span><i></i></div>`).join('')}</div><i class="crmark"></i></div><small class="crhint">Tap to skip</small></div>`;
+  document.body.appendChild(ov);
+  const strip = ov.querySelector('.crstrip'), win = ov.querySelector('.crwin'), step = R.cardW + R.gap, t0 = performance.now(), jit = (Math.random() - 0.5) * R.cardW * 0.7;
+  const endX = () => R.win * step + R.cardW / 2 + jit - win.clientWidth / 2;
+  let last = -1, over = false;
+  const ease = u => 1 - Math.pow(1 - u, 4);
+  const finish = () => { if (over) return; over = true; strip.style.transform = `translateX(${-endX()}px)`; const c = strip.children[R.win]; c.classList.add('won'); ov.classList.add('done');
+    ov.querySelector('.crhint').textContent = `${AUG_STR[str]} ${AUG[id].n}!`; ov.querySelector('.crhint').style.color = RAR_COL[str];
+    if (str === 2) burstDom(c); done(); setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); }, 1800); };
+  const frame = now => { if (over) return; const u = Math.min(1, (now - t0) / 1000 / R.dur), x = ease(u) * endX(); strip.style.transform = `translateX(${-x}px)`;
+    const k = Math.floor((x + win.clientWidth / 2) / step); if (k !== last) { last = k; if (S.sound && typeof AC !== 'undefined' && AC) try { tone(1500 + Math.random() * 200, 0.025, 'square', 0.035); } catch (e) { } }   // a tick as each card passes the marker
+    if (u >= 1) finish(); else requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  ov.addEventListener('pointerdown', e => { e.stopPropagation(); if (!over && performance.now() - t0 > 400) finish(); else if (over) { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); } });
+}
+function burstDom(el) { el.classList.add('gold'); }
 function toggleAug(id) {
   eqState(); if (S.aug.best[id] == null) return; const i = S.aug.on.indexOf(id);
   if (i >= 0) S.aug.on.splice(i, 1); else if (augSlots()) { S.aug.on.push(id); if (S.aug.on.length > augSlots()) S.aug.on.shift(); }   // (slots full: the oldest one comes off, like attachments)

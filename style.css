@@ -743,3 +743,22 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .rslot{position:absolute;cursor:pointer}.shop2 .rslot img{width:56%;height:auto;image-rendering:pixelated}
 .shop2 .rslot .rn{position:absolute;right:6%;bottom:2%;font-size:max(10px,calc(var(--cu)*3.4*var(--tx,1)));font-weight:700;color:#fff;line-height:1;text-shadow:1px 0 #3a2a1e,-1px 0 #3a2a1e,0 1px #3a2a1e,0 -1px #3a2a1e}
 .shop2 .rslot.got img{opacity:.45}.shop2 .rslot .rok{position:absolute;left:8%;top:4%;font-style:normal;font-weight:700;color:#4f9a3a;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));line-height:1;text-shadow:1px 0 #fff,-1px 0 #fff,0 1px #fff,0 -1px #fff}
+
+/* the augment crate reel (js/gear.js crateSpin) */
+.crateov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(20,14,10,.62);transition:opacity .3s;touch-action:none}
+.crateov.out{opacity:0}
+.crbox{width:min(92vw,520px);padding:14px 0 12px;background:#efe6cf;border:4px solid #6b4a36;box-shadow:0 0 0 3px #3a2a1e;text-align:center;image-rendering:pixelated}
+.crt{display:block;font-family:inherit;font-size:18px;color:#3a2a1e;margin-bottom:10px;letter-spacing:.03em}
+.crwin{position:relative;overflow:hidden;height:96px;margin:0 10px;background:#2c2420;border:3px solid #3a2a1e}
+.crstrip{position:absolute;left:0;top:8px;display:flex;gap:4px;will-change:transform}
+.crc{position:relative;flex:0 0 62px;height:78px;background:#f4ecd8;border:2px solid #3a2a1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.crc img{width:36px;height:36px;image-rendering:pixelated}
+.crc span{font-size:10px;line-height:1;color:#3a2a1e;white-space:nowrap;overflow:hidden;max-width:58px}
+.crc i{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--rc)}
+.crc.won{outline:3px solid var(--rc);outline-offset:-1px;transform:scale(1.06);transition:transform .2s}
+.crc.gold{animation:crglow .6s ease-in-out infinite alternate}
+@keyframes crglow{from{box-shadow:0 0 6px 2px #e8b030}to{box-shadow:0 0 16px 6px #ffd24a}}
+.crmark{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd24a;box-shadow:0 0 6px #ffd24a}
+.crmark::before,.crmark::after{content:'';position:absolute;left:-5px;border:6px solid transparent}
+.crmark::before{top:-1px;border-top-color:#ffd24a}.crmark::after{bottom:-1px;border-bottom-color:#ffd24a}
+.crhint{display:block;margin-top:9px;font-size:13px;color:#8a7560;font-weight:700}
