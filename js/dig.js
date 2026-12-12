@@ -16,7 +16,8 @@ function decorDug(o) {   // is this bush, flower or pebble in a hole just now? (
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
 const siteOpen = z => mattock().tier >= SITES[z].tier;   // a site needs a good enough mattock (kudos now open augment slots instead: js/gear.js)
 const OPEN_ZONES = new Set(['meadows']);   // dig zones the starting Stone Mattock can dig in too (they keep their tier's odds)
-const zoneOpen = z => !!z && (OPEN_ZONES.has(z.id) || siteOpen(z.tier));   // (z: a painted dig zone, ZONES)
+const TEST_ALL_ZONES = true;   // (12 Dec, for testing: the music) every gate open and every zone diggable with any mattock. Set to false to bring back the level gates and mattock tiers
+const zoneOpen = z => !!z && (TEST_ALL_ZONES || OPEN_ZONES.has(z.id) || siteOpen(z.tier));   // (z: a painted dig zone, ZONES)
 const spotOpen = t => siteOpen(t.zone) || OPEN_ZONES.has((digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)) || {}).id);   // the tile you would dig
 const toolFor = z => 'the ' + (MATTOCKS.find(m => m.tier >= SITES[z].tier) || MATTOCKS[MATTOCKS.length - 1]).n;   // what a locked site needs
 const found = id => !!(S.col[id] && S.col[id].n > 0);
