@@ -221,7 +221,7 @@ UI.openTasks = function (again) {
 // ---- achievements (opened from the Collection Log) ----
 const AW = { tab: 'dig', open: null, info: '' };
 UI.openAch = function (again) {
-  TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
+  TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!(S.ach || {})[a.id] - !!(S.ach || {})[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
   AW.info = ''; if (AW.open && !list.some(a => a.id === AW.open)) AW.open = null;
   const rows = list.map(a => { const done = !!(S.ach && S.ach[a.id]), v = Math.min(a.goal, a.val() | 0), rw = [a.c ? a.c + ' coins' : a.x ? a.x + ' XP' : '', a.extra || '', a.pts + ' rank pt' + (a.pts > 1 ? 's' : '')].filter(Boolean).join(' · ');
     if (AW.open === a.id) AW.info = `<b>${esc(a.n)}</b>: ${esc(a.d)}. ` + (done ? 'Earned!' : a.goal > 1 ? `${v} of ${a.goal}.` : 'Not yet.') + ` Reward: ${esc(rw)}.`;   // (tapped: its whole text in the note under the list, 12 Dec)

@@ -7,3 +7,11 @@
   for = "/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# (12 Dec) Pictures, sounds and fonts: kept for an hour, then used while a fresh copy is fetched in the background (a week at most).
+# With max-age=0 every picture was asked of the server again on each visit, one round trip apiece: on a phone the windows put themselves together in pieces.
+# Code and pages stay at max-age=0 above, so an update shows at once; changed art shows by the next visit.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=604800"
