@@ -248,3 +248,9 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   (where the path leaves 5 tiles round the sign): arrow_l/arrow_r name what lies that way, plain signs the nearest 3 places with compass words.
   Places: dig zones (not the Shores, not the sign's own zone), Town (the well), Museum. Text typed in the editor always wins.
 - tools/pace_sim.py: pacing simulation (a bot plays the real dig/find/donate/sell/level code; casual/average/keen). Optional 2nd arg tries other level gates. Results 11 Dec: levels gate everything, coins pile up (see chat).
+## Pacing changes + wishing well (11 Dec evening)
+- Level gates lowered after the simulation: Steel lv 8, Gold lv 15, Diamond lv 25 (MATTOCKS lv); zones Wetlands 8, Cliffside 15, Deep 15 (Shores 5).
+- PLAYTEST_XP = 1.5 (js/well.js): all XP x1.5 for the playtest. Set 1 afterwards.
+- Wishing well (js/well.js): toss 100 / 1k / 10k coins, +20 XP per 100 (x boosts). Island pot (server 'wish', WISH_GOAL 50,000, +25% per wish).
+  Full: everyone +25% XP for 24 h (HUD pill), contributors +3 gems (on their next visit if away). Achievement Wishful Thinking (10,000 tossed). Needs the server deploy.
+- Sim with all of it (average player, tossing spare coins): level 5 0.26 h, Steel 1.4 h, Gold 4 h, Diamond 11.5 h; coins and levels now arrive together.

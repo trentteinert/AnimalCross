@@ -7,7 +7,8 @@
 const XP_NEED = L => Math.round(400 + 60 * Math.pow(L, 1.55));   // XP from level L to the next. (10 Dec, was 40 + 30 (L - 1): tuned with the playtest simulation for a player who keeps a x4-5 streak going: level 10 in about an hour, 20 in about 5, 30 in about 14, 40 in about 30)
 function levelOf(xp) { let L = 1; xp = xp | 0; while (xp >= XP_NEED(L)) { xp -= XP_NEED(L); L++; } return { L, xp, need: XP_NEED(L) }; }
 function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
-  if (!(n > 0)) return; const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
+  if (!(n > 0)) return; if (typeof xpBoost === 'function') n *= xpBoost();   // (the playtest boost and a wish's blessing: js/well.js)
+  const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
   if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
   HUD.drawStats();
 }
@@ -425,6 +426,7 @@ HUD.buffs = function () {   // the boosts running now, under the clock: the lunc
   const B = typeof S !== 'undefined' && S.big && S.big.until > Date.now() ? S.big : null; let bh = '';   // a big find going on: how far along, first the four corners dug, then the time left (js/bigfind.js)
   if (B) { const left = Math.max(0, B.until - Date.now()), f = B.won ? 1 : bigProg(), ss = Math.ceil(left / 1000);   // (the time left, then the bar: how much is uncovered)
     bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${B.won ? 'Uncovered!' : `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')} · ${Math.round(f * 100)}%`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span></button>`; }
+  if (typeof wishBlessed === 'function' && wishBlessed()) bh += `<button class="buff" data-act="buff:wish" aria-label="Wish blessing"><img src="assets/ui/hud/ic_gold.png" alt=""><span><b>+25% XP</b></span></button>`;   // (a wish came true: js/well.js)
   const all = bh + h; if (all !== HUD.buffsH) { HUD.buffsH = all; el.innerHTML = all; }
 };
 // the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)

@@ -57,6 +57,7 @@ const ACH = [
   ['tut', 'dig', 'Learning the Ropes', 'Finish the walkthrough', 1, () => (S.tut | 0) >= 99 ? 1 : 0, [25, 25], 1],   // (the walkthrough's own reward, given as it ends)
   ['dig1', 'dig', 'First Dig', 'Dig once', 1, () => S.stats.digs, [0, 10], 1],
   ['notes', 'dig', 'Well Read', 'Find and read every tip note on the island (and the one in the museum)', TIP_ALL.length, () => tipsFound(), [75, 50], 2],
+  ['wish1', 'dig', 'Wishful Thinking', 'Toss 10,000 coins into the wishing well', 10000, () => S.wishAll | 0, [0, 50], 2],
   ['big1', 'dig', 'Many Hands', 'Help uncover a big dig with other players', 1, () => S.bigWins | 0, [50, 50], 2],
   ['big10', 'dig', 'Dig Crew', 'Help uncover 10 big digs', 10, () => S.bigWins | 0, [300, 200], 5],
   ['dig25', 'dig', 'Getting Started', 'Dig 25 times', 25, () => S.stats.digs, [5, 25], 1],

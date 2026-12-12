@@ -113,12 +113,12 @@ const CAT_NAME = { exhibit: 'Exhibit Piece' }; ART_CATS.forEach(([k, n, ids]) =>
 EXHIBITS.forEach(e => e.cat = 'exhibit');
 ARTIFACTS.sort((a, b) => ART_CATS.findIndex(c => c[0] === a.cat) - ART_CATS.findIndex(c => c[0] === b.cat) || a.r - b.r);   // grouped, commons first within a group (a stable sort keeps the order above otherwise)
 const ITEM = {}; ARTIFACTS.concat(SALVAGE, EXHIBITS).forEach(i => ITEM[i.id] = i);
-const MATTOCKS = [   // lv: the level you must be to buy it (11 Dec; Bronze none: the walkthrough buys it). t: seconds a dig takes (before speed boosts). tier: the dig zones it opens (SITES / ZONES tier). bonus: % more likely (relative) that a find comes up decorated or gilded. cost: coins, at the workbench (js/gear.js)
+const MATTOCKS = [   // lv: the level you must be to buy it (11 Dec, after the pacing simulation: 8 / 15 / 25; Bronze none: the walkthrough buys it). t: seconds a dig takes (before speed boosts). tier: the dig zones it opens (SITES / ZONES tier). bonus: % more likely (relative) that a find comes up decorated or gilded. cost: coins, at the workbench (js/gear.js)
   { n: 'Stone Mattock', tier: 0, t: 6, bonus: 0, cost: 0, col: '#b3a184' },     // the tutorial's: open ground only
   { n: 'Bronze Mattock', tier: 1, t: 4.2, bonus: 5, cost: 30, lv: 0, col: '#c08a40' },   // (cheap: the walkthrough ends with buying it)
-  { n: 'Steel Mattock', tier: 2, t: 3.6, bonus: 10, cost: 2000, lv: 10, col: '#8a919c' },   // (11 Dec: 2,000, was 2,500)
-  { n: 'Gold Mattock', tier: 3, t: 3.3, bonus: 12, cost: 6000, lv: 20, col: '#e8c04a' },   // (10 Dec: between Steel and Diamond; it opens the Deep Dig)
-  { n: 'Diamond Mattock', tier: 3, t: 3, bonus: 15, cost: 12000, lv: 30, col: '#8fe0e8' }];   // (11 Dec: Gold 6,000 (was 8,000), Diamond 12,000 for testing (was 20,000))   // (the very end: was 25,000)   // (dig times: between the old 3.5 / 2.5 / 1.8 s and the brief's 10 / 7 / 6 / 5 s, in the brief's proportions)
+  { n: 'Steel Mattock', tier: 2, t: 3.6, bonus: 10, cost: 2000, lv: 8, col: '#8a919c' },   // (11 Dec: 2,000, was 2,500)
+  { n: 'Gold Mattock', tier: 3, t: 3.3, bonus: 12, cost: 6000, lv: 15, col: '#e8c04a' },   // (10 Dec: between Steel and Diamond; it opens the Deep Dig)
+  { n: 'Diamond Mattock', tier: 3, t: 3, bonus: 15, cost: 12000, lv: 25, col: '#8fe0e8' }];   // (11 Dec: Gold 6,000 (was 8,000), Diamond 12,000 for testing (was 20,000))   // (the very end: was 25,000)   // (dig times: between the old 3.5 / 2.5 / 1.8 s and the brief's 10 / 7 / 6 / 5 s, in the brief's proportions)
 const BRUSHES = [    // one in use at a time, bought once at the equipment stall. wide: size of the green zone. lo, hi: how intact a find comes up for the worst and the best brushing (times its potential). auto: brushes itself
   { id: 'std', n: 'Brush', wide: 1, lo: 0.5, hi: 1, cost: 0, d: 'Plain brushing', col: '#c9a46a' },
   { id: 'wide', n: 'Wide Brush', wide: 1.35, lo: 0.5, hi: 1, cost: 150, d: 'A wider green zone: easier brushing', col: '#e8d9a2' },

@@ -56,13 +56,13 @@ function keeperSpr(role) {   // the shopkeeper of the old stall, cut out of it
   if (x1 < x0) return null; const c = mk(x1 - x0 + 1, y1 - y0 + 1); c.g.drawImage(m, -x0, -y0); c.ax = Math.round((x1 - x0) / 2); c.ay = y1 - y0; return SPR[key] = c;
 }
 function fenceSpr(v) { const key = 'bl_fence_' + v; if (SPR[key]) return SPR[key]; const im = blImg('fence_' + v), f = BL.meta && BL.meta.fence[v]; if (!im || !f) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = f.a[0]; c.ay = f.a[1]; c.f = f; return SPR[key] = c; }
-// ---- the wishing well (10 Dec art, tools/src/Outdoor_items.aseprite): {k:'well'}. Press at it: the island's wishing well, coming soon (a community coin project)
+// ---- the wishing well (10 Dec art, tools/src/Outdoor_items.aseprite): {k:'well'}. Press at it: the island's wishing well (js/well.js)
 function wellSpr() { if (SPR.bl_well) return SPR.bl_well; const im = blImg('well'), M = BL.meta && BL.meta.well; if (!im || !M) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = M.ax; c.ay = M.ay; return SPR.bl_well = c; }
 function drawWell(o, cx, cy) {   // its shadow on the ground (under anyone near it), then the well
   const M = BL.meta.well, sh = blImg('well_shadow'); if (sh) G0.drawImage(sh, Math.round(o.x + M.sx - cx), Math.round(o.y + M.sy - cy));
   g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));
 }
-function wellUse() { UI.note('The Wishing Well', 'Soon you can toss coins in here, together with everyone on the island, to wish for new things for the island.'); sfx('coin'); }
+// (pressing at it: wellUse, js/well.js)
 function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.sign && BL.meta.sign[v]; c.ax = M && M.ax != null ? M.ax : Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
 
 // ---- putting them in the world (called from addObject in js/world.js) ----

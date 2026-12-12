@@ -21,7 +21,7 @@ SIM = r"""
   const zSpot = z => { const i = zt[ZONES.indexOf(z) + 1]; return [(i % MW + 0.5) * TS, (Math.floor(i / MW) + 0.5) * TS]; };
   const canDig = z => zoneOpen(z) && (z.lvl | 0) <= levelOf(S.xp).L;
   let t = 0; const log = [], seen = {}, note = (k, extra) => { if (!seen[k]) { seen[k] = 1; log.push({ t: +(t / 3600).toFixed(2), k, lv: levelOf(S.xp).L, coins: S.coins | 0, ...(extra || {}) }); } };
-  let waitLv = 0, waitCoin = 0, earned = 0, peakIdle = 0;
+  let waitLv = 0, waitCoin = 0, earned = 0, peakIdle = 0, tossed = 0; UI.openWell = () => {}; NET.on = false;
   const zoneNow = () => { const ok = ZONES.filter(canDig); return ok.sort((a, b) => b.tier - a.tier || (b.lvl | 0) - (a.lvl | 0))[0]; };
   while (t < hours * 3600) {
     const z = zoneNow(); note('zone ' + z.id);
@@ -45,16 +45,17 @@ SIM = r"""
         if (lvOk && coinOk) { buyMattock(); note('buy ' + nx.n); }
         else if (!lvOk && coinOk) { waitLv++; peakIdle = Math.max(peakIdle, S.coins - nx.cost); note('can afford ' + nx.n + ', waiting on level ' + nx.lv); }
         else if (lvOk && !coinOk) { waitCoin++; note('level ' + nx.lv + ' reached for ' + nx.n + ', waiting on coins (' + nx.cost + ')'); } }
+      if (prof.wish && typeof wishToss === 'function') { const keep = (nx ? nx.cost : 0) + 2000; while (S.coins - 1000 >= keep) { wishToss(1000); tossed += 1000; } }   // (spare coins into the wishing well, keeping enough for the next mattock)
     }
     const L = levelOf(S.xp).L; for (const m of [5, 10, 15, 20, 25, 30]) if (L >= m) note('level ' + m);
   }
-  return { log, end: { h: hours, lv: levelOf(S.xp).L, coins: S.coins | 0, kudos: S.kudos | 0, mattock: MATTOCKS[S.gear.mattock].n, coinsPerH: Math.round(earned / hours), digs: S.stats.digs, donated: Object.keys(S.don).length }, waitLv, waitCoin, peakIdle };
+  return { log, end: { h: hours, lv: levelOf(S.xp).L, coins: S.coins | 0, kudos: S.kudos | 0, mattock: MATTOCKS[S.gear.mattock].n, coinsPerH: Math.round(earned / hours), digs: S.stats.digs, donated: Object.keys(S.don).length }, waitLv, waitCoin, peakIdle, tossed, boost: typeof PLAYTEST_XP !== 'undefined' ? PLAYTEST_XP : 1 };
 }
 """
 PROFILES = {   # catch: share of finds caught; brush: how well (0-1); walk: seconds between digs; depth: how far down they tend to dig
-    'casual':  {'catch': 0.70, 'brush': 0.45, 'walk': 5, 'depth': 0.2},
-    'average': {'catch': 0.85, 'brush': 0.65, 'walk': 3.5, 'depth': 0.4},
-    'keen':    {'catch': 0.95, 'brush': 0.85, 'walk': 2, 'depth': 0.6}}
+    'casual':  {'catch': 0.70, 'brush': 0.45, 'walk': 5, 'depth': 0.2, 'wish': 1},
+    'average': {'catch': 0.85, 'brush': 0.65, 'walk': 3.5, 'depth': 0.4, 'wish': 1},
+    'keen':    {'catch': 0.95, 'brush': 0.85, 'walk': 2, 'depth': 0.6, 'wish': 1}}
 with sync_playwright() as p:
     b = p.chromium.launch(); out = {}
     for name, prof in PROFILES.items():
@@ -63,5 +64,5 @@ with sync_playwright() as p:
     b.close()
 json.dump(out, open('/tmp/pace_sim.json', 'w'), indent=1)
 for name, r in out.items():
-    print(f'\n== {name} ==  after {HOURS} h: {r["end"]}   trips waiting on level {r["waitLv"]}, on coins {r["waitCoin"]}, most spare coins while waiting on a level {r["peakIdle"]}')
+    print(f'\n== {name} ==  after {HOURS} h (XP x{r["boost"]}, tossed {r["tossed"]}): {r["end"]}   trips waiting on level {r["waitLv"]}, on coins {r["waitCoin"]}, most spare coins while waiting on a level {r["peakIdle"]}')
     for e in r['log']: print(f'  {e["t"]:6.2f} h  lv {e["lv"]:2d}  {e["coins"]:6d} coins  {e["k"]}')

@@ -58,9 +58,10 @@ NET.enterArea = function () {   // back in a place: the holes dug there while yo
 NET.handle = function (m) {
   const p = m.id && NET.peers.get(m.id);
   switch (m.t) {
+    case 'wish': if (typeof wishGot === 'function') wishGot(m.w); return;   // the island's wishing well (js/well.js)
     case 'seas': if (typeof bigSeasGot === 'function') bigSeasGot(m.s); return;   // the island's season exhibit count (js/bigfind.js)
     case 'big': if (typeof bigGot === 'function') bigGot(m); return;   // the island's big find (js/bigfind.js)
-    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof bigGot === 'function' && 'big' in m) bigGot({ b: m.big, join: true }); if (typeof bigSeasGot === 'function' && m.seas) bigSeasGot(m.seas); if (typeof LB !== 'undefined') LB.push(true); return;
+    case 'welcome': NET.id = m.id; NET.on = true; NET.peers.clear(); (m.players || []).forEach(netPeer); (m.holes || []).forEach(netHole); NET.locks.clear(); (m.locks || []).forEach(l => NET.locks.set(netKey(l.a, l.tx, l.ty), l.by)); if (typeof bigGot === 'function' && 'big' in m) bigGot({ b: m.big, join: true }); if (typeof bigSeasGot === 'function' && m.seas) bigSeasGot(m.seas); if (typeof wishGot === 'function' && m.wish) wishGot(m.wish); if (typeof LB !== 'undefined') LB.push(true); return;
     case 'lb': if (typeof LB !== 'undefined') LB.got(m); return;
     case 'chat': if (typeof FR !== 'undefined' && p && FR.muted(p.fk)) return; if (typeof CHAT !== 'undefined') CHAT.got(m); return;   // (muted or blocked: their chat isn't shown)
     case 'inspect': case 'freq': case 'friend': case 'fon': case 'report': if (typeof FR !== 'undefined') FR.got(m); return;   // inspecting players, friends (js/friends.js)   // chat, and your name (js/chat.js)
