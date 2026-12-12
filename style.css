@@ -740,3 +740,6 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .shop2 .stx[data-act]{cursor:pointer}.shop2 .stx.on b{color:#8a5216}
 .shop2 .smore{margin:0;font-size:max(11px,calc(var(--cu)*3.6*var(--tx,1)));line-height:1.35;color:#5d4a3c;overflow:hidden}
 .shop2 .scap{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:max(9px,calc(var(--cu)*3*var(--tx,1)));letter-spacing:.04em;text-transform:uppercase;color:#8a7560;line-height:1}
+.shop2 .rslot{position:absolute;cursor:pointer}.shop2 .rslot img{width:56%;height:auto;image-rendering:pixelated}
+.shop2 .rslot .rn{position:absolute;right:6%;bottom:2%;font-size:max(10px,calc(var(--cu)*3.4*var(--tx,1)));font-weight:700;color:#fff;line-height:1;text-shadow:1px 0 #3a2a1e,-1px 0 #3a2a1e,0 1px #3a2a1e,0 -1px #3a2a1e}
+.shop2 .rslot.got img{opacity:.45}.shop2 .rslot .rok{position:absolute;left:8%;top:4%;font-style:normal;font-weight:700;color:#4f9a3a;font-size:max(11px,calc(var(--cu)*4.4*var(--tx,1)));line-height:1;text-shadow:1px 0 #fff,-1px 0 #fff,0 1px #fff,0 -1px #fff}
