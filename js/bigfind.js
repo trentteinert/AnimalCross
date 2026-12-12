@@ -66,7 +66,8 @@ function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 b
   const pick = BIGS.pieces.map((p, i) => i).filter(i => (given[BIGS.pieces[i][0]] | 0) === fewest);   // (the pieces the museum has fewest of)
   S.big = { p: pick[Math.floor(Math.random() * pick.length)], bx, by, area: AREA, zone: a.zone | 0, place: bigPlace(a.tx, a.ty), dug: bigTiles({ bx, by }), work: 0, fr: 0, prog: 0, n: 0, won: false, until: Date.now() + BIG.life * 1000, mine: true };
   S.bigAt = nowS() + BIG.every * (1 + rnd(-BIG.jitter, BIG.jitter));
-  for (const [x, y] of S.big.dug) HOLES.push({ tx: x, ty: y, t: 0, e: 0, big: true }); a.holed = true; NET.dug(a);
+  { const T = bigTiles(S.big), i0 = T.findIndex(t => t[0] === a.tx && t[1] === a.ty); S.big.order = [0, 1, 2, 3].filter(i => i !== i0).sort(() => Math.random() - 0.5); if (i0 >= 0) S.big.order.unshift(i0); else S.big.order.push(S.big.order.shift()); }   /* the spot you dug opens first, the rest as it's uncovered (12 Dec) */
+  bigHoles(); a.holed = true; NET.dug(a);
   NET.send({ t: 'bigstart', a: AREA, p: S.big.p, bx, by, place: S.big.place, dug: S.big.dug });   // (everyone on the island hears of it: js/net.js)
   floater(ME.x, ME.y - 34, '!', '#ffd24a'); vib(40); shake(1.6, 0.2); burst(a.x, a.y, '#e8d8b8', 8, 40, 0.6, 80, 1);
   bigAnnounce(S.big); if (!S.bigHint2) { S.bigHint2 = 1; setTimeout(() => UI.banner('Something big is buried here!', 'Dig at it. Too big for one: the more who help, the faster it comes up'), 2600); }
@@ -121,7 +122,11 @@ function bigTick() {   // the event's holes stay open (and come back after a rel
   if (AREA !== 'museum') bigTick.told = false;
   else if (!bigTick.told && bigSeason().carry.length) { bigTick.told = true; UI.toast('Bring your ' + BIGS.n + ' piece to the curator', 'gold'); }
   if (!bigHere()) return;
-  for (const [x, y] of S.big.dug) { const h = holeAt(x, y); if (!h) HOLES.push({ tx: x, ty: y, t: 0, e: 0, big: true }); else { h.big = true; h.t = 0; } }
+  bigHoles();
+}
+function bigHoles() {   // its holes open one by one as the bar fills, with its squares of bone (12 Dec: all four used to open at the start)
+  const b = S.big, order = b.order || (b.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5)), shown = bigShown();
+  bigTiles(b).forEach(([x, y], i) => { const h = holeAt(x, y); if (order.indexOf(i) < shown) { if (!h) HOLES.push({ tx: x, ty: y, t: 0, e: 0, big: true }); else { h.big = true; h.t = 0; } } else if (h && h.big) { h.big = false; h.t = HOLE_LIFE; } });
 }
 function bigTargets(px, py, consider) {   // standing by the uncovered find: dig at it
   if (!bigOpen()) return; const cx = (S.big.bx + 1) * TS, cy = (S.big.by + 1) * TS;

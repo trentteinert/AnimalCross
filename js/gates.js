@@ -65,15 +65,26 @@ function gateBuild() {
   }
   gateTick(true);
 }
-function gateTick(quiet) {   // (every second or so, and once when the island is built: shut gates whose zone has opened come down)
-  if (!GATES.length || (typeof EDIT !== 'undefined' && EDIT)) return; const said = new Set();
-  for (const gt of GATES) {
-    if (gt.open || !gateIsOpen(gt)) continue; gt.open = true;
-    const gone = new Set(gt.pieces); W.objs = W.objs.filter(o => !gone.has(o)); W.solids = W.solids.filter(o => !(gone.has(o) || gone.has(o.owner) || gone.has(o.inst) || o.gate === gt));
-    if (quiet) continue;
-    for (const o of gt.pieces) { const f = o.spr.f; burst(o.x + (f.b[0] - f.a[0]) / 2, o.y + (f.b[1] - f.a[1]) / 2 - 6, '#b9a58a', 10, 30, 0.6, 50, 2); }
-    const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are down. ` + (zoneOpen(z) ? 'Go and dig!' : `Dig there with ${toolFor(z.tier)}`)); sfx('level'); }, 600 + said.size * 2200); }   // (once per zone, one after another)
-  }
+const GATE_LIFT = 1.6;   // seconds a gate takes to lift away, the first time you see it once its zone is open to you (12 Dec)
+function gateOnScreen(gt) { if (typeof cam === 'undefined') return false; return gt.pieces.some(o => o.x > cam.x - 10 && o.x < cam.x + VW + 10 && o.y > cam.y + 10 && o.y < cam.y + VH + 30); }
+function gateTick(quiet) {   // (every frame or so, and once when the island is built): a shut gate whose zone has opened is walkable at once, and lifts away when it's first on your screen
+  if (!GATES.length || (typeof EDIT !== 'undefined' && EDIT)) return; const said = new Set(), now = performance.now() / 1000;
+  const first = !S.gatesUp, up = S.gatesUp || (S.gatesUp = {});   // (gates already lifted, by zone and number; the first time, the ones open already count as seen)
+  GATES.forEach((gt, i) => {
+    const key = gt.zone + ':' + i, gone = () => { const p = new Set(gt.pieces); W.objs = W.objs.filter(o => !p.has(o)); gt.gone = true; };
+    if (gt.gone) return;
+    if (gt.lifting) { if (now - gt.lifting > GATE_LIFT) gone(); return; }
+    if (!gt.open) { if (!gateIsOpen(gt)) return; gt.open = true;
+      const p = new Set(gt.pieces); W.solids = W.solids.filter(o => !(p.has(o) || p.has(o.owner) || p.has(o.inst) || o.gate === gt));   // (walkable straight away)
+      if (first && quiet) up[key] = 1;
+      if (!quiet) { const z = gateZone(gt.zone); if (!said.has(z.id)) { said.add(z.id); setTimeout(() => { UI.note('A way has opened', `The ${z.n} ${/s$/.test(z.n) ? 'are' : 'is'} open: the gates are up. ` + (zoneOpen(z) ? 'Go and dig!' : `Dig there with ${toolFor(z.tier)}`)); sfx('level'); }, 600 + said.size * 2200); } }   // (once per zone, one after another)
+    }
+    if (up[key]) { gone(); return; }
+    if (!gateOnScreen(gt)) return;   // (open, waiting for you to come and see it)
+    gt.lifting = now; up[key] = 1; saveState(); sfx('level'); if (typeof shake === 'function') shake(0.8, 0.25);
+    for (const o of gt.pieces) { o.lift = now; const f = o.spr.f; burst(o.x + (f.b[0] - f.a[0]) / 2, o.y + (f.b[1] - f.a[1]) / 2 - 4, '#b9a58a', 8, 26, 0.6, 50, 2); }
+  });
+  if (first) saveState();
 }
 function gateNear(x, y, R) { let best = null, bd = R; for (const gt of GATES) for (const o of gt.pieces) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = gt; } } return best; }
 function gateSign(o) {   // an empty signpost by a gate: what it needs (or that it is open)
@@ -92,7 +103,7 @@ function gateStop(e, nx, ny) {
   const now = performance.now(); if (now - GATE_SAID > 4000) { GATE_SAID = now; const z = gateZone(gt.zone); UI.toast(`${z.n}: opens at ${gateNeeds(z) || 'a higher level'}` + (zoneOpen(z) ? '' : ` (digging there needs ${toolFor(z.tier)})`), 'info'); }
   return true;
 }
-setInterval(() => { if (typeof W !== 'undefined' && W.theme !== 'museum') gateTick(false); }, 1000);
+setInterval(() => { if (typeof W !== 'undefined' && W.theme !== 'museum') gateTick(false); }, 200);
 // Signposts with nothing written on them (11 Dec): by a gate, what it needs (gateSign); anywhere else, which way things are. The way is the way you would walk,
 // not a straight line: a search over the walkable tiles from the sign, and each place's direction is where that path leaves a circle SIGN_R tiles round the sign.
 // An arrow sign (arrow_l / arrow_r) names the places whose path leaves on its side; a plain one names the nearest few, with their directions.

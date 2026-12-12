@@ -256,6 +256,10 @@ function drawBldg(o, cx, cy, now) {
 }
 function drawFence(o, cx, cy) {
   const s = o.spr, bx = Math.round(o.x - s.ax - cx), by = Math.round(o.y - s.ay - cy);
+  if (o.lift) {   // a zone gate lifting away (js/gates.js): a shiver, then up and out of sight
+    const t = clamp((performance.now() / 1000 - o.lift) / GATE_LIFT, 0, 1); if (t >= 1) return; const sh = t < 0.2 ? Math.round(Math.sin(t * 120)) : 0, u = clamp((t - 0.2) / 0.8, 0, 1), up = Math.round(u * u * 30);
+    const a0 = g.globalAlpha; g.globalAlpha = a0 * (1 - u * u); g.drawImage(s, bx + sh, by - up); g.globalAlpha = a0; return;
+  }
   if (o.gate && o.open > 0.02) { const k = 1 - 0.8 * o.open, w = Math.max(1, Math.round(s.width * k)); g.drawImage(s, 0, 0, s.ax + 4, s.height, bx, by, s.ax + 4, s.height); g.drawImage(s, s.ax + 4, 0, s.width - s.ax - 4, s.height, bx + s.ax + 4, by - Math.round(o.open * 3), Math.max(1, w - s.ax - 4), s.height); return; }   // swung open: the leaf turns away from you (a stand-in until there is art for it)
   g.drawImage(s, bx, by);
 }

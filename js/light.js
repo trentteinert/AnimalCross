@@ -69,7 +69,12 @@ let ENT_ON = false, LORD = [], LIGHT_VIS = false;
 const EM = { c: document.createElement('canvas') }; EM.g = EM.c.getContext('2d');
 // Indoors (11 Dec): the shops are lit inside whatever the hour. The building you are in is cut out of the night tint (the street outside stays dark),
 // and Bits 'n Bobs has a dodgy fluorescent tube: steady, then stutters, the odd longer brown-out (indoorFlicker, after everything is drawn).
-let INDOOR = null;   // the building you are standing in (js/game.js sets it each tick)
+let INDOOR = null, INDOOR_K = 0;   // the building you are standing in (js/game.js sets it each tick), and how far its light has come up (0 to 1)
+const INDOOR_FADE = 0.45;   // seconds for the room's light to come up as you walk in, or die away as you leave (12 Dec: it snapped, and looked jittery)
+function indoorTick(dt, b) {
+  if (b && b !== INDOOR) { INDOOR = b; if (INDOOR_K > 0.5) INDOOR_K = 0.5; }   // (into another building straight from one: start it half up)
+  INDOOR_K = clamp(INDOOR_K + (b ? 1 : -1) * dt / INDOOR_FADE, 0, 1); if (!b && INDOOR_K <= 0) INDOOR = null;
+}
 function indoorMask(o) {   // the room's own outline (its inside art and front wall, not the roof), once: what gets lit, not the grass round it
   const s = o.spr; if (s._imask) return s._imask; const c = mk(s.width, s.height); if (s.inside) c.g.drawImage(s.inside, 0, 0); else c.g.drawImage(s, 0, 0); if (s.front) c.g.drawImage(s.front, 0, s.height - s.front.height);
   const id = c.g.getImageData(0, 0, s.width, s.height), D = id.data; for (let i = 0; i < D.length; i += 4) { const on = D[i + 3] > 240; D[i] = D[i + 1] = D[i + 2] = 255; D[i + 3] = on ? 255 : 0; }   // (solid pixels only: a see-through edge would light the grass under it)
@@ -84,9 +89,9 @@ function nightFill(ctx, x, y, w, h, cx, cy, T) {   // fill the night tint over (
   const g2 = IM.g, M = ctx.getTransform(), night = clamp(1 - SUN, 0, 1), tin = INDOOR_TINT.map(v => Math.round(255 - (255 - v) * night));
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'source-over'; g2.clearRect(0, 0, cw, ch);
   g2.setTransform(M); g2.fillStyle = ctx.fillStyle; g2.fillRect(x, y, w, h);   // the night everywhere...
-  const V = T ? new DOMMatrix([T.a, T.b, T.c, T.d, T.e, T.f]) : M; g2.setTransform(V); g2.globalCompositeOperation = 'destination-out'; g2.imageSmoothingEnabled = false; g2.drawImage(indoorMask(INDOOR), Math.round(r[0]), Math.round(r[1]));   // ...but not on the building
+  const V = T ? new DOMMatrix([T.a, T.b, T.c, T.d, T.e, T.f]) : M; g2.setTransform(V); g2.globalCompositeOperation = 'destination-out'; g2.imageSmoothingEnabled = false; g2.globalAlpha = INDOOR_K * INDOOR_K * (3 - 2 * INDOOR_K); g2.drawImage(indoorMask(INDOOR), Math.round(r[0]), Math.round(r[1]));   // ...but not on the building
   const me = T && ME && ME._last; if (me) g2.drawImage(me[0], me[1], me[2]);   /* nor on you, all of you, when you're in there (12 Dec): standing in the doorway you were lit only where you overlapped the room */
-  g2.globalCompositeOperation = 'destination-over'; g2.fillStyle = `rgb(${tin[0]},${tin[1]},${tin[2]})`; g2.setTransform(V); g2.fillRect(Math.round(r[0]), Math.round(r[1]), r[2], r[3]); if (me) g2.fillRect(me[1], me[2], me[0].width, me[0].height);   // (the warm light under the cut-out, so it fills just the building)
+  g2.globalAlpha = 1; g2.globalCompositeOperation = 'destination-over'; g2.fillStyle = `rgb(${tin[0]},${tin[1]},${tin[2]})`; g2.setTransform(V); g2.fillRect(Math.round(r[0]), Math.round(r[1]), r[2], r[3]); if (me) g2.fillRect(me[1], me[2], me[0].width, me[0].height);   // (the warm light under the cut-out, so it fills just the building)
   g2.setTransform(1, 0, 0, 1, 0, 0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(IM.c, 0, 0); ctx.restore();
 }
 const FLICK = { next: 0, until: 0, kind: 0 };

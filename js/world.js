@@ -445,6 +445,11 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
+  for (const b of W.objs.filter(o => o.k === 'bldg' && o.spr)) {   // nor a plant or stone whose picture overlaps a building's (12 Dec: some behind the back wall poked through into the room)
+    const B = [b.x - b.spr.ax, b.y - b.spr.ay, b.spr.width, b.spr.height], hit = o => { if (!['decor', 'rock', 'patch'].includes(o.k) || !o.spr) return false; const x = o.x - (o.spr.ax | 0), y = o.y - (o.spr.ay | 0); return x < B[0] + B[2] && x + o.spr.width > B[0] && y < B[1] + B[3] && y + o.spr.height > B[1]; };
+    W.objs = W.objs.filter(o => !hit(o)); W.solids = W.solids.filter(o => !hit(o)); }
+  { const plant = o => o.k === 'decor' && o.src && !/pebble|rock|stone/i.test(o.src.d || '') && typeAt(o.x, o.y - 1) === 4;   // no plants on dirt (12 Dec): stones are fine there
+    W.objs = W.objs.filter(o => !plant(o)); W.solids = W.solids.filter(o => !plant(o)); }
   for (const b of W.objs.filter(o => o.k === 'bldg' && o.X0 != null)) { const out = o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > b.X0 - 3 && o.x < b.X1 + 3 && o.y > b.Y0 - 3 && o.y < b.Y1 + 3); W.objs = W.objs.filter(out); W.solids = W.solids.filter(out); }   // nor inside a building (they would show over its floor)
   for (const b of W.objs.filter(o => o.k === 'bldg')) { const off = o => o.k === 'tree' && Math.abs(o.x - b.x) < 84 && o.y > b.y - 200 && o.y < b.y + 60; W.objs = W.objs.filter(o => !off(o)); W.solids = W.solids.filter(o => !off(o)); }   // nor a tree on a building, or with its crown over one (a building stands about 180 px tall and 110 wide over its door)
   cliffBuild(); if (typeof tipAssign === 'function') tipAssign(); if (typeof gateBuild === 'function') gateBuild(); if (typeof bridgeObjs === 'function') bridgeObjs();

@@ -424,10 +424,13 @@ HUD.buffs = function () {   // the boosts running now, under the clock: the lunc
   const h = Object.keys(CONT).filter(k => { const c = S.cont && S.cont[k]; return c && c.n && c.until > Date.now(); })
     .map(k => `<button class="buff" data-act="buff:${k}" aria-label="${CONT[k].n}"><img src="assets/ui/shop/${CONT[k].fill}.png" alt=""><b>${minsLeft(S.cont[k].until)}m</b>${S.cont[k].n > 1 ? `<i>×${S.cont[k].n}</i>` : ''}</button>`).join('');
   const B = typeof S !== 'undefined' && S.big && S.big.until > Date.now() ? S.big : null; let bh = '';   // a big find going on: how far along, first the four corners dug, then the time left (js/bigfind.js)
+  let bt = '', bw = 0;   // (the big dig's time and bar change every second: patched in place below, so its icon isn't rebuilt and doesn't flicker, 12 Dec)
   if (B) { const left = Math.max(0, B.until - Date.now()), f = B.won ? 1 : bigProg(), ss = Math.ceil(left / 1000);   // (the time left, then the bar: how much is uncovered)
-    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b>${B.won ? 'Uncovered!' : `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')} · ${Math.round(f * 100)}%`}</b><i class="bbar"><i style="width:${Math.round(f * 100)}%"></i></i></span></button>`; }
+    bt = B.won ? 'Uncovered!' : `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')} · ${Math.round(f * 100)}%`; bw = Math.round(f * 100);
+    bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b></b><i class="bbar"><i></i></i></span></button>`; }
   if (typeof wishBlessed === 'function' && wishBlessed()) bh += `<button class="buff" data-act="buff:wish" aria-label="Wish blessing"><img src="assets/ui/hud/ic_gold.png" alt=""><span><b>+25% XP</b></span></button>`;   // (a wish came true: js/well.js)
   const all = bh + h; if (all !== HUD.buffsH) { HUD.buffsH = all; el.innerHTML = all; }
+  if (B) { const bb = el.querySelector('.bigb b'), bi = el.querySelector('.bigb .bbar i'); if (bb && bb.textContent !== bt) bb.textContent = bt; if (bi && bi.style.width !== bw + '%') bi.style.width = bw + '%'; }
 };
 // the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)
 document.addEventListener('input', e => { if (e.target.id !== 'uisz') return; const v = document.getElementById('uiszv'); if (v) v.textContent = Math.round(UI_SCALES[+e.target.value] * 100) + '%'; });

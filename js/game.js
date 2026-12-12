@@ -227,7 +227,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof petsTick === 'function') petsTick(dt, performance.now() / 1000); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); INDOOR = typeof bldgIn === 'function' && ME ? bldgIn(ME.x, ME.y) : null; SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof petsTick === 'function') petsTick(dt, performance.now() / 1000); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); indoorTick(dt, typeof bldgIn === 'function' && ME ? bldgIn(ME.x, ME.y) : null); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();

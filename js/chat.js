@@ -66,3 +66,16 @@ CHAT.kbOn = function (on) {
   if (!on && CHAT.kbLive && document.activeElement && document.activeElement.id === 'chatin') return;
   if (!on) { CHAT.kbLive = false; vv.removeEventListener('resize', CHAT.kbFit); vv.removeEventListener('scroll', CHAT.kbFit); CHAT.kbReset(); window.scrollTo(0, 0); setTimeout(() => HUD.fit(), 300); }   // (the HUD kept its size while you typed: now it can fit the screen again)
 };
+
+// ---- names: checked with the island before you take one; the island renames you if yours is someone else's (12 Dec: lost from this file in an earlier chat change, so the name screen hung on "Checking the name…") ----
+CHAT.nameAsk = null;
+CHAT.checkName = function (n) {   // resolves to null (free) or why not ('taken', 'bad'); offline, or no answer in 4 s: free (the island checks again when you join)
+  if (typeof NET === 'undefined' || !NET.on) return Promise.resolve(null);
+  return new Promise(res => { CHAT.nameAsk = { n: n.toLowerCase(), res }; NET.send({ t: 'namechk', name: n }); setTimeout(() => { if (CHAT.nameAsk && CHAT.nameAsk.res === res) { CHAT.nameAsk = null; res(null); } }, 4000); });
+};
+CHAT.nameAnswer = function (m) { const q = CHAT.nameAsk; if (q && q.n === String(m.name || '').toLowerCase()) { CHAT.nameAsk = null; q.res(m.ok ? null : m.why || 'taken'); } };
+CHAT.renamed = function (m) {   // the island gave you another name (yours is taken, or not allowed)
+  S.name = m.name; saveState(); NET.look = JSON.stringify([S.name, netLook()]);
+  UI.toast(m.why === 'taken' ? `"${m.was}" is already someone's name. You're ${m.name} for now: pick another in Settings > Character.` : `That name isn't allowed. You're ${m.name} for now: pick another in Settings > Character.`, 'info');
+  UI.refresh();
+};
