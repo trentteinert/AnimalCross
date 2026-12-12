@@ -350,7 +350,7 @@ HUD.p_set = function () {
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
       { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Camera', sub: CAM_NAMES[S.camZoom | 0], range: { id: 'camz', n: CAM_ZOOMS.length, v: S.camZoom | 0 } },
       ...((S.tut | 0) < 99 ? [{ name: 'Skip the walkthrough', sub: 'For players who know the ropes', btn: { label: 'Skip', act: 'tutskip', w: 27 } }] : []), { name: 'Stuck?', sub: 'Back to where you start', btn: { label: 'Unstuck', act: 'unstuck' } }]
-    : tab === 'look' ? [tg('Object shadows', S.objShadow === true, 'hset:shadow'), { name: 'High contrast character', sub: 'An outline so you stand out', btn: { label: S.hiCon ? 'On' : 'Off', act: 'hset:hicon', cls: S.hiCon ? 'on' : '' } }, tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
+    : tab === 'look' ? [{ name: 'Video mode', sub: 'No HUD, for clips and screenshots', btn: { label: 'Start', act: 'vidmode', w: 27 } }, tg('Object shadows', S.objShadow === true, 'hset:shadow'), { name: 'High contrast character', sub: 'An outline so you stand out', btn: { label: S.hiCon ? 'On' : 'Off', act: 'hset:hicon', cls: S.hiCon ? 'on' : '' } }, tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
       : [{ name: 'Account', sub: AUTH.on() ? 'Keep your progress online' : 'Not set up yet', btn: { label: 'Sign in', act: 'acctopen', cls: 'go', w: 27 } }])
     : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Suggest an idea', sub: 'It goes to #suggestions', btn: { label: 'Suggest', act: 'fbidea', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Credits', sub: 'Font: m6x11 by Daniel Linssen' }]
@@ -403,6 +403,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
+    case 'vidmode': UI.close(); vidMode(true); return true;
     case 'tutskip': S.tut = 99; saveState(); UI.close(); UI.toast('Walkthrough skipped. Happy digging!', 'info'); if (typeof TASKS !== 'undefined') setTimeout(() => TASKS.achCheck(true), 1500); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
@@ -507,3 +508,13 @@ HUD.fbAsk = function () {
   const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }; el.addEventListener('click', e => { if (e.target.closest('[data-act]')) setTimeout(bye, 50); }); setTimeout(bye, FB_ASK.show * 1000);
 };
 HUD.fbPlayed = 0; setInterval(() => { if (!document.hidden) { HUD.fbPlayed += 5; HUD.fbAsk(); } }, 5000);
+
+// ---- video mode (12 Dec, Settings > Graphics): the HUD, names and labels go; you still walk and dig (tap to dig, the brushing games still show).
+// Leave it: double-tap the top-right corner, or press H on a keyboard. It isn't saved: a restart is back to normal
+let VIDMODE = false;
+function vidMode(on) {
+  VIDMODE = on; document.body.classList.toggle('vidmode', on);
+  if (on) { const t = document.createElement('div'); t.className = 'vidhint'; t.textContent = 'Video mode: double-tap the top-right corner to leave'; document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 3000); }
+}
+{ let last = 0; addEventListener('pointerdown', e => { if (!VIDMODE) return; if (e.clientX > innerWidth - 70 && e.clientY < 70) { const n = performance.now(); if (n - last < 400) { vidMode(false); e.stopPropagation(); } last = n; } }, true); }
+addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) vidMode(!VIDMODE); });

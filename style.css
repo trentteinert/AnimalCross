@@ -781,3 +781,8 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .zsbox em{font-style:normal;font-size:14px;color:#4f7a2a;font-weight:700;margin-top:4px}
 .tbarrow{position:absolute;z-index:5;width:28px;height:24px;font-style:normal;font-size:24px;line-height:24px;color:#e8a020;text-shadow:2px 0 #3a2a1e,-2px 0 #3a2a1e,0 2px #3a2a1e,0 -2px #3a2a1e;pointer-events:none;animation:tbpoint .55s ease-in-out infinite alternate}
 @keyframes tbpoint{from{transform:translateX(-6px)}to{transform:translateX(2px)}}
+
+/* video mode (js/hud.js vidMode): everything on top of the game goes, but the brushing games */
+body.vidmode #hud > *:not(#bgame):not(#cgame):not(#act):not(#joy), body.vidmode #build, body.vidmode #dchip, body.vidmode .fbask, body.vidmode #notes, body.vidmode #toasts, body.vidmode #banner { display: none !important; }
+body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
+.vidhint{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:70;padding:8px 14px;background:rgba(20,14,10,.75);color:#f4ecd8;font-size:14px;border-radius:4px;transition:opacity .6s;pointer-events:none}.vidhint.out{opacity:0}
