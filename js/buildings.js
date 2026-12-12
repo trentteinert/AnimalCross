@@ -163,7 +163,7 @@ function BL_NEON(now) {
 // Neon glow: the lit tubes (the sign's bright yellows) blurred into a soft halo, added on top of the wall around them. Brighter as night falls.
 const GLOW_CFG = { r: 5, passes: 3, day: 0.28, night: 0.45, min: 200,   // r: px the halo spreads; min: how bright a pixel must be to count as lit tube
   wideR: 26, wide: 0.28,    // the light it throws on the wall around it: how far (px, about 3x this in all), how strong next to the halo
-  pool: 1.1, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
+  pool: 0, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
 const gmin = im => im._gmin || [GLOW_CFG.min, GLOW_CFG.min - 40];
 function glowSpr(im, wide) {
   if (!im) return null; const key = wide ? '_glowW' : '_glow'; if (im[key]) return im[key]; const RR = wide ? GLOW_CFG.wideR : GLOW_CFG.r, P = RR * 2, w = im.width + 2 * P, h = im.height + 2 * P, c = mk(w, h); c.g.drawImage(im, P, P);
@@ -246,7 +246,7 @@ function drawBldg(o, cx, cy, now) {
   const k = s.letters ? (GLOW_CFG.day + (GLOW_CFG.night - GLOW_CFG.day) * (1 - (typeof SUN === 'number' ? SUN : 1))) * (s.m.glowK || 1) : 0, on = s.letters ? [s.letters, lit && s.neon, mf].filter(Boolean) : [];
   if (on.length) {   // the pool of light on the ground out front: it stays while you are inside (you can still see the street)
     let x0 = 1e9, x1 = -1, n = 0; for (const im of on) { const b = litBox(im); x0 = Math.min(x0, b.x0); x1 = Math.max(x1, b.x1); n += b.n; }   // as wide as the lit sign, as bright as how much of it is lit
-    const L = litBox(s.letters).n || 1; if (x1 > 0) GLOWQ.push(['pool', bx + (x0 + x1) / 2, Math.round(o.y - cy), (x1 - x0) * GLOW_CFG.poolW / 2, k * GLOW_CFG.pool * (n / (L * 1.6)) * (0.3 + 0.7 * (1 - (typeof SUN === 'number' ? SUN : 1))), litBox(s.letters).col]);   // (by day the sun drowns most of it)
+    const L = litBox(s.letters).n || 1; if (x1 > 0 && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + (x0 + x1) / 2, Math.round(o.y - cy), (x1 - x0) * GLOW_CFG.poolW / 2, k * GLOW_CFG.pool * (n / (L * 1.6)) * (0.3 + 0.7 * (1 - (typeof SUN === 'number' ? SUN : 1))), litBox(s.letters).col]);   // (by day the sun drowns most of it)
   }
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);

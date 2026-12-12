@@ -85,7 +85,8 @@ function nightFill(ctx, x, y, w, h, cx, cy, T) {   // fill the night tint over (
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'source-over'; g2.clearRect(0, 0, cw, ch);
   g2.setTransform(M); g2.fillStyle = ctx.fillStyle; g2.fillRect(x, y, w, h);   // the night everywhere...
   const V = T ? new DOMMatrix([T.a, T.b, T.c, T.d, T.e, T.f]) : M; g2.setTransform(V); g2.globalCompositeOperation = 'destination-out'; g2.imageSmoothingEnabled = false; g2.drawImage(indoorMask(INDOOR), Math.round(r[0]), Math.round(r[1]));   // ...but not on the building
-  g2.globalCompositeOperation = 'destination-over'; g2.fillStyle = `rgb(${tin[0]},${tin[1]},${tin[2]})`; g2.setTransform(V); g2.fillRect(Math.round(r[0]), Math.round(r[1]), r[2], r[3]);   // (the warm light under the cut-out, so it fills just the building)
+  const me = T && ME && ME._last; if (me) g2.drawImage(me[0], me[1], me[2]);   /* nor on you, all of you, when you're in there (12 Dec): standing in the doorway you were lit only where you overlapped the room */
+  g2.globalCompositeOperation = 'destination-over'; g2.fillStyle = `rgb(${tin[0]},${tin[1]},${tin[2]})`; g2.setTransform(V); g2.fillRect(Math.round(r[0]), Math.round(r[1]), r[2], r[3]); if (me) g2.fillRect(me[1], me[2], me[0].width, me[0].height);   // (the warm light under the cut-out, so it fills just the building)
   g2.setTransform(1, 0, 0, 1, 0, 0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(IM.c, 0, 0); ctx.restore();
 }
 const FLICK = { next: 0, until: 0, kind: 0 };
