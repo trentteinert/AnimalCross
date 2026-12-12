@@ -98,6 +98,7 @@ function addArtBuilding(s, o) {   // a building with its inside drawn: walls and
     if (B.bench && SPR.bench) { const b = { k: 'bench', spr: SPR.bench, x: Math.round(o.X0 + 24), y: o.Y0 + 30, nosel: true, inside: o }; const sd = SOLIDS.bench; b.box = sd[0]; b.ia = sd[1]; W.objs.push(b); W.solids.push(b); }
   }
 }
+const PART_UP = { matt: [40, 80, 4] };   // (12 Dec) pieces drawn a little earlier than their collider's foot, so you stand in front of them: [left of x, below y (in the art), px]. Mattocks' furnace: you were drawn behind it right beside it
 function bldgPartsDepth(o) {   // which pieces of the room stand up, and how they are drawn in order with you (in the art's own layer order where they tie)
   //  - a piece mostly over colliders (a mannequin, the till, a shelf): drawn by the foot of the collider under each of its columns (an L-shaped desk: each arm by its own foot)
   //  - a piece lying inside one of those (the thermoses on a shelf): drawn with it, just after it
@@ -106,7 +107,7 @@ function bldgPartsDepth(o) {   // which pieces of the room stand up, and how the
   const bx0 = o.x - o.spr.ax, by0 = o.y - o.spr.ay, wall = (o.X1 - o.X0) * 0.6;
   const S = W.solids.filter(q => q.inst === o).map(q => [q.x + q.box[0], q.y + q.box[1], q.box[2], q.box[3]]).filter(r => r[2] < wall && r[3] < (o.Y1 - o.Y0) * 0.6);   // (not the walls)
   const rect = p => [bx0 + p.pr[0], by0 + p.pr[1], p.pr[2], p.pr[3]], ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-  const stand = [], lifted = [], lift = (p, r, sy, c0, c1) => { W.objs.push(Object.assign({}, p, { c0, c1, sy })); lifted.push([r, sy]); };   // (lifted: every piece drawn in order with you, with where it sorts)
+  const stand = [], lifted = [], lift = (p, r, sy, c0, c1) => { if (PART_UP[o.v] && r[0] - bx0 < PART_UP[o.v][0] && r[1] - by0 > PART_UP[o.v][1]) sy -= PART_UP[o.v][2]; W.objs.push(Object.assign({}, p, { c0, c1, sy })); lifted.push([r, sy]); };   // (lifted: every piece drawn in order with you, with where it sorts)
   o.parts.forEach((p, n) => {
     const r = rect(p), A = r[2] * r[3], under = S.filter(c => ov(r, c) > 0); let cov = 0; for (const c of under) cov += ov(r, c);
     if (under.length && cov > 0.3 * A) {   // standing: slice it into runs of columns with the same foot
