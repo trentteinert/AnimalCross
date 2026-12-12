@@ -254,3 +254,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
 - Wishing well (js/well.js): toss 100 / 1k / 10k coins, +20 XP per 100 (x boosts). Island pot (server 'wish', WISH_GOAL 50,000, +25% per wish).
   Full: everyone +25% XP for 24 h (HUD pill), contributors +3 gems (on their next visit if away). Achievement Wishful Thinking (10,000 tossed). Needs the server deploy.
 - Sim with all of it (average player, tossing spare coins): level 5 0.26 h, Steel 1.4 h, Gold 4 h, Diamond 11.5 h; coins and levels now arrive together.
+- (later) The well is a single press: 1 coin, no window, a 'Plink! Wish k: n / goal' floater (WISH.gap 0.35 s; server 250 ms). First wish 1,000 coins (+25% each). XP-for-coins and the toss window are gone. Achievement: 100 coins tossed.

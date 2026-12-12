@@ -111,7 +111,7 @@ function targetInfo(t) {
   if (t.kind === 'shop') return { icon: 'bag', hint: t.desk ? (t.desk.tab === 'sell' ? 'Press to sell to ' : 'Press to buy from ') + t.desk.who : 'Press to browse the shop' };
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'season') return { icon: 'book', hint: 'Press to look at the exhibit' };
-  if (t.kind === 'well') return { icon: 'bag', hint: 'Press to look in the wishing well' };
+  if (t.kind === 'well') return { icon: 'bag', hint: 'Press to toss a coin in the wishing well' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'phone') return { icon: 'bag', hint: 'Press to talk' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };

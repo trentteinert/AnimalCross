@@ -12,7 +12,7 @@ const AFK_MS = 60000;   // ms without input after which a game counts as away (t
 const BIG_LIFE = 150000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
 const BIG_NEED = 180, BIG_ACTIVE = 4000, BIG_GAP = 2.5, BIG_AFTER = 5000;   // its uncovered bar (the game's BIG.need ...): seconds of digging to fill; N players digging at once (a go within BIG_ACTIVE ms) count sqrt(N) times one; one go credits at most BIG_GAP s; once full it stays BIG_AFTER ms
 const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
-const WISH_GOAL = 50000, WISH_GROW = 1.25, WISH_LIFE = 24 * 3600 * 1000, WISH_MAX = 100000;   // the wishing well (the game's WISH, js/well.js): the island's coins toward a wish; each wish granted makes the next 25% bigger; a granted wish blesses everyone for WISH_LIFE; one toss at most WISH_MAX
+const WISH_GOAL = 1000, WISH_GROW = 1.25, WISH_LIFE = 24 * 3600 * 1000, WISH_MAX = 1;   /* (one coin a press) */   // the wishing well (the game's WISH, js/well.js): the island's coins toward a wish; each wish granted makes the next 25% bigger; a granted wish blesses everyone for WISH_LIFE; one toss at most WISH_MAX
 const SEASON_ID = 'trex', SEASON_KEYS = ['head', 'larm', 'rarm', 'lleg', 'rleg', 'tail'];   // the season's exhibit: everyone's fragments brought to the curator add up here (the game's BIGS, js/bigfind.js)
 
 const MAX_PLAYERS = 40, NAME_MAX = 14, MSG_MAX = 2048, RATE = 40;   // RATE: messages a second one player may send before the extra are dropped
@@ -175,7 +175,7 @@ export class Island extends DurableObject {
   cast(ws, m) { const s = JSON.stringify(m); for (const w of this.others(ws)) try { w.send(s); } catch (e) { } }
   byId(id) { for (const w of this.ctx.getWebSockets()) { const q = w.deserializeAttachment(); if (q && q.ready && q.id === id) return w; } return null; }
   pub(p) { return { acct: !!p.uid, fk: p.fk || '', id: p.id, name: p.name, look: p.look, x: p.x, y: p.y, d: p.d, m: p.m, a: p.a, e: p.e, ac: p.ac || '' }; }
-  wishPub() { const w = this.wish || (this.wish = { k: 1, n: 0, goal: WISH_GOAL, until: 0 }); return { k: w.k, n: w.n, goal: w.goal, until: w.until }; }   // the well: wish number k, coins in, its goal, and when the last granted wish's blessing ends
+  wishPub() { const w = this.wish || (this.wish = { k: 1, n: 0, goal: WISH_GOAL, until: 0 }); if (w.goal > WISH_GOAL * 5) w.goal = WISH_GOAL;   /* (a pot saved under the old 50,000 goal) */ return { k: w.k, n: w.n, goal: w.goal, until: w.until }; }   // the well: wish number k, coins in, its goal, and when the last granted wish's blessing ends
   seasPub() { const z = this.seas && this.seas.id === SEASON_ID ? this.seas : { id: SEASON_ID, n: 0, g: {} }; return { id: z.id, n: z.n, g: z.g }; }   // the season exhibit: fragments brought in, in all and by piece
   bigPub() {   // the island's big find, if one is going: where, which piece, the spots dug, how long it has left
     const b = this.big; if (!b || b.until <= Date.now()) return null;
@@ -278,8 +278,8 @@ export class Island extends DurableObject {
         this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
       }
       case 'wish': {   // coins tossed in the wishing well: they count for the whole island; when the pot is full the wish comes true (a blessing for everyone) and the next one starts, bigger
-        const c = Math.floor(+m.c); if (!(c > 0 && c <= WISH_MAX)) return; const w = this.wishPub() && this.wish;
-        w.n += c; if (w.n >= w.goal) { w.k++; w.n = 0; w.goal = Math.round(w.goal * WISH_GROW / 1000) * 1000; w.until = Date.now() + WISH_LIFE; }
+        const c = Math.floor(+m.c); if (!(c > 0 && c <= WISH_MAX)) return; const now0 = Date.now(); if (now0 - (p.wishT || 0) < 250) return; p.wishT = now0;   /* (one coin at a time, not too fast) */ const w = this.wishPub() && this.wish;
+        w.n += c; if (w.n >= w.goal) { w.k++; w.n = 0; w.goal = Math.round(w.goal * WISH_GROW / 10) * 10; w.until = Date.now() + WISH_LIFE; }
         this.ctx.storage.put('wish', w); const out = { t: 'wish', w: this.wishPub() }; this.send(ws, out); this.cast(ws, out); return;
       }
       case 'bigturn': {   // fragments of the season's find brought to the curator: they count for the whole island (at most 3 at a time)
