@@ -60,7 +60,7 @@ function fenceSpr(v) { const key = 'bl_fence_' + v; if (SPR[key]) return SPR[key
 function wellSpr() { if (SPR.bl_well) return SPR.bl_well; const im = blImg('well'), M = BL.meta && BL.meta.well; if (!im || !M) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = M.ax; c.ay = M.ay; return SPR.bl_well = c; }
 function drawWell(o, cx, cy) {   // its shadow on the ground (under anyone near it), then the well
   const M = BL.meta.well, sh = blImg('well_shadow'); if (sh) G0.drawImage(sh, Math.round(o.x + M.sx - cx), Math.round(o.y + M.sy - cy));
-  g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));
+  g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy)); glassGlow(o, 'well', Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));   // (a little light off the water at night)
 }
 // (pressing at it: wellUse, js/well.js)
 function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.sign && BL.meta.sign[v]; c.ax = M && M.ax != null ? M.ax : Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
@@ -181,6 +181,27 @@ function glowSpr(im, wide) {
 const PLQ = { c: document.createElement('canvas') }; PLQ.g = PLQ.c.getContext('2d');   // (the sign's pool of light, with people cut out: glowFlush)
 function tintOf(s, col) { const k = '_tint' + col; if (s[k]) return s[k]; const c = mk(s.width, s.height); c.g.drawImage(s, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = `rgb(${col})`; c.g.fillRect(0, 0, s.width, s.height); return s[k] = c; }   // a sprite's shape in one colour
 const GLOWQ = [];   // this frame's neon, drawn after the time of day's tint (glowFlush, from entEnd in js/light.js), so at night it still shines
+// (12 Dec) Glass lit from within at night: shop windows, the windows in the doors, the trophy case's cups, the well's water. Each lights up warm, with a halo and
+// (windows) a pool of light on the ground, like the neon signs. Boxes in each picture's own pixels: [x, y, w, h]
+const GLASS = {
+  bldg_thrift: { col: [255, 200, 130], pool: 1, r: [[12, 143, 29, 18], [76, 143, 23, 18], [54, 147, 9, 15]] },
+  bldg_bits: { col: [255, 214, 150], pool: 1, r: [[48, 143, 45, 19], [22, 145, 11, 7], [22, 153, 11, 7], [22, 162, 11, 8]] },
+  bldg_matt: { col: [255, 200, 130], pool: 1, r: [[66, 133, 33, 30], [25, 150, 13, 25], [41, 150, 13, 25]] },
+  board_lead: { col: [255, 220, 140], k: 0.7, r: [[4, 8, 20, 14]] },
+  well: { col: [170, 220, 255], k: 0.35, r: [[14, 36, 27, 7]] } };
+function glassMask(sp, key) {   // the glass pixels, coloured by the light behind them (the art's own shading kept)
+  const G = GLASS[key]; if (!G) return null; const kk = '_glass'; if (sp[kk]) return sp[kk];
+  const c = mk(sp.width, sp.height); c.g.drawImage(sp, 0, 0); const id = c.g.getImageData(0, 0, sp.width, sp.height), d = id.data, out = c.g.createImageData(sp.width, sp.height), o = out.data;
+  for (const [x0, y0, w, h] of G.r) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x < 0 || y < 0 || x >= sp.width || y >= sp.height) continue; const i = (y * sp.width + x) * 4; if (d[i + 3] < 200) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
+    if (l < 0.22) continue; o[i] = G.col[0] * (0.45 + 0.55 * l); o[i + 1] = G.col[1] * (0.45 + 0.55 * l); o[i + 2] = G.col[2] * (0.45 + 0.55 * l); o[i + 3] = 255; }   // (the dark frames stay dark)
+  c.g.clearRect(0, 0, sp.width, sp.height); c.g.putImageData(out, 0, 0); c._gmin = [0, 0]; return sp[kk] = c;
+}
+function glassGlow(o, key, bx, by) {   // at night only (it fades in through dusk)
+  const G = GLASS[key], night = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (!G || night < 0.02 || !o.spr) return;
+  const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
+  GLOWQ.push(['glass', m, bx, by, k * 0.32 * a0]); drawGlow(m, bx, by, k * 0.8);
+  if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of G.r) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
+}
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
 function litBox(im) {   // where a sign piece's lit tubes are, and how much of them (for the pool of light below)
   if (im._lb) return im._lb; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const a = c.g.getImageData(0, 0, im.width, im.height).data; let x0 = 1e9, x1 = -1, n = 0; const C = [0, 0, 0];
@@ -189,6 +210,7 @@ function litBox(im) {   // where a sign piece's lit tubes are, and how much of t
 }
 function glowFlush() {
   if (!GLOWQ.length) return; const night = 1 - (typeof SUN === 'number' ? SUN : 1), op = g.globalCompositeOperation, a0 = g.globalAlpha; g.globalCompositeOperation = 'lighter';
+  for (const q of GLOWQ) if (q[0] === 'glass') { g.globalAlpha = Math.min(1, q[4]); g.drawImage(q[1], q[2], q[3]); }   // lit glass (glassGlow)
   const pools = GLOWQ.filter(q => q[0] === 'pool');
   if (pools.length) {   // the light on the ground in front: a soft warm ellipse, brightest under the sign. (12 Dec) Drawn on its own layer with the people cut out of it,
     // then each person standing in it is lit all over by how strong it is at their feet: it used to light just the part of you over the ellipse, flat on the ground
@@ -203,7 +225,7 @@ function glowFlush() {
       for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
       if (a > 0.01 && typeof warmOf === 'function') { g.globalAlpha = a * 0.55; g.drawImage(tintOf(sp, col), sx, sy); } }
   }
-  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
+  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
     const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.15; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
@@ -264,6 +286,7 @@ function drawBldg(o, cx, cy, now) {
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);
   if (lit) g.drawImage(s.neon, bx, by); if (mf) g.drawImage(mf, bx, by);
+  glassGlow(o, 'bldg_' + o.v, bx, by);
   for (const im of on) drawGlow(im, bx, by, k);   // the sign's halo and the light on its wall: gone with the outside when you are in
   g.globalAlpha = 1;
 }
