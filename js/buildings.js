@@ -163,7 +163,7 @@ function BL_NEON(now) {
 // Neon glow: the lit tubes (the sign's bright yellows) blurred into a soft halo, added on top of the wall around them. Brighter as night falls.
 const GLOW_CFG = { r: 5, passes: 3, day: 0.28, night: 0.45, min: 200,   // r: px the halo spreads; min: how bright a pixel must be to count as lit tube
   wideR: 26, wide: 0.28,    // the light it throws on the wall around it: how far (px, about 3x this in all), how strong next to the halo
-  pool: 0, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
+  pool: 1.1, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
 const gmin = im => im._gmin || [GLOW_CFG.min, GLOW_CFG.min - 40];
 function glowSpr(im, wide) {
   if (!im) return null; const key = wide ? '_glowW' : '_glow'; if (im[key]) return im[key]; const RR = wide ? GLOW_CFG.wideR : GLOW_CFG.r, P = RR * 2, w = im.width + 2 * P, h = im.height + 2 * P, c = mk(w, h); c.g.drawImage(im, P, P);
@@ -177,6 +177,8 @@ function glowSpr(im, wide) {
   for (let i = 0; i < w * h; i++) { const p = i * 4, f = Math.min(1, A[i] / (mx || 1) * (wide ? 1 : 1.6)), q = A[i] > 1e-4 ? 1 / A[i] : 0; a[p] = R[i] * q; a[p + 1] = G[i] * q; a[p + 2] = B[i] * q; a[p + 3] = Math.round(255 * f); }   // the light's own colour, fading out from the tube
   c.g.putImageData(d, 0, 0); c.pad = P; return im[key] = c;
 }
+const PLQ = { c: document.createElement('canvas') }; PLQ.g = PLQ.c.getContext('2d');   // (the sign's pool of light, with people cut out: glowFlush)
+function tintOf(s, col) { const k = '_tint' + col; if (s[k]) return s[k]; const c = mk(s.width, s.height); c.g.drawImage(s, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = `rgb(${col})`; c.g.fillRect(0, 0, s.width, s.height); return s[k] = c; }   // a sprite's shape in one colour
 const GLOWQ = [];   // this frame's neon, drawn after the time of day's tint (glowFlush, from entEnd in js/light.js), so at night it still shines
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
 function litBox(im) {   // where a sign piece's lit tubes are, and how much of them (for the pool of light below)
@@ -186,9 +188,19 @@ function litBox(im) {   // where a sign piece's lit tubes are, and how much of t
 }
 function glowFlush() {
   if (!GLOWQ.length) return; const night = 1 - (typeof SUN === 'number' ? SUN : 1), op = g.globalCompositeOperation, a0 = g.globalAlpha; g.globalCompositeOperation = 'lighter';
-  for (const q of GLOWQ) if (q[0] === 'pool') {   // the light on the ground in front: a soft warm ellipse, brightest under the sign
-    const [, x, y, w, k, col] = q, h = GLOW_CFG.poolH; g.globalAlpha = Math.min(1, k); g.save(); g.beginPath(); g.rect(x - w - 2, y, 2 * w + 4, 2 * h); g.clip(); g.translate(x, y + h * 0.35); g.scale(w / h, 1);
-    const rg = g.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, `rgba(${col},0.5)`); rg.addColorStop(0.5, `rgba(${col},0.22)`); rg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = rg; g.fillRect(-h, -h, 2 * h, 2 * h); g.restore();
+  const pools = GLOWQ.filter(q => q[0] === 'pool');
+  if (pools.length) {   // the light on the ground in front: a soft warm ellipse, brightest under the sign. (12 Dec) Drawn on its own layer with the people cut out of it,
+    // then each person standing in it is lit all over by how strong it is at their feet: it used to light just the part of you over the ellipse, flat on the ground
+    const T = g.getTransform(), W0 = g.canvas.width, H0 = g.canvas.height, P = PLQ.c; if (P.width !== W0 || P.height !== H0) { P.width = W0; P.height = H0; }
+    const pg = PLQ.g; pg.setTransform(1, 0, 0, 1, 0, 0); pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, W0, H0); pg.setTransform(T);
+    for (const [, x, y, w, k, col] of pools) { const h = GLOW_CFG.poolH; pg.globalAlpha = Math.min(1, k); pg.save(); pg.beginPath(); pg.rect(x - w - 2, y, 2 * w + 4, 2 * h); pg.clip(); pg.translate(x, y + h * 0.35); pg.scale(w / h, 1);
+      const rg = pg.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, `rgba(${col},0.5)`); rg.addColorStop(0.5, `rgba(${col},0.22)`); rg.addColorStop(1, `rgba(${col},0)`); pg.fillStyle = rg; pg.fillRect(-h, -h, 2 * h, 2 * h); pg.restore(); }
+    pg.globalAlpha = 1; const folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
+    pg.globalCompositeOperation = 'destination-out'; for (const e of folk) pg.drawImage(e._last[0], e._last[1], e._last[2]); pg.globalCompositeOperation = 'source-over';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(P, 0, 0); g.setTransform(T);
+    for (const e of folk) { const [sp, sx, sy] = e._last, fx = sx + (sp.ax != null ? sp.ax : sp.width / 2), fy = sy + sp.height - 2; let a = 0, col = null;
+      for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
+      if (a > 0.01 && typeof warmOf === 'function') { g.globalAlpha = a * 0.55; g.drawImage(tintOf(sp, col), sx, sy); } }
   }
   for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
     const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.15; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
