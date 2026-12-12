@@ -32,14 +32,21 @@ FR.redraw = () => { if (UI.cur === 'insp') UI.openInspect(); else if (UI.cur ===
 function frScene(c, look) {   // a little meadow behind them, and them standing in it
   const g2 = c.getContext('2d'), w = c.width, h = c.height; g2.imageSmoothingEnabled = false;
   const band = (y0, y1, col) => { g2.fillStyle = col; g2.fillRect(0, y0, w, y1 - y0); };
-  band(0, 12, '#9fd0ec'); band(12, 22, '#b6dcef'); band(22, 30, '#cfe7ef');
-  g2.fillStyle = '#f6e08a'; g2.fillRect(w - 22, 5, 7, 7); g2.fillStyle = '#fbeeb4'; g2.fillRect(w - 21, 6, 5, 5);   // the sun
-  g2.fillStyle = '#ffffff'; g2.fillRect(14, 7, 9, 2); g2.fillRect(16, 6, 5, 1); g2.fillRect(w - 52, 10, 8, 2);   // clouds
+  // (12 Dec) the sky as it is on the island now: day, the warm colours of dusk and dawn, or night with the moon and stars; the ground darkens with it
+  const hr = typeof hourNow === 'function' ? hourNow() : 12, sun = typeof sunAmt === 'function' ? sunAmt(hr) : 1, mix = (a, b, t) => { const p = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+  const DAY = ['#9fd0ec', '#b6dcef', '#cfe7ef'], DUSK = ['#5d6aa6', '#d68c7c', '#f1b77e'], NIGHT = ['#121a38', '#1a254c', '#26325e'];
+  const sky = DAY.map((c, i) => sun > 0.5 ? mix(DUSK[i], c, (sun - 0.5) * 2) : mix(NIGHT[i], DUSK[i], sun * 2));
+  band(0, 12, sky[0]); band(12, 22, sky[1]); band(22, 36, sky[2]);   /* (down under the hills: there were gaps there) */
+  if (sun > 0.25) { const sy = Math.round(5 + (1 - Math.min(1, (sun - 0.25) / 0.6)) * 16), am = hr < 12; g2.fillStyle = sun > 0.7 ? '#f6e08a' : '#f4a35e'; g2.fillRect(am ? 14 : w - 22, sy, 7, 7); g2.fillStyle = sun > 0.7 ? '#fbeeb4' : '#f8c486'; g2.fillRect(am ? 15 : w - 21, sy + 1, 5, 5); }   // the sun, low at dawn and dusk
+  if (sun < 0.3) { const a = Math.min(1, (0.3 - sun) / 0.2); g2.globalAlpha = a; const MX = w - 24, MY = 4; ['.xxx.', 'xxxxx', 'xxx..', 'xxx..', 'xxxxx', '.xxx.'].forEach((r, y) => { for (let x = 0; x < 5; x++) if (r[x] === 'x') { g2.fillStyle = x < 2 ? '#f2f0dc' : '#d8d8c6'; g2.fillRect(MX + x, MY + y, 1, 1); } });   // the moon (a crescent)
+    g2.fillStyle = '#f4f0d8'; for (let k = 0; k < 14; k++) { const x = (k * 37 + 11) % (w - 4), y = (k * 13 + 3) % 22; if (Math.abs(x - (w - 21)) > 6 || y > 12) g2.fillRect(x, y, 1, 1); } g2.globalAlpha = 1; }   // stars
+  if (sun > 0.35) { g2.globalAlpha = Math.min(1, (sun - 0.35) / 0.3); g2.fillStyle = sun > 0.7 ? '#ffffff' : '#f6d6c4'; g2.fillRect(14, 7, 9, 2); g2.fillRect(16, 6, 5, 1); g2.fillRect(w - 52, 10, 8, 2); g2.globalAlpha = 1; }   // clouds
   for (let x = 0; x < w; x++) { const hy = 28 + Math.round(3 * Math.sin(x / 9) + 2 * Math.sin(x / 4.3)); g2.fillStyle = '#8dae78'; g2.fillRect(x, hy, 1, h - hy); }   // far hills
   band(36, h, '#9bbd6a'); g2.fillStyle = '#a8c876'; for (let x = 3; x < w; x += 11) g2.fillRect(x, 39 + (x % 3), 2, 1);   // the grass
   g2.fillStyle = '#b57b55'; g2.fillRect(0, 42, w, 2); g2.fillStyle = '#c48a5f'; g2.fillRect(0, 44, w, h - 44);   // the path they stand on
   g2.fillStyle = 'rgba(40,30,20,.25)'; g2.fillRect(Math.round(w / 2) - 6, 41, 12, 2);   // their shadow
   try { const sp = heroSprite(0, 0, look); g2.drawImage(sp, Math.round(w / 2 - sp.width / 2), 42 - sp.height); } catch (e) { }
+  if (sun < 0.95) { g2.globalCompositeOperation = 'multiply'; g2.fillStyle = sun > 0.5 ? mix('#d8a888', '#ffffff', (sun - 0.5) * 2) : mix('#7078a8', '#d8a888', sun * 2); g2.fillRect(0, 24, w, h - 24); g2.globalCompositeOperation = 'source-over'; }   // the ground (and them) in the light of the hour
 }
 const frMonth = t => { const d = new Date(t); return d.toLocaleString('en-US', { month: 'short' }) + ' ' + d.getFullYear(); };
 UI.openInspect = function () {
@@ -52,7 +59,7 @@ UI.openInspect = function () {
   else if (i.gone) h += `<span class="frsub" style="${cp(8, 84, W - 16, 8)}">They've left the island</span>`;
   else { const cw = (W - 18) / 3;
     h += chip(8, 81, cw, `Lv ${i.lv || 1}`) + chip(9 + cw, 81, cw, `${i.fi} finds`) + chip(10 + 2 * cw, 81, cw, `${i.dn} in museum`)
-      + chip(8 + cw / 2, 94, cw, `${i.ku} kudos`, 'ic_kudos') + chip(10 + cw * 1.5, 94, cw, `${i.fr} fragments`, 'ic_frag')
+      + chip(9 + cw, 94, cw, `${i.ku} kudos`, 'ic_kudos')
       + `<span class="frsub" style="${cp(8, 107, W - 16, 8)}">${i.sn ? 'Digging since ' + frMonth(i.sn) : ''}${i.acct ? '' : (i.sn ? ' · ' : '') + 'Playing as a guest'}</span>`; }
   const big = fr ? { l: 'Friends ✓', a: 'frx' } : FR.inc[fk] ? { l: 'Accept friend request', a: 'fracc', cls: 'go' } : FR.asked[fk] ? { l: 'Asked', dis: true } : { l: 'Add friend', a: 'fradd', cls: 'go' };
   h += `<button class="spill${big.cls ? ' ' + big.cls : ''}${big.dis || !fk || !NET.on ? ' dis' : ''}" ${big.a && fk && NET.on ? `data-act="${big.a}"` : ''} style="${cp(8, 117, W - 16, 12)}">${big.l}</button>`;
