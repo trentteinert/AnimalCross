@@ -704,13 +704,15 @@ UI.testConfirm = function (id, label, fn) {   // first tap arms the button, a se
   const b = document.getElementById(id); if (!b) return; if (b.dataset.armed) { fn(); return; }
   b.dataset.armed = '1'; b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = label; } }, 3500);
 };
+const RESET_KEEP = ['name', 'created', 'look', 'sound', 'lefty', 'fx', 'light', 'objShadow', 'rim', 'digMark', 'fps', 'uiStep', 'camZoom', 'shadows', 'friends', 'muted', 'blocked', 'since', 'pid', 'uid', 'discord', 'infCoins'];   // what Reset progress keeps: you, your settings, your friends; nothing you've earned
 UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
     case 'unstuck': UI.close(); A = null; ME.hold = null; ME.elevZ = 0; ME.elev = 0; ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; UI.toast('Back at the start'); break;   // (Settings: if you ever get caught somewhere, back to the area's start)
-    case 'testreset': UI.testConfirm('tr1', 'Reset', () => {
-      S.col = {}; S.arts = []; S.mats = { nails: 0, boot: 0, fabric: 0, scrap: 0 }; S.gear = { mattock: 0, brush: 0 }; S.stats = { digs: 0, dry: 0 }; S.coins = 0; S.xp = 0; S.gems = 0; S.pos = null; S.daily = null; S.tut = 0; S.don = {}; S.donP = {}; S.donK = {}; S.kudos = 0; S.bag = 0; S.furnace = null; S.wear = {}; S.owned = []; S.cont = {}; S.util = null; S.tipSeen = {}; HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.refresh(); UI.close(); UI.toast('Progress reset', 'info');
-      if (AREA !== 'island') goArea('island', 0, 0, 'd'); else { ME.x = W.spawn.x; ME.y = W.spawn.y; ME.dir = 'd'; autoWalk = null; }   // (back to the start)
+    case 'testreset': UI.testConfirm('tr1', 'Reset', () => {   // (12 Dec) everything goes but who you are and your settings: it used to clear a list of the old save's parts only, so newer ones (augments, achievements, pets, fragments...) stayed
+      const keep = {}; for (const k of RESET_KEEP) if (k in S) keep[k] = S[k];
+      for (const k of Object.keys(S)) delete S[k]; Object.assign(S, defaultState(), keep); S.created = true;
+      HOLES.length = 0; ME.hold = null; A = null; saveState(); UI.close(); UI.toast('Progress reset', 'info'); const go = () => location.reload(); (typeof AUTH !== 'undefined' && AUTH.user && AUTH.user() ? AUTH.push(true).catch(() => {}) : Promise.resolve()).then(() => setTimeout(go, 150));   // (signed in: the cloud copy is reset too, before the reload)   // (a fresh start: the island, the gates and the walkthrough come back as new)
     }); break;
     case 'testwipe': UI.testConfirm('tr2', 'Erase', () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } catch (e) { } S = defaultState(); location.reload(); }); break;
     case 'ctab': UI.renderCamp(p1); break;
