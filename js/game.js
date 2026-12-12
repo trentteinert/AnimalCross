@@ -440,6 +440,7 @@ function drawEnt(o, cx, cy, now) {
       if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper' || o.k === 'bpart') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
       if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
+      if (o.k === 'lamp' || (o.k === 'sign' && o.v === 'post')) { const sp = o.spr, fa = behindAlpha(o); if (fa < 1) g.globalAlpha = fa; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); g.globalAlpha = 1; lampGlow(o, cx, cy); return; }   // (lamp posts and the direction post: lit at night)
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }
       if (o.k === 'tree' && !o.lv) { const sg = G0; sg.globalAlpha = 0.3; sg.drawImage(o.shadow, Math.round(o.x - o.shadow.ax - cx + (o.sx || 0)), Math.round(o.y - o.shadow.ay - cy)); sg.globalAlpha = 1; }   // (up on a top: on the top, drawn in order with it)   // the crown's shadow on the ground

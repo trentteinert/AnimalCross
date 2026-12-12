@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -63,7 +63,11 @@ function drawWell(o, cx, cy) {   // its shadow on the ground (under anyone near 
   g.drawImage(o.spr, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy)); glassGlow(o, 'well', Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy));   // (a little light off the water at night)
 }
 // (pressing at it: wellUse, js/well.js)
-function signSpr(v) { const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.sign && BL.meta.sign[v]; c.ax = M && M.ax != null ? M.ax : Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
+function lampSpr(v) {   // (12 Dec) a lamp post: l / r (the arm and lamp to that side), b (seen from behind), f (from the front); 'post': the direction post (a sign with a lamp on top)
+  const key = 'bl_lamp_' + v; if (SPR[key]) return SPR[key]; const im = blImg('lamp_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.lamp && BL.meta.lamp[v];
+  c.ax = M ? M.ax : im.width / 2; c.ay = im.height - 1; c.bulb = M ? M.bulb : [im.width / 2, 4]; return SPR[key] = c;
+}
+function signSpr(v) { if (v === 'post') return lampSpr('post'); const key = 'bl_sign_' + v; if (SPR[key]) return SPR[key]; const im = blImg('sign_' + v); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const M = BL.meta && BL.meta.sign && BL.meta.sign[v]; c.ax = M && M.ax != null ? M.ax : Math.round(im.width / 2) - (v === 'two' ? 1 : 0); c.ay = im.height - 1; return SPR[key] = c; }
 
 // ---- putting them in the world (called from addObject in js/world.js) ----
 function addBuilding(s, o) {   // o: the building's object, already in W.objs; its walls, its room and what stands in it
@@ -189,6 +193,11 @@ const GLASS = {
   bldg_matt: { col: [255, 200, 130], pool: 1, r: [[66, 133, 33, 30], [25, 150, 13, 25], [41, 150, 13, 25]] },
   board_lead: { col: [255, 220, 140], k: 0.7, r: [[4, 8, 20, 14]] },
   well: { col: [170, 220, 255], k: 0.35, r: [[14, 36, 27, 7]] } };
+function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a pool of light on the ground under it, like the neon signs
+  const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v);
+  if (!GLASS[key]) { const [bx, by] = sp.bulb; GLASS[key] = { col: [255, 214, 140], k: 1.15, r: [[Math.round(bx) - 5, Math.round(by) - 5, 11, 11]], lamp: true }; }
+  glassGlow(o, key, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy));
+}
 function glassMask(sp, key) {   // the glass pixels, coloured by the light behind them (the art's own shading kept)
   const G = GLASS[key]; if (!G) return null; const kk = '_glass'; if (sp[kk]) return sp[kk];
   const c = mk(sp.width, sp.height); c.g.drawImage(sp, 0, 0); const id = c.g.getImageData(0, 0, sp.width, sp.height), d = id.data, out = c.g.createImageData(sp.width, sp.height), o = out.data;
@@ -200,6 +209,7 @@ function glassGlow(o, key, bx, by) {   // at night only (it fades in through dus
   const G = GLASS[key], night = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (!G || night < 0.02 || !o.spr) return;
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
   GLOWQ.push(['glass', m, bx, by, k * 0.32 * a0]); drawGlow(m, bx, by, k * 0.8);
+  if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(',')]);   // (a lamp: a round pool at its foot, under the light)
   if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of G.r) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
 }
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }

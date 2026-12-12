@@ -147,19 +147,21 @@ for bid, G in GEO.items():
         if G.get('parts'): meta['b'][bid]['parts'] = G['parts']   # [x, y, w, h (in the building's picture), x in <id>_parts.png]
 
 W, H, L, F, *_ = read_frames('tools/src/Outdoor_items.aseprite')
+LN = {l['name']: i for i, l in enumerate(L)}   # (12 Dec) layers by name: new layers in the file no longer shift what's exported
 def save(i, name):
+    if isinstance(i, str): i = LN[i]
     im = F[0][i]; bb = im.getbbox(); im.crop(bb).save('%s/%s.png' % (OUT, name)); return bb
 # fences: a: the post the piece stands on (its foot), b: the other end (a post, or where an open end meets the next post)
-FENCE = {'h': (18, (7, 21), (48, 21)), 'h2': (19, (7, 21), (48, 21)), 'hgate': (12, (7, 21), (45, 21)),
-         'v': (16, (7, 13), (7, 49)), 'vopen': (17, (5, 0), (5, 40)),
-         'dd': (13, (6, 23), (27, 43)), 'ddopen': (14, (6, 23), (24, 37)), 'du': (15, (27, 23), (6, 43))}
+FENCE = {'h': ('Layer 19', (7, 21), (48, 21)), 'h2': ('Layer 19 (4)', (7, 21), (48, 21)), 'hgate': ('Layer 19 (2)', (7, 21), (45, 21)),
+         'v': ('Layer 3', (7, 13), (7, 49)), 'vopen': ('Layer 3 (2)', (5, 0), (5, 40)),
+         'dd': ('Layer 19 (3)', (6, 23), (27, 43)), 'ddopen': ('Layer 19 (6)', (6, 23), (24, 37)), 'du': ('Layer 19 (5)', (27, 23), (6, 43))}
 for n, (i, a, b) in FENCE.items():
     bb = save(i, 'fence_' + n); meta['fence'][n] = {'a': a, 'b': b, 'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
-for n, i in (('one', 21), ('two', 22)):
+for n, i in (('one', 'Layer 20'), ('two', 'Layer 23')):
     bb = save(i, 'sign_' + n); meta['sign'][n] = {'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
 # the two-sign picture (layer 22) split into its own signs: the arrow (pointing left), the same arrow turned round, and the small plain one under it.
 # ax: the post's foot, from the picture's left (where it stands)
-two = F[0][22].crop(F[0][22].getbbox())
+two = F[0][LN['Layer 23']].crop(F[0][LN['Layer 23']].getbbox())
 def cut_sign(im, name):
     bb = im.getbbox(); im = im.crop(bb); im.save('%s/sign_%s.png' % (OUT, name))
     foot = [x for x in range(im.width) if im.getpixel((x, im.height - 1))[3]][0]
@@ -167,7 +169,7 @@ def cut_sign(im, name):
 gap = next(y for y in range(two.height) if not any(two.getpixel((x, y))[3] for x in range(two.width)))   # the empty row between them
 arrow = two.crop((0, 0, two.width, gap))
 cut_sign(arrow, 'arrow_l'); cut_sign(arrow.transpose(Image.FLIP_LEFT_RIGHT), 'arrow_r'); cut_sign(two.crop((0, gap, two.width, two.height)), 'small')
-deck = save(2, 'bridge_deck'); rail = save(3, 'bridge_rail'); post = save(4, 'bridge_post')
+deck = save('Layer 18', 'bridge_deck'); rail = save('Layer 22', 'bridge_rail'); post = save('Layer 21', 'bridge_post')
 meta['bridge'] = {'rail': [rail[0] - deck[0], rail[1] - deck[1]], 'post': [post[0] - deck[0], post[1] - deck[1]]}   # the rails and posts, placed against the deck
 # the wishing well (10 Dec art): its shadow (Layer 6), and the well itself (the stone ring, its front, the posts and rope, the roof, the vines), anchored at the middle of its foot
 WELL = ['Layer 4', 'Layer 1', 'Layer 5', 'Layer 4 (2)', 'Layer 7']; wl = {l['name']: i for i, l in enumerate(L)}
@@ -175,5 +177,14 @@ body = Image.new('RGBA', (W, H)); [body.alpha_composite(F[0][wl[n]]) for n in WE
 sh = F[0][wl['Layer 6']]; sb = sh.getbbox(); sh.crop(sb).save(OUT + '/well_shadow.png')
 FOOT = (116, 116)   # the foot of the well in the picture (the middle of the bottom of its stone ring)
 meta['well'] = {'ax': FOOT[0] - wb[0], 'ay': FOOT[1] - wb[1], 'sx': sb[0] - FOOT[0], 'sy': sb[1] - FOOT[1], 'solid': [94 - FOOT[0], 97 - FOOT[1], 46, 19]}   # solid: the stone ring's foot (x, y, w, h from the foot)
+# (12 Dec) lamp posts: the arm to the left, to the right, seen from behind, from the front; the direction post (a sign with a lamp on top). ax: the post's foot
+meta['lamp'] = {}
+for n, ly in (('l', 'Light post'), ('r', 'Light post (2)'), ('b', 'Light post (3)'), ('f', 'Light post (4)'), ('post', 'Direction post')):
+    if ly not in LN: continue
+    im = F[0][LN[ly]]; bb = im.getbbox(); c = im.crop(bb); c.save('%s/lamp_%s.png' % (OUT, n))
+    feet = [x for x in range(c.width) if c.getpixel((x, c.height - 1))[3]]; px = list(c.getdata())
+    bulb = [(i % c.width, i // c.width) for i, p in enumerate(px) if p[3] and p[0] > 200 and p[1] > 170 and p[2] < 150]   # the lit glass (warm yellow pixels)
+    bx = sum(b[0] for b in bulb) / len(bulb) if bulb else c.width / 2; by = sum(b[1] for b in bulb) / len(bulb) if bulb else 4
+    meta['lamp'][n] = {'w': c.width, 'h': c.height, 'ax': (feet[0] + feet[-1]) / 2 if feet else c.width / 2, 'bulb': [round(bx, 1), round(by, 1)]}
 json.dump(meta, open(OUT + '/bldg.json', 'w'), indent=1)
 print(json.dumps(meta)[:600])
