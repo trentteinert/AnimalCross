@@ -445,7 +445,7 @@ function rebuildObjects() {
     const x0 = c.x - c.spr.ax, y0 = c.y - c.spr.ay, x1 = x0 + c.spr.width, y1 = c.y;
     W.objs = W.objs.filter(o => !(['decor', 'rock', 'patch'].includes(o.k) && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1));
   }
-  for (const b of W.objs.filter(o => o.k === 'bldg' && o.spr)) {   // nor a plant or stone whose picture overlaps a building's (12 Dec: some behind the back wall poked through into the room)
+  for (const b of W.objs.filter(o => ['bldg', 'museum', 'well', 'board', 'gear', 'ward', 'shop'].includes(o.k) && o.spr)) {   // nor a plant or stone whose picture overlaps a building's (12 Dec: the museum, the well, notice boards and stalls too) (12 Dec: some behind the back wall poked through into the room)
     const B = [b.x - b.spr.ax, b.y - b.spr.ay, b.spr.width, b.spr.height], hit = o => { if (!['decor', 'rock', 'patch'].includes(o.k) || !o.spr) return false; const x = o.x - (o.spr.ax | 0), y = o.y - (o.spr.ay | 0); return x < B[0] + B[2] && x + o.spr.width > B[0] && y < B[1] + B[3] && y + o.spr.height > B[1]; };
     W.objs = W.objs.filter(o => !hit(o)); W.solids = W.solids.filter(o => !hit(o)); }
   { const plant = o => o.k === 'decor' && o.src && !/pebble|rock|stone/i.test(o.src.d || '') && typeAt(o.x, o.y - 1) === 4;   // no plants on dirt (12 Dec): stones are fine there
