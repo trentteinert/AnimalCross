@@ -12,7 +12,7 @@
 //   Test: ?big in the address makes every dig a big find while none is going.
 const BIGS = { id: 'trex', n: 'T-Rex', goal: 200, island: null, pieces: [['head', 'T-Rex Skull Fragment'], ['larm', 'T-Rex Arm Fragment'], ['rarm', 'T-Rex Arm Fragment'], ['lleg', 'T-Rex Leg Fragment'], ['rleg', 'T-Rex Leg Fragment'], ['tail', 'T-Rex Tail Fragment']] };   // (pieces: in assets/props/bones.png order; a big find gives a fragment of one, not the whole bone)
 //   goal: fragments the whole island brings the curator to finish the season's T-Rex (meant to take 2-3 weeks: tune here). island: the server's count {id, n, g: by piece} (server/src/index.js 'bigturn' -> 'seas')
-const BIG = { every: 3600, jitter: 0.2, first: [600, 2400], life: 150, digK: 0.45, fragMore: 0.35, need: 180, active: 4, gap: 2.5, bonus: 5, after: 5 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments;
+const BIG = { every: 3600, jitter: 0.2, first: [600, 2400], life: 150, corner: 300, digK: 0.45, fragMore: 0.35, need: 180, active: 4, gap: 2.5, bonus: 5, after: 5 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments;
 //   need: seconds of digging to uncover it (one digger's; N at once count sqrt(N) times, the server's BIG_NEED); active: seconds since your last go that you still count as digging; gap: the most one go credits; bonus: fragments each digger gets when it's uncovered; after: seconds it stays once uncovered
 const BIG_TEST = /[?&]big\b/.test(location.search);   // ?big in the address: every dig is a big find, and a dig that can't be one says why
 const nowS = () => Date.now() / 1000;
@@ -32,7 +32,8 @@ const bigHere = () => S.big && S.big.area === AREA;
 const bigTiles = b => [[b.bx, b.by], [b.bx + 1, b.by], [b.bx, b.by + 1], [b.bx + 1, b.by + 1]];
 const bigHas = (tx, ty) => bigHere() && tx >= S.big.bx && tx <= S.big.bx + 1 && ty >= S.big.by && ty <= S.big.by + 1;
 const bigDugAt = (tx, ty) => S.big.dug.some(d => d[0] === tx && d[1] === ty);
-const bigOpen = () => bigHere();   // (open to dig at from the start)
+const bigOpen = () => bigHere() && S.big.dug.length >= 4;   // (12 Dec, as before: the dig-together starts once all four of its spots are dug)
+const bigReady = () => S.big && S.big.dug.length >= 4;
 const bigProg = () => S.big ? clamp(S.big.prog || 0, 0, 1) : 0;   // how much is uncovered, 0 to 1
 const bigShown = () => S.big ? (S.big.won ? 4 : 1 + Math.min(2, Math.floor(bigProg() * 3))) : 0;   // how many of its four squares of bone show: one at the start, all four once uncovered
 const bigLeft = () => S.big ? Math.max(0, S.big.until - Date.now()) / 1000 : 0;
@@ -52,7 +53,7 @@ function bigSpotOk(tx, ty, zone, pz) {   // could this spot be part of a big fin
 }
 function bigNo(why) { if (BIG_TEST) UI.toast('Big find test: ' + why, 'info'); return false; }
 const bigIn = pl => /^the /i.test(pl) ? pl : 'the ' + pl;   // ("in the Meadows")
-function bigAnnounce(b) { UI.banner('Big dig found!', 'Dig together in ' + bigIn(b.place) + ' to uncover it (' + bigClock(BIG.life) + ')'); sfx('rare'); }
+function bigAnnounce(b) { UI.banner('Big dig found!', 'In ' + bigIn(b.place) + ': dig the spots around it, then uncover it together'); sfx('rare'); }
 function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 block of diggable spots around it)
   if (S.big) return bigNo('one is already going' + (S.big.place ? ' in ' + bigIn(S.big.place) : ''));
   if (TUT.on() || (!BIG_TEST && (S.tut | 0) < 99)) return BIG_TEST ? bigNo('not during the first digs of the walkthrough') : false;   // (testing: any time after the walkthrough's scripted digs)
@@ -64,28 +65,37 @@ function bigStart(a) {   // this dig turns up the corner of a big find? (a 2x2 b
   if (!opts.length) return bigNo('no room here for a 2x2 find. Try open ground');
   const [bx, by] = opts[Math.floor(Math.random() * opts.length)], given = (BIGS.island && BIGS.island.g) || bigSeason().given, fewest = Math.min(...BIGS.pieces.map(p => given[p[0]] | 0));
   const pick = BIGS.pieces.map((p, i) => i).filter(i => (given[BIGS.pieces[i][0]] | 0) === fewest);   // (the pieces the museum has fewest of)
-  S.big = { p: pick[Math.floor(Math.random() * pick.length)], bx, by, area: AREA, zone: a.zone | 0, place: bigPlace(a.tx, a.ty), dug: bigTiles({ bx, by }), work: 0, fr: 0, prog: 0, n: 0, won: false, until: Date.now() + BIG.life * 1000, mine: true };
+  S.big = { p: pick[Math.floor(Math.random() * pick.length)], bx, by, area: AREA, zone: a.zone | 0, place: bigPlace(a.tx, a.ty), dug: [[a.tx, a.ty]], work: 0, fr: 0, prog: 0, n: 0, won: false, until: Date.now() + BIG.corner * 1000, mine: true };   // (the time to dig its other three spots; then BIG.life to dig it up together)
   S.bigAt = nowS() + BIG.every * (1 + rnd(-BIG.jitter, BIG.jitter));
-  { const T = bigTiles(S.big), i0 = T.findIndex(t => t[0] === a.tx && t[1] === a.ty); S.big.order = [0, 1, 2, 3].filter(i => i !== i0).sort(() => Math.random() - 0.5); if (i0 >= 0) S.big.order.unshift(i0); else S.big.order.push(S.big.order.shift()); }   /* the spot you dug opens first, the rest as it's uncovered (12 Dec) */
   bigHoles(); a.holed = true; NET.dug(a);
   NET.send({ t: 'bigstart', a: AREA, p: S.big.p, bx, by, place: S.big.place, dug: S.big.dug });   // (everyone on the island hears of it: js/net.js)
   floater(ME.x, ME.y - 34, '!', '#ffd24a'); vib(40); shake(1.6, 0.2); burst(a.x, a.y, '#e8d8b8', 8, 40, 0.6, 80, 1);
-  bigAnnounce(S.big); if (!S.bigHint2) { S.bigHint2 = 1; setTimeout(() => UI.banner('Something big is buried here!', 'Dig at it. Too big for one: the more who help, the faster it comes up'), 2600); }
+  bigAnnounce(S.big); if (!S.bigHint2) { S.bigHint2 = 1; setTimeout(() => UI.banner('Something big is buried here!', 'Dig the three spots around it. Then dig it up together: the more who help, the faster it comes up'), 2600); }
   saveState(); return true;
 }
 function bigDig(a) {   // called when a dig finishes (js/dig.js): a big find's spot, or the start of one. true: handled (no ordinary find)
-  if (bigHas(a.tx, a.ty)) { a.holed = true; bigWork(a); return true; }   // (its squares are all open: a dig there is a go at it)
+  if (bigHas(a.tx, a.ty) && !bigDugAt(a.tx, a.ty)) {   // one of its other spots: open it up
+    const B = S.big; B.dug.push([a.tx, a.ty]); bigHoles(); a.holed = true; NET.dug(a); NET.send({ t: 'bigdug', tx: a.tx, ty: a.ty });
+    bigFrag(1); B.fr = (B.fr | 0) + 1; floater(a.x, a.y - 12, '+1 bone fragment', '#e8d8b8'); burst(a.x, a.y, '#e8d8b8', 6, 36, 0.5, 80, 1);
+    if (B.dug.length >= 4) bigGo(); else { floater(a.x, a.y - 22, (4 - B.dug.length) + ' more to dig', '#ffd24a'); sfx('pop'); }
+    saveState(); UI.refresh(); return true;
+  }
+  if (bigHas(a.tx, a.ty)) { a.holed = true; if (bigReady()) bigWork(a); return true; }   // (all four open: a dig there is a go at it)
   return bigStart(a);
 }
 function bigGot(m) {   // (js/net.js) the island's big find, from the server: one started (by you or someone else), a spot dug, or none going
   if (!m.b) { if (S.big && !S.big.mine) { S.big = null; for (const h of HOLES) if (h.big) { h.big = false; h.t = 0; } } return; }
   const b = m.b, same = S.big && S.big.bx === b.bx && S.big.by === b.by && S.big.area === b.a;
   const ann = m.start || m.join || (S.big && S.big.mine);
-  if (!same) { if (S.big) for (const h of HOLES) if (h.big) { h.big = false; h.t = 0; } S.big = { p: b.p, bx: b.bx, by: b.by, area: b.a, zone: 0, place: b.place, dug: bigTiles(b), work: 0, fr: 0, prog: 0, n: 0, won: false, until: 0, mine: false }; if (ann) bigAnnounce(S.big); }   // (if yours and someone else's started at once: theirs reached the server first, so theirs is the island's)
-  const B = S.big; B.until = Date.now() + b.left; for (const d of bigTiles(b)) if (!bigDugAt(d[0], d[1])) B.dug.push(d);
+  if (!same) { if (S.big) for (const h of HOLES) if (h.big) { h.big = false; h.t = 0; } S.big = { p: b.p, bx: b.bx, by: b.by, area: b.a, zone: 0, place: b.place, dug: [], work: 0, fr: 0, prog: 0, n: 0, won: false, until: 0, mine: false }; if (ann) bigAnnounce(S.big); }   // (if yours and someone else's started at once: theirs reached the server first, so theirs is the island's)
+  const B = S.big; B.until = Date.now() + b.left; for (const d of (b.dug || [])) if (!bigDugAt(d[0], d[1])) B.dug.push([d[0], d[1]]); if (B.dug.length >= 4) bigGo(); bigHoles();   // (the spots dug so far, anyone's)
   if (b.prog != null) { B.prog = Math.max(B.prog || 0, +b.prog || 0); B.n = b.n | 0; }   // (the server's bar; ours runs ahead a little between its words)
   if (b.won && !B.won) bigWon();
   saveState();
+}
+function bigGo() {   // all four spots dug: the dig-together starts, its clock with it
+  const B = S.big; if (!B || B.go) return; B.go = true; if (!NET.on) B.until = Date.now() + BIG.life * 1000;   // (online the server starts the clock and says how long)
+  UI.banner('The big dig is on!', 'Dig at it together to uncover the ' + BIGS.pieces[B.p][1] + ': ' + bigClock(BIG.life) + ' to do it'); sfx('rare'); vib([20, 30, 40]);
 }
 function bigWork(a) {   // one go at the uncovered find: fragments (and you dig on: js/dig.js)
   const B = S.big; if (!B) return; B.work = (B.work | 0) + 1;
@@ -124,9 +134,9 @@ function bigTick() {   // the event's holes stay open (and come back after a rel
   if (!bigHere()) return;
   bigHoles();
 }
-function bigHoles() {   // its holes open one by one as the bar fills, with its squares of bone (12 Dec: all four used to open at the start)
-  const b = S.big, order = b.order || (b.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5)), shown = bigShown();
-  bigTiles(b).forEach(([x, y], i) => { const h = holeAt(x, y); if (order.indexOf(i) < shown) { if (!h) HOLES.push({ tx: x, ty: y, t: 0, e: 0, big: true }); else { h.big = true; h.t = 0; } } else if (h && h.big) { h.big = false; h.t = HOLE_LIFE; } });
+function bigHoles() {   // its holes: the spots dug so far
+  const b = S.big;
+  bigTiles(b).forEach(([x, y], i) => { const h = holeAt(x, y); if (bigDugAt(x, y)) { if (!h) HOLES.push({ tx: x, ty: y, t: 0, e: 0, big: true }); else { h.big = true; h.t = 0; } } else if (h && h.big) { h.big = false; h.t = HOLE_LIFE; } });
 }
 function bigTargets(px, py, consider) {   // standing by the uncovered find: dig at it
   if (!bigOpen()) return; const cx = (S.big.bx + 1) * TS, cy = (S.big.by + 1) * TS;
@@ -139,9 +149,11 @@ function bigWorkStart(t) {   // (startAction) dig at it: the dig animation over 
 function bigDraw(cx, cy) {   // the bone in its hole (only where it is dug so far), and the spots still to dig
   if (!bigHere()) return; const b = S.big, im = ASSET.img.bones, now = performance.now() / 1000;
   const ox = b.bx * TS - cx, oy = b.by * TS - cy + Math.round(pitZ((b.bx + 1) * TS, (b.by + 1) * TS) * PIT_U);
-  const order = b.order || (b.order = [0, 1, 2, 3].sort(() => Math.random() - 0.5)), shown = bigShown();   // (its squares of bone show one by one as the bar fills, in its own order)
-  bigTiles(b).forEach(([x, y], i) => { if (order.indexOf(i) >= shown || !im) return; const lx = (x - b.bx) * TS, ly = (y - b.by) * TS; g.drawImage(im, b.p * 32 + lx, ly, TS, TS, ox + lx, oy + ly, TS, TS); });
-  if (!b.won) {   // the bar over it: how much is uncovered (gently pulsing while nobody's on it)
+  bigTiles(b).forEach(([x, y]) => { const lx = (x - b.bx) * TS, ly = (y - b.by) * TS;
+    if (bigDugAt(x, y)) { if (im) g.drawImage(im, b.p * 32 + lx, ly, TS, TS, ox + lx, oy + ly, TS, TS); return; }   // (bone where it's dug)
+    g.globalAlpha = 0.55 + 0.35 * Math.sin(now * 5); g.strokeStyle = '#ffd24a'; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(ox + lx + 2.5, oy + ly + 2.5, TS - 5, TS - 5); g.setLineDash([]); g.globalAlpha = 1;   // a spot still to dig: marked
+  });
+  if (bigReady() && !b.won) {   // the bar over it: how much is uncovered (gently pulsing while nobody's on it)
     const w = 28, X = Math.round(ox + TS - w / 2), Y = Math.round(oy - 7), f = bigProg();
     g.fillStyle = 'rgba(40,28,22,.75)'; g.fillRect(X - 1, Y - 1, w + 2, 5); g.fillStyle = '#c9b896'; g.fillRect(X, Y, w, 3);
     g.globalAlpha = (b.n | 0) > 0 || A && A.fossil ? 1 : 0.7 + 0.3 * Math.sin(now * 4); g.fillStyle = '#e0a03a'; g.fillRect(X, Y, Math.round(w * f), 3); g.globalAlpha = 1;

@@ -9,6 +9,7 @@ const HOLE_LIFE = 50000;   // ms a dug hole stays before it refills (the game's 
 const LOCK_LIFE = 60000;
 function friendKey(k) { let a = 0x811c9dc5, b = 0x01000193; for (let i = 0; i < k.length; i++) { const c = k.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b + c, 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }   // a short stand-in for an account's key
 const AFK_MS = 60000;   // ms without input after which a game counts as away (the game's NET_AFK, js/net.js): another device may then take the account over
+const BIG_CORNER = 300000;   /* ms to dig its other three spots (12 Dec: the dig-together starts once all four are dug) */
 const BIG_LIFE = 150000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
 const BIG_NEED = 180, BIG_ACTIVE = 4000, BIG_GAP = 2.5, BIG_AFTER = 5000;   // its uncovered bar (the game's BIG.need ...): seconds of digging to fill; N players digging at once (a go within BIG_ACTIVE ms) count sqrt(N) times one; one go credits at most BIG_GAP s; once full it stays BIG_AFTER ms
 const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
@@ -274,7 +275,7 @@ export class Island extends DurableObject {
         const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
         const a = AREAS.has(m.a) ? m.a : null, bx = int(m.bx, 0, 4096), by = int(m.by, 0, 4096), pc = int(m.p, 0, BIG_PIECES - 1); if (!a || bx == null || by == null || pc == null) return;
         const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
-        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_LIFE, who: p.name, prog: 0, last: {}, won: false }; this.ctx.storage.put('big', this.big);
+        this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_CORNER, who: p.name, prog: 0, last: {}, won: false }; this.ctx.storage.put('big', this.big);
         this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
       }
       case 'wish': {   // coins tossed in the wishing well: they count for the whole island; when the pot is full the wish comes true (a blessing for everyone) and the next one starts, bigger
@@ -289,7 +290,7 @@ export class Island extends DurableObject {
         const out = { t: 'seas', s: this.seasPub() }; this.send(ws, out); this.cast(ws, out); return;
       }
       case 'bigwork': {   // a go at the big find: credit the seconds since this player's last go (at most BIG_GAP), shared out over everyone digging now (sqrt: more hands, faster, but not instantly)
-        const b = this.big; if (!this.bigPub() || b.won) return; const now = Date.now(), k = p.key || p.id; b.last = b.last || {};
+        const b = this.big; if (!this.bigPub() || b.won || b.dug.length < 4) return; const now = Date.now(), k = p.key || p.id; b.last = b.last || {};
         const c = b.last[k] ? Math.min(BIG_GAP, (now - b.last[k]) / 1000) : 1; b.last[k] = now;
         const n = Math.max(1, Object.values(b.last).filter(t => now - t < BIG_ACTIVE).length), was = Math.floor((b.prog || 0) / BIG_NEED * 100);
         b.prog = (b.prog || 0) + c / Math.sqrt(n); if (b.prog >= BIG_NEED) { b.won = true; b.until = Math.min(b.until, now + BIG_AFTER); }
@@ -299,7 +300,7 @@ export class Island extends DurableObject {
       }
       case 'bigdug': {   // one of its spots dug
         const b = this.bigPub(), tx = int(m.tx, 0, 4096), ty = int(m.ty, 0, 4096); if (!b || tx == null || ty == null || tx < b.bx || tx > b.bx + 1 || ty < b.by || ty > b.by + 1) return;
-        if (!this.big.dug.some(d => d[0] === tx && d[1] === ty)) { this.big.dug.push([tx, ty]); this.ctx.storage.put('big', this.big); }
+        if (!this.big.dug.some(d => d[0] === tx && d[1] === ty)) { this.big.dug.push([tx, ty]); if (this.big.dug.length >= 4 && !this.big.go) { this.big.go = true; this.big.until = Date.now() + BIG_LIFE; } this.ctx.storage.put('big', this.big); }   /* all four dug: its clock starts */
         this.cast(ws, { t: 'big', b: this.bigPub() }); return;
       }
       case 'dig': case 'dug': case 'undig': {
