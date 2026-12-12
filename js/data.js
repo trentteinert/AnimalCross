@@ -4,7 +4,8 @@ const $ = s => document.querySelector(s);
 // Playtest build: friends get the game only. The editor and the test options in the address (?edit, ?hour=, ?rain=...) work on your own computer, or anywhere with ?dev added
 const PLAYTEST_LOCK = false;   // false while you are still building the world: the editor and test options work everywhere. Set it to true before sending the link to testers
 const DEV = !PLAYTEST_LOCK || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname) || /[?&]dev(&|$)/.test(location.search);
-const BUILD = 'Playtest 1 (2026-12-03)';   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
+const BUILD = 'Playtest 1 (2026-12-03)';
+try { const lv = document.getElementById('lver'); if (lv) lv.textContent = BUILD; } catch (e) { }   // (on the loading screen too, 12 Dec)   // shown in the corner and in Settings > Feedback: change it each time you send testers a new version
 const NET_SERVER = 'wss://littledig-server.angelasbirthday.workers.dev';   // the multiplayer server once it is deployed, e.g. 'wss://littledig-server.<you>.workers.dev' (server/README.md). Empty: everyone plays on their own
 const NET_URL = (() => { const q = new URLSearchParams(location.search).get('net'); if (q != null) return q; if (location.protocol !== 'file:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return 'ws://127.0.0.1:8787/island/main'; return NET_SERVER ? NET_SERVER.replace(/\/$/, '') + '/island/main' : ''; })();   // (?net=<url> tries another server; ?net= plays alone)
 const SB_URL = 'https://fdlkvjxsxconlmgtonee.supabase.co', SB_KEY = 'sb_publishable_Wp0BATmh-dnDvbc9nITsUQ_NcEljXtb';   // accounts and cloud saves (Supabase: js/auth.js). The publishable key is meant to be public; never put the secret key here

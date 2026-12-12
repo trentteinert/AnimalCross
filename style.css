@@ -764,3 +764,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 .crhint{display:block;margin-top:9px;font-size:13px;color:#8a7560;font-weight:700}
 .shop2 .rslot .rsoon{font-style:normal;font-size:max(8px,calc(var(--cu)*2.6*var(--tx,1)));line-height:1.05;text-align:center;color:#8a5216;font-weight:700;text-transform:uppercase;letter-spacing:.02em;padding:0 8%}
 .shop2 .rkline{display:flex;align-items:center;gap:.5em;font-style:normal;white-space:nowrap}.shop2 .rkbar{flex:1;display:flex}.shop2 .rkbar .tkbar{flex:1;width:auto}
+#loading .lver{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:14px;color:#4a3d35;letter-spacing:.04em;z-index:1}

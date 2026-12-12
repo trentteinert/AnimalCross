@@ -65,7 +65,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 AUTH.afterLogin = async function () { AUTH.syncing = true; try { await AUTH.sync(true); } finally { AUTH.syncing = false; } };
 const playTime = d => (d && d.stats && d.stats.time) || 0, mins = d => Math.round(playTime(d) / 60);
 AUTH.adopt = function (data) {   // play from this save: written to the device, then the page starts again. Nothing may save over it on the way out (SAVE_LOCK), or push this device's old save to the cloud
-  SAVE_LOCK = true; AUTH.ready = false; clearTimeout(saveTimer);
+  SAVE_LOCK = true; AUTH.ready = false; clearTimeout(saveTimer); const ld = document.getElementById('loading'); if (ld) ld.classList.remove('hidden');   // (back to the loading screen at once: no flash of the game before it starts again)
   try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } } catch (e) { }
   location.reload();
 };
@@ -90,7 +90,8 @@ AUTH.push = async function (force) {   // the save, up to the cloud (every 10 se
   try { const t = await AUTH.token(); if (!t) return false; const uid = AUTH.s.user.id;
     const q = await AUTH.req('/rest/v1/saves?select=rev:data->rev&user_id=eq.' + uid, null, t, 'GET'), cr = (q && q[0] && q[0].rev) | 0;
     if (cr > (AUTH.base | 0)) { const rows = await AUTH.req('/rest/v1/saves?select=data&user_id=eq.' + uid, null, t, 'GET'), d = rows && rows[0] && rows[0].data; if (d) { d.uid = uid; try { sessionStorage.setItem('littledig.synced', '1'); } catch (e) { } AUTH.adopt(d); return false; } }
-    S.rev = Math.max(cr, revOf(S)) + 1; const body = JSON.stringify({ user_id: uid, data: S, updated_at: new Date().toISOString() });
+    S.rev = Math.max(cr, revOf(S)) + 1; if (!SAVE_LOCK) try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }   // (12 Dec) the new number is kept on this device first: closing the app, the upload went through but the page was gone before it could store it, so the next start found the cloud 'newer' and reloaded (the loading screen, the game flashing, then loading again)
+    const body = JSON.stringify({ user_id: uid, data: S, updated_at: new Date().toISOString() });
     const r = await fetch(SB_URL + '/rest/v1/saves', { method: 'POST', keepalive: body.length < 60000, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body });
     if (r.ok) { AUTH.base = S.rev; AUTH.sent = JSON.stringify(S); AUTH.okAt = Date.now(); AUTH.status = 'Saved ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); saveState(); return true; }
     AUTH.status = 'Could not save (' + r.status + ')'; return false;

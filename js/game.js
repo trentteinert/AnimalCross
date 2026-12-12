@@ -674,7 +674,7 @@ function boot() {
     if (S.pos && S.pos.area === AREA && !qs.has('area') && S.pos.x > 0 && S.pos.y > 0 && S.pos.x < PW && S.pos.y < PH && !blockedAt(S.pos.x, S.pos.y, 3, 3, true)) { ME.x = S.pos.x; ME.y = S.pos.y; ME.dir = S.pos.dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; }   // back where you were
     AUTH.start(); setInterval(savePos, 3000); addEventListener('pagehide', savePos); document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
     if (typeof DAILY !== 'undefined') setTimeout(DAILY.check, LOAD_MIN + 300);   // the daily reward (its tap also turns the sound on)
-    loadProgress(1); if (!qs.has('loadhold')) setTimeout(() => $('#loading').classList.add('hidden'), Math.max(250, LOAD_MIN - (performance.now() - t0))); requestAnimationFrame(loop);
+    loadProgress(1); if (!qs.has('loadhold')) { const tu = performance.now(), off = () => (typeof AUTH !== 'undefined' && AUTH.syncing && performance.now() - tu < 3000) ? setTimeout(off, 100) : $('#loading').classList.add('hidden'); setTimeout(off, Math.max(250, LOAD_MIN - (performance.now() - t0))); }   // (signed in: the loading screen stays while the save is checked against the cloud, up to 3 s, so a newer save from another device loads behind it) requestAnimationFrame(loop);
     if (!S.created && (S.tut | 0) >= 99) setTimeout(() => UI.openMe(true), 600);   // (a new player is asked for a name and look once the walkthrough is done: js/tutorial.js)
     if (src === 'draft') UI.toast('Playing your draft map', 'info');
     window.__game = { get ME() { return ME; }, get A() { return A; }, S, W, NPCS, get target() { return target; } };
