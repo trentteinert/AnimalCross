@@ -294,13 +294,14 @@ HUD.sheet = function (type, o) {
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${esc(o.title)}</b><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`
     + tabs.map(([id, l], k) => `<button class="ctab${id === o.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="${o.tabAct}:${id}" style="${cp(11 + k * (tw + 1), ty, tw, 9)}">${l}</button>`).join('')
     + `<i class="cpanel" style="${cp(7, py, W - 14, ph)}"></i>`;
-  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.range ? Math.min(70, W - 70) : r.btn.w || 27;
+  rows.forEach((r, k) => { const y = py + 4 + k * rp, bw = r.range ? Math.min(70, W - 70) : r.btn ? r.btn.w || 27 : 0;
     h += `<div class="stx" style="${cp(12, y + 1, W - 26 - bw, 11)}"><b>${r.name}</b>${r.sub ? `<small${r.range ? ` id="${r.range.id}v"` : ''}>${r.sub}</small>` : ''}</div>`
-      + (r.range ? `<input type="range" class="crange" id="${r.range.id}" min="0" max="${r.range.n - 1}" step="1" value="${r.range.v}" style="${cp(W - 12 - bw, y + 1, bw, 11)}">` : `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`)
+      + (r.range ? `<input type="range" class="crange" id="${r.range.id}" min="0" max="${r.range.n - 1}" step="1" value="${r.range.v}" style="${cp(W - 12 - bw, y + 1, bw, 11)}">` : !r.btn ? '' : `<button class="spill wide${r.btn.cls ? ' ' + r.btn.cls : ''}${r.btn.dis ? ' dis' : ''}"${r.btn.id ? ` id="${r.btn.id}"` : ''} ${r.btn.dis ? '' : `data-act="${r.btn.act}"`} style="${cp(W - 12 - bw, y + 1, bw, 11)}">${r.btn.label}</button>`)
       + (k < rows.length - 1 ? `<i class="sline" style="${cp(12, y + 14, W - 24, 1)}"></i>` : ''); });
   if (o.body) h += o.body(W, py, ph);
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'set2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
 };
+const CAM_NAMES = ['Normal', 'Further out'];
 const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['acct', 'Account'], ['data', 'Data'], ['fb', 'Feedback']];
 // ---- playtest feedback: a few questions and the player's numbers, copied to send back (Settings > Feedback) ----
 const FB_QUESTIONS = ['What did you do first, and was it clear what to do next once the walkthrough ended?', 'Did digging (and the catch bar) feel good? What was the best moment?', 'Were the finds exciting? Did you care how intact they were?',
@@ -347,13 +348,14 @@ function copyText(t, ok) {
 HUD.p_set = function () {
   const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
-      { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Stuck?', sub: 'Back to where you start', btn: { label: 'Unstuck', act: 'unstuck' } }]
-    : tab === 'look' ? [tg('Lighting', S.light !== false, 'hset:light'), tg('Object shadows', S.objShadow === true, 'hset:shadow'), tg('Edge light', S.rim !== false, 'hset:rim'), tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
+      { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Camera', sub: CAM_NAMES[S.camZoom | 0], range: { id: 'camz', n: CAM_ZOOMS.length, v: S.camZoom | 0 } },
+      ...((S.tut | 0) < 99 ? [{ name: 'Skip the walkthrough', sub: 'For players who know the ropes', btn: { label: 'Skip', act: 'tutskip', w: 27 } }] : []), { name: 'Stuck?', sub: 'Back to where you start', btn: { label: 'Unstuck', act: 'unstuck' } }]
+    : tab === 'look' ? [tg('Object shadows', S.objShadow === true, 'hset:shadow'), { name: 'High contrast character', sub: 'An outline so you stand out', btn: { label: S.hiCon ? 'On' : 'Off', act: 'hset:hicon', cls: S.hiCon ? 'on' : '' } }, tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
       : [{ name: 'Account', sub: AUTH.on() ? 'Keep your progress online' : 'Not set up yet', btn: { label: 'Sign in', act: 'acctopen', cls: 'go', w: 27 } }])
-    : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Suggest an idea', sub: 'It goes to #suggestions', btn: { label: 'Suggest', act: 'fbidea', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Give feedback', sub: FEEDBACK_URL ? 'Opens a short form' : 'Copies questions to answer', btn: { label: FEEDBACK_URL ? 'Open' : 'Copy', act: 'fbgive', cls: 'go', w: 27 } }, { name: 'Version', sub: BUILD + ' · Font: m6x11 by Daniel Linssen', btn: { label: 'Copy', act: 'fbstats', w: 27 } }]
+    : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Suggest an idea', sub: 'It goes to #suggestions', btn: { label: 'Suggest', act: 'fbidea', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Credits', sub: 'Font: m6x11 by Daniel Linssen' }]
     : [...(DEV ? [tg('Unlimited coins', !!S.infCoins, 'hset:coins')] : []), { name: 'Equipment numbers', sub: 'What your gear works out to', btn: { label: 'Open', act: 'eqdbg', w: 27 } }, { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
-  HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 5 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
+  HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 7 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
 // (the chat window: HUD.p_chat in js/chat.js)
 const EMOTES = ['wave', 'smile', 'laugh', 'party', 'grin', 'cry', 'thumbs', 'heart'];   // drawn in tools/src/Emoji_pop_out_art.aseprite (assets/ui/emoji/e_<name>.png)
@@ -400,10 +402,12 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
+    case 'tutskip': S.tut = 99; saveState(); UI.close(); UI.toast('Walkthrough skipped. Happy digging!', 'info'); if (typeof TASKS !== 'undefined') setTimeout(() => TASKS.achCheck(true), 1500); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
       if (p1 === 'digmark') S.digMark = !S.digMark;
+      if (p1 === 'hicon') S.hiCon = !S.hiCon;
       if (p1 === 'coins') { S.infCoins = !S.infCoins; if (S.infCoins) { S.coinsReal = S.coins | 0; S.coins = INF_COINS; } else { S.coins = S.coinsReal | 0; delete S.coinsReal; } HUD.drawStats(); }   // (testing: your own coins come back when it is turned off)
       if (p1 === 'lefty') { S.lefty = !S.lefty; document.body.classList.toggle('lefty', S.lefty); }
       if (p1 === 'light') { S.light = !(S.light !== false); FEATURES.light = S.light; }
@@ -434,7 +438,8 @@ HUD.buffs = function () {   // the boosts running now, under the clock: the lunc
 };
 // the UI size slider: the percentage follows your finger; the new size goes on when you let go (so the window doesn't move under you while you drag)
 document.addEventListener('input', e => { if (e.target.id !== 'uisz') return; const v = document.getElementById('uiszv'); if (v) v.textContent = Math.round(UI_SCALES[+e.target.value] * 100) + '%'; });
-document.addEventListener('change', e => { if (e.target.id !== 'uisz') return; S.uiStep = +e.target.value; saveState(); HUD.fit(); HUD.drawStats(); if (UI.cur === 'hset') HUD.p_set(); sfx('pop'); });
+document.addEventListener('input', e => { if (e.target.id !== 'camz') return; S.camZoom = +e.target.value; resize(); });   // (Settings > Camera: the view steps out as you slide)
+document.addEventListener('change', e => { if (e.target.id === 'camz') { saveState(); HUD.p_set(); return; } if (e.target.id !== 'uisz') return; S.uiStep = +e.target.value; saveState(); HUD.fit(); HUD.drawStats(); if (UI.cur === 'hset') HUD.p_set(); sfx('pop'); });
 HUD.openLogAt = function (id) {   // (the museum's cases open the log at their find)
   if (!ITEM[id]) return; HP.tab = ITEM[id].cat || HP.tab; HP.detail = id; HP.tier = 0; UI.plaque(null); if (UI.isOpen) UI.close(); HUD.p_log(); sfx('pop');
 };

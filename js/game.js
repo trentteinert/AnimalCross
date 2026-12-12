@@ -95,13 +95,20 @@ function sfx(n) { if (!S.sound || !AC) return; if (NSFX[n]) { try { NSFX[n](); }
 const vib = ms => { try { if (APP.on) { APP.buzz(ms); return; } if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) { } };
 
 // ---- canvas ---------------------------------------------------------------
+function outlineOf(sp) {   // (12 Dec, Settings > High contrast character) a dark 1px outline round your character, so you stand out from busy ground
+  if (sp._ol) return sp._ol; const w = sp.width + 2, h = sp.height + 2, c = mk(w, h), src = mk(w, h); src.g.drawImage(sp, 1, 1); const a = src.g.getImageData(0, 0, w, h).data, o = c.g.createImageData(w, h), d = o.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (a[(y * w + x) * 4 + 3] > 40) continue; let n = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[(Y * w + X) * 4 + 3] > 40) n = true; } if (n) { const i = (y * w + x) * 4; d[i] = 24; d[i + 1] = 16; d[i + 2] = 12; d[i + 3] = 255; } }
+  c.g.putImageData(o, 0, 0); return sp._ol = c;
+}
+const CAM_ZOOMS = [1, 0.75];   // (12 Dec, Settings > Camera) how close the camera is: normal, or a bit further out (any further and the names get too small to read)
 const RSZ = { w: -1, h: -1 };
 function resize() {
   RSZ.w = cv.clientWidth; RSZ.h = cv.clientHeight;
   DPR = Math.max(1, Math.min(2, Math.floor(window.devicePixelRatio || 1)));   // at most 2 drawn pixels per screen pixel: a 3x phone would draw 2.25 times as many for no gain (a world pixel is still a whole number of drawn pixels, so the art stays crisp)
   const r = cv.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight;   // the canvas fills the page by CSS; its size is read back from the page, so it matches exactly on phones with browser bars, notches and folding screens
   cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR);   // rounded up, and the world is drawn over the whole buffer, so no strip at the edge is left unpainted
-  Z = Math.max(2, Math.round(Math.min(w, h * 0.62) / 190)); VW = cv.width / (DPR * Z); VH = cv.height / (DPR * Z);
+  const k = S.camZoom | 0, base = Math.max(2, Math.round(Math.min(w, h * 0.62) / 190)), px = base * DPR;   // screen pixels per art pixel, at the normal zoom
+  Z = k ? Math.max(2, Math.min(px - k, Math.round(px * (CAM_ZOOMS[k] || 1)))) / DPR : base; VW = cv.width / (DPR * Z); VH = cv.height / (DPR * Z);   // (zoomed out: still whole screen pixels per art pixel, so the art stays crisp; each step further out than the last)
 }
 
 // ---- input ----------------------------------------------------------------
@@ -363,9 +370,9 @@ function drawChar(e, cx, cy, now) {
   if (wy != null) { g.save(); g.beginPath(); g.rect(-1000, -1000, 3000, 1000 + wy); g.clip(); }   // only what is above the water is drawn normally
   if (anim) {
     const dd = digging ? A.dir : rdig ? rdig[1] : holding.pose.dir, fi = digging ? digFrameE(A) : rdig ? clamp(+rdig[2] | 0, 0, 11) : DIGE.reward[3];
-    { const ds0 = digSprite(dd, fi, e === ME ? null : e.look), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy]; }
+    { const ds0 = digSprite(dd, fi, e === ME ? null : e.look), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); if (e === ME && S.hiCon) g.drawImage(outlineOf(ds), qx - 1, qy - 1); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy]; }
     if (digging && A.ph === 'catch' && A.res) { const ob = digObjAt(dd, fi), ic = itemIcon(A.res.id, A.res.tier), ox = Math.round(e.x - anim.ax - cx), oy = Math.round(e.y - anim.ay - cy); if (ob) { g.drawImage(ic, Math.round(ox + ob.x - ic.width / 2), Math.round(oy + ob.y - ic.height / 2)); g.drawImage(digBlob(dd, fi, A.rv || 0), ox, oy); } }   // the find sits under the dirt blob, which is brushed away pixel by pixel
-  } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy]; }
+  } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); if (e === ME && S.hiCon) g.drawImage(outlineOf(spr), qx - 1, qy - 1); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy]; }
   if (wy != null) {
     g.restore(); const im = e._last;
     if (im) { g.save(); g.beginPath(); g.rect(im[1] - 2, wy, im[0].width + 4, 60); g.clip(); g.globalAlpha = 0.4; g.drawImage(waterTint(im[0]), im[1], im[2]); g.restore(); }   // under the surface you are only a dark, bluish shape
@@ -658,7 +665,7 @@ function boot() {
   const t0 = performance.now(); loadState(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150)); for (const ev of ['pageshow', 'focus']) addEventListener(ev, () => { resize(); setTimeout(resize, 300); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { resize(); setTimeout(resize, 300); } });   // (back in the app: measured again) if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   loadAssets(failed => {
   if (failed.length) console.error('Missing assets:', failed.join(', '));
-  loadProgress(0.8); buildSprites(); if (ASSET.ok) heroInit(); buildClouds(); FEATURES.light = S.light !== false; FEATURES.shadows = S.objShadow === true; FEATURES.rim = S.rim !== false; if (!EDIT) UI.init(); loadProgress(0.9);
+  loadProgress(0.8); buildSprites(); if (ASSET.ok) heroInit(); buildClouds(); FEATURES.light = true;   /* (12 Dec: lighting is always on; the setting is gone) */ FEATURES.shadows = S.objShadow === true; FEATURES.rim = false; if (!EDIT) UI.init(); loadProgress(0.9);
   setTimeout(() => prepareAtlas(() => loadMapData((map, src) => {
     initWorld(map, EDIT);
     if (EDIT) { startEditor(src); return; }

@@ -12,7 +12,7 @@ const DISCORD_URL = 'https://discord.gg/vD5n8jdD6T';   // the community server (
 const FEEDBACK_URL = '';   // a Google Form (or any page) for feedback: leave empty and "Give feedback" copies the questions and the player's stats for them to paste into a message instead
 const EDIT = DEV && /[?&]edit(&|$)/.test(location.search);
 // features switched off for now (their code and map data are kept; the editor still shows dig sites): flip to true to bring them back
-const FEATURES = { npcs: false, sites: true, fx: false, groundDetail: false, light: true, shadows: false, rim: true };   // fx = day/night tint, rain, clouds, vignette, water ripples, light glows: off so the art is seen exactly as painted; groundDetail = the generated grass tufts, soft tonal patches and tiny flowers on the ground
+const FEATURES = { npcs: false, sites: true, fx: false, groundDetail: false, light: true, shadows: false, rim: false };   /* (12 Dec: the edge light is off for everyone; Settings > High contrast character outlines you instead) */   // fx = day/night tint, rain, clouds, vignette, water ripples, light glows: off so the art is seen exactly as painted; groundDetail = the generated grass tufts, soft tonal patches and tiny flowers on the ground
 const MAP_DRAFT_KEY = 'littleisland.map.draft';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
