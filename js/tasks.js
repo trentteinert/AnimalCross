@@ -219,19 +219,22 @@ UI.openTasks = function (again) {
 };
 
 // ---- achievements (opened from the Collection Log) ----
-const AW = { tab: 'dig' };
+const AW = { tab: 'dig', open: null, info: '' };
 UI.openAch = function (again) {
   TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!S.ach[a.id] - !!S.ach[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
+  AW.info = ''; if (AW.open && !list.some(a => a.id === AW.open)) AW.open = null;
   const rows = list.map(a => { const done = !!(S.ach && S.ach[a.id]), v = Math.min(a.goal, a.val() | 0), rw = [a.c ? a.c + ' coins' : a.x ? a.x + ' XP' : '', a.extra || '', a.pts + ' rank pt' + (a.pts > 1 ? 's' : '')].filter(Boolean).join(' · ');
-    return { pic: `<img class="achpic${done ? '' : ' dim'}" src="assets/ui/hud/ic_ach.png" alt="${done ? 'Earned' : 'Not yet'}">`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) + (done ? '' : v + '/' + a.goal + ' · ') : ''}${esc(a.d)}`, btn: { label: done ? 'Done' : a.c ? `<img src="assets/ui/hud/ic_gold.png" alt="coins" style="height:1em;vertical-align:-.15em;image-rendering:pixelated">${a.c}` : a.x ? a.x + ' XP' : rw, act: 'lbnop', w: 34, cls: done ? 'go' : '' } }; });   // (12 Dec: the reward was at the end of the line and cut off with "…": now it's on the button, the count in front)
+    if (AW.open === a.id) AW.info = `<b>${esc(a.n)}</b>: ${esc(a.d)}. ` + (done ? 'Earned!' : a.goal > 1 ? `${v} of ${a.goal}.` : 'Not yet.') + ` Reward: ${esc(rw)}.`;   // (tapped: its whole text in the note under the list, 12 Dec)
+    return { act: 'achx:' + a.id, on: AW.open === a.id, pic: `<img class="achpic${done ? '' : ' dim'}" src="assets/ui/hud/ic_ach.png" alt="${done ? 'Earned' : 'Not yet'}">`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) + (done ? '' : v + '/' + a.goal + ' · ') : ''}${esc(a.d)}`, btn: { label: done ? 'Done' : a.c ? `<img src="assets/ui/hud/ic_gold.png" alt="coins" style="height:1em;vertical-align:-.15em;image-rendering:pixelated">${a.c}` : a.x ? a.x + ' XP' : rw, act: 'lbnop', w: 34, cls: done ? 'go' : '' } }; });   // (12 Dec: the reward was at the end of the line and cut off with "…": now it's on the button, the count in front)
   const got = ACH.filter(a => S.ach && S.ach[a.id]).length;
-  UI.listWin('ach', { title: 'Achievements', icon: 'assets/ui/hud/ic_ach.png', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
-    note: `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
+  UI.listWin('ach', { title: 'Achievements', icon: 'assets/ui/hud/ic_ach.png', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: AW.info ? 28 : 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
+    note: AW.info ? AW.info + ' <i class="sub">(tap it again to close)</i>' : `Rank <b>${rankTitle(ri)}</b>: ${pts} points` + (nx ? `, ${nx[0] - pts} more for ${nx[1]}` : ', the top rank!') + '. Harder achievements give more points.', pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
   if (!again) sfx('pop');
 };
 UI.taskClick = function (a, p, p2) {
   if (a === 'tbtab') { TB.tab = p; UI.openTasks(true); return true; }
   if (a === 'tclaim') { taskClaim(p, p2); return true; }
   if (a === 'achtab') { AW.tab = p; UI.openAch(true); return true; }
+  if (a === 'achx') { AW.open = AW.open === p ? null : p; UI.openAch(true); sfx('pop'); return true; }   // (tap an achievement: its whole text below the list)
   return false;
 };
