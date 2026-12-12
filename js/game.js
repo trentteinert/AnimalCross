@@ -227,7 +227,7 @@ function tick(dt) {
   timeNow = performance.now() / 1000;
   // indoors there is no sun
   { const et = elevAt(ME.x, ME.y) + (ME.elevZ || 0); ME.elev = ME.elev == null ? et : ME.elev + (et - ME.elev) * Math.min(1, dt * 18); }   // you rise as you climb steps
-  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof petsTick === 'function') petsTick(dt, performance.now() / 1000); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
+  updateWet(dt); if (typeof bldgTick === 'function') bldgTick(dt); if (typeof petsTick === 'function') petsTick(dt, performance.now() / 1000); if (typeof sky === 'function') sky(dt); NET.tick(dt); zoneWatch(); INDOOR = typeof bldgIn === 'function' && ME ? bldgIn(ME.x, ME.y) : null; SUN = FEATURES.light && W.theme !== 'museum' ? sunAmt(hourNow()) : 1; checkExits(); const night = isNight(); updateMe(dt);
   target = findTarget(); updateAct(dt); if (A) target = null; TUT.tick(); document.body.classList.toggle('busy', !!(A && A.k === 'dig'));   // (while digging the side buttons are off: no window opens by mistake)
   if (ME.bt > 0) { ME.bt -= dt; if (ME.bt <= 0) ME.bubble = null; }
   const st = actState();
@@ -561,6 +561,7 @@ function render(now) {
   if (rain) { g.fillStyle = 'rgba(190,215,240,0.55)'; for (let i = 0; i < 90; i++) { const sp = 150 + hash2(i, 3, 5) * 70, x = (hash2(i, 1, 5) * (VW + 40) + now * 30) % (VW + 40) - 20, y = (hash2(i, 2, 5) * VH + now * sp) % VH; g.fillRect(Math.round(x), Math.round(y), 1, 4); } }
   if (fxOn()) fxVignette();
   }
+  if (typeof indoorFlicker === 'function') indoorFlicker(cx, cy, now);   // (Bits 'n Bobs' dodgy light: js/light.js)
   // text layer
   g.textAlign = 'center'; g.font = '6px "m6x11", monospace'; g.lineJoin = 'round';
   drawHoldText(cx, cy);

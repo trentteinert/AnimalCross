@@ -255,3 +255,4 @@ Decided against: separate museum spots per tier · player camp/house · fossil r
   Full: everyone +25% XP for 24 h (HUD pill), contributors +3 gems (on their next visit if away). Achievement Wishful Thinking (10,000 tossed). Needs the server deploy.
 - Sim with all of it (average player, tossing spare coins): level 5 0.26 h, Steel 1.4 h, Gold 4 h, Diamond 11.5 h; coins and levels now arrive together.
 - (later) The well is a single press: 1 coin, no window, a 'Plink! Wish k: n / goal' floater (WISH.gap 0.35 s; server 250 ms). First wish 1,000 coins (+25% each). XP-for-coins and the toss window are gone. Achievement: 100 coins tossed.
+- Indoors (js/light.js): the building you're in is cut out of the night tint (INDOOR), so shops are lit at night; Bits 'n Bobs' tube flickers (flickerK: stutters, brown-outs, a rare near-blackout).

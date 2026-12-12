@@ -67,10 +67,31 @@ function lightOverlay(q, now) {   // per pixel: how much does each light (that f
 const EC = document.createElement('canvas'), EG = EC.getContext('2d'), MC = document.createElement('canvas'), MG = MC.getContext('2d');
 let ENT_ON = false, LORD = [], LIGHT_VIS = false;
 const EM = { c: document.createElement('canvas') }; EM.g = EM.c.getContext('2d');
+// Indoors (11 Dec): the shops are lit inside whatever the hour. The building you are in is cut out of the night tint (the street outside stays dark),
+// and Bits 'n Bobs has a dodgy fluorescent tube: steady, then stutters, the odd longer brown-out (indoorFlicker, after everything is drawn).
+let INDOOR = null;   // the building you are standing in (js/game.js sets it each tick)
+function indoorRect(cx, cy) { const o = INDOOR; if (!o || !o.spr) return null; const s = o.spr, x0 = o.x - s.ax, top = s.inTop != null ? o.y - s.ay + s.inTop : o.Y0 - BACK_H; const l = o.X0 != null ? Math.max(x0, o.X0 - WALL_T - 2) : x0, r = o.X1 != null ? Math.min(x0 + s.width, o.X1 + WALL_T + 2) : x0 + s.width; return [l - cx, top - cy, r - l, o.y + 2 - top]; }   // (from the top of the back wall down: not the grass where the roof was)   // its box on screen (view units)
+function nightFill(ctx, x, y, w, h, cx, cy, T) {   // fill the night tint over (x, y, w, h), leaving the building you are in out of it (T: view -> canvas, when ctx draws in canvas pixels)
+  const r = indoorRect(cx, cy); if (!r) { ctx.fillRect(x, y, w, h); return; }
+  let [rx, ry, rw, rh] = r; if (T) { rx = T.a * rx + T.e; ry = T.d * ry + T.f; rw *= T.a; rh *= T.d; }
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh)); ctx.fill('evenodd');
+}
+const FLICK = { next: 0, until: 0, kind: 0 };
+function flickerK(now) {   // how bright the tube is now (1 = steady)
+  if (now > FLICK.until && now > FLICK.next) { const r = Math.random(); FLICK.kind = r < 0.7 ? 1 : r < 0.93 ? 2 : 3; FLICK.until = now + (FLICK.kind === 1 ? 0.15 + Math.random() * 0.45 : FLICK.kind === 2 ? 0.8 + Math.random() * 1.2 : 0.12); FLICK.next = FLICK.until + 1.5 + Math.random() * 6; }
+  if (now > FLICK.until) return 1;
+  if (FLICK.kind === 1) return Math.sin(now * 70) + Math.sin(now * 23) > 0.3 ? 1 : 0.5;   // a stutter
+  if (FLICK.kind === 2) return 0.72 + 0.06 * Math.sin(now * 90) + (Math.random() < 0.08 ? -0.2 : 0);   // a brown-out, buzzing
+  return 0.3;   // it nearly goes out
+}
+function indoorFlicker(cx, cy, now) {
+  if (!INDOOR || INDOOR.v !== 'bits') return; const k = flickerK(now); if (k > 0.98) return; const r = indoorRect(cx, cy);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${Math.round(k * 236)},${Math.round(k * 248)},${Math.round(k * 222)})`; g.fillRect(Math.round(r[0]), Math.round(r[1]), r[2], r[3]); g.globalCompositeOperation = 'source-over';
+}
 function nightTint() { if (W.theme === 'museum') return null; const tc = tintAt(hourNow()).map(v => Math.round(255 - (255 - v) * 0.72)); return tc[0] + tc[1] + tc[2] < 750 ? tc : null; }
 function lightGround(cx, cy, now) {
   if (!FEATURES.light) return; const tc = nightTint(); LIGHT_VIS = SUN < 0.9 && LIGHTS.some(L => L.k > 0.02 && L.x > cx - L.r - 40 && L.x < cx + VW + L.r + 40 && L.y > cy - L.r - 40 && L.y < cy + VH + L.r + 60);
-  if (tc && LIGHT_VIS) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(-2, -2, VW + 4, VH + 4); g.globalCompositeOperation = 'source-over'; }   // (with no light on screen the tint is laid over the finished frame instead, in one go: see entEnd)
+  if (tc && LIGHT_VIS) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; nightFill(g, -2, -2, VW + 4, VH + 4, cx, cy); g.globalCompositeOperation = 'source-over'; }   // (with no light on screen the tint is laid over the finished frame instead, in one go: see entEnd)
   g.globalCompositeOperation = 'lighter'; for (const L of LIGHTS) groundGlow(L, cx, cy, now); g.globalCompositeOperation = 'source-over';
 }
 const GLOW_K = { 0: 0.22, 1: 0.5, 2: 1.15, 3: 0.8, 4: 0.7, 5: 1.0, 6: 0.5 };   // how much of the light each ground takes: pale sand throws it back, grass and dirt soak it up, water barely holds it (it gets glints instead)
@@ -110,11 +131,11 @@ function charLight(e, now) {   // a person standing in a light is warmed by it (
   g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
 }
 function entEnd(cx, cy, now) {
-  if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } if (typeof glowFlush === 'function') glowFlush(); return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
+  if (!ENT_ON) { LITQ.length = 0; const tc = FEATURES.light && nightTint(); if (tc) { const T = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; nightFill(g, 0, 0, cv.width, cv.height, cx, cy, T); g.globalCompositeOperation = 'source-over'; g.setTransform(T); } if (typeof glowFlush === 'function') glowFlush(); return; }   // (the time of day's tint over ground and everything on it) ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();
   ENT_ON = false; const tc = nightTint(), w = cv.width, h = cv.height, T = EG.getTransform();   // (lost from the line above into its comment once: without it, with a light on screen nothing standing was drawn)
   if (tc) {   // tint only what is on this layer
     MG.setTransform(1, 0, 0, 1, 0, 0); MG.clearRect(0, 0, w, h); MG.drawImage(EC, 0, 0);
-    EG.setTransform(1, 0, 0, 1, 0, 0); EG.globalCompositeOperation = 'multiply'; EG.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; EG.fillRect(0, 0, w, h); EG.globalCompositeOperation = 'destination-in'; EG.drawImage(MC, 0, 0); EG.globalCompositeOperation = 'source-over'; EG.setTransform(T);
+    EG.setTransform(1, 0, 0, 1, 0, 0); EG.globalCompositeOperation = 'multiply'; EG.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`; nightFill(EG, 0, 0, w, h, cx, cy, T); EG.globalCompositeOperation = 'destination-in'; EG.drawImage(MC, 0, 0); EG.globalCompositeOperation = 'source-over'; EG.setTransform(T);
   }
   // light and glow-in-the-dark are laid down in drawing order on a layer of their own: whatever is drawn after a lit prop (a person standing in front of it...) cuts its light away
   if (EM.c.width !== w || EM.c.height !== h) { EM.c.width = w; EM.c.height = h; }
