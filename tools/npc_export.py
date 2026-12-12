@@ -35,3 +35,11 @@ for pid, rows in PETS.items():
     out.save('assets/chars/pet_%s.png' % pid); meta['pets'][pid] = {'w': cw, 'h': ch, 'n': len(F), 'rows': order}
 json.dump(meta, open('assets/chars/npc.json', 'w'))
 print(meta['pets'])
+
+# Kudo's face for the talk box (12 Dec): the layer "Kudo )", its middle frame (him facing you) -> assets/chars/kudo_front.png (js/express.js KEEPERS.Kudo.img)
+try:
+    from ase_frames import read_frames as _rf
+    _W, _H, _L, _F, _d = _rf('tools/src/Characters.aseprite')
+    _k = [i for i, l in enumerate(_L) if l['name'].startswith('Kudo')]
+    if _k and _k[0] in _F[1]: _im = _F[1][_k[0]]; _im.crop(_im.getbbox()).save('assets/chars/kudo_front.png'); print('kudo_front', _im.getbbox())
+except Exception as e: print('kudo_front: skipped', e)

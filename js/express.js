@@ -6,7 +6,7 @@ const EXPRESS_CUT = 0.6;
 const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I only keep a little for my trouble.',
   'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
 KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator'; KEEPERS.Sam.artFr = KEEPERS.Fran.artFr = KEEPERS.Curator.artFr = 1;
-KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Bob.face = 'assets/chars/face_bob.png'; KEEPERS.Bits.part = ['bits', 'bits', 0]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame each; Kudo has no sprite of his own yet)   // (faces from their own art: js/npcart.js)
+KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Bob.face = 'assets/chars/face_bob.png'; KEEPERS.Kudo.img = 'assets/chars/kudo_front.png';   // (Kudo: his front-facing frame from Characters.aseprite, tools/npc_export.py) KEEPERS.Bits.part = ['bits', 'bits', 0]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame each; Kudo has no sprite of his own yet)   // (faces from their own art: js/npcart.js)
 /* Talking heads: each townsfolk's most head-on frame of their own art, its head centred in the 20 x 20 talk-box picture.
    k.part = [building, part tag, frame] (from that shop's parts atlas, the tallest part with the tag); k.art + k.artFr (js/npcart.js) */
 function faceCut(img, sx, sy, w, h, dy) {   // dy: up or down from the head's top at 3 (not used now; kept for a tall hat)
@@ -18,6 +18,7 @@ function faceCut(img, sx, sy, w, h, dy) {   // dy: up or down from the head's to
 const _keeperFace = keeperFace;
 keeperFace = function (who) { const k = KEEPERS[who];
   if (k && k.part && !k.face) { try { const [b, tag, f, dy] = k.part, im = ASSET.img['bl_' + b + '_parts'], pr = BL.meta.b[b].parts.filter(q => q[6] === tag).sort((p, q) => q[3] - p[3])[0]; if (im && pr) k.face = faceCut(im, pr[4] + Math.min(f | 0, pr[5] - 1) * (pr[2] + 1), 0, pr[2], pr[3], dy); } catch (e) { } }
+  if (k && k.img) { if (k.imgFace) return k.imgFace; if (!k.imgEl) { k.imgEl = new Image(); k.imgEl.onload = () => { if (UI.isOpen && WIN.redraw) WIN.redraw(); }; k.imgEl.src = k.img; } if (k.imgEl.complete && k.imgEl.naturalWidth) return k.imgFace = faceCut(k.imgEl, 0, 0, k.imgEl.naturalWidth, k.imgEl.naturalHeight); }   // (its own cache: the generated face may already sit in k.face)
   if (k && k.art && typeof npcArtOk === 'function' && npcArtOk(k.art)) { if (!k.face) { const M = NPCART.meta[k.art], f = Math.min(k.artFr | 0, M.n - 1); k.face = faceCut(NPCART.img[k.art], f * M.w, 0, M.w, M.h); } return k.face; }
   return _keeperFace(who); };
 UI.openExpress = function (o) {

@@ -180,11 +180,11 @@ HUD.clogSize = function () {   // the collection log fills most of the screen at
 HUD.p_log = function () {
   const all = ALL_ART, got = all.filter(i => found(i.id)).length;
   const list = HP.tab === 'all' || !CLOG_TABS.some(t => t[0] === HP.tab) ? (HP.tab = 'all', all) : all.filter(i => S.col[i.id] && S.col[i.id].at && S.col[i.id].at[HP.tab]);
-  const { W, H, cols, rows, pw, ph } = HUD.clogSize(), PB = H - 65;   // (the Achievements bar sits inside the grid's frame, along its bottom, as the achievements window's foot does)   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
+  const { W, H, cols, rows, pw, ph } = HUD.clogSize(), PB = H - 79;   // (the bottom 14: the Achievements bar, as wide as the frame above it)   // the window fills the screen: the grid takes the room left above the fixed bottom part (picture, tiers, details)
   const gx = 7 + 4, gy = 30 + 4, slotAt = k => cp(gx + (k % cols) * 18, gy + Math.floor(k / cols) * 18, 16, 16);
   const per = cols * rows, n = Math.max(1, Math.ceil(list.length / per)), pk = 'clog/' + HP.tab, pg = WIN.page[pk] = clamp(WIN.page[pk] | 0, 0, n - 1);
   if (!HP.detail || !ITEM[HP.detail]) HP.detail = (list[0] || all[0]).id;
-  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Collection Log</b><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph + 14)}"></i><button class="spill wide" data-act="hlogach" style="${cp(11, 30 + ph + 1, W - 22, 11)}">Achievements ›</button>`;
+  let h = `<b class="ct" style="${cp(6, 4, W - 52, 12)}">Collection Log</b><span class="ccount" title="Finds logged" style="${cp(W - 46, 4, 27, 12)}">${got}/${all.length}</span><button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button><i class="cpanel" style="${cp(7, 30, pw, ph)}"></i><button class="spill wide" data-act="hlogach" style="${cp(7, H - 15, pw, 11)}">Achievements ›</button>`;
   const tw = Math.floor((W - 18 - (CLOG_TABS.length - 1)) / CLOG_TABS.length);
   CLOG_TABS.forEach(([id, l], k) => { h += `<button class="ctab${id === HP.tab ? ' on' : ''}${tw < 27 ? ' sm' : ''}" data-act="hlogtab:${id}" style="${cp(11 + k * (tw + 1), 21, tw, 9)}">${l}</button>`; });
   list.slice(pg * per, pg * per + per).forEach((i, k) => { const ok = found(i.id), show = ok || LOG_REVEAL;
@@ -197,7 +197,7 @@ HUD.p_log = function () {
   [1, 2, 3].forEach((q, k) => { if (tiered || q === 1) h += `<button class="ctier${q === t ? ' on' : ''}${tierRec(it.id, q) ? ' got' : ''}${logDone(it.id) ? ' done' : ''}${tierRec(it.id, q) || LOG_REVEAL ? '' : ' dim'}" ${tiered ? `data-act="hlogtier:${q}"` : ''} style="${cp(5 + k * 14, PB + 48, 12, 12)}">${clogPic(it.id, q, 8)}</button>`; });
   const at = c && c.at ? Object.keys(c.at).sort((a, b) => c.at[b] - c.at[a]).map(k => (SITES.find(z => z.id === k) || {}).n).filter(Boolean) : [];
   const worth = it.ex ? null : sellArt({ id: it.id, tier: t, pct: rec ? rec.best : 60 }), on = S.donP && S.donP[it.id] != null;
-  if (rec) h += `<button class="cshow" data-act="hshow:${it.id}:${t}" style="${cp(W - 38, H - 15, 32, 11)}">Show off</button>`;   // (hold it up over your head, and say so in chat)
+  if (rec) h += `<button class="cshow" data-act="hshow:${it.id}:${t}" style="${cp(W - 38, H - 29, 32, 11)}">Show off</button>`;   // (hold it up over your head, and say so in chat)
   h += `<b class="cn" style="${cp(7, PB, W - 54, 9)};color:${rar && show ? `color-mix(in srgb,${rar.c} 35%,#3a2a1e)` : '#3a2a1e'}">${show ? esc(tiered && tierName(it.id, t) ? tierName(it.id, t) + ' ' + it.name : it.name) : '???'}</b>`;
   const lines = [
     `<span class="cst">${logDone(it.id) ? 'Complete!' : tiered ? [1, 2, 3].filter(q => tierRec(it.id, q)).length + ' of 3 tiers found' : ''}</span>`,
@@ -206,7 +206,7 @@ HUD.p_log = function () {
     worth != null ? `<span>Worth about <b>${worth}g</b></span>` : `<span>For the ${esc(it.set)} exhibit</span>`,
     `<span>${it.ex ? (z => z ? 'Turns up in the ' + esc(z.n) : '')(ZONES.find(q => ZONE_EXHIBIT[q.id] === it.set)) : at.length ? 'Found in ' + esc(at.slice(0, 2).join(', ')) : 'Turns up most at ' + esc(bestOdds(it.r | 0).n)}</span>`,
     `<span>${on ? `On show (${S.donP[it.id]}%)` : 'Not in the museum yet'}</span>`];
-  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 51)}">${show ? esc(it.desc || '') : ''}</p>`;
+  h += `<div class="cinfo" style="${cp(47, PB + 11, W - 52, 36)}">${lines.join('')}</div><p class="cex" style="${cp(47, PB + 47, W - 51 - (rec ? 35 : 0), H - PB - 65)}">${show ? esc(it.desc || '') : ''}</p>`;
   const fresh = UI.cur !== 'hlog', lk = pk + ':' + pg;
   UI.open('hlog', h); if (!fresh && HP.logKey !== lk) document.querySelectorAll('#modal .cslot.new').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });   // (the new finds' ring brightens once more when you turn to another page or tab, not when you just pick a find)
   HP.logKey = lk; const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win'); sh.classList.add('clog'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; } WIN.redraw = HUD.p_log;
