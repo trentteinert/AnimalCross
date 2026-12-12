@@ -208,15 +208,25 @@ const leftTxt = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e
 const pbar = f => `<i class="tkbar"><b style="width:${Math.round(clamp(f, 0, 1) * 100)}%"></b></i>`;
 UI.openTasks = function (again) {
   const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
-  const rows = set.list.map(t => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done;
-    return { pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${t.ready ? 'Done! Claim your reward' : done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`, need: !!t.ready,
-      btn: t.ready ? { label: 'Claim', act: `tclaim:${k}:${set.list.indexOf(t)}`, w: 27, cls: 'go' } : { label: done ? 'Done' : gem(taskGems(D.c)), act: 'lbnop', w: 27, cls: done ? 'go' : '' } }; });
+  const rows = set.list.map((t, ti) => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done, gm = taskGems(D.c), xp = D.c * TASK_XPK, op = TB.open === k + ti;   // (12 Dec: like the achievements: the reward in a slot, tap a row to open it like a drop-down)
+    const more = op ? `${esc(taskDesc(t))}.<br>` + (t.ready ? 'Done! Claim it with the button.' : done ? 'Done and claimed.' : `${t.p} of ${g} so far.`) + ` Reward: ${gm} gem${gm > 1 ? 's' : ''} and ${xp} XP.` : '';
+    return { act: `tbx:${k}${ti}`, on: op, more, moreH: op ? 5 + 5 * Math.ceil((taskDesc(t).length + 44) / 50) : 0, need: !!t.ready, tid: ti,
+      pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${t.ready ? 'Done! Claim your reward' : done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`,
+      ...(t.ready ? { btn: { label: 'Claim', act: `tclaim:${k}:${ti}`, w: 27, cls: 'go' } } : { slot: { act: `tbx:${k}${ti}`, done, html: `<img src="assets/ui/hud/ic_gem.png" alt="Reward: ${gm} gems"><b class="rn">${gm}</b>` + (done ? '<i class="rok">✓</i>' : '') } }) }; });
   const left = set.list.filter(t => !t.done).length, B = TASK_BONUS[k];
   const bfoot = set.bonusReady ? { label: set.list.some(t => t.ready) ? 'Claim your tasks first' : `Claim the bonus: ${taskGems(B)} gems`, act: `tclaim:${k}:bonus`, cls: 'go', dis: set.list.some(t => t.ready) } : null;
   UI.listWin('tasks', { foot: bfoot, footSpace: !!bfoot, title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,
     note: (set.bonus ? `All done! Bonus paid: ${taskGems(B)} gems.` : set.bonusReady ? 'All done! Claim the bonus below.' : `Finish ${left === set.list.length ? 'all ' + set.list.length : 'the last ' + left} for a ${taskGems(B)} gem bonus.`) + ` Tasks pay XP too. New ${k === 'day' ? 'tasks at midnight' : 'tasks Monday at midnight'} (Texas time).`, pk: 'tasks/' + k }); WIN.redraw = () => UI.openTasks(true);
-  if (!again) sfx('pop');
+  if (!again) { sfx('pop'); tbFocus(); }
 };
+function tbFocus() {   // (12 Dec) opening the board with a task done: the list goes to it; the first time ever, an arrow points at its Claim button
+  const b = document.querySelector('#modal [data-act^="tclaim:"]:not([data-act$=":bonus"])'); if (!b) return; const box = b.closest('.srows') || b.parentElement;
+  if (box && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, b.offsetTop - box.clientHeight / 2 + b.offsetHeight / 2);
+  if (S.tbArrow) return; S.tbArrow = 1; saveState();
+  const ar = document.createElement('i'); ar.className = 'tbarrow'; ar.textContent = '➜'; b.parentElement.appendChild(ar);
+  const place = () => { if (!ar.isConnected) return; ar.style.left = (b.offsetLeft - 34) + 'px'; ar.style.top = (b.offsetTop + b.offsetHeight / 2 - 12) + 'px'; }; place();
+  b.addEventListener('click', () => ar.remove(), { once: true }); setTimeout(() => ar.remove(), 6000);
+}
 
 // ---- achievements (opened from the Collection Log) ----
 const AW = { tab: 'dig', open: null, info: '' };
@@ -234,6 +244,7 @@ UI.openAch = function (again) {
 UI.taskClick = function (a, p, p2) {
   if (a === 'tbtab') { TB.tab = p; UI.openTasks(true); return true; }
   if (a === 'tclaim') { taskClaim(p, p2); return true; }
+  if (a === 'tbx') { TB.open = TB.open === p ? null : p; UI.openTasks(true); sfx('pop'); return true; }   // (tap a task: its whole text and reward under it)
   if (a === 'achtab') { AW.tab = p; UI.openAch(true); return true; }
   if (a === 'achx') { AW.open = AW.open === p ? null : p; UI.openAch(true); sfx('pop'); return true; }   // (tap an achievement: its whole text below the list)
   return false;
