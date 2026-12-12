@@ -513,6 +513,10 @@ function render(now) {
   lightGround(cx, cy, now);   // night tint and the glow on the ground (light.js), then the things standing on it are drawn on their own layer
   entBegin();
   if (ME) { const zt = ME.elevZ > 0.5 && W.zones.find(z => !z.grid && Math.abs(ME.x - (z.x0 + z.x1) / 2) < 160 && Math.abs(ME.y - z.y1) < 160), onStair = zt && onRamp(ME.x, ME.y);
+    for (const o of W.objs) if (o.k === 'rope' && o.src) { const L = ROPE_LINE[o.src.v || 't']; if (!L) continue;   // (12 Dec) a rope sorts by where its line is at your x, not by its bottom post: on a slanted or side piece you were drawn behind it standing in front
+      const x0 = o.x + L[0], y0 = o.y + L[1], x1 = o.x + L[2], y1 = o.y + L[3];
+      if (Math.abs(ME.x - (x0 + x1) / 2) > Math.abs(x1 - x0) / 2 + 12 || Math.abs(ME.y - (y0 + y1) / 2) > Math.abs(y1 - y0) / 2 + 20) { o.sy = undefined; continue; }   // (only near it)
+      o.sy = x1 === x0 ? Math.min(y0, y1) : y0 + (y1 - y0) * clamp((ME.x - x0) / (x1 - x0), 0, 1); }
     for (const o of W.objs) if (o.k === 'cliffpair') o.sy = !zt && (ME.x < o.cx0 - 1 || ME.x > o.cx1 + 1) ? Math.min(o.y, ME.y - 0.01) : undefined;   // (on the ground beside a cliff, not behind it: you are drawn over it, so its grass doesn't cut across you)
     ME.sy = !zt ? undefined : onStair ? zt.top + 0.9 : zt.top + 0.5 + (ME.y - zt.top) / 1000;
     for (const o of W.objs) if (o.k === 'cliffstair') o.sy = zt ? o.top + 0.5 + (o.back - o.top) / 1000 : o.where === 'top' ? o.top + 0.48 : o.foot; }   // (the side stair: behind it north of its back line, over it otherwise)   // the stairs: up on the cliff, ordered against you by their foot; on the ground, the one between the tops stays over the cliff, the side one is in front of you or behind you by its foot   // (up on a cliff you are drawn over it; on a stair, over the stair too)   // (just after the cliff, and among its stairs by how far forward you stand)   // (up on a cliff you are drawn over it)
