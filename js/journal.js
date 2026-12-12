@@ -179,7 +179,7 @@ function pageEdit(side, sx) {   // the character page: the left page holds the p
   return h;
 }
 function pageCom(side, sx) {
-  if (side === 'l') return ['com_left', 'com_bg', 'com_plaque', 'com_prog', 'dino0'].map(n => jart(n, sx)).join('') + jhead('SEASON EXHIBIT', sx) + jbox(sx + 46 - 35, 84, 55, 14, '<span class="jh jsm">COMING SOON</span>', 'jc', '');
+  if (side === 'l') return ['com_left', 'com_bg', 'com_plaque', 'com_prog', 'dino0'].map(n => jart(n, sx)).join('') + jhead('SEASON EXHIBIT', sx) + jbox(sx + 46 - 35, 84, 55, 14, `<span class="jh jsm">THE T-REX: ${Math.round((typeof bigPct === 'function' ? bigPct() : 0) * 100)}%</span>`, 'jc', '');   // (the season exhibit: js/bigfind.js, js/season.js)
   let h = ['com_right', 'com_slots', 'com_plaques'].map(n => jart(n, sx)).join('') + jhead('PERMANENT EXHIBIT', sx);
   EXHIBIT_SETS.forEach(([set, label], k) => {   // the four permanent exhibits of the east wing: a picture of each (missing pieces faint) and its name and count on the plaque below
     const bx = sx + 5 + (k % 2) * 36, by = [42, 83][k >> 1], py = [70, 112][k >> 1], pieces = EXHIBITS.filter(e => e.set === set), have = pieces.filter(e => found(e.id)).length, pic = exhibitPic(set);
