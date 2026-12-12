@@ -667,7 +667,7 @@ function boot() {
   loadAssets(failed => {
   if (failed.length) console.error('Missing assets:', failed.join(', '));
   loadProgress(0.8); buildSprites(); if (ASSET.ok) heroInit(); buildClouds(); FEATURES.light = true;   /* (12 Dec: lighting is always on; the setting is gone) */ FEATURES.shadows = S.objShadow === true; FEATURES.rim = false; if (!EDIT) UI.init(); loadProgress(0.9);
-  setTimeout(() => prepareAtlas(() => loadMapData((map, src) => {
+  setTimeout(() => prepareAtlas(() => AUTH.pre().then(() => loadMapData((map, src) => {   /* (12 Dec: the cloud save is checked first, while the loading bar fills: a newer one is loaded straight in, no reload) */
     initWorld(map, EDIT);
     if (EDIT) { startEditor(src); return; }
     S.stats.sessions = (S.stats.sessions | 0) + 1; saveState(); { const b = document.createElement('div'); b.id = 'build'; b.textContent = BUILD; document.body.appendChild(b); } discordUI();
@@ -679,7 +679,7 @@ function boot() {
     if (!S.created && (S.tut | 0) >= 99) setTimeout(() => UI.openMe(true), 600);   // (a new player is asked for a name and look once the walkthrough is done: js/tutorial.js)
     if (src === 'draft') UI.toast('Playing your draft map', 'info');
     window.__game = { get ME() { return ME; }, get A() { return A; }, S, W, NPCS, get target() { return target; } };
-  })), 40);
+  }))), 40);
   });
 }
 boot();

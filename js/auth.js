@@ -69,7 +69,14 @@ AUTH.adopt = function (data) {   // play from this save: written to the device, 
   try { if (data) localStorage.setItem(SAVE_KEY, JSON.stringify(data)); else { localStorage.removeItem(SAVE_KEY); localStorage.removeItem('littledig.proto.v1'); } } catch (e) { }
   location.reload();
 };
-const revOf = d => (d && d.rev) | 0;   // S.rev: goes up by one with every save sent to the cloud, so the newest save is the one with the higher number
+const revOf = d => (d && d.rev) | 0;
+AUTH.pre = function () {   // (12 Dec) before the island is built, while the loading bar fills: signed in, and the cloud holds a newer save of this same account? Load it now, so the game
+  // doesn't start, then reload to pick it up (the loading screen twice). On the phone the device's copy can miss its last few seconds when iOS closes the app. 4 s at most, then on as before
+  try { AUTH.load(); } catch (e) { } if (!AUTH.on || !AUTH.on() || !AUTH.s || !AUTH.s.user || !AUTH.s.user.id || S.uid !== AUTH.s.user.id) return Promise.resolve();
+  const go = (async () => { const t = await AUTH.token(); if (!t) return; const rows = await AUTH.req('/rest/v1/saves?select=data&user_id=eq.' + AUTH.s.user.id, null, t, 'GET'), cloud = rows && rows[0] && rows[0].data;
+    if (cloud && revOf(cloud) > revOf(S)) { cloud.uid = AUTH.s.user.id; try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloud)); } catch (e) { } loadState(); } })().catch(() => { });
+  return Promise.race([go, new Promise(r => setTimeout(r, 4000))]);
+};   // S.rev: goes up by one with every save sent to the cloud, so the newest save is the one with the higher number
 AUTH.sync = async function (login) {   // this device's save against the account's cloud save: on signing in, and every time the game starts signed in
   const t = await AUTH.token(); if (!t) return;
   if (!AUTH.s.user || !AUTH.s.user.id) { const u = await AUTH.req('/auth/v1/user', null, t, 'GET'); AUTH.s.user = { id: u.id, email: u.email }; AUTH.keep(AUTH.s); }
