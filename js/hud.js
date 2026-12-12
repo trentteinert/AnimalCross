@@ -399,6 +399,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
     case 'discord': openDiscord(); return true;
     case 'fbidea': window.open('suggest.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
+    case 'fbaskno': return true;
     case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
@@ -494,3 +495,15 @@ UI.meDraw = function () {
   }
   g.drawImage(heroSprite([0, 2, 4, 6][UI.me.dir], Math.floor(Date.now() / 160) % 4 + 1), 0, UI.meDy, c.width, c.height);
 };
+
+// ---- now and then during the playtest (12 Dec): a small card asking how it's going, with the bug and idea forms. Not a window: play goes on under it
+const FB_ASK = { after: 25 * 60, gap: 20 * 3600 * 1000, show: 25 };   // seconds played this session before it asks; at least this long between asks (ms); seconds it stays up
+HUD.fbAsk = function () {
+  if (FB_ASK.done || typeof S === 'undefined' || (S.tut | 0) < 99 || HUD.fbPlayed < FB_ASK.after || Date.now() - (S.fbAskAt || 0) < FB_ASK.gap || UI.isOpen || document.getElementById('fbask')) return;
+  FB_ASK.done = true; S.fbAskAt = Date.now(); saveState();
+  const el = document.createElement('div'); el.id = 'fbask'; el.className = 'fbask px';
+  el.innerHTML = `<b>How's the playtest going?</b><span>Spotted a bug, or have an idea? It helps a lot.</span><div><button class="spill go" data-act="fbbug">Report a bug</button><button class="spill" data-act="fbidea">Share an idea</button><button class="spill" data-act="fbaskno">Later</button></div>`;
+  document.getElementById('hud').appendChild(el); sfx('pop');
+  const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }; el.addEventListener('click', e => { if (e.target.closest('[data-act]')) setTimeout(bye, 50); }); setTimeout(bye, FB_ASK.show * 1000);
+};
+HUD.fbPlayed = 0; setInterval(() => { if (!document.hidden) { HUD.fbPlayed += 5; HUD.fbAsk(); } }, 5000);
