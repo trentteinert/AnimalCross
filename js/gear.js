@@ -3,7 +3,7 @@
 //     opens the next dig zones, and makes decorated and gilded finds a little more likely.
 //   Attachments: only dug up (8 Dec): about 1 dig in ATT_DIG brings up a broken one, from those your mattock can find (ATTACH need). Matt at Mattocks 'n More fixes it
 //     for a fee (ATT_FIX) and it is yours for good, free to swap at the workbench. A second one of the same: Matt buys it (ATT_SELL). One slot (two on the Diamond Mattock).
-//   Augments: from crates (coins); one random augment. New: a random strength (Common 60%, Uncommon 30%, Rare 10%). One you already have: up one strength; at Rare, nothing.
+//   Augments: from crates (coins): 80% a filler prize, 20% an augment, by its tier (Legendary Swift Hands; Epic; Rare; Common). New: a random strength (I 60%, II 30%, III 10%). One you already have: up one strength; at Rare, nothing.
 //     Slots open with lifetime kudos (AUG_SLOTS). Small boosts, no downsides.
 //   Brushes (BRUSHES in js/data.js): Standard, Wide, Precision, Automatic; bought at the equipment stall, one in use, free to switch.
 // EQ.calc() is the one place every number is worked out (dig time, category odds, tier odds, brushing); the debug window shows it (Settings).
@@ -14,7 +14,7 @@ const EQ_CFG = {
   autoSecs: 5,         // how long the Automatic Brush takes to fill the meter (about a normal brushing)
   crate: 250,          // coins for an augment crate
   crateOdds: [60, 30, 10],   // common / uncommon / rare
-  crateFiller: 0.55,   // (12 Dec) chance a crate holds a filler prize instead of an augment (CRATE_FILL, below)
+  crateFiller: 0.8,   // (12 Dec) chance a crate holds a filler prize instead of an augment (CRATE_FILL, below)
   augPct: [2, 4, 7]          // what each strength gives, in %
 };
 const ATTACH = [   // cat: the artifact group it favours (ART_CATS), +25% relative, the group's share normalised so the odds still add up
@@ -41,7 +41,10 @@ const AUGS = [
   { id: 'keen', n: 'Keen Eye', d: v => `Finds come up ${v}% more intact` }];   // (10 Dec: Scholar, Second Look, Keen Eye added)       // (the brief's "Museum Patron": renamed, an achievement has that name)
 const AUG = {}; AUGS.forEach(a => AUG[a.id] = a);
 const AUG_SLOTS = [100, 400, 550];   // lifetime kudos for each augment slot (10 Dec: the third was 800, more than the museum can really give)
-const AUG_STR = ['Common', 'Uncommon', 'Rare'];
+const AUG_STR = ['I', 'II', 'III'];   // an augment's strength (12 Dec: was Common / Uncommon / Rare, now those name its tier)
+const AUG_TIER = { swift: 3, luck: 2, second: 2, haggle: 1, scholar: 1, keen: 0, gentle: 0 };   // (12 Dec) how good each is: Legendary, Epic, Rare, Common
+const TIER_N = ['Common', 'Rare', 'Epic', 'Legendary'], TIER_COL = ['#9aa6b2', '#4f86d6', '#9b5fd6', '#e8b030'], AUGT_W = [21, 15, 9, 10];   // a crate's odds of each augment, by its tier (per augment: Swift Hands alone gets 10)
+const augPick = () => AUGS[pickW(AUGS.map(a => AUGT_W[AUG_TIER[a.id]]))];
 
 // ---- the save ----
 function eqState() {
@@ -121,11 +124,11 @@ function openCrate() {
   if (Math.random() < EQ_CFG.crateFiller) {   // a filler prize: kept now, shown by the reel
     const f = CRATE_FILL[pickW(CRATE_FILL.map(q => q[0]))], what = f[3](); saveState(); UI.refresh();
     crateSpin({ img: `assets/ui/hud/${f[1]}.png`, n: f[2], col: FILL_COL, label: f[2] + ': ' + what }, () => { UI.toast(`${f[2]}: ${what}`, 'info'); sfx('pop'); }); return;
-  } const a = AUGS[Math.floor(Math.random() * AUGS.length)], s = pickW(EQ_CFG.crateOdds), had = S.aug.best[a.id];
+  } const a = augPick(), s = pickW(EQ_CFG.crateOdds), had = S.aug.best[a.id];
   let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); } else if (had < 2) { S.aug.best[a.id] = had + 1; res = 'better'; } else res = 'dup';   // a new augment: a random strength (60/30/10); one you have again: up one strength, to Rare; one already Rare: nothing
   const got = S.aug.best[a.id]; EQ.last = { id: a.id, s: got, res, had }; saveState(); UI.refresh();   // (kept the moment you pay: the reel below only shows it)
-  crateSpin({ img: `assets/ui/gear/aug_${a.id}.png`, n: a.n, col: RAR_COL[s], label: `${AUG_STR[s]} ${a.n}!`, gold: s === 2 }, () => {
-  UI.toast(res === 'new' ? `${AUG_STR[got]} ${a.n} (${EQ_CFG.augPct[got]}%): new!` : res === 'better' ? `${a.n} again: up to ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%)!` : `${a.n} again: yours is already Rare (${EQ_CFG.augPct[2]}%)`, res === 'dup' ? 'info' : 'gold');
+  crateSpin({ img: `assets/ui/gear/aug_${a.id}.png`, n: a.n, col: TIER_COL[AUG_TIER[a.id]], label: `${TIER_N[AUG_TIER[a.id]]}: ${a.n} ${AUG_STR[s]}!`, gold: AUG_TIER[a.id] === 3 }, () => {
+  UI.toast(res === 'new' ? `${a.n} ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%): new!` : res === 'better' ? `${a.n} again: up to ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%)!` : `${a.n} again: yours is already at III (${EQ_CFG.augPct[2]}%)`, res === 'dup' ? 'info' : 'gold');
   sfx(res === 'dup' ? 'pop' : 'rare'); });
 }
 // ---- the crate reel (12 Dec): a strip of augment cards spins past the marker, slows, and stops on what you got (like opening a case). Tap to skip.
@@ -133,7 +136,7 @@ const CRATE_REEL = { n: 42, win: 36, dur: 5.2, cardW: 62, gap: 4 };   // cards i
 const RAR_COL = ['#9aa6b2', '#9b5fd6', '#e8b030'];   // Common, Uncommon, Rare
 function crateCard() {   // a card for the reel's filler: an augment or a lesser prize, as often as a crate holds them
   if (Math.random() < EQ_CFG.crateFiller) { const f = CRATE_FILL[pickW(CRATE_FILL.map(q => q[0]))]; return { img: `assets/ui/hud/${f[1]}.png`, n: f[2], col: FILL_COL }; }
-  const a = AUGS[Math.floor(Math.random() * AUGS.length)]; return { img: `assets/ui/gear/aug_${a.id}.png`, n: a.n, col: RAR_COL[pickW(EQ_CFG.crateOdds)] };
+  const a = augPick(); return { img: `assets/ui/gear/aug_${a.id}.png`, n: a.n, col: TIER_COL[AUG_TIER[a.id]] };
 }
 function crateSpin(win, done) {   // win: the card it lands on {img, n, col, label, gold}
   const old = document.getElementById('crateov'); if (old) old.remove();
@@ -153,7 +156,8 @@ function crateSpin(win, done) {   // win: the card it lands on {img, n, col, lab
     const k = Math.floor((x + box.clientWidth / 2) / step); if (k !== last) { last = k; if (S.sound && typeof AC !== 'undefined' && AC) try { tone(1500 + Math.random() * 200, 0.025, 'square', 0.035); } catch (e) { } }   // a tick as each card passes the marker
     if (u >= 1) finish(); else requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
-  ov.addEventListener('pointerdown', e => { e.stopPropagation(); if (!over && performance.now() - t0 > 400) finish(); else if (over) { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); } });
+  for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) ov.addEventListener(ev, e => e.stopPropagation());   // (12 Dec) taps on the reel stay on the reel: one used to reach the window under it and close it
+  ov.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if (!over && performance.now() - t0 > 400) finish(); else if (over) { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); } });
 }
 function burstDom(el) { el.classList.add('gold'); }
 function toggleAug(id) {
@@ -230,7 +234,7 @@ UI.openBench = function (mode, again) {
   } else {
     const a = AUG[sel], s = S.aug.best[sel], n = augSlots(), on = S.aug.on.includes(sel), fresh = EQ.last && EQ.last.id === sel && EQ.last.res !== 'dup';
     if (s == null) { nm = '???'; sub = 'Not found yet: open crates'; }
-    else { nm = esc(a.n) + ` <small class="w">${AUG_STR[s]}</small>` + (fresh ? ' <i class="newtag">new</i>' : ''); sub = esc(a.d(EQ_CFG.augPct[s]));
+    else { nm = esc(a.n) + ` ${AUG_STR[s]} <small class="w" style="color:${TIER_COL[AUG_TIER[a.id]]}">${TIER_N[AUG_TIER[a.id]]}</small>` + (fresh ? ' <i class="newtag">new</i>' : ''); sub = esc(a.d(EQ_CFG.augPct[s]));
       act = on ? { label: 'Remove', act: 'gtog:' + sel } : n ? { label: 'Use', act: 'gtog:' + sel, cls: 'go' } : { label: `${AUG_SLOTS[0]} kudos`, dis: true }; }
   }
   const pill = (b, x, y, w) => `<button class="spill${b.cls ? ' ' + b.cls : ''}${b.dis ? ' dis' : ''}" ${b.dis ? '' : `data-act="${b.act}"`} style="${cp(x, y, w, 11)}">${b.label}</button>`;
