@@ -3,7 +3,7 @@ html{font-synthesis:none}   /* (no made-up bold: a pixel font smears when the br
 :root{--ink:#0f1624;--panel:#243044;--panel2:#33466a;--cream:#f5e9cf;--amber:#f2b84b;--teal:#5fd0c0;--muted:#9db0cf;--red:#e8483a;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sarm:var(--sar);--salm:var(--sal)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#919d5c;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
+html,body{margin:0;height:100%;overflow:hidden;background:#346a79;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
   user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 canvas#game{position:fixed;left:0;top:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #inp{position:fixed;inset:0;touch-action:none}
@@ -126,8 +126,8 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 .chips,.sws{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#1b2538;border:0;padding:6px 10px;font-size:13px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}.chip.on{background:#2f7f6f}
 .sws .sw{width:30px;height:30px;border:0;box-shadow:0 0 0 2px #101826}.sws .sw.on{box-shadow:0 0 0 2px #101826,0 0 0 5px var(--cream)}
 
-#loading{--lp:max(calc(100vw / 300),calc(100vh / 300));position:fixed;inset:0;z-index:50;background:#919d5c url(assets/ui/loading_dig.png) center/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
-#loading::before{content:'';position:absolute;inset:0;background:rgba(238,234,216,.28)}   /* a light veil over the picture of the game */
+#loading{--lp:max(calc(100vw / 400),calc(100vh / 700));position:fixed;inset:0;z-index:50;background:#346a79 url(assets/ui/loading_dig_p.png) center 35%/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
+#loading::before{content:'';position:absolute;inset:0;background:rgba(238,234,216,.12)}   /* a light veil over the picture of the game */
 #loading.hidden{display:grid!important;opacity:0;pointer-events:none}
 .ld{position:relative;padding:18px 30px 22px;min-width:min(80vw,340px);text-align:center}
 .ld h1{margin:0 0 2px;font-size:28px;font-weight:600;letter-spacing:.04em;color:#4a3326;text-shadow:0 2px 0 rgba(255,255,255,.55)}
@@ -807,3 +807,10 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 @keyframes ldSW{from{transform:translate(0,0)}to{transform:translate(-140vmax,140vmax)}}
 @keyframes ldSE{from{transform:translate(0,0)}to{transform:translate(140vmax,140vmax)}}
 #fade .fplace{margin:0;font-size:20px;letter-spacing:.06em;color:#4a3326}
+
+/* (13 Dec) composition: the title sits in the open sea at the top; under it the boat, the dock, the camp by the fire, the path down to the dig site.
+   Upright screens get a tall picture, wide ones a wide one (both the game drawn at 1 px). --lp: one art pixel on screen */
+#loading{place-items:start center}
+#loading .ld{margin-top:calc(env(safe-area-inset-top) + 5vh)}
+@media (orientation:landscape){#loading{--lp:max(calc(100vw / 640),calc(100vh / 360));background-image:url(assets/ui/loading_dig_l.png);background-position:center 40%}#loading .ld{margin-top:4vh}}
+#loading .f1{top:31%}#loading .f2{top:calc(31% - 3.5vh)}#loading .f3{top:calc(31% + 3.5vh)}
