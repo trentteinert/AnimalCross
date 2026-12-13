@@ -3,7 +3,7 @@ html{font-synthesis:none}   /* (no made-up bold: a pixel font smears when the br
 :root{--ink:#0f1624;--panel:#243044;--panel2:#33466a;--cream:#f5e9cf;--amber:#f2b84b;--teal:#5fd0c0;--muted:#9db0cf;--red:#e8483a;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sarm:var(--sar);--salm:var(--sal)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#2c5a86;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
+html,body{margin:0;height:100%;overflow:hidden;background:#919d5c;color:var(--cream);font-family:"m6x11","Courier New",monospace;font-size:14px;
   user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 canvas#game{position:fixed;left:0;top:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #inp{position:fixed;inset:0;touch-action:none}
@@ -126,8 +126,8 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 .chips,.sws{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#1b2538;border:0;padding:6px 10px;font-size:13px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}.chip.on{background:#2f7f6f}
 .sws .sw{width:30px;height:30px;border:0;box-shadow:0 0 0 2px #101826}.sws .sw.on{box-shadow:0 0 0 2px #101826,0 0 0 5px var(--cream)}
 
-#loading{position:fixed;inset:0;z-index:50;background:#c9d3a8 url(assets/ui/loading_bg.png) center/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
-#loading::before{content:'';position:absolute;inset:0;background:rgba(238,234,216,.5)}   /* a light veil over the picture of the game */
+#loading{--lp:max(calc(100vw / 300),calc(100vh / 300));position:fixed;inset:0;z-index:50;background:#919d5c url(assets/ui/loading_dig.png) center/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
+#loading::before{content:'';position:absolute;inset:0;background:rgba(238,234,216,.28)}   /* a light veil over the picture of the game */
 #loading.hidden{display:grid!important;opacity:0;pointer-events:none}
 .ld{position:relative;padding:18px 30px 22px;min-width:min(80vw,340px);text-align:center}
 .ld h1{margin:0 0 2px;font-size:28px;font-weight:600;letter-spacing:.04em;color:#4a3326;text-shadow:0 2px 0 rgba(255,255,255,.55)}
@@ -139,7 +139,7 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 .row.me{background:#2c4a46}.rk{width:22px;text-align:center;color:#f2b84b}.dots{text-align:center;color:#9db0cf}
 .wallet.gems{display:flex;align-items:center;gap:6px;color:#8ff0e0}.wallet.gems b{color:#8ff0e0}.row.r1{box-shadow:inset 3px 0 0 #8fe09a}.row.r2{box-shadow:inset 3px 0 0 #78bfff}.row.r3{box-shadow:inset 3px 0 0 #ffcf5a}
 
-#fade{position:fixed;inset:0;background:#0b0f18;opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}#fade.on{opacity:1;pointer-events:auto}
+#fade{position:fixed;inset:0;background:#e9e3cc;opacity:0;pointer-events:none;transition:opacity .3s;z-index:40;display:grid;place-items:center}#fade.on{opacity:1;pointer-events:auto}
 
 /* mini games: small, centred, no backdrop. The invisible full-screen layer just lets you hold / tap anywhere */
 #mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:transparent;pointer-events:auto;touch-action:none;z-index:6}
@@ -787,3 +787,21 @@ body.vidmode #hud > *:not(#bgame):not(#cgame):not(#act):not(#joy), body.vidmode 
 body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 .vidhint{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:70;padding:8px 14px;background:rgba(20,14,10,.75);color:#f4ecd8;font-size:14px;border-radius:4px;transition:opacity .6s;pointer-events:none}.vidhint.out{opacity:0}
 #menu{z-index:25;pointer-events:auto}#menu .sq{pointer-events:auto}body.vidmode #menu{display:none !important}
+
+/* (13 Dec) the loading screen: the dig site by the dock (assets/ui/loading_dig.png: the game itself, drawn at 1 px), birds flying over (assets/props/birds.png) */
+.ld .town{margin:-10px 0 14px;font-size:13px;letter-spacing:.06em;color:#5a4a3a}
+#loading .lsky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#loading .fl{position:absolute;left:0;animation:ldfly 14s linear infinite}
+#loading .bird{display:block;image-rendering:pixelated;background:url(assets/props/birds.png) 0 0/calc(147*var(--lp)) calc(46*var(--lp)) no-repeat;animation:ldflap7 .7s steps(7) infinite}
+#loading .bird.duck{width:calc(21*var(--lp));height:calc(16*var(--lp));background-position-y:calc(-30*var(--lp));animation-name:ldflapD}
+#loading .bird.blue{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:0}
+#loading .bird.tan{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:calc(-20*var(--lp))}
+@keyframes ldflap7{from{background-position-x:0}to{background-position-x:calc(-91*var(--lp))}}
+@keyframes ldflapD{from{background-position-x:0}to{background-position-x:calc(-147*var(--lp))}}
+@keyframes ldfly{from{transform:translate(-30vw,0)}50%{transform:translate(50vw,-2vh)}to{transform:translate(130vw,0)}}
+@keyframes ldflyL{from{transform:translate(130vw,0)}50%{transform:translate(50vw,1.5vh)}to{transform:translate(-30vw,0)}}
+#loading .f1{top:14%;animation-delay:-3s}#loading .f2{top:calc(14% - 3.5vh);animation-delay:-2.55s}#loading .f3{top:calc(14% + 3.5vh);animation-delay:-2.55s}
+#loading .f2 .bird,#loading .f3 .bird{animation-delay:-.2s}
+#loading .f4{top:30%;animation:ldflyL 10s linear infinite;animation-delay:-6s}
+#loading .f5{top:62%;animation:ldflyL 12s linear infinite;animation-delay:-1s}
+#fade .fplace{margin:0;font-size:20px;letter-spacing:.06em;color:#4a3326}
