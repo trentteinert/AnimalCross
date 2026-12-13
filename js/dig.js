@@ -115,6 +115,7 @@ function targetInfo(t) {
   if (t.kind === 'sign') return { icon: 'book', hint: 'Press to read the sign' };
   if (t.kind === 'season') return { icon: 'book', hint: 'Press to look at the exhibit' };
   if (t.kind === 'well') return { icon: 'bag', hint: 'Press to toss a coin in the wishing well' };
+  if (t.kind === 'pickup') return { icon: 'mattock0', hint: 'Press to pick up the mattock and brush' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'phone') return { icon: 'bag', hint: 'Press to talk' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
@@ -149,7 +150,7 @@ function findTarget() {
   if (A || UI.isOpen) return null;
   const px = ME.x, py = ME.y, fv = DV[ME.dir]; let best = null;
   const consider = (kind, ref, x, y, dist, range, bias, more) => {   // more: extra fields for the target (a shop desk: which shopkeeper, where the hand points)
-    if (dist > range || (TUT.on() && kind !== 'dig') || (kind === 'dig' && TUT.noTools && TUT.noTools())) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
+    if (dist > range || (TUT.on() && kind !== 'dig' && kind !== 'pickup') || (kind === 'dig' && TUT.noTools && TUT.noTools())) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
     const sc = dist - (dx / d * fv[0] + dy / d * fv[1]) * 5 + (bias || 0);
     if (!best || sc < best.sc) best = Object.assign({ kind, ref, sc, dist, dir: dirOf(dx, dy) }, more);
   };
@@ -164,6 +165,7 @@ function findTarget() {
   if (typeof bigTargets === 'function') bigTargets(px, py, consider);
   if (typeof fragTargets === 'function') fragTargets(px, py, consider);   // the fragment shop by the curator (js/bigfind.js)   // an uncovered big find to work (js/bigfind.js)
   if (typeof tipTargets === 'function') tipTargets(px, py, consider);
+  if (TUT.pickTarget) TUT.pickTarget(px, py, consider);   // (13 Dec) the mattock and brush on the crate by the dock: a new player's first tap (js/tutorial.js)
   if (typeof seasonTargets === 'function') seasonTargets(px, py, consider);   // the season's exhibit in the museum (js/season.js)   // tip notes lying around (js/tips.js)   // the museum's cases and curator (js/museum.js)
   let sb = null;   // the dig spot: the site tile just in front of you
   if ((ME.elevZ || 0) > 0.5) {   // up on a cliff: only its top is yours to dig, and all of it belongs to its site (a dig zone, not marked plots)
@@ -254,6 +256,7 @@ function startAction() {
   if (t.kind === 'shop') { held = false; if (t.desk) UI.openShop(t.desk.tab, t.desk.title, true); else UI.openShop('buy', t.ref && t.ref.k === 'bldg' ? t.ref.name : undefined); return; }   // (Bits 'n Bobs: Bits buys your finds, Bob sells the lunchbox, thermos, refills and backpacks)
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'well') { held = false; wellUse(); return; }
+  if (t.kind === 'pickup') { held = false; TUT.take(); return; }
   if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
   if (t.kind === 'phone') { held = false; UI.openChat('Remy', "Kudo's Thrift"); sfx('pop'); return; }   // (the one on the chair in the back of the thrift shop, on his phone: only a word or two)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }

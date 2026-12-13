@@ -61,7 +61,7 @@ TUT.dockSpawn = function () {   // a new player starts on the dock, by the boat,
 };
 TUT.say = function () {   // what the digger by the fire calls out right now (a short bubble, only when useful)
   if (W.theme === 'museum' || EDIT) return null; const t = S.tut | 0;
-  if ((S.intro | 0) < 2) return "Grab that mattock and brush. You'll need them!";
+  if ((S.intro | 0) < 2) return !TUT.metT || performance.now() - TUT.metT < 3500 ? 'Welcome to Digmere! Fresh off the boat, are you?' : "Grab that mattock and brush. You'll need them!";   // (a welcome first, then what to do)
   if (t === 0 && !(S.stats && (S.stats.digs | 0) > 0) && !A) return 'Now tap the ground to dig!';
   if (t === 1 && !A) return 'Nice find! Keep digging, there\'s more down there.';
   if (t === 2 && !A) return 'One more! Dig again.';
@@ -69,16 +69,18 @@ TUT.say = function () {   // what the digger by the fire calls out right now (a 
   return null;
 };
 TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire (js/game.js, with the name tags)
-  const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return;
+  const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return; if (!TUT.metT) TUT.metT = performance.now();
   g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
   const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 78 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
   const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 6, bh = lines.length * 7 + 3, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = x - 5, by = y - bh - 3;   /* (13 Dec: off to his right, clear of the crate and the hand pointing at it) */
   g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh);
   g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 7 + i * 7)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
 };
-TUT.arrive = function () {   // on the dock: walk to the crate and the tools are yours
-  if ((S.intro | 0) >= 2 || !ME || UI.isOpen || W.theme === 'museum') return; const c = dockObj('crate'); if (!c || Math.hypot(ME.x - c.x, ME.y - c.y) > INTRO.grab) return;
-  S.intro = 2; saveState(); sfx('rare'); UI.toast('Got a Stone Mattock and a Brush!', 'gold'); if (typeof HUD !== 'undefined' && HUD.tipFlash) HUD.tipFlash('Tap the ground to dig');
+TUT.pickTarget = function (px, py, consider) {   // the crate's tools, to tap (the action button) while you have none
+  if (!TUT.noTools() || W.theme === 'museum') return; const c = dockObj('crate'); if (!c) return; consider('pickup', c, c.x, c.y - 6, Math.hypot(px - c.x, py - c.y), 28, -6);
+};
+TUT.take = function () {   // tapped: the mattock and brush are yours
+  if (!TUT.noTools()) return; S.intro = 2; saveState(); sfx('rare'); UI.toast('Got a Stone Mattock and a Brush!', 'gold'); if (typeof HUD !== 'undefined' && HUD.tipFlash) HUD.tipFlash('Tap the ground to dig');
 };
 // ---- the steps ------------------------------------------------------------------------------------------------------------------------------
 const inMuseum = () => W.theme === 'museum';
@@ -103,7 +105,7 @@ function tutGoal() {   // what to do now: the tip, and where the pointer leads (
 }
 TUT.tip = () => { const g = tutGoal(); return g ? g.tip : null; };
 TUT.step = function () {   // move on when a step is done (checked every frame; cheap)
-  const t = S.tut | 0; if (t >= 99) return; TUT.arrive();
+  const t = S.tut | 0; if (t >= 99) return;
   if (t === 4 && !S.arts.some(a => donState(a) !== 'have')) { S.tut = 5; UI.toast('The museum thanks you!', 'gold'); }
   else if (t === 5 && !S.arts.length) { S.tut = 6; }
   else if (t === 6 && (S.gear.mattock | 0) > 0) { S.tut = 99; setTimeout(() => { UI.banner('You are a digger now!', 'Dig at the marked sites for rarer finds'); sfx('rare'); }, 600); if (!S.created) setTimeout(() => { if (!UI.isOpen) UI.openMe(true); else UI.wantMe = true; }, 3200); }   // then: make your character
@@ -123,7 +125,8 @@ TUT.tick = function () {
   TUT.step();
   const scr = (wx, wy) => [(wx - Math.round(cam.x)) * Z, (wy - Math.round(cam.y)) * Z];
   let mode = null, x = 0, y = 0, label = '', glow = null;
-  if (TUT.on() && !UI.isOpen && !TUT.noTools()) {
+  if (TUT.noTools() && !UI.isOpen && target && target.kind === 'pickup') { const c = target.ref; [x, y] = scr(c.x, c.y - 10); mode = 'tap'; label = 'Tap to pick up'; }
+  else if (TUT.on() && !UI.isOpen && !TUT.noTools()) {
     if (A && A.ph === 'catch') { const b = document.querySelector('#cgame .cfr'); if (b) { const r = b.getBoundingClientRect(); mode = 'hold'; x = r.right + 10; y = r.top + r.height * 0.55; label = 'Hold'; } }
     else if (A && A.ph === 'nudge' && A.bit) { [x, y] = scr(ME.x, ME.y - 10 + pitZ(ME.x, ME.y) * PIT_U); mode = 'tap'; label = 'Tap!'; }
     else if (!A && target && target.kind === 'dig') { const wx = (target.tx + 0.5) * TS, wy = (target.ty + 0.5) * TS; [x, y] = scr(wx, wy + pitZ(wx, wy) * PIT_U); mode = 'tap'; label = 'Tap to dig'; }
