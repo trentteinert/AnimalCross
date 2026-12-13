@@ -64,7 +64,7 @@ def rects(im, kind):   # painted pixels to boxes: red (or any colour) = solid, b
 # (13 Dec) The shops' files were redrawn without their animated layers (Matt, the smoke, the clocks, the cat, the one on the bench...): those are read from the older
 # copies, tools/src/<file>_anim.aseprite, whenever the new file has no layer of that name. drop: layers in the new file left out (a still Matt where the moving one goes).
 # 'win' (glow): the 'Window lighting' layer, a mask of the glass that lights up at night (js/buildings.js glassMask)
-meta = {'b': {}, 'fence': {}, 'sign': {}}
+meta = {k: v for k, v in json.load(open(OUT + '/bldg.json')).items() if k == 'dock'} if os.path.exists(OUT + '/bldg.json') else {}; meta.update({'b': {}, 'fence': {}, 'sign': {}})   # (the dock's part is written by tools/dock_export.py: kept)
 for bid, G in GEO.items():
     W, H, L, F, *_ = read_frames('tools/src/%s.aseprite' % G['file'])
     def cel(i):   # a layer by its number, or by its name (safer: adding layers above it renumbers the rest)
