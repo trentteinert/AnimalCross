@@ -306,7 +306,7 @@ HUD.sheet = function (type, o) {
   if (o.body) h += o.body(W, py, ph);
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2', 'set2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
 };
-const CAM_NAMES = ['Normal', 'Further out'];
+const CAM_NAMES = ['Zoomed in', 'Zoomed out'];
 const SET_TABS = [['game', 'Game'], ['look', 'Graphics'], ['acct', 'Account'], ['data', 'Data'], ['fb', 'Feedback']];
 // ---- playtest feedback: a few questions and the player's numbers, copied to send back (Settings > Feedback) ----
 const FB_QUESTIONS = ['What did you do first, and was it clear what to do next once the walkthrough ended?', 'Did digging (and the catch bar) feel good? What was the best moment?', 'Were the finds exciting? Did you care how intact they were?',
@@ -353,7 +353,7 @@ function copyText(t, ok) {
 HUD.p_set = function () {
   const tab = HP.stab || (HP.stab = 'game'), tg = (name, on, act) => ({ name, btn: { label: on ? 'On' : 'Off', act, cls: on ? 'on' : '' } });
   const rows = tab === 'game' ? [tg('Sound', S.sound, 'hset:sound'), tg('Left hand', !!S.lefty, 'hset:lefty'), { name: 'Character', btn: { label: 'Edit', act: 'hedit' } },
-      { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Camera', sub: CAM_NAMES[S.camZoom | 0], range: { id: 'camz', n: CAM_ZOOMS.length, v: S.camZoom | 0 } },
+      { name: 'UI size', sub: Math.round(UI_SCALES[uiStep()] * 100) + '%', range: { id: 'uisz', n: UI_SCALES.length, v: uiStep() } }, { name: 'Camera', sub: CAM_NAMES[S.camZoom | 0], btn: { label: (S.camZoom | 0) ? 'Zoom in' : 'Zoom out', act: 'camtog', w: 27 } },   /* (13 Dec: two choices, a button) */
       ...((S.tut | 0) < 99 ? [{ name: 'Skip the walkthrough', sub: 'For players who know the ropes', btn: { label: 'Skip', act: 'tutskip', w: 27 } }] : []), { name: 'Stuck?', sub: 'Back to where you start', btn: { label: 'Unstuck', act: 'unstuck' } }]
     : tab === 'look' ? [{ name: 'Video mode', sub: 'No HUD, for clips and screenshots', btn: { label: 'Start', act: 'vidmode', w: 27 } }, tg('Object shadows', S.objShadow === true, 'hset:shadow'), { name: 'High contrast character', sub: 'An outline so you stand out', btn: { label: S.hiCon ? 'On' : 'Off', act: 'hset:hicon', cls: S.hiCon ? 'on' : '' } }, tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
@@ -405,6 +405,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'discord': openDiscord(); return true;
     case 'fbidea': window.open('suggest.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fblv': { const L = HUD.fbLvN | 0; window.open('suggest.html#' + encodeURIComponent(JSON.stringify(Object.assign(bugInfo(), { title: `Levels ${Math.max(1, L - 4)}-${L}: my thoughts` }))), '_blank'); return true; }
+    case 'camtog': S.camZoom = (S.camZoom | 0) ? 0 : 1; saveState(); resize(); HUD.p_set(); sfx('pop'); return true;
     case 'ptgreet': UI.close(); HUD.ptGreet(true); return true;
     case 'fbaskno': return true;
     case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
