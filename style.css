@@ -807,3 +807,12 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 #loading{place-items:start center}
 #loading .ld{margin-top:calc(env(safe-area-inset-top) + 20vh)}
 @media (orientation:landscape){#loading .ld{margin-top:9vh}}
+
+/* (13 Dec) the playtest welcome card */
+.ptgreet{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(20,16,12,.45);padding:16px;box-sizing:border-box;transition:opacity .3s}
+.ptgreet.out{opacity:0}
+.ptgreet .ptcard{width:min(92vw,420px);max-height:86vh;overflow:auto;padding:16px 18px 18px;background:#efe6cf;border:3px solid #6b4a36;box-shadow:0 0 0 2px #3a2a1e,0 8px 0 rgba(0,0,0,.25);color:#3a2a1e;font-size:15px;line-height:1.35;text-align:left;box-sizing:border-box}
+.ptgreet h2{margin:0 0 8px;font-size:20px;text-align:center}
+.ptgreet p{margin:0 0 9px}.ptgreet ul{margin:0 0 9px;padding-left:20px}.ptgreet .sig{text-align:right;font-style:italic}
+.ptgreet button{display:block;margin:6px auto 0;padding:7px 18px;font:inherit;font-size:16px;color:#3a2a1e;background:#cfe0a8;border:2px solid #6b4a36;border-radius:0;box-shadow:0 2px 0 #3a2a1e;cursor:pointer}
+body.vidmode .ptgreet{display:none}

@@ -62,6 +62,7 @@ textarea{resize:vertical;min-height:64px}
 'use strict';
 // The game opens this page with its details after the # (js/hud.js, Settings > Feedback > Suggest an idea). A copy of bug.html with other questions
 let G = {}; try { G = JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}'); } catch (e) { }
+if (G.title) { const t = document.getElementById('title'); if (t && !t.value) t.value = G.title; }   // (13 Dec: the every-5-levels ask fills in the levels)
 const SERVER = (G.server || 'https://littledig-server.angelasbirthday.workers.dev').replace(/\/$/, '');
 // The quick questions, one screen each: tap an answer and it moves on. key 'tag' picks the Discord tag
 const QS = [

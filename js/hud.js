@@ -10,6 +10,7 @@ function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; if (typeof xpBoost === 'function') n *= xpBoost();   // (the playtest boost and a wish's blessing: js/well.js)
   const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
   if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
+  if (b > a && b % 5 === 0 && HUD.fbLevel) setTimeout(() => HUD.fbLevel(b), 5000);   // (13 Dec) every 5 levels, the playtest asks how the last five went
   HUD.drawStats();
 }
 function findXP(res) {   // what a dig is worth: a little for digging, more for what comes up (rarer is more), a bonus for something new
@@ -357,7 +358,7 @@ HUD.p_set = function () {
     : tab === 'look' ? [{ name: 'Video mode', sub: 'No HUD, for clips and screenshots', btn: { label: 'Start', act: 'vidmode', w: 27 } }, tg('Object shadows', S.objShadow === true, 'hset:shadow'), { name: 'High contrast character', sub: 'An outline so you stand out', btn: { label: S.hiCon ? 'On' : 'Off', act: 'hset:hicon', cls: S.hiCon ? 'on' : '' } }, tg('Dig marker', !!S.digMark, 'hset:digmark'), tg('Show FPS', !!S.fps, 'hset:fps')]
     : tab === 'acct' ? (AUTH.user() && AUTH.user().email ? [{ name: AUTH.user().email, sub: 'Signed in', btn: { label: 'Log out', act: 'acctout', w: 27 } }, { name: 'Cloud save', sub: AUTH.status || 'On: saves every 10 s', btn: { label: 'Save now', act: 'acctsave', w: 27 } }]
       : [{ name: 'Account', sub: AUTH.on() ? 'Keep your progress online' : 'Not set up yet', btn: { label: 'Sign in', act: 'acctopen', cls: 'go', w: 27 } }])
-    : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Suggest an idea', sub: 'It goes to #suggestions', btn: { label: 'Suggest', act: 'fbidea', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Credits', sub: 'Font: m6x11 by Daniel Linssen' }]
+    : tab === 'fb' ? [{ name: 'Report a bug', sub: 'Opens a form: it goes to Discord', btn: { label: 'Report', act: 'fbbug', cls: 'go', w: 27 } }, { name: 'Suggest an idea', sub: 'It goes to #suggestions', btn: { label: 'Suggest', act: 'fbidea', w: 27 } }, { name: 'Join the Discord', sub: 'Chat, trade and see updates', btn: { label: 'Join', act: 'discord', w: 27 } }, { name: 'Playtest welcome', sub: 'Read it again', btn: { label: 'Read', act: 'ptgreet', w: 27 } }, { name: 'Credits', sub: 'Font: m6x11 by Daniel Linssen' }]
     : [...(DEV ? [tg('Unlimited coins', !!S.infCoins, 'hset:coins')] : []), { name: 'Equipment numbers', sub: 'What your gear works out to', btn: { label: 'Open', act: 'eqdbg', w: 27 } }, { name: 'Reset progress', sub: 'Keeps your name and look', btn: { label: 'Reset', act: 'testreset', id: 'tr1', w: 27 } }, { name: 'Erase all data', sub: 'Starts over from scratch', btn: { label: 'Erase', act: 'testwipe', cls: 'bad', id: 'tr2', w: 27 } }];
   HUD.sheet('hset', { title: 'Settings', tabs: SET_TABS, tab, tabAct: 'hstab', rows, ph: 7 * 16 + 5 });   // (the same height on every tab) WIN.redraw = HUD.p_set;
 };
@@ -403,6 +404,8 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
     case 'discord': openDiscord(); return true;
     case 'fbidea': window.open('suggest.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
+    case 'fblv': { const L = HUD.fbLvN | 0; window.open('suggest.html#' + encodeURIComponent(JSON.stringify(Object.assign(bugInfo(), { title: `Levels ${Math.max(1, L - 4)}-${L}: my thoughts` }))), '_blank'); return true; }
+    case 'ptgreet': UI.close(); HUD.ptGreet(true); return true;
     case 'fbaskno': return true;
     case 'fbbug': window.open('bug.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
@@ -511,6 +514,27 @@ HUD.fbAsk = function () {
   document.getElementById('hud').appendChild(el); sfx('pop');
   const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }; el.addEventListener('click', e => { if (e.target.closest('[data-act]')) setTimeout(bye, 50); }); setTimeout(bye, FB_ASK.show * 1000);
 };
+// (13 Dec) every 5 levels (5, 10, 15...): how were the last five? Opens the idea form with the levels in its title
+HUD.fbLevel = function (L) {
+  S.fbLv = S.fbLv || {}; if (S.fbLv[L] || document.getElementById('fbask')) return; if (UI.isOpen || (typeof A !== 'undefined' && A)) { setTimeout(() => HUD.fbLevel(L), 4000); return; }
+  S.fbLv[L] = 1; S.fbAskAt = Date.now(); saveState(); HUD.fbLvN = L;
+  const el = document.createElement('div'); el.id = 'fbask'; el.className = 'fbask px';
+  el.innerHTML = `<b>Level ${L}! How were the last five levels?</b><span>What was fun, what was slow or confusing? A few words help a lot.</span><div><button class="spill go" data-act="fblv">Share thoughts</button><button class="spill" data-act="fbaskno">Later</button></div>`;
+  document.getElementById('hud').appendChild(el); sfx('pop');
+  const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }; el.addEventListener('click', e => { if (e.target.closest('[data-act]')) setTimeout(bye, 50); }); setTimeout(bye, 40000);
+};
+// (13 Dec) the playtest welcome: once, the first time the game opens (and again from Settings > Feedback)
+const PT_GREET = `<h2>Welcome to Digmere, playtester!</h2><p>Thanks for participating in the play test for my first game <i>Kudos: Keep Digging</i>. Your mission: push the game as hard as you can.</p>
+<ul><li>Find the bugs, the flaws, anything that breaks</li><li>Tell me what's fun and what isn't</li></ul>
+<p><b>Bugs?</b> Settings → Feedback → Report. It goes straight to #bug-tracker.<br><b>Ideas?</b> Settings → Feedback → Suggest, or post in #suggestions.</p>
+<p>Your progress may be reset between test builds. Be kind in the Discord, and happy digging!</p><p class="sig">— Trent</p>`;
+HUD.ptGreet = function (force) {
+  if (!force && (S.ptGreet || (typeof EDIT !== 'undefined' && EDIT))) return; if (document.getElementById('ptgreet')) return;
+  S.ptGreet = 1; saveState(); const el = document.createElement('div'); el.id = 'ptgreet'; el.className = 'ptgreet px';
+  el.innerHTML = `<div class="ptcard">${PT_GREET}<button class="spill go" data-act="ptok">Let's dig!</button></div>`;
+  document.body.appendChild(el); sfx('pop'); el.addEventListener('click', e => { if (e.target.closest('[data-act="ptok"]') || e.target === el) { el.classList.add('out'); setTimeout(() => el.remove(), 300); sfx('pop'); } });
+};
+setTimeout(function wait() { if (typeof ME !== 'undefined' && ME && document.getElementById('loading') && document.getElementById('loading').classList.contains('hidden')) setTimeout(() => HUD.ptGreet(), 900); else setTimeout(wait, 500); }, 1500);
 HUD.fbPlayed = 0; setInterval(() => { if (!document.hidden) { HUD.fbPlayed += 5; HUD.fbAsk(); } }, 5000);
 
 // ---- video mode (12 Dec, Settings > Graphics): the HUD, names and labels go; you still walk and dig (tap to dig, the brushing games still show).
