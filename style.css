@@ -791,27 +791,12 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 /* (13 Dec) the loading screen: the dig site by the dock (assets/ui/loading_dig.png: the game itself, drawn at 1 px), birds flying over (assets/props/birds.png) */
 .ld .town{margin:-10px 0 14px;font-size:13px;letter-spacing:.06em;color:#5a4a3a}
 #loading .lsky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#loading .fl{position:absolute;left:0;animation:ldfly 14s linear infinite}
-#loading .bird{display:block;image-rendering:pixelated;background:url(assets/props/birds.png?v=1213c) 0 0/calc(147*var(--lp)) calc(61*var(--lp)) no-repeat;animation:ldflap7 .7s steps(7) infinite}
-#loading .bird.duck{width:calc(21*var(--lp));height:calc(16*var(--lp));background-position-y:calc(-30*var(--lp));animation-name:ldflapD}
-#loading .bird.blue{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:0}
-#loading .bird.tan{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:calc(-20*var(--lp))}
-@keyframes ldflap7{from{background-position-x:0}to{background-position-x:calc(-91*var(--lp))}}
-@keyframes ldflapD{from{background-position-x:0}to{background-position-x:calc(-147*var(--lp))}}
-@keyframes ldfly{from{transform:translate(-30vw,0)}50%{transform:translate(50vw,-2vh)}to{transform:translate(130vw,0)}}
-@keyframes ldflyL{from{transform:translate(130vw,0)}50%{transform:translate(50vw,1.5vh)}to{transform:translate(-30vw,0)}}
-#loading .f1{top:14%;animation-delay:-3s}#loading .f2{top:calc(14% - 3.5vh);animation-delay:-2.55s}#loading .f3{top:calc(14% + 3.5vh);animation-delay:-2.55s}
-#loading .f2 .bird,#loading .f3 .bird{animation-delay:-.2s}
-#loading .f4{left:80vw;top:-20vmax;animation:ldSW 11s linear infinite;animation-delay:-4s}   /* the small birds: their art flies at 45 degrees, down to the south-west (js/sky.js) */
-#loading .f5{left:-10vw;top:-20vmax;animation:ldSE 13s linear infinite;animation-delay:-9s}#loading .f5 .bird{transform:scaleX(-1)}   /* (flipped: south-east) */
-@keyframes ldSW{from{transform:translate(0,0)}to{transform:translate(-140vmax,140vmax)}}
-@keyframes ldSE{from{transform:translate(0,0)}to{transform:translate(140vmax,140vmax)}}
+#loading .bird{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;background-image:url(assets/props/birds.png?v=1213c);background-repeat:no-repeat;will-change:transform}   /* (13 Dec: placed and flapped by the script under #loading in index.html) */
 #fade .fplace{margin:0;font-size:20px;letter-spacing:.06em;color:#4a3326}
 
 /* (13 Dec) composition: the title sits in the open sea at the top; under it the boat, the dock, the camp by the fire, the path down to the dig site.
    Upright screens get a tall picture, wide ones a wide one (both the game drawn at 1 px). --lp: one art pixel on screen */
 @media (orientation:landscape){#loading{--lp:max(calc(100vw / 640),calc(100vh / 360));background-image:url(assets/ui/loading_dig_l.png);background-position:center 50%}}
-#loading .f1{top:31%}#loading .f2{top:calc(31% - 3.5vh)}#loading .f3{top:calc(31% + 3.5vh)}
 
 /* (13 Dec) back in the middle; a thinner bar; the build label on a little card so it reads over the picture */
 #loading .lbar{height:12px;border-width:3px;border-image-width:3px}
