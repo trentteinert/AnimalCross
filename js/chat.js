@@ -37,6 +37,9 @@ HUD.p_chat = function () {
     + `<button class="spill wide" data-act="chatsend" style="${cp(W - 33, py + ph - 15, 22, 11)}">Send</button>` });
   const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight;
   const i = document.getElementById('chatin'); if (!i) return;
+  { const sb = document.querySelector('#modal [data-act="chatsend"]'); if (sb) {   // (13 Dec) the Send button (its handler had gone missing). Pressing it doesn't take the focus off the box, so the phone keyboard stays put under your finger
+    const go = e => { e.preventDefault(); e.stopPropagation(); CHAT.send(); };
+    sb.addEventListener('mousedown', e => e.preventDefault()); sb.addEventListener('touchstart', go, { passive: false }); sb.addEventListener('click', go); } }
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
   i.addEventListener('touchstart', e => { if (document.activeElement === i) return; e.preventDefault(); CHAT.kbPrep(); CHAT.tapAt = CHAT.prepAt = Date.now(); setTimeout(() => { if (!CHAT.kbLive) CHAT.kbReset(); }, 1500); }, { passive: false }); i.addEventListener('touchend', e => { if (document.activeElement === i || !CHAT.tapAt) return; e.preventDefault(); CHAT.tapAt = 0; i.focus(); }, { passive: false }); i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));   // (the phone's own tap is held back: the window moves first, then the box is focused by hand, so the tap can't land on the dark backdrop where the box was and close the window)
 };
