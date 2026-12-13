@@ -9,8 +9,9 @@
 const TASK_TZ = 'America/Chicago';
 const TASK_BONUS = { day: 50, week: 200 };   // what finishing all of a day's or a week's tasks is worth (in the same units as a task's c: see taskGems)
 // (10 Dec) Tasks pay gems now, not coins (coins come easily from digging, so task coins hardly mattered): c / 25 gems, at least 1. A daily task is 1-3 gems, a weekly one 7-10,
-// a full day about 8 and a full week about 50. They still pay XP, c x TASK_XPK (the levels need far more XP since 10 Dec).
-const taskGems = c => Math.max(1, Math.round(c / 25)), TASK_XPK = 3;   // (13 Dec: was 10: a weekly task gave ~4 levels at once)
+// a full day about 8 and a full week about 50. They still pay XP: taskXP, a share of your current level.
+const taskGems = c => Math.max(1, Math.round(c / 25));
+const taskXP = c => Math.round(XP_NEED(levelOf(S.xp).L) * c / 500 * (typeof xpBoost === 'function' ? xpBoost() : 1));   // (13 Dec) a task's XP is a share of your current level (a weekly task about half a level, a daily one a tenth or so): never a jump of several levels early on. What it says is what you get (boost included)
 const gem = n => `<img class="sc" src="assets/ui/hud/ic_gem.png" alt="">${n}`;
 const ZONE_LABEL = { shores: 'Shores', meadows: 'Meadows', cliffside: 'Cliffside', wetlands: 'Wetlands', deep: 'the Deep Dig' };
 const ZONE_ROT = ['meadows', 'shores', 'cliffside', 'wetlands', 'deep'];   // the zone of the week, in turn
@@ -181,7 +182,7 @@ function taskClaim(per, i) {   // at the board: a finished task's reward (i: its
   else { const t = set.list[+i]; if (!t || !t.ready) return; t.ready = 0; taskPay(TASK_DEF[t.id].c, taskName(t)); sfx('coin'); }
   TASKS.qt = 0; UI.openTasks(true);
 }
-function taskPay(c, msg) { const g = c ? taskGems(c) : 0; if (c) { S.gems = (S.gems | 0) + g; gainXP(c * TASK_XPK); } TASKS.q.push(msg + (c ? `: +${g} gem${g > 1 ? 's' : ''}, +${c * TASK_XPK} XP` : '')); saveState(); }
+function taskPay(c, msg) { const g = c ? taskGems(c) : 0, xp = c ? taskXP(c) : 0; if (c) { S.gems = (S.gems | 0) + g; gainXP(xp / (typeof xpBoost === 'function' ? xpBoost() : 1)); } TASKS.q.push(msg + (c ? `: +${g} gem${g > 1 ? 's' : ''}, +${xp} XP` : '')); saveState(); }
 TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S.ach remembers them)
   if ((S.tut | 0) < 99) return;   // (none during the walkthrough: they are credited, in one notice, when it ends)
   S.ach = S.ach || {}; const r0 = rankOf(rankPts()); let n = 0, coins = 0, xp = 0;
@@ -208,7 +209,7 @@ const leftTxt = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e
 const pbar = f => `<i class="tkbar"><b style="width:${Math.round(clamp(f, 0, 1) * 100)}%"></b></i>`;
 UI.openTasks = function (again) {
   const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
-  const rows = set.list.map((t, ti) => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done, gm = taskGems(D.c), xp = D.c * TASK_XPK, op = TB.open === k + ti;   // (12 Dec: like the achievements: the reward in a slot, tap a row to open it like a drop-down)
+  const rows = set.list.map((t, ti) => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done, gm = taskGems(D.c), xp = taskXP(D.c), op = TB.open === k + ti;   // (12 Dec: like the achievements: the reward in a slot, tap a row to open it like a drop-down)
     const more = op ? `${esc(taskDesc(t))}.<br>` + (t.ready ? 'Done! Claim it with the button.' : done ? 'Done and claimed.' : `${t.p} of ${g} so far.`) + ` Reward: ${gm} gem${gm > 1 ? 's' : ''} and ${xp} XP.` : '';
     return { act: `tbx:${k}${ti}`, on: op, more, moreH: op ? 5 + 5 * Math.ceil((taskDesc(t).length + 44) / 50) : 0, need: !!t.ready, tid: ti,
       pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${t.ready ? 'Done! Claim your reward' : done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`,

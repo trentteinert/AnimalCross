@@ -8,8 +8,7 @@ const XP_NEED = L => Math.round(400 + 60 * Math.pow(L, 1.55));   // XP from leve
 function levelOf(xp) { let L = 1; xp = xp | 0; while (xp >= XP_NEED(L)) { xp -= XP_NEED(L); L++; } return { L, xp, need: XP_NEED(L) }; }
 function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; if (typeof xpBoost === 'function') n *= xpBoost();   // (the playtest boost and a wish's blessing: js/well.js)
-  const a = levelOf(S.xp).L; let cap = 0; for (let L = 1; L <= a + 1; L++) cap += XP_NEED(L);   // (13 Dec) one reward never takes you up more than one level: what's past the next level's end is left out
-  S.xp = Math.min((S.xp | 0) + Math.round(n), cap - 1); const b = levelOf(S.xp).L;
+  const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
   if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
   for (let L = a + 1; L <= b; L++) if (L % 5 === 0 && HUD.fbLevel) setTimeout(() => HUD.fbLevel(L), 5000);   // every 5 levels, the playtest asks how the last five went (13 Dec: also when a big reward jumps past one)   // (13 Dec) every 5 levels, the playtest asks how the last five went
   HUD.drawStats();
