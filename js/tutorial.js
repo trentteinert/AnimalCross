@@ -69,10 +69,10 @@ TUT.say = function () {   // what the digger by the fire calls out right now (a 
 TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire (js/game.js, with the name tags)
   const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return;
   g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
-  const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 96 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
-  const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 8, bh = lines.length * 8 + 4, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = clamp(x - (bw >> 1), 3, Math.floor(VW) - bw - 3), by = y - bh - 3;
+  const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 78 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
+  const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 6, bh = lines.length * 7 + 3, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = clamp(x - 5, 3, Math.floor(VW) - bw - 3), by = y - bh - 3;   /* (13 Dec: off to his right, clear of the crate and the hand pointing at it) */
   g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh);
-  g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 8 + i * 8)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
+  g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 7 + i * 7)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
 };
 TUT.arrive = function () {   // on the dock: walk to the crate and the tools are yours
   if ((S.intro | 0) >= 2 || !ME || UI.isOpen || W.theme === 'museum') return; const c = dockObj('crate'); if (!c || Math.hypot(ME.x - c.x, ME.y - c.y) > INTRO.grab) return;
