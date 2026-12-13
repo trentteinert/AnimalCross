@@ -62,9 +62,9 @@ TUT.dockSpawn = function () {   // a new player starts on the dock, by the boat,
 TUT.say = function () {   // what the digger by the fire calls out right now (a short bubble, only when useful)
   if (W.theme === 'museum' || EDIT) return null; const t = S.tut | 0;
   if ((S.intro | 0) < 2) return !TUT.metT || performance.now() - TUT.metT < 3500 ? 'Welcome to Digmere! Fresh off the boat, are you?' : "Grab that mattock and brush. You'll need them!";   // (a welcome first, then what to do)
-  if (t === 0 && !(S.stats && (S.stats.digs | 0) > 0) && !A) return 'Now tap the ground to dig!';
-  if (t === 1 && !A) return 'Nice find! Keep digging, there\'s more down there.';
-  if (t === 2 && !A) return 'One more! Dig again.';
+  if (t === 0 && !A) return (S.stats && (S.stats.digs | 0) > 0) ? 'Keep at it! Tap the ground to dig again.' : 'Now tap the ground to dig!';   // (13 Dec: a dig that came to nothing, walked away from: he says to try again)
+  if (t === 1 && !A && !ME.hold && S.arts.length >= 1) return 'Nice find! Keep digging, there\'s more down there.';
+  if (t === 2 && !A && !ME.hold && S.arts.length >= 2) return 'One more! Dig again.';
   if (t === 4 && !(S.don && Object.keys(S.don).length)) return 'Nice finds! Take those to the museum. The curator will know what to do.';
   return null;
 };
