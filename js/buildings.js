@@ -377,31 +377,33 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
   }
 }
 
-// ---- the dock and its campsite (13 Dec; art: tools/src/Dock.aseprite, tools/dock_export.py). On the map: a 'dockpier' (the dock and the boat) and a 'dockcamp'
-// (the crate with the mattock and brush on it, the campfire, the bench, the chalkboard, the one sitting by the fire), each at where the art's corner goes.
-// The dock's planks are ground you walk on (DECK 8, under its art), drawn with the water; the rest stand up and sort like anything else
-const DOCK_SET = { dockpier: ['planks', 'boat'], dockcamp: ['crate', 'mattock', 'brush', 'fire', 'bench', 'board', 'sitter'] };
-const DOCK_BOX = { crate: [-6, -4, 12, 4], bench: [-34, -5, 68, 5], board: [-12, -3, 24, 3], fire: [-8, -6, 16, 6] };   // what you bump into, from each piece's foot
-let DOCKS = [];
-const DOCK_META = {"planks":[23,84,127,37],"boat":[33,60,59,21],"crate":[144,67,13,20],"mattock":[147,68,9,9],"brush":[157,84,8,8],"fire_a":[218,75,41,31],"bench":[184,65,71,19],"board":[258,47,28,30],"sitter":[224,48,12,29],"fire_b":[218,75,41,31]};   // (13 Dec) where each piece sits in the art (tools/dock_export.py also writes it to bldg.json): here in the code, so a phone holding an older bldg.json still has the dock
-function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + n); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = im.width / 2; c.ay = im.height - 1; return SPR[key] = c; }
-function dockBuild(s) {
-  const M = (BL.meta && BL.meta.dock) || DOCK_META; if (s.k === 'dockpier') DOCKS = DOCKS.filter(d => d.src !== s);
-  for (const n of DOCK_SET[s.k]) {
-    const r = M[n === 'fire' ? 'fire_a' : n]; if (!r) continue; const x = s.x + r[0], y = s.y + r[1];
-    if (n === 'planks') {   // flat: walked on
-      DOCKS.push({ src: s, x, y, w: r[2], h: r[3] });
-      for (let ty = Math.floor(y / TS); ty <= Math.floor((y + r[3] - 8) / TS); ty++) for (let tx = Math.floor(x / TS); tx <= Math.floor((x + r[2] - 1) / TS); tx++) if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !DECK[ty * MW + tx]) DECK[ty * MW + tx] = 8;
-      continue;
-    }
-    const sp = dockSpr(n === 'fire' ? 'fire_a' : n); if (!sp) continue;
-    const o = { k: 'dprop', v: n, x: x + r[2] / 2, y: y + r[3] - 1, spr: sp, nosel: true, src: s };
-    if (n === 'brush') { const c = M.crate; o.x = s.x + c[0] + c[2] - 4; o.y = s.y + c[1] + 9; }   // (up on the crate's lid, by the mattock: in the art it lies on the ground beside it)
-    if (n === 'mattock' || n === 'brush') o.sy = s.y + M.crate[1] + M.crate[3] + 0.5;   // (on top of the crate: drawn just after it)
-    if (n === 'sitter') o.sy = s.y + M.bench[1] + M.bench[3] + 0.5;   // (sat on the bench: drawn just after it)
-    if (n === 'fire') { o.frames = [sp, dockSpr('fire_b')]; o.ph = 0; sp.bulb = [r[2] / 2 - 3, 12]; }   // (frames flicker six a second: js/game.js)
-    if (DOCK_BOX[n]) { o.box = DOCK_BOX[n]; W.solids.push({ k: 'dprop', x: o.x, y: o.y, box: o.box, owner: o }); }
-    W.objs.push(o);
+// ---- the dock and its campsite (13 Dec; art: tools/src/Dock.aseprite, tools/dock_export.py). Each piece is its own thing on the map ('dockpiece', v: which),
+// placed by the point on the ground under it, so it can be moved on its own in the editor. 'up': how far it sits above that point (the mattock and brush on the crate's lid,
+// the one sitting on the bench): drawn that much higher, sorted by the ground point, so it's drawn over what it sits on. The dock itself is flat: you walk on it (DECK 8)
+const DOCK_META = {"planks":[23,84,127,37],"boat":[33,60,59,21],"crate":[144,67,13,20],"mattock":[147,68,9,9],"brush":[157,84,8,8],"fire_a":[218,75,41,31],"bench":[184,65,71,19],"board":[258,47,28,30],"sitter":[224,48,12,29],"fire_b":[218,75,41,31]};   // where each piece sits in the art (tools/dock_export.py also writes it to bldg.json): here in the code, so a phone holding an older bldg.json still has it
+const DOCK_PIECES = { planks: { flat: 1, n: 'Dock' }, boat: { n: 'Rowboat' }, crate: { box: [-6, -4, 12, 4], n: 'Crate (map)' }, mattock: { up: 12, n: 'Mattock on the crate' }, brush: { up: 11, n: 'Brush on the crate' },
+  fire: { box: [-8, -6, 16, 6], n: 'Campfire' }, bench: { box: [-34, -5, 68, 5], n: 'Log bench and stump' }, board: { box: [-12, -3, 24, 3], n: 'Bone chalkboard' }, sitter: { up: 3, n: 'Sitting by the fire' } };
+let DOCK_CELLS = [];
+function dockReset() { for (const i of DOCK_CELLS) if (DECK[i] === 8) DECK[i] = 0; DOCK_CELLS = []; }   // (the dock's walkable cells, cleared before the map's things are built again)
+function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + (n === 'fire' ? 'fire_a' : n)); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1 + ((DOCK_PIECES[n] || {}).up || 0); return SPR[key] = c; }
+function dockPiece(s) {
+  const n = s.v, P = DOCK_PIECES[n], sp = dockSpr(n); if (!P || !sp) return;
+  const o = { k: 'dprop', v: n, x: s.x, y: s.y, spr: sp, src: s };
+  if (P.flat) {   // the dock: under everything that stands, walked on
+    o.sy = -1e6; const x0 = s.x - sp.ax, y0 = s.y - sp.ay;
+    for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height - 8) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width - 1) / TS); tx++) { const i = ty * MW + tx; if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !DECK[i]) { DECK[i] = 8; DOCK_CELLS.push(i); } }
   }
+  if (n === 'fire') { const b = dockSpr('fire_b') || (() => { const im = blImg('dock_fire_b'); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = sp.ax; c.ay = sp.ay; return SPR.bl_dock_fire_b = c; })(); o.frames = b ? [sp, b] : [sp]; o.ph = 0; sp.bulb = [sp.width / 2 - 3, 12]; }   // (flickers: js/game.js)
+  if (P.box) o.box = P.box;
+  W.objs.push(o);
 }
-function drawDocks(c) { for (const d of DOCKS) { const im = blImg('dock_planks'); if (im) c.g.drawImage(im, d.x, d.y); } }
+function dockFromGroups(list) {   // (13 Dec) the first dock went on the map as two groups ('dockpier', 'dockcamp'): split into pieces, each where it was
+  const out = []; for (const s of list) {
+    if (s.k !== 'dockpier' && s.k !== 'dockcamp') { out.push(s); continue; }
+    const M = DOCK_META; for (const n of (s.k === 'dockpier' ? ['planks', 'boat'] : ['crate', 'mattock', 'brush', 'fire', 'bench', 'board', 'sitter'])) {
+      const r = M[n === 'fire' ? 'fire_a' : n]; if (!r) continue; let x = s.x + r[0] + Math.floor(r[2] / 2), y = s.y + r[1] + r[3] - 1;
+      if (n === 'brush') { const c = M.crate; x = s.x + c[0] + c[2] - 4; y = s.y + c[1] + 9; }
+      y += (DOCK_PIECES[n].up || 0); out.push({ k: 'dockpiece', v: n, x, y });
+    }
+  } return out;
+}

@@ -290,7 +290,7 @@ const STRUCT_STYLES = [
   { a: '#c9b890', b: '#d2c29c', hi: '#e6d8b4', lo: '#8e7e5a', beam: '#8a7a58', beamHi: '#a8987a', post: '#5a4e38', rail: '#a8987a' }];
 const deckAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 0 : DECK[y * MW + x];
 function nearDeck(x, y, r) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), n = Math.ceil(r / TS); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (deckAt(tx + dx, ty + dy)) return true; return false; }
-function drawDeck(c) { drawDeckOld(c); if (typeof drawBridges === 'function') drawBridges(c); if (typeof drawDocks === 'function') drawDocks(c); }   /* (8: the dock's own art, js/buildings.js) */   // (style 7: the new bridge art, js/buildings.js)
+function drawDeck(c) { drawDeckOld(c); if (typeof drawBridges === 'function') drawBridges(c); }   // (style 7: the new bridge art, js/buildings.js)
 function drawDeckOld(c) { // tile-based decking: planks run along the walkway, open edges get a beam, rails and pilings appear by themselves
   const wat = (x, y) => { if (deckAt(x, y)) return false; const t = tileAt(x, y); return t <= 1 || t === 6; };
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 1: shadow and pilings under the planks
@@ -418,7 +418,7 @@ function instantiate(s) {
     case 'bldg': { const sp = bldgSpr(s.v || 'matt'); if (!sp) return; o = { k: 'bldg', v: s.v || 'matt', spr: sp }; break; }   // a shop you walk into (js/buildings.js)
     case 'fence': { const sp = fenceSpr(s.v || 'h'); if (!sp) return; o = { k: 'fence', v: s.v || 'h', spr: sp }; break; }
     case 'well': { const sp = wellSpr(); if (!sp) return; o = { k: 'well', spr: sp, box: BL.meta.well.solid.slice() }; break; }   // the wishing well (js/buildings.js)
-    case 'dockpier': case 'dockcamp': dockBuild(s); return;   // (13 Dec) the dock and its campsite: several pieces (js/buildings.js)
+    case 'dockpiece': dockPiece(s); return;   // (13 Dec) a piece of the dock and its campsite (js/buildings.js)
     case 'lamp': { const sp = lampSpr(s.v || 'f'); if (!sp) return; o = { k: 'lamp', v: s.v || 'f', spr: sp, box: [-2, -2, 4, 2] }; break; }   // (12 Dec) a lamp post by a path
     case 'sign': { const sp = signSpr(s.v || 'one'); if (!sp) return; o = { k: 'sign', v: s.v || 'one', spr: sp, box: [-2, -2, 4, 2] }; break; }
     case 'season': o = { k: 'season', spr: Object.assign(mk(121, 107), { ax: 0, ay: 0 }), box: [6, 64, 106, 43], sy: s.y + 105 }; break;   // the season's exhibit in the museum (js/season.js)
@@ -440,7 +440,7 @@ function instantiate(s) {
 const TREE_WEIGHT = { 'Warm tree (5)': 0.08 };   // how common each tree variety is (1 = normal): the autumn birch (far right in tools/src/Forest_tree.aseprite) is rare
 function treePick(h) { const w = SPR.trees.map(t => TREE_WEIGHT[t.name] != null ? TREE_WEIGHT[t.name] : 1), tot = w.reduce((a, b) => a + b, 0); let x = h * tot; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
 function rebuildObjects() {
-  W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
+  if (typeof dockReset === 'function') dockReset(); W.objs = []; W.solids = []; W.zones = []; W.trees = []; W.bushes = []; W.lamps = []; W.fires = []; W.glows = []; W.patches = []; 
   MAPDATA.objects.forEach(s => { const n0 = W.solids.length, o0 = W.objs.length; instantiate(s); const inst = W.objs.slice(o0).find(o => o.src === s); collApply(s, inst, n0); if (inst && inst.parts) bldgPartsDepth(inst); });   // (each object's colliders: its own, or the ones edited in the editor: js/collide.js)
   collArea();
   for (const c of W.objs.filter(o => o.k === 'cliffpair')) {   // nothing small stands under a cliff (its flowers and pebbles would show through it)
