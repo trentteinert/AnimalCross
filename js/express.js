@@ -1,9 +1,9 @@
 'use strict';
 // Express collectors: Speedy Sam, out in the zones (map objects k 'shop', 'gear', 'ward': once stalls, now just Sam: js/npcart.js). He takes your finds to the
-// museum for you, so you can stay out digging, and keeps a share for the trip: you get EXPRESS_CUT of the coins, kudos and XP the curator would give.
+// museum for you, so you can stay out digging, and keeps the coins for the trip (13 Dec: EXPRESS_CUT is your share of the coins: none). The kudos and XP are all yours.
 // The finds go on show just the same (a new piece, or a better copy swapped in; the old copy comes back to your bag).
-const EXPRESS_CUT = 0.6;
-const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I only keep a little for my trouble.',
+const EXPRESS_CUT = 0;
+const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I just keep the coins for my trouble.',
   'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
 KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator'; KEEPERS.Sam.artFr = KEEPERS.Fran.artFr = KEEPERS.Curator.artFr = 1;
 KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame of their own shop art)
@@ -28,14 +28,14 @@ UI.openExpress = function (o) {
   UI.xpObj = o; const E = EXPRESS, cut = EXPRESS_CUT, order = ['fresh', 'swap', 'order', 'have'];
   const rows = S.arts.map((a, i) => ({ a, i, st: donState(a) })).sort((p, q) => order.indexOf(p.st) - order.indexOf(q.st)).map(({ a, i, st }) => {
     const k = kudosOf(a), d = donK(a.id) || 0, give = n => Math.round(n * cut);
-    const sub = st === 'fresh' ? `${a.pct}% · new · +${give(DONATE_PAY.fresh)} coins, +${give(k)} kudos` : st === 'swap' ? `${a.pct}% · better than the one on show · +${give(k - d)} kudos`
+    const sub = st === 'fresh' ? `${a.pct}% · new · +${k} kudos` : st === 'swap' ? `${a.pct}% · better than the one on show · +${k - d} kudos`
       : st === 'order' ? `Goes on after the ${ITEM[chainNext(a.id)].name.replace(/^(Statue|Monument) /, '').toLowerCase()}` : `${a.pct}% · the museum has a better one`;
     return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub, need: st === 'fresh', btn: st === 'fresh' || st === 'swap' ? { label: 'Send', act: 'xdonate:' + i, cls: 'go', w: 27 } : { label: st === 'order' ? 'Later' : 'On show', dis: true, w: 27 } };
   });
-  const best = bestDonations(), tot = best.reduce((t, q) => t + Math.round(q.gain * cut), 0);
+  const best = bestDonations(), tot = best.reduce((t, q) => t + Math.round(q.gain), 0);
   const foot = best.length ? { label: `Send all (${best.length}) +${tot} kudos`, act: 'xdonateall', cls: 'go' } : { label: 'Send all', dis: true };
   UI.listWin('express', { talk: keeperTalk(E.who), fit: 4, footSpace: true, title: E.title, count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'xp/',
-    note: `${E.who} takes your finds to the museum and keeps ${Math.round((1 - cut) * 100)}% of the reward. At the museum the curator gives you all of it.`, noteH: 14,
+    note: `${E.who} takes your finds to the museum and keeps the coins for his trouble. Your kudos and XP are all yours.`, noteH: 14,
     empty: 'Nothing the museum needs right now. Keep digging!' });
   WIN.redraw = () => UI.openExpress(o);
 };
