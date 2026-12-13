@@ -85,6 +85,7 @@ function rollDig(tier, depth, wild, pool, dzone) {   // dzone: the painted dig z
 }
 const finalPct = (potential, P) => { const e = EQ.calc(); return clamp(Math.round((potential * (e.lo + (e.hi - e.lo) * P) + (P > 0.9 ? (P - 0.9) * 100 : 0)) * (1 + augVal('keen') / 100)), 5, 100); };   // (Keen Eye: a few % more intact)   // (the brush sets lo and hi: js/gear.js) careful brushing keeps the find intact (P is 0 to 1); a near perfect brush adds a little extra
 function recordFind(res) {
+  if (res.kind === 'artifact' && typeof NET !== 'undefined' && NET.on) NET.send({ t: 'found', id: res.id, tier: res.tier || 1, pct: res.ex ? 100 : res.pct | 0 });   // (13 Dec) others in your zone see it in their chat feed (js/net.js)
   const st = S.stats; st.digs++; if (!res.wild) st.sdigs = (st.sdigs | 0) + 1;
   if (res.kind === 'artifact' && !res.ex) { st.afound = (st.afound | 0) + 1; if (res.pct >= 80) st.great = (st.great | 0) + 1; } else if (res.kind === 'salvage') st.salv = (st.salv | 0) + res.n;   // counters for the journal's tasks
   if (res.ex) { if (!res.wild) st.dry = 0; const c = S.col[res.id] || (S.col[res.id] = { n: 0, best: 100 }); res.isNew = c.n === 0; c.n++; res.unlocks = []; if (bagFits(res.id)) S.arts.push({ id: res.id, pct: 100, tier: 1 }); else res.lost = true; }   // exhibit pieces: found for your collection, and into the bag like any find (the curator puts them on show)

@@ -272,6 +272,7 @@ export class Island extends DurableObject {
         const out = JSON.stringify({ t: 'chat', id: p.id, name: p.name, text: w.clean, a: p.a }); for (const s2 of this.ctx.getWebSockets()) if (s2.deserializeAttachment().ready) try { s2.send(out); } catch (e) { } return;
       }
       case 'emo': if (EMOTES.has(m.e)) this.cast(ws, { t: 'emo', id: p.id, e: m.e }); return;
+      case 'found': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'found', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }   // (13 Dec) a find dug up: to the others, whose games show it in the chat feed if they're in the same zone
       case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }
       case 'bigstart': {   // someone dug up the corner of a big find: it is the island's, unless one is already going (then they hear of that one instead)
         const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
