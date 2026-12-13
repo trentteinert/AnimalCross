@@ -175,8 +175,13 @@ function drawWater(cx, cy, now) {
         }
         if (d > 0.25) {   // little wave crests: short light dashes in rows that drift slowly and come and go
           const row = wy + Math.floor(NO[((wx >> 3) & 63) * 64 + ((wy >> 3) & 63)] * 10) + (tb >> 3);
-          const ri = Math.floor(row / 13), u = wx + ri * 5 - (tb >> 2), seg = Math.floor(u / 9);
-          if (row % 13 === 0 && (u % 9 + 9) % 9 < 4 && hash2(seg, ri, 905) < 0.3 && hash2(seg, ri, 906 + Math.floor(now * 0.6 + hash2(seg, ri, 907) * 3)) < 0.65) { const k = 0.22 * Math.min(1, (d - 0.25) * 3); r += (C.caus[0] - r) * k; gr += (C.caus[1] - gr) * k; b += (C.caus[2] - b) * k; }
+          const ri = Math.floor(row / 13), u = wx + ri * 5 - (tb >> 1), seg = Math.floor(u / 9);   /* (13 Dec: drifting twice as fast) */
+          if (row % 13 === 0 && (u % 9 + 9) % 9 < 4 && hash2(seg, ri, 905) < 0.42 && hash2(seg, ri, 906 + Math.floor(now * 0.6 + hash2(seg, ri, 907) * 3)) < 0.65) { const k = 0.22 * Math.min(1, (d - 0.25) * 3); r += (C.caus[0] - r) * k; gr += (C.caus[1] - gr) * k; b += (C.caus[2] - b) * k; }
+        }
+        if (d > 0.3) {   // (13 Dec) out in open water: slow swells, wide soft bands of light and shade rolling across, in a few steps (so it stays pixel art)
+          const ph = (wx * 0.9 + wy * 1.6) * 0.045 + NO[((wy >> 4) & 63) * 64 + ((wx >> 4) & 63)] * 2.2 - now * 0.55, sw = Math.round(Math.sin(ph) * Math.sin(ph * 0.37 + 1.3) * 3) / 3, k = 0.075 * sw * Math.min(1, (d - 0.3) * 3);
+          if (k > 0) { r += (C.caus[0] - r) * k; gr += (C.caus[1] - gr) * k; b += (C.caus[2] - b) * k; } else if (k < 0) { r *= 1 + k; gr *= 1 + k; b *= 1 + k; }
+          if (sw > 0.6 && hash2(wx >> 1, wy >> 1, 911 + Math.floor(now * 1.5 + hash2(wx >> 3, wy >> 3, 912) * 4)) < 0.006) { r += (C.spark[0] - r) * 0.7; gr += (C.spark[1] - gr) * 0.7; b += (C.spark[2] - b) * 0.7; }   // the odd glint on a swell's crest, blinking
         }
         const sh = SH[pi]; if (sh < 255) { const q = sh / 255; r *= q; gr *= q; b *= q; }
       }
