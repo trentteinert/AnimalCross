@@ -419,7 +419,8 @@ function drawEnt(o, cx, cy, now) {
     case 'leaf': drawLeaf(o.l, cx, cy); return;
     case 'archwall': return;   // (data only: see wallClip, which hides you behind the wall)
     case 'hole': drawHoleAt(o.h, cx, cy); return;
-    case 'well': drawWell(o, cx, cy); return;   // (a hole dug up on a cliff top: drawn in order with the top)
+    case 'well': drawWell(o, cx, cy); return;
+    case 'duckw': duckDraw(o, cx, cy, now); return;   // (13 Dec) a duck on the water (js/sky.js)   // (a hole dug up on a cliff top: drawn in order with the top)
     case 'holeA': drawHoleOpening(cx, cy); return;
     case 'pet': try { drawPet(o, cx, cy, now); } catch (e) { console.error(e); } return;   // (js/pets.js; a pet must never stop the frame)
     case 'me': case 'npc': {

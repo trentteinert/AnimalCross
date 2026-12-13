@@ -135,3 +135,17 @@ function shadeClose() {   // move the shadow on each building to where it falls,
   for (const b of list) { q.globalAlpha = b.a; q.drawImage(b.P, 0, 0, b.pw, b.ph, b.dx, b.dy, b.pw, b.ph); }   // ... and the moved one put on instead
   q.globalAlpha = 1; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height); g.restore();
 }
+
+// (13 Dec) Ducks floating on the water (placed in the editor: 'duckw'). Each paddles slowly round its spot, turning as it goes, bobbing,
+// its underside seen through the water with a rippling line where it meets it (like the dock's posts and the boat: js/buildings.js)
+const DUCKW = { wl: 6, r: [14, 5], sp: [0.15, 0.11] };   // the water line (row of the picture); how far it wanders (x, y); how fast
+function duckSpr(flip) {   // the duck, facing right (as drawn) or left
+  const k = flip ? '_duckL' : '_duckR'; if (SPR[k]) return SPR[k]; const im = ASSET.img.duckw; if (!im || !im.width) return null;
+  const c = mk(im.width, im.height); if (flip) { c.g.translate(im.width, 0); c.g.scale(-1, 1); } c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1; return SPR[k] = c;
+}
+function duckPos(o, now) { const a = now * DUCKW.sp[0] + o.ph, b = now * DUCKW.sp[1] + o.ph * 2; return { x: o.hx + Math.sin(a) * DUCKW.r[0], y: o.hy + Math.sin(b) * DUCKW.r[1], left: Math.cos(a) < 0 }; }
+function duckDraw(o, cx, cy, now) {
+  const p = duckPos(o, now), sp = duckSpr(p.left); if (!sp) return; o.x = p.x; o.y = p.y;
+  const bob = Math.round(Math.sin(now * 2.3 + o.ph * 5) * 0.7), qx = Math.round(p.x - sp.ax - cx), qy = Math.round(p.y - sp.ay - cy) + bob;
+  g.drawImage(dockSub(sp, DUCKW.wl), qx, qy); dockRipple(sp, DUCKW.wl - bob, qx, qy, now);
+}

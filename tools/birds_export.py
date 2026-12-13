@@ -21,4 +21,5 @@ for n, i, bb in cells:
     for k in range(len(F)):
         if F[k].get(i) is not None: sheet.alpha_composite(F[k][i].crop(bb), (k * w, y))
     meta[n] = {'y': y, 'w': w, 'h': h, 'n': len(F)}; y += h
+im = next(F[k][LN['Duck in water']] for k in range(len(F)) if F[k].get(LN['Duck in water']) is not None); im.crop(im.getbbox()).save('assets/props/duck_water.png')   # (13 Dec) a duck floating on the water (js/sky.js duckDraw)
 sheet.save('assets/props/birds.png'); json.dump(meta, open('assets/props/birds.json', 'w')); print(meta)
