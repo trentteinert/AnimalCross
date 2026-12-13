@@ -50,7 +50,7 @@
     e.style.backgroundSize = 147 * p + 'px ' + 61 * p + 'px'; e.style.backgroundPositionY = -a[0] * p + 'px'; if (vx > 0 && art !== 'duck' || vx < 0 && art === 'duck') e.style.scale = '-1 1';
     sky.appendChild(e); birds.push({ e: e, art: art, x: x, y: y, vx: vx, vy: vy, ph: ph || 0, t: 0, glide: 0.8 + Math.random() * 0.8 }); }
   function flight() { var W = innerWidth / lp(), H = innerHeight / lp(), r = Math.random();   /* (in art pixels) */
-    if (r < 0.35) { var n = 3 + Math.floor(Math.random() * 3), d = Math.random() < 0.5 ? 1 : -1, y0 = H * (Math.random() < 0.3 ? 0.2 + Math.random() * 0.15 : Math.random() < 0.5 ? 0.03 + Math.random() * 0.1 : 0.4 + Math.random() * 0.1), sp = 48 + Math.random() * 12;
+    if (r < 0.35) { var n = 3 + Math.floor(Math.random() * 3), d = Math.random() < 0.5 ? 1 : -1, y0 = H * (Math.random() < 0.5 ? 0.03 + Math.random() * 0.1 : 0.4 + Math.random() * 0.1), sp = 48 + Math.random() * 12;
       for (var i = 0; i < n; i++) { var row = Math.ceil(i / 2), side = i === 0 ? 0 : i % 2 ? 1 : -1; add('duck', (d > 0 ? -30 : W + 10) - d * row * 13, y0 + side * row * 9, d * sp, 0, Math.random() * 7); } }
     else { var kinds = r < 0.55 ? ['gull'] : ['blue', 'red', 'tan'], k = kinds[Math.floor(Math.random() * kinds.length)], dx = Math.random() < 0.5 ? -1 : 1, sp2 = 62 + Math.random() * 18, x0 = W * (0.15 + Math.random() * 0.7);
       add(k, x0, -12, dx * sp2 * Math.SQRT1_2, sp2 * Math.SQRT1_2); } }

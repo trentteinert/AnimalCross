@@ -611,6 +611,7 @@ function render(now) {
     g.restore();
   }
 
+  if (typeof bigBar === 'function') bigBar(cx, cy);   // (a big dig's bar, over everything)
   TUT.drawSay(g, cx, cy);   // (the digger by the fire calling over: js/tutorial.js)
   g.font = 'bold 7px "m6x11", monospace';
   for (const f of FL) { const u = f.t / 1.3; g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;

@@ -153,6 +153,9 @@ function bigDraw(cx, cy) {   // the bone in its hole (only where it is dug so fa
     if (bigDugAt(x, y)) { if (im) g.drawImage(im, b.p * 32 + lx, ly, TS, TS, ox + lx, oy + ly, TS, TS); return; }   // (bone where it's dug)
     g.globalAlpha = 0.55 + 0.35 * Math.sin(now * 5); g.strokeStyle = '#ffd24a'; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(ox + lx + 2.5, oy + ly + 2.5, TS - 5, TS - 5); g.setLineDash([]); g.globalAlpha = 1;   // a spot still to dig: marked
   });
+}
+function bigBar(cx, cy) {   // (13 Dec) the bar over it, drawn with the name tags: over you, the trees and everything standing (js/game.js)
+  if (!bigHere()) return; const b = S.big, now = performance.now() / 1000, ox = b.bx * TS - cx, oy = b.by * TS - cy + Math.round(pitZ((b.bx + 1) * TS, (b.by + 1) * TS) * PIT_U);
   if (bigReady() && !b.won) {   // the bar over it: how much is uncovered (gently pulsing while nobody's on it)
     const w = 28, X = Math.round(ox + TS - w / 2), Y = Math.round(oy - 7), f = bigProg();
     g.fillStyle = 'rgba(40,28,22,.75)'; g.fillRect(X - 1, Y - 1, w + 2, 5); g.fillStyle = '#c9b896'; g.fillRect(X, Y, w, 3);
