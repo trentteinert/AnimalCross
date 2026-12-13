@@ -219,6 +219,11 @@ function litBox(im) {   // where a sign piece's lit tubes are, and how much of t
   for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 0 && a[i] >= gmin(im)[0] && (a[i] + a[i + 1] + a[i + 2]) / 3 >= gmin(im)[1]) { const x = (i >> 2) % im.width; x0 = Math.min(x0, x); x1 = Math.max(x1, x); n++; C[0] += a[i]; C[1] += a[i + 1]; C[2] += a[i + 2]; }
   const m = Math.max(1, ...C) / 255; return im._lb = { x0, x1, n, col: C.map(v => Math.round(v / m)).join(',') };   // (col: the light's colour, at full brightness)
 }
+function glowFronts(folk) {   // (12 Dec) what can stand in front of a glow, as drawn this frame: people, and the boards, signs, lamps, the well and trees (the task board was lit from Bits 'n Bobs behind it)
+  const out = folk.map(e => e._last), cx = Math.round(cam.x), cy = Math.round(cam.y);
+  for (const o of W.objs) if (o.spr && (o.k === 'board' || o.k === 'sign' || o.k === 'lamp' || o.k === 'well' || o.k === 'tree' || o.k === 'tip')) { const x = Math.round(o.x - (o.spr.ax | 0) - cx), y = Math.round(o.y - (o.spr.ay | 0) - cy); if (x < VW && y < VH && x + o.spr.width > 0 && y + o.spr.height > 0) out.push([o.spr, x, y]); }
+  return out;
+}
 function glowFlush() {
   if (!GLOWQ.length) return; const night = 1 - (typeof SUN === 'number' ? SUN : 1), op = g.globalCompositeOperation, a0 = g.globalAlpha; g.globalCompositeOperation = 'lighter';
   const T0 = g.getTransform(), W1 = g.canvas.width, H1 = g.canvas.height, L = GLQ.c; if (L.width !== W1 || L.height !== H1) { L.width = W1; L.height = H1; }   // (12 Dec) the glow is drawn on its own layer first, so people standing in front of what glows can be cut out of it
@@ -232,7 +237,7 @@ function glowFlush() {
     for (const [, x, y, w, k, col, round] of pools) { const h = GLOW_CFG.poolH; pg.globalAlpha = Math.min(1, k); pg.save(); if (!round) { pg.beginPath(); pg.rect(x - w - 2, y, 2 * w + 4, 2 * h); pg.clip(); } pg.translate(x, round ? y : y + h * 0.35); pg.scale(w / h, round ? 0.6 : 1);
       const rg = pg.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, `rgba(${col},0.5)`); rg.addColorStop(0.5, `rgba(${col},0.22)`); rg.addColorStop(1, `rgba(${col},0)`); pg.fillStyle = rg; pg.fillRect(-h, -h, 2 * h, 2 * h); pg.restore(); }
     pg.globalAlpha = 1; const folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
-    pg.globalCompositeOperation = 'destination-out'; for (const e of folk) pg.drawImage(e._last[0], e._last[1], e._last[2]); pg.globalCompositeOperation = 'source-over';
+    pg.globalCompositeOperation = 'destination-out'; for (const [sp, sx, sy] of glowFronts(folk)) pg.drawImage(sp, sx, sy); pg.globalCompositeOperation = 'source-over';
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(P, 0, 0); g.setTransform(T);
     for (const e of folk) { const [sp, sx, sy] = e._last, fx = sx + (sp.ax != null ? sp.ax : sp.width / 2), fy = sy + sp.height - 2; let a = 0, col = null;
       for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
@@ -242,7 +247,7 @@ function glowFlush() {
     const gl = glowSpr(im); if (!gl) continue; lg.globalAlpha = k * GLOW_CFG.halo; lg.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { lg.globalAlpha = k * night * 0.15; lg.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }
   { const src = GLOWQ.filter(q => q[0] !== 'pool').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
     lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out';
-    for (const e of folk) { const [sp, sx, sy] = e._last, foot = sy + sp.height;   // someone in front of a thing that glows (their feet nearer than its foot): the glow doesn't go over them
+    for (const [sp, sx, sy] of glowFronts(folk)) { const foot = sy + sp.height;   // someone or something in front of a thing that glows (its foot nearer than the glow's): the glow doesn't go over it
       if (src.some(([im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && foot >= by + im.height - 3)) lg.drawImage(sp, sx, sy); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; g.drawImage(L, 0, 0); g.setTransform(T0); }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;

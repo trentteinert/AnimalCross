@@ -223,13 +223,15 @@ export class Island extends DurableObject {
         const wb = !old ? { xp: 0, ku: 0, fi: 0, fr: 0 } : old.wk === wk && old.wb ? old.wb : { xp: old.xp | 0, ku: old.ku | 0, fi: old.fi | 0, fr: old.fr | 0 };   // (where each total stood when this week began: a new week starts from last week's totals; a new player from zero)
         const co = int(m.co, 0, 10000) || 0, dn = int(m.dn, 0, 10000) || 0, lv = int(m.lv, 0, 999) || 0, sn = int(m.sn, 0, 4e12) || (old && old.sn) || Date.now();   // (for the inspect window: collection log, museum donations, level, playing since)
         this.lb[key] = { n: p.name, xp, ku, fi, fr, co, dn, lv, sn, t: Date.now(), wk, wb }; p.lbk = key; ws.serializeAttachment(p);
+        if (p.uid && p.gkey && this.lb[p.gkey]) delete this.lb[p.gkey];   /* (12 Dec) signed in: this device's guest entry goes, so the same player isn't on the board twice */
         const keys = Object.keys(this.lb); if (keys.length > LB_MAX) { keys.sort((a, b) => this.lb[a].t - this.lb[b].t); for (const k of keys.slice(0, keys.length - LB_MAX)) delete this.lb[k]; }   // (the ones not seen for longest drop off first)
         this.lbDirty = true; if (Date.now() - (this.lbSaved || 0) > 15000) this.lbSave(); return;
       }
       case 'lb': {   // the top ten of each ranking, and where the asker stands in each
         await this.lbLoad(); const per = m.per === 'week' ? 'week' : 'all', wk = weekOf(Date.now());
         const val = (e, f) => per === 'week' ? (e.wk === wk && e.wb ? Math.max(0, (e[f] | 0) - (e.wb[f] | 0)) : 0) : e[f] | 0;   // (this week: what each gained since Monday)
-        const all = Object.entries(this.lb).filter(([, e]) => per === 'all' || e.wk === wk), out = { t: 'lb', per, n: all.length, top: {}, me: {}, mv: {} };
+        const byName = {}; for (const [k, e] of Object.entries(this.lb)) { const o = byName[e.n]; if (!o || (k[0] === 'u' && o[0][0] !== 'u') || (k[0] === o[0][0] && e.t > o[1].t)) byName[e.n] = [k, e]; } if (p.lbk && this.lb[p.lbk]) byName[this.lb[p.lbk].n] = [p.lbk, this.lb[p.lbk]];   /* (12 Dec) one entry a name: the signed-in one, else the latest (yours always yours) */
+        const all = Object.values(byName).filter(([, e]) => per === 'all' || e.wk === wk), out = { t: 'lb', per, n: all.length, top: {}, me: {}, mv: {} };
         for (const f of LB_KEYS) { all.sort((a, b) => val(b[1], f) - val(a[1], f) || a[1].t - b[1].t); out.top[f] = all.filter(([, e]) => per === 'all' || val(e, f) > 0).slice(0, 10).map(([k, e]) => ({ n: e.n, v: val(e, f), me: k === p.lbk })); const i = all.findIndex(([k]) => k === p.lbk); out.me[f] = i >= 0 ? i + 1 : null; out.mv[f] = i >= 0 ? val(all[i][1], f) : 0; }
         this.send(ws, out); return;
       }
