@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_bench', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -385,14 +385,14 @@ const DOCK_PIECES = { planks: { flat: 1, n: 'Dock' }, boat: { n: 'Rowboat' }, cr
   fire: { box: [-8, -6, 16, 6], n: 'Campfire' }, bench: { box: [-25, -5, 50, 5], n: 'Log bench' }, board: { box: [-12, -3, 24, 3], n: 'Bone chalkboard' }, sitter: { up: 3, n: 'Sitting by the fire' } };
 let DOCK_CELLS = [];
 function dockReset() { for (const i of DOCK_CELLS) if (DECK[i] === 8) DECK[i] = 0; DOCK_CELLS = []; }   // (the dock's walkable cells, cleared before the map's things are built again)
-function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + (n === 'fire' ? 'fire_a' : n)); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1 + ((DOCK_PIECES[n] || {}).up || 0); return SPR[key] = c; }
+function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + (n === 'fire' ? 'fire_a' : n === 'bench' ? 'log' : n)); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1 + ((DOCK_PIECES[n] || {}).up || 0); return SPR[key] = c; }
 function dockPiece(s) {
   const n = s.v, P = DOCK_PIECES[n], sp = dockSpr(n); if (!P || !sp) return;
   const o = { k: 'dprop', v: n, x: s.x, y: s.y, spr: sp, src: s };
   if (P.flat) {   // the dock: under everything that stands, walked on (drawn with the water: dockOver, once the objects are all in)
     setTimeout(() => { if (W.theme !== 'museum') dockOver(WATER.over); }, 0);
     o.sy = -1e6; const x0 = s.x - sp.ax, y0 = s.y - sp.ay;
-    for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height - 8) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width - 1) / TS); tx++) { const i = ty * MW + tx; if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !DECK[i]) { DECK[i] = 8; DOCK_CELLS.push(i); } }
+    for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height - 8) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width - 1) / TS); tx++) { const i = ty * MW + tx; if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && (!DECK[i] || DECK[i] === 7)) { DECK[i] = 8;   /* (a 7 under it: left by a draft saved while the dock's cells were mistaken for a bridge) */ DOCK_CELLS.push(i); } }
   }
   if (n === 'fire') { const b = dockSpr('fire_b') || (() => { const im = blImg('dock_fire_b'); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = sp.ax; c.ay = sp.ay; return SPR.bl_dock_fire_b = c; })(); o.frames = b ? [sp, b] : [sp]; o.ph = 0; sp.bulb = [sp.width / 2 - 3, 12]; }   // (flickers: js/game.js)
   if (P.box) o.box = P.box;

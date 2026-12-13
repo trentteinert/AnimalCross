@@ -24,7 +24,7 @@ for n, ls in PIECES.items():
         while any(im.getpixel((x, y))[3] for y in range(bb[1], bb[3])): x += 1
         while not any(im.getpixel((x, y))[3] for y in range(bb[1], bb[3])): x += 1
         c = Image.new('RGBA', (W, H)); c.alpha_composite(im.crop((x, 0, W, H)), (x, 0)); im = c; bb = im.getbbox()
-    im.crop(bb).save('assets/bldg/dock_%s.png' % n); meta['dock'][n] = [bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]]
+    im.crop(bb).save('assets/bldg/dock_%s.png' % ('log' if n == 'bench' else n)); meta['dock'][n] = [bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]]   # (the bench's file is dock_log: a new name, so phones holding the old picture with the stump load it fresh)
 # the fire's second frame: its flames mirrored (the file's other flame layer is a different size, off to the side)
 fl = fr[LN['Layer 9']]; bb = fl.getbbox(); m = fl.crop(bb).transpose(Image.FLIP_LEFT_RIGHT); im = lay('Layer 2'); im.alpha_composite(m, (bb[0], bb[1])); im.alpha_composite(lay('Layer 18', 'Layer 17'))
 fa = meta['dock']['fire_a']; im.crop((fa[0], fa[1], fa[0] + fa[2], fa[1] + fa[3])).save('assets/bldg/dock_fire_b.png'); meta['dock']['fire_b'] = list(fa)
