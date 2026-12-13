@@ -714,6 +714,10 @@ function ropeSolids(s, o) {   // a rope barrier: solid along the line from post 
   for (let i = 0; i <= n; i++) W.solids.push({ k: 'ropebit', rope: true, x: o.x, y: o.y, box: [L[0] + Math.round(dx * i / n) - 2, L[1] + Math.round(dy * i / n) - 2, 4, 3], owner: o });
 }
 let ROPE_IN = false;   // set by moveEnt: whoever is moving is down in a dig site, where the ropes round its rim are no bother
+function bankStop(e, nx, ny) {   // (13 Dec) the water is only waded into from a beach: off grass (or dirt, a path...) you can't step into it. Out of the water onto grass is fine
+  const wet = (x, y) => { const t = typeAt(x, y); return t === 0 || t === 1 || t === 6; }, t0 = typeAt(e.x, e.y); if (wet(e.x, e.y) || t0 === 2 || t0 === 7) return false;
+  return wet(nx - 3, ny) || wet(nx + 3, ny) || wet(nx - 3, ny - 3) || wet(nx + 3, ny - 3);
+}
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;
   const free = collFree(x, y);   // (a free area painted in the editor: the ground and the museum's walls don't stop you there)
@@ -769,10 +773,10 @@ function moveEnt(e, dx, dy) {
         if (z != null && cliffStairAt(nx, ny) && onRamp(nx, ny) && Math.abs(z - cur) <= 3.5) return z;
       }   // (on a painted cliff's stair, its slope wins over the ground it stands on)
       const c = [z, g].filter(v => v != null && Math.abs(v - cur) <= 3.5).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))[0]; return c == null ? null : c; };
-    const step = (nx, ny) => { if (typeof gateStop === 'function' && gateStop(e, nx, ny)) return false; const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
+    const step = (nx, ny) => { if ((typeof gateStop === 'function' && gateStop(e, nx, ny)) || bankStop(e, nx, ny)) return false; const c = can(nx, ny); if (c == null) return false; ME.elevZ = c; e.x = nx; e.y = ny; return true; };
     if (dx && step(e.x + dx, e.y)) moved = true; if (dy && step(e.x, e.y + dy)) moved = true; return moved;
   }
-  const wd = e === ME, shut = (x, y) => typeof gateStop === 'function' && gateStop(e, x, y);   // (a zone shut behind its gate: js/gates.js)
+  const wd = e === ME, shut = (x, y) => (typeof gateStop === 'function' && gateStop(e, x, y)) || bankStop(e, x, y);   // (a zone shut behind its gate: js/gates.js)
   if (dx && !blockedAt(e.x + dx, e.y, 3, 3, wd) && !cliffStep(e, e.x + dx, e.y) && !shut(e.x + dx, e.y)) { e.x += dx; moved = true; }
   if (dy && !blockedAt(e.x, e.y + dy, 3, 3, wd) && !cliffStep(e, e.x, e.y + dy) && !shut(e.x, e.y + dy)) { e.y += dy; moved = true; }
   return moved;
