@@ -4,12 +4,23 @@
   "webDir": "www",
   "server": {
     "url": "https://kudoskeepdigging.com",
-    "allowNavigation": ["kudoskeepdigging.com", "*.supabase.co"],
+    "allowNavigation": [
+      "kudoskeepdigging.com",
+      "*.supabase.co"
+    ],
     "errorPath": "index.html"
   },
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#346a79",
     "scheme": "Kudos Keep Digging"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#346a79",
+      "showSpinner": false,
+      "launchFadeOutDuration": 250
+    }
   }
 }

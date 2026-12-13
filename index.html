@@ -63,6 +63,9 @@
       b.e.style.transform = 'translate(' + Math.round(b.x) * p + 'px,' + Math.round(b.y) * p + 'px)'; b.e.style.backgroundPositionX = -frame(b) * a[1] * p + 'px'; }
     requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
+  /* (13 Dec) the iPhone app keeps its launch picture up (the same scene) until this screen's picture is drawn, so there's no flash of plain colour in between */
+  var C = window.Capacitor, gone = false, hide = function () { if (gone) return; gone = true; try { if (C && C.nativePromise) C.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 250 }).catch(function () { }); } catch (e) { } };
+  if (C && C.isNativePlatform && C.isNativePlatform()) { var im = new Image(); im.onload = im.onerror = function () { requestAnimationFrame(function () { requestAnimationFrame(hide); }); }; im.src = innerWidth > innerHeight ? 'assets/ui/loading_dig_l.png' : 'assets/ui/loading_dig_p.png'; setTimeout(hide, 5000); }
 })();
 </script>
 <script src="js/filter.js"></script>
