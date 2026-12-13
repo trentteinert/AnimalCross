@@ -716,7 +716,7 @@ function ropeSolids(s, o) {   // a rope barrier: solid along the line from post 
 }
 let ROPE_IN = false;   // set by moveEnt: whoever is moving is down in a dig site, where the ropes round its rim are no bother
 function bankStop(e, nx, ny) {   // (13 Dec) off grass you can't step into the water (from sand or dirt you can wade in). Out of the water onto grass is fine
-  const wet = (x, y) => { const t = typeAt(x, y); return t === 0 || t === 1 || t === 6; }, t0 = typeAt(e.x, e.y); if (t0 !== 3 || wet(e.x, e.y)) return false;   /* (only grass: sand and dirt lead into the water, as in the wetlands) */
+  const wet = (x, y) => { const t = typeAt(x, y); return t === 0 || t === 1 || t === 6; }, t0 = typeAt(e.x, e.y), ci = Math.floor(e.y / TS) * MW + Math.floor(e.x / TS), onDock = DECK[ci] === 8; if ((t0 !== 3 && !onDock) || wet(e.x, e.y)) return false;   /* (13 Dec: nor off the dock) */   /* (only grass: sand and dirt lead into the water, as in the wetlands) */
   return wet(nx - 3, ny) || wet(nx + 3, ny) || wet(nx - 3, ny - 3) || wet(nx + 3, ny - 3);
 }
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
