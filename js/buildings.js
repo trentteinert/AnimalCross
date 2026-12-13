@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_win', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_win', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_win', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -202,6 +202,16 @@ function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a
 function glassMask(sp, key) {   // the glass pixels, coloured by the light behind them (the art's own shading kept)
   const G = GLASS[key]; if (!G) return null; const kk = '_glass'; if (sp[kk]) return sp[kk];
   const c = mk(sp.width, sp.height); c.g.drawImage(sp, 0, 0); const id = c.g.getImageData(0, 0, sp.width, sp.height), d = id.data, out = c.g.createImageData(sp.width, sp.height), o = out.data;
+  if (sp.win && sp.win.width === sp.width) {   // (13 Dec) the art's own 'Window lighting' layer: exactly the glass that lights up, lit by the art's shading under it
+    const mc = mk(sp.width, sp.height); mc.g.drawImage(sp.win, 0, 0); const md = mc.g.getImageData(0, 0, sp.width, sp.height).data, seen = new Uint8Array(sp.width * sp.height), boxes = [];
+    for (let i = 0; i < seen.length; i++) { if (!md[i * 4 + 3] || d[i * 4 + 3] < 10) continue; const l = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 765, f = 0.5 + 0.5 * l;
+      o[i * 4] = G.col[0] * f; o[i * 4 + 1] = G.col[1] * f; o[i * 4 + 2] = G.col[2] * f; o[i * 4 + 3] = 255; }
+    for (let i = 0; i < seen.length; i++) { if (seen[i] || !md[i * 4 + 3]) continue; const st = [i]; seen[i] = 1; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;   // each pane: for its pool of light on the ground
+      while (st.length) { const j = st.pop(), x = j % sp.width, y = (j / sp.width) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        for (const n of [j - 1, j + 1, j - sp.width, j + sp.width]) if (n >= 0 && n < seen.length && !seen[n] && md[n * 4 + 3] && Math.abs((n % sp.width) - x) <= 1) { seen[n] = 1; st.push(n); } }
+      boxes.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]); }
+    c._r = boxes; c.g.clearRect(0, 0, sp.width, sp.height); c.g.putImageData(out, 0, 0); c._gmin = [0, 0]; return sp[kk] = c;
+  }
   for (const [x0, y0, w, h] of G.r) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x < 0 || y < 0 || x >= sp.width || y >= sp.height) continue; const i = (y * sp.width + x) * 4; if (d[i + 3] < 200) continue; const l = (d[i] + d[i + 1] + d[i + 2]) / 765;
     if (l < 0.22) continue; o[i] = G.col[0] * (0.45 + 0.55 * l); o[i + 1] = G.col[1] * (0.45 + 0.55 * l); o[i + 2] = G.col[2] * (0.45 + 0.55 * l); o[i + 3] = 255; }   // (the dark frames stay dark)
   c.g.clearRect(0, 0, sp.width, sp.height); c.g.putImageData(out, 0, 0); c._gmin = [0, 0]; return sp[kk] = c;
@@ -211,7 +221,7 @@ function glassGlow(o, key, bx, by) {   // at night only (it fades in through dus
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
   GLOWQ.push(['glass', m, bx, by, k * 0.2 * a0]); drawGlow(m, bx, by, k * 0.5);   /* (12 Dec: softer, it was a bit much) */
   if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(','), 1]);   // (round: a whole ellipse, not cut off at the top like a sign's)   // (a lamp: a round pool at its foot, under the light)
-  if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of G.r) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
+  if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of (m._r || G.r)) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
 }
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
 function litBox(im) {   // where a sign piece's lit tubes are, and how much of them (for the pool of light below)
