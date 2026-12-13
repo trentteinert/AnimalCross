@@ -103,7 +103,7 @@ function flickerK(now) {   // how bright the tube is now (1 = steady)
   return 0.3;   // it nearly goes out
 }
 function indoorFlicker(cx, cy, now) {
-  if (!INDOOR || INDOOR.v !== 'bits') return; const k = 1 - (1 - flickerK(now)) * (0.35 + 0.65 * clamp(1 - SUN, 0, 1)); if (k > 0.98) return; const r = indoorRect(cx, cy);   // (by day, with daylight through the windows, the flicker shows less)
+  if (!INDOOR || INDOOR.v !== 'bits') return; const k = 1 - (1 - flickerK(now)) * 0.45 * (0.35 + 0.65 * clamp(1 - SUN, 0, 1));   /* (12 Dec: about half as strong, it was too much) */ if (k > 0.98) return; const r = indoorRect(cx, cy);   // (by day, with daylight through the windows, the flicker shows less)
   g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${Math.round(k * 236)},${Math.round(k * 248)},${Math.round(k * 222)})`;
   { const m = indoorMask(INDOOR), t = m._fl || (m._fl = mk(m.width, m.height)); t.g.globalCompositeOperation = 'source-over'; t.g.clearRect(0, 0, m.width, m.height); t.g.drawImage(m, 0, 0); t.g.globalCompositeOperation = 'source-in'; t.g.fillStyle = g.fillStyle; t.g.fillRect(0, 0, m.width, m.height); g.drawImage(t, Math.round(r[0]), Math.round(r[1])); }   // (the flicker on the building's own outline only)
   g.globalCompositeOperation = 'source-over';

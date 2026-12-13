@@ -171,7 +171,7 @@ const GLOW_CFG = { r: 5, passes: 3, day: 0.28, night: 0.45, min: 200,   // r: px
   pool: 1.1, poolW: 1.4, poolH: 34, halo: 0.55 };   // halo: how strong the tight glow right around the tubes is   // the pool of light on the ground under the sign: how strong, how wide (x the sign's width), how deep (px)
 const gmin = im => im._gmin || [GLOW_CFG.min, GLOW_CFG.min - 40];
 function glowSpr(im, wide) {
-  if (!im) return null; const key = wide ? '_glowW' : '_glow'; if (im[key]) return im[key]; const RR = wide ? GLOW_CFG.wideR : GLOW_CFG.r, P = RR * 2, w = im.width + 2 * P, h = im.height + 2 * P, c = mk(w, h); c.g.drawImage(im, P, P);
+  if (!im) return null; const key = wide ? '_glowW' : '_glow'; if (im[key]) return im[key]; const RR = wide ? GLOW_CFG.wideR : GLOW_CFG.r, P = RR * (GLOW_CFG.passes + 1),   /* (12 Dec: room for the whole blur: at 2x it was cut off in straight lines round the lamps) */ w = im.width + 2 * P, h = im.height + 2 * P, c = mk(w, h); c.g.drawImage(im, P, P);
   const d = c.g.getImageData(0, 0, w, h), a = d.data, R = new Float32Array(w * h), G = new Float32Array(w * h), B = new Float32Array(w * h), A = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) { const p = i * 4; if (a[p + 3] > 0 && (a[p] + a[p + 1] + a[p + 2]) / 3 >= gmin(im)[1] && a[p] >= gmin(im)[0]) { R[i] = a[p]; G[i] = a[p + 1]; B[i] = a[p + 2] * 0.8; A[i] = 1; } }
   const blur = (X, tmp) => { const r = RR;   // box blur, across then down
@@ -210,7 +210,7 @@ function glassGlow(o, key, bx, by) {   // at night only (it fades in through dus
   const G = GLASS[key], night = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (!G || night < 0.02 || !o.spr) return;
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
   GLOWQ.push(['glass', m, bx, by, k * 0.2 * a0]); drawGlow(m, bx, by, k * 0.5);   /* (12 Dec: softer, it was a bit much) */
-  if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(',')]);   // (a lamp: a round pool at its foot, under the light)
+  if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(','), 1]);   // (round: a whole ellipse, not cut off at the top like a sign's)   // (a lamp: a round pool at its foot, under the light)
   if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of G.r) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
 }
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
@@ -229,7 +229,7 @@ function glowFlush() {
     // then each person standing in it is lit all over by how strong it is at their feet: it used to light just the part of you over the ellipse, flat on the ground
     const T = g.getTransform(), W0 = g.canvas.width, H0 = g.canvas.height, P = PLQ.c; if (P.width !== W0 || P.height !== H0) { P.width = W0; P.height = H0; }
     const pg = PLQ.g; pg.setTransform(1, 0, 0, 1, 0, 0); pg.globalCompositeOperation = 'source-over'; pg.clearRect(0, 0, W0, H0); pg.setTransform(T);
-    for (const [, x, y, w, k, col] of pools) { const h = GLOW_CFG.poolH; pg.globalAlpha = Math.min(1, k); pg.save(); pg.beginPath(); pg.rect(x - w - 2, y, 2 * w + 4, 2 * h); pg.clip(); pg.translate(x, y + h * 0.35); pg.scale(w / h, 1);
+    for (const [, x, y, w, k, col, round] of pools) { const h = GLOW_CFG.poolH; pg.globalAlpha = Math.min(1, k); pg.save(); if (!round) { pg.beginPath(); pg.rect(x - w - 2, y, 2 * w + 4, 2 * h); pg.clip(); } pg.translate(x, round ? y : y + h * 0.35); pg.scale(w / h, round ? 0.6 : 1);
       const rg = pg.createRadialGradient(0, 0, 0, 0, 0, h); rg.addColorStop(0, `rgba(${col},0.5)`); rg.addColorStop(0.5, `rgba(${col},0.22)`); rg.addColorStop(1, `rgba(${col},0)`); pg.fillStyle = rg; pg.fillRect(-h, -h, 2 * h, 2 * h); pg.restore(); }
     pg.globalAlpha = 1; const folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
     pg.globalCompositeOperation = 'destination-out'; for (const e of folk) pg.drawImage(e._last[0], e._last[1], e._last[2]); pg.globalCompositeOperation = 'source-over';
