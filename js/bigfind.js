@@ -20,7 +20,7 @@ const bigFrag = n => { S.frag = (S.frag | 0) + n; S.fragAll = (S.fragAll | 0) + 
 function bigSeason() { if (!S.bigS || S.bigS.id !== BIGS.id) S.bigS = { id: BIGS.id, carry: [], given: {} }; return S.bigS; }
 const bigMine = () => Object.values(bigSeason().given).reduce((a, b) => a + b, 0);   // fragments you have brought in
 const bigTotal = () => BIGS.island && BIGS.island.id === BIGS.id ? BIGS.island.n | 0 : bigMine();   // the island's (online), else your own
-const SEASON_TEST = 0.55;   // TESTING (11 Dec): the season's T-Rex shows this far built everywhere (the exhibit, the community bar, the curator). null for the real count
+const SEASON_TEST = null;   // TESTING (11 Dec): the season's T-Rex shows this far built everywhere (the exhibit, the community bar, the curator). null for the real count
 const bigPct = () => SEASON_TEST != null ? SEASON_TEST : Math.min(1, bigTotal() / BIGS.goal);
 function bigSeasGot(z) { if (!z || z.id !== BIGS.id) return; BIGS.island = z; if (UI.isOpen && UI.cur === 'hcom' && WIN.redraw) WIN.redraw(); }   // (js/net.js: 'seas' and the welcome)
 function bigDue() {

@@ -10,6 +10,7 @@ function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; if (typeof xpBoost === 'function') n *= xpBoost();   // (the playtest boost and a wish's blessing: js/well.js)
   const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
   if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
+  if (typeof GATES_OPEN !== 'undefined' && GATES_OPEN && typeof zoneSplash === 'function') { let k = 0; for (const z of ZONES) if ((z.lvl | 0) > a && (z.lvl | 0) <= b) setTimeout(() => zoneSplash(z), 2600 + 4200 * k++); }   // (13 Dec) the gates stay open: reaching a zone's level is when its digging opens
   for (let L = a + 1; L <= b; L++) if (L % 5 === 0 && HUD.fbLevel) setTimeout(() => HUD.fbLevel(L), 5000);   // every 5 levels, the playtest asks how the last five went (13 Dec: also when a big reward jumps past one)   // (13 Dec) every 5 levels, the playtest asks how the last five went
   HUD.drawStats();
 }
@@ -528,6 +529,7 @@ HUD.fbLevel = function (L) {
 const PT_GREET = `<h2>Welcome to Digmere, playtester!</h2><p>Thanks for participating in the play test for my first game <i>Kudos: Keep Digging</i>. Your mission: push the game as hard as you can.</p>
 <ul><li>Find the bugs, the flaws, anything that breaks</li><li>Tell me what's fun and what isn't</li></ul>
 <p><b>Bugs?</b> Settings → Feedback → Report. It goes straight to #bug-tracker.<br><b>Ideas?</b> Settings → Feedback → Suggest, or post in #suggestions.</p>
+<p><b>Playtest bonus:</b> all XP is boosted 1.5x while the playtest runs, so you can see more of the island.</p>
 <p>Your progress may be reset between test builds. Be kind in the Discord, and happy digging!</p><p class="sig">— Trent</p>`;
 HUD.ptGreet = function (force) {
   if (!force && (S.ptGreet || (typeof EDIT !== 'undefined' && EDIT))) return; if (document.getElementById('ptgreet')) return;

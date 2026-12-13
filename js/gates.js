@@ -10,8 +10,8 @@
 const GATES = [];
 const GATE_RUN = 220, GATE_LAND = 24;   // px: how far an open end runs on unseen (over at most GATE_LAND of dry ground before the water)
 const gateZone = id => ZONES.find(z => z.id === id) || null;
-function gateIsOpen(gt) { const z = gateZone(gt.zone); if (!z || TEST_ALL_ZONES) return true; return (z.lvl | 0) <= levelOf(S.xp).L; }   // (11 Dec: the gates open with the level alone: you can walk in and look; digging there still needs the zone's mattock, js/dig.js spotOpen)
-function gateNeeds(z) { if (TEST_ALL_ZONES) return ''; const lv = z.lvl | 0; return lv > levelOf(S.xp).L ? 'level ' + lv : ''; }   // what the gate wants (the level only)
+function gateIsOpen(gt) { const z = gateZone(gt.zone); if (!z || TEST_ALL_ZONES || GATES_OPEN) return true; return (z.lvl | 0) <= levelOf(S.xp).L; }   // (11 Dec: the gates open with the level alone: you can walk in and look; digging there still needs the zone's mattock, js/dig.js spotOpen)
+function gateNeeds(z) { if (TEST_ALL_ZONES || GATES_OPEN) return ''; const lv = z.lvl | 0; return lv > levelOf(S.xp).L ? 'level ' + lv : ''; }   // what the gate wants (the level only)
 function zoneNeeds(z) { if (TEST_ALL_ZONES) return ''; const lv = z.lvl | 0, tool = zoneOpen(z) ? '' : toolFor(z.tier); return [tool, lv > levelOf(S.xp).L ? 'level ' + lv : ''].filter(Boolean).join(' and '); }   // what digging there wants: the mattock and the level
 function zoneIdAt(x, y) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null; const z = ZONE[ty * MW + tx]; return z ? ZONES[z - 1].id : null; }
 
@@ -149,7 +149,7 @@ function signDir(o) {
 function zoneSplash(z) {
   const nm = z.n.replace(/\s*\(.*\)\s*$/, ''), are = /s$/.test(nm) ? 'are' : 'is', old = document.getElementById('zonesplash'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'zonesplash'; el.className = 'zonesplash';
-  el.innerHTML = `<div class="zsbox"><small>New zone unlocked!</small><b>The ${esc(nm)}</b><span>${are} open: the gates are up</span><em>${zoneOpen(z) ? 'Go and dig!' : 'Dig there with ' + esc(toolFor(z.tier))}</em></div>`;
+  el.innerHTML = `<div class="zsbox"><small>New zone unlocked!</small><b>The ${esc(nm)}</b><span>${are} open: ${typeof GATES_OPEN !== 'undefined' && GATES_OPEN ? 'you can dig there now' : 'the gates are up'}</span><em>${zoneOpen(z) ? 'Go and dig!' : 'Dig there with ' + esc(toolFor(z.tier))}</em></div>`;
   document.body.appendChild(el); sfx('level'); vib([20, 40, 60]); requestAnimationFrame(() => el.classList.add('in'));
   const bye = () => { if (!el.isConnected) return; el.classList.remove('in'); setTimeout(() => el.remove(), 350); };
   el.addEventListener('click', e => { e.stopPropagation(); bye(); }); setTimeout(bye, 5500);

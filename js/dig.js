@@ -16,9 +16,13 @@ function decorDug(o) {   // is this bush, flower or pebble in a hole just now? (
 const mattock = () => MATTOCKS[S.gear.mattock], brush = () => BRUSHES[S.gear.brush];
 const siteOpen = z => mattock().tier >= SITES[z].tier;   // a site needs a good enough mattock (kudos now open augment slots instead: js/gear.js)
 const OPEN_ZONES = new Set(['meadows']);   // dig zones the starting Stone Mattock can dig in too (they keep their tier's odds)
-const TEST_ALL_ZONES = true;   // (12 Dec, for testing: the music) every gate open and every zone diggable with any mattock. Set to false to bring back the level gates and mattock tiers
+const TEST_ALL_ZONES = false;   // (12 Dec, for testing: the music) every gate open and every zone diggable with any mattock. Set to false to bring back the level gates and mattock tiers
+const GATES_OPEN = true;   // (13 Dec, playtest) the zone gates stay open: walk anywhere and look; digging in a zone still needs its level (and its mattock)
 const zoneOpen = z => !!z && (TEST_ALL_ZONES || OPEN_ZONES.has(z.id) || siteOpen(z.tier));   // (z: a painted dig zone, ZONES)
-const spotOpen = t => siteOpen(t.zone) || OPEN_ZONES.has((digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0)) || {}).id);   // the tile you would dig
+const zoneLvOk = z => TEST_ALL_ZONES || !z || (z.lvl | 0) <= levelOf(S.xp).L;   // (13 Dec) a dig zone's level reached
+const spotZone = t => digZoneAt((t.tx + 0.5) * TS, (t.ty + 0.5) * TS - (t.e || 0));
+const spotOpen = t => { const z = spotZone(t); return zoneLvOk(z) && (TEST_ALL_ZONES || siteOpen(t.zone) || OPEN_ZONES.has((z || {}).id)); };   // the tile you would dig (13 Dec: and the zone's level)
+const spotNeed = t => { const z = spotZone(t); return z && typeof zoneNeeds === 'function' ? zoneNeeds(z) : toolFor(t.zone); };   // what digging it wants
 const toolFor = z => 'the ' + (MATTOCKS.find(m => m.tier >= SITES[z].tier) || MATTOCKS[MATTOCKS.length - 1]).n;   // what a locked site needs
 const found = id => !!(S.col[id] && S.col[id].n > 0);
 const pctCol = p => p >= 70 ? '#8fe09a' : p >= 40 ? '#ffd877' : '#ff9a8a';
@@ -52,7 +56,7 @@ function zoneWatch() {   // the zones aren't drawn: walking into one says so (it
   if (id === ZW.last) return; if (now - ZW.t < ZW.GAP) return;   // (changed, but too soon after the last message: looked at again next frame, so it is said once the wait is over)
   ZW.last = id; if (!z || (TUT.on && TUT.on())) return; if (now - (ZW.said[id] || -1e9) < ZW.AGAIN) return;
   ZW.t = now; ZW.said[id] = now;
-  UI.toast(zoneOpen(z) ? z.n + ': good digging here' : z.n + ': needs ' + toolFor(z.tier), 'info');
+  UI.toast(zoneOpen(z) && zoneLvOk(z) ? z.n + ': good digging here' : z.n + ': digging needs ' + zoneNeeds(z), 'info');
 }
 function zonePool(x, y) {   // the items the dig zone here can turn up (painted in the editor; an empty list means anything)
   const z = digZoneAt(x, y); return z && z.items.length ? z.items.map(id => ITEM[id]).filter(a => a && !a.ex) : null;
@@ -129,7 +133,7 @@ function targetInfo(t) {
   if (t.kind === 'tip') return { icon: 'book', hint: 'Press to read the note' };
   if (t.kind === 'fragshop') return { icon: 'bag', hint: 'Press to talk to ' + FRAG_SHOP.name };
   if (t.kind === 'fossil') return { icon: 'beach', hint: S.big.won ? 'Uncovered! Dig for a few more fragments' : 'Press to dig at the big find (' + Math.round(bigProg() * 100) + '% uncovered, ' + bigClock(bigLeft()) + ' left)' };
-  if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + toolFor(t.zone) + ' to dig here' };
+  if (!spotOpen(t)) return { icon: 'beach', hint: 'Needs ' + spotNeed(t) + ' to dig here' };
   if (holeAt(t.tx, t.ty)) return { icon: 'beach', hint: 'Already dug. Pick another spot' };
   if (NET.busy(t.tx, t.ty)) return { icon: 'beach', hint: 'Someone is digging here' };
   if (bagUsed() >= bagCap() && !(typeof bigHas === 'function' && bigHas(t.tx, t.ty))) return { icon: 'beach', hint: 'Bag full. Sell or donate some finds' };
@@ -272,7 +276,7 @@ function startAction() {
   if (t.kind === 'fragshop') { held = false; UI.openFragShop(); return; }
   if (t.kind === 'fossil') { if (S.big) bigWorkStart(t); return; }   // working a big find (js/bigfind.js)
   if (t.kind === 'dig') {
-    if (!spotOpen(t)) { UI.toast('You need ' + toolFor(t.zone) + ' for ' + spotName(t), 'info'); sfx('no'); return; }
+    if (!spotOpen(t)) { UI.toast('Digging in ' + spotName(t) + ' needs ' + spotNeed(t), 'info'); sfx('no'); return; }
     if (holeAt(t.tx, t.ty)) { UI.toast('Already dug. Pick another spot', 'info'); sfx('no'); return; }
     if (NET.busy(t.tx, t.ty)) { UI.toast('Someone is already digging here', 'info'); sfx('no'); return; }
     if (bagUsed() >= bagCap() && !(typeof bigHas === 'function' && bigHas(t.tx, t.ty))) { UI.toast('Bag full. Sell or donate some finds', 'info'); sfx('no'); return; }   // (a big find's spots: no find comes up there, so a full bag doesn't matter)
