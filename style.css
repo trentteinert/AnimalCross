@@ -802,6 +802,8 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 @keyframes ldflyL{from{transform:translate(130vw,0)}50%{transform:translate(50vw,1.5vh)}to{transform:translate(-30vw,0)}}
 #loading .f1{top:14%;animation-delay:-3s}#loading .f2{top:calc(14% - 3.5vh);animation-delay:-2.55s}#loading .f3{top:calc(14% + 3.5vh);animation-delay:-2.55s}
 #loading .f2 .bird,#loading .f3 .bird{animation-delay:-.2s}
-#loading .f4{top:30%;animation:ldflyL 10s linear infinite;animation-delay:-6s}
-#loading .f5{top:62%;animation:ldflyL 12s linear infinite;animation-delay:-1s}
+#loading .f4{left:80vw;top:-20vmax;animation:ldSW 11s linear infinite;animation-delay:-4s}   /* the small birds: their art flies at 45 degrees, down to the south-west (js/sky.js) */
+#loading .f5{left:-10vw;top:-20vmax;animation:ldSE 13s linear infinite;animation-delay:-9s}#loading .f5 .bird{transform:scaleX(-1)}   /* (flipped: south-east) */
+@keyframes ldSW{from{transform:translate(0,0)}to{transform:translate(-140vmax,140vmax)}}
+@keyframes ldSE{from{transform:translate(0,0)}to{transform:translate(140vmax,140vmax)}}
 #fade .fplace{margin:0;font-size:20px;letter-spacing:.06em;color:#4a3326}
