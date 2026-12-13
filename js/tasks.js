@@ -10,7 +10,7 @@ const TASK_TZ = 'America/Chicago';
 const TASK_BONUS = { day: 50, week: 200 };   // what finishing all of a day's or a week's tasks is worth (in the same units as a task's c: see taskGems)
 // (10 Dec) Tasks pay gems now, not coins (coins come easily from digging, so task coins hardly mattered): c / 25 gems, at least 1. A daily task is 1-3 gems, a weekly one 7-10,
 // a full day about 8 and a full week about 50. They still pay XP, c x TASK_XPK (the levels need far more XP since 10 Dec).
-const taskGems = c => Math.max(1, Math.round(c / 25)), TASK_XPK = 10;
+const taskGems = c => Math.max(1, Math.round(c / 25)), TASK_XPK = 3;   // (13 Dec: was 10: a weekly task gave ~4 levels at once)
 const gem = n => `<img class="sc" src="assets/ui/hud/ic_gem.png" alt="">${n}`;
 const ZONE_LABEL = { shores: 'Shores', meadows: 'Meadows', cliffside: 'Cliffside', wetlands: 'Wetlands', deep: 'the Deep Dig' };
 const ZONE_ROT = ['meadows', 'shores', 'cliffside', 'wetlands', 'deep'];   // the zone of the week, in turn

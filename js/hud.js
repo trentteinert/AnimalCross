@@ -9,8 +9,8 @@ function levelOf(xp) { let L = 1; xp = xp | 0; while (xp >= XP_NEED(L)) { xp -= 
 function gainXP(n) {   // (gems come only from the daily reward: js/daily.js)
   if (!(n > 0)) return; if (typeof xpBoost === 'function') n *= xpBoost();   // (the playtest boost and a wish's blessing: js/well.js)
   const a = levelOf(S.xp).L; S.xp = (S.xp | 0) + Math.round(n); const b = levelOf(S.xp).L;
-  if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!', 'gold'); }, 900);
-  if (b > a && b % 5 === 0 && HUD.fbLevel) setTimeout(() => HUD.fbLevel(b), 5000);   // (13 Dec) every 5 levels, the playtest asks how the last five went
+  if (b > a) setTimeout(() => { sfx('level'); UI.toast('Level ' + b + '!' + (b - a > 1 ? ` (up ${b - a} levels)` : ''), 'gold'); }, 900);
+  for (let L = a + 1; L <= b; L++) if (L % 5 === 0 && HUD.fbLevel) setTimeout(() => HUD.fbLevel(L), 5000);   // every 5 levels, the playtest asks how the last five went (13 Dec: also when a big reward jumps past one)   // (13 Dec) every 5 levels, the playtest asks how the last five went
   HUD.drawStats();
 }
 function findXP(res) {   // what a dig is worth: a little for digging, more for what comes up (rarer is more), a bonus for something new
