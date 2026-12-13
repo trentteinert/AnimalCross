@@ -407,8 +407,16 @@ function dockPiece(s) {
     for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height - 8) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width - 1) / TS); tx++) { const i = ty * MW + tx; if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && (!DECK[i] || DECK[i] === 7)) { DECK[i] = 8;   /* (a 7 under it: left by a draft saved while the dock's cells were mistaken for a bridge) */ DOCK_CELLS.push(i); } }
   }
   if (n === 'fire') { const b = dockSpr('fire_b') || (() => { const im = blImg('dock_fire_b'); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = sp.ax; c.ay = sp.ay; return SPR.bl_dock_fire_b = c; })(); o.frames = b ? [sp, b] : [sp]; o.ph = 0; sp.bulb = [sp.width / 2 - 3, 12]; }   // (flickers: js/game.js)
-  if (P.box) o.box = P.box;
+  if (P.box) { o.box = P.box; W.solids.push({ k: 'dprop', x: o.x, y: o.y, box: P.box }); }   // (13 Dec: the pieces' boxes stop you now; edit them in the Collisions tool as 'dockpiece:<piece>')
+  if (P.flat) dockWalls(o);
   W.objs.push(o);
+}
+function dockWalls(o) {   // (13 Dec) the dock's edges over water are solid, so you can't step off it into the sea; open where it meets land (or another deck)
+  const sp = o.spr, x0 = Math.round(o.x - sp.ax), y0 = Math.round(o.y - sp.ay), x1 = x0 + sp.width, top = y0 + 4, bot = y0 + sp.height - 10, T = 6;
+  const wet = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false; const i = ty * MW + tx, v = GRID[i]; return (v <= 1 || v === 6) && (!DECK[i] || DECK[i] === 8); };
+  const add = (bx, by, bw, bh) => W.solids.push({ k: 'dprop', x: o.x, y: o.y, box: [bx - o.x, by - o.y, bw, bh] });
+  for (let x = x0; x < x1; x += 8) { const w = Math.min(8, x1 - x); if (wet(x + w / 2, top - 8)) add(x, top - T, w, T); if (wet(x + w / 2, bot + 8)) add(x, bot, w, T); }   // the long sides
+  for (let y = top; y < bot; y += 8) { const h = Math.min(8, bot - y); if (wet(x0 - 6, y + h / 2)) add(x0 - T, y, T, h); if (wet(x1 + 6, y + h / 2)) add(x1, y, T, h); }   // the ends
 }
 function dockOver(c) {   // the dock's planks in the water's top layer, slid in under what is already there (the bank's grass, the piers), only over water tiles
   const L = W.objs.filter(o => o.k === 'dprop' && o.v === 'planks'), key = L.map(o => o.x + ',' + o.y).join(';'); if (!c || !L.length || WATER.dockKey === key) return; WATER.dockKey = key;

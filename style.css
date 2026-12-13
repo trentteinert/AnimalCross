@@ -126,7 +126,7 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 .chips,.sws{display:flex;gap:6px;flex-wrap:wrap}.chip{background:#1b2538;border:0;padding:6px 10px;font-size:13px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}.chip.on{background:#2f7f6f}
 .sws .sw{width:30px;height:30px;border:0;box-shadow:0 0 0 2px #101826}.sws .sw.on{box-shadow:0 0 0 2px #101826,0 0 0 5px var(--cream)}
 
-#loading{--lp:max(calc(100vw / 400),calc(100vh / 700));position:fixed;inset:0;z-index:50;background:#346a79 url(assets/ui/loading_dig_p.png) center 35%/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
+#loading{--lp:max(calc(100vw / 400),calc(100vh / 700));position:fixed;inset:0;z-index:50;background:#346a79 url(assets/ui/loading_dig_p.png) center 50%/cover no-repeat;image-rendering:pixelated;display:grid;place-items:center;transition:opacity .5s}
 #loading::before{content:'';position:absolute;inset:0;background:rgba(238,234,216,.12)}   /* a light veil over the picture of the game */
 #loading.hidden{display:grid!important;opacity:0;pointer-events:none}
 .ld{position:relative;padding:18px 30px 22px;min-width:min(80vw,340px);text-align:center}
@@ -810,7 +810,10 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 
 /* (13 Dec) composition: the title sits in the open sea at the top; under it the boat, the dock, the camp by the fire, the path down to the dig site.
    Upright screens get a tall picture, wide ones a wide one (both the game drawn at 1 px). --lp: one art pixel on screen */
-#loading{place-items:start center}
-#loading .ld{margin-top:calc(env(safe-area-inset-top) + 5vh)}
-@media (orientation:landscape){#loading{--lp:max(calc(100vw / 640),calc(100vh / 360));background-image:url(assets/ui/loading_dig_l.png);background-position:center 40%}#loading .ld{margin-top:4vh}}
+@media (orientation:landscape){#loading{--lp:max(calc(100vw / 640),calc(100vh / 360));background-image:url(assets/ui/loading_dig_l.png);background-position:center 50%}}
 #loading .f1{top:31%}#loading .f2{top:calc(31% - 3.5vh)}#loading .f3{top:calc(31% + 3.5vh)}
+
+/* (13 Dec) back in the middle; a thinner bar; the build label on a little card so it reads over the picture */
+#loading .lbar{height:12px;border-width:3px;border-image-width:3px}
+#loading .ld{padding:14px 26px 16px}
+#loading .lver{left:50%;right:auto;transform:translateX(-50%);padding:3px 8px;background:rgba(238,234,216,.85);border-radius:3px;color:#3a2e26;font-size:13px;white-space:nowrap}

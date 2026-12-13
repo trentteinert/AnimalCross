@@ -441,6 +441,7 @@ function drawEnt(o, cx, cy, now) {
       if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
       if (o.k === 'dprop' && o.v === 'planks' && !(EDIT && ED.mv && ED.sel === o)) return;   // (the dock is drawn with the water: js/water.js; in the editor, while dragged, here)
+      if (o.k === 'dprop' && (o.v === 'mattock' || o.v === 'brush') && !EDIT && !TUT.noTools()) return;   // (taken off the crate: yours now)
       if (o.k === 'dprop') { const sp = o.spr; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); if (o.v === 'fire') lampGlow(o, cx, cy); return; }   // (the dock's pieces; the campfire glows at night like a lamp)
       if (o.k === 'lamp' || (o.k === 'sign' && o.v === 'post')) { const sp = o.spr, fa = behindAlpha(o); if (fa < 1) g.globalAlpha = fa; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); g.globalAlpha = 1; lampGlow(o, cx, cy); return; }   // (lamp posts and the direction post: lit at night)
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
@@ -607,6 +608,7 @@ function render(now) {
     g.restore();
   }
 
+  TUT.drawSay(g, cx, cy);   // (the digger by the fire calling over: js/tutorial.js)
   g.font = 'bold 7px "m6x11", monospace';
   for (const f of FL) { const u = f.t / 1.3; g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
   g.textAlign = 'left';
@@ -674,6 +676,7 @@ function boot() {
     if (EDIT) { startEditor(src); return; }
     S.stats.sessions = (S.stats.sessions | 0) + 1; saveState(); { const b = document.createElement('div'); b.id = 'build'; b.textContent = BUILD; document.body.appendChild(b); } discordUI();
     ME = { k: 'me', x: W.spawn.x, y: W.spawn.y, dir: 'd', t: 0, moving: false, bubble: null, bt: 0 };
+    TUT.init(); if (TUT.noTools() && AREA === 'island' && !S.pos) { const d = TUT.dockSpawn(); if (d) { ME.x = d.x; ME.y = d.y; ME.dir = 'r'; ME.face = FACE_OF_DIR.r; } }   /* (13 Dec) a new player starts on the dock (js/tutorial.js) */
     if (S.pos && S.pos.area === AREA && !qs.has('area') && S.pos.x > 0 && S.pos.y > 0 && S.pos.x < PW && S.pos.y < PH && !blockedAt(S.pos.x, S.pos.y, 3, 3, true)) { ME.x = S.pos.x; ME.y = S.pos.y; ME.dir = S.pos.dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; }   // back where you were
     AUTH.start(); setInterval(savePos, 3000); addEventListener('pagehide', savePos); document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
     if (typeof DAILY !== 'undefined') setTimeout(DAILY.check, LOAD_MIN + 300);   // the daily reward (its tap also turns the sound on)
