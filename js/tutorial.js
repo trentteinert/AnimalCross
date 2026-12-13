@@ -52,7 +52,7 @@ function donate(i, cut) {   // cut: what share of the coins, kudos and XP you ge
 }
 // ---- (13 Dec) the arrival: you step off the boat onto the dock. The digger by the campfire calls over: grab the mattock and brush off the crate,
 // then dig the ground anywhere (then the four scripted digs above). S.intro: 0 on the dock, no tools; 2 tools in hand (old saves count as 2)
-const INTRO = { near: 64, grab: 20 };   // how near you must be to hear the digger by the fire; to pick the tools off the crate
+const INTRO = { near: 90, grab: 20 };   // how near you must be to hear the digger by the fire; to pick the tools off the crate
 const dockObj = v => W.objs && W.objs.find(o => o.k === 'dprop' && o.v === v);
 TUT.init = function () { if (S.intro == null) S.intro = ((S.tut | 0) > 0 || (S.arts && S.arts.length) || (S.stats && (S.stats.digs | 0) > 0)) ? 2 : 0; };
 TUT.noTools = () => (S.intro | 0) < 2 && (S.tut | 0) < 99;   // (a skipped walkthrough: tools in hand)
@@ -63,6 +63,8 @@ TUT.say = function () {   // what the digger by the fire calls out right now (a 
   if (W.theme === 'museum' || EDIT) return null; const t = S.tut | 0;
   if ((S.intro | 0) < 2) return "Grab that mattock and brush. You'll need them!";
   if (t === 0 && !(S.stats && (S.stats.digs | 0) > 0) && !A) return 'Now tap the ground to dig!';
+  if (t === 1 && !A) return 'Nice find! Keep digging, there\'s more down there.';
+  if (t === 2 && !A) return 'One more! Dig again.';
   if (t === 4 && !(S.don && Object.keys(S.don).length)) return 'Nice finds! Take those to the museum. The curator will know what to do.';
   return null;
 };
@@ -70,7 +72,7 @@ TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire
   const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return;
   g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
   const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 78 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
-  const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 6, bh = lines.length * 7 + 3, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = clamp(x - 5, 3, Math.floor(VW) - bw - 3), by = y - bh - 3;   /* (13 Dec: off to his right, clear of the crate and the hand pointing at it) */
+  const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 6, bh = lines.length * 7 + 3, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = x - 5, by = y - bh - 3;   /* (13 Dec: off to his right, clear of the crate and the hand pointing at it) */
   g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh);
   g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 7 + i * 7)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
 };
