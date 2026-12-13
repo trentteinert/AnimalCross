@@ -239,7 +239,7 @@ function edUp() {
     else if (ED.strokeChanged) { ED.zoneOnly = false; const keep = ED.sel && ED.sel.src; ED.dirty = false; ED.drect = null; rebuildAll(!ED.strokeWet && !ED.shade && !isMus() && !isRawMus()); computeShore(); ED.sel = keep ? findRuntime(keep) : null; commit(); }
   } else if (ED.mv) {
     const m = ED.mv; ED.mv = null;
-    if (m.moved) { if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } else if (ED.sel) { const k = ED.sel.src; rebuildObjects(); ED.sel = findRuntime(k); } commit(); }   // (anything with pieces or colliders of its own: rebuilt where it now stands)
+    if (m.moved) { if (ED.sel && ED.sel.k === 'dprop' && ED.sel.v === 'planks') { const k = ED.sel.src; rebuildAll(); ED.sel = findRuntime(k); }   /* (the dock: drawn with the water, so the ground is drawn again) */ else if (ED.sel && (ED.sel.fl || /^arch/.test(ED.sel.src.n || ''))) { const k = ED.sel.src; rebuildAll(true); ED.sel = findRuntime(k); } else if (ED.sel) { const k = ED.sel.src; rebuildObjects(); ED.sel = findRuntime(k); } commit(); }   // (anything with pieces or colliders of its own: rebuilt where it now stands)
   }
 }
 function edWheel(e) {

@@ -74,7 +74,7 @@ function waterBuild(cliffM, ground) {   // called by renderTerrain: how deep the
   }
   const over = mk(PW, PH);   // the grass cliffs as they are on the finished ground (with the grass's shadow patches and little sprites), then the piers
   if (cliffM) { over.g.drawImage(ground || cliffM, 0, 0); over.g.globalCompositeOperation = 'destination-in'; over.g.drawImage(cliffM, 0, 0); over.g.globalCompositeOperation = 'source-over'; }
-  drawDeck(over); WATER.over = over;   // the grass cliffs and the piers stand above the water
+  drawDeck(over); WATER.over = over; WATER.dockKey = null; if (typeof dockOver === 'function') dockOver(over);   // (13 Dec) the dock: above the water, under the grass (js/buildings.js)   // the grass cliffs and the piers stand above the water
   const ct = new Uint8Array(MW * MH);   // tiles at a grass cliff: water next to grass, and that grass
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = GRID[y * MW + x]; if (!isOpenWater(t) && t !== 3) continue;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const u = GRID[yy * MW + xx]; if ((isOpenWater(t) && u === 3) || (t === 3 && isOpenWater(u))) ct[y * MW + x] = 1; } }

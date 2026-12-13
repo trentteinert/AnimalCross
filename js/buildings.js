@@ -380,22 +380,31 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
 // ---- the dock and its campsite (13 Dec; art: tools/src/Dock.aseprite, tools/dock_export.py). Each piece is its own thing on the map ('dockpiece', v: which),
 // placed by the point on the ground under it, so it can be moved on its own in the editor. 'up': how far it sits above that point (the mattock and brush on the crate's lid,
 // the one sitting on the bench): drawn that much higher, sorted by the ground point, so it's drawn over what it sits on. The dock itself is flat: you walk on it (DECK 8)
-const DOCK_META = {"planks":[23,84,127,37],"boat":[33,60,59,21],"crate":[144,67,13,20],"mattock":[147,68,9,9],"brush":[157,84,8,8],"fire_a":[218,75,41,31],"bench":[184,65,71,19],"board":[258,47,28,30],"sitter":[224,48,12,29],"fire_b":[218,75,41,31]};   // where each piece sits in the art (tools/dock_export.py also writes it to bldg.json): here in the code, so a phone holding an older bldg.json still has it
+const DOCK_META = {"planks":[23,84,127,37],"boat":[33,60,59,21],"crate":[144,67,13,20],"mattock":[147,68,9,9],"brush":[157,84,8,8],"fire_a":[218,75,41,31],"bench":[204,65,51,15],"board":[258,47,28,30],"sitter":[224,48,12,29],"fire_b":[218,75,41,31]};   // where each piece sits in the art (tools/dock_export.py also writes it to bldg.json): here in the code, so a phone holding an older bldg.json still has it
 const DOCK_PIECES = { planks: { flat: 1, n: 'Dock' }, boat: { n: 'Rowboat' }, crate: { box: [-6, -4, 12, 4], n: 'Crate (map)' }, mattock: { up: 12, n: 'Mattock on the crate' }, brush: { up: 11, n: 'Brush on the crate' },
-  fire: { box: [-8, -6, 16, 6], n: 'Campfire' }, bench: { box: [-34, -5, 68, 5], n: 'Log bench and stump' }, board: { box: [-12, -3, 24, 3], n: 'Bone chalkboard' }, sitter: { up: 3, n: 'Sitting by the fire' } };
+  fire: { box: [-8, -6, 16, 6], n: 'Campfire' }, bench: { box: [-25, -5, 50, 5], n: 'Log bench' }, board: { box: [-12, -3, 24, 3], n: 'Bone chalkboard' }, sitter: { up: 3, n: 'Sitting by the fire' } };
 let DOCK_CELLS = [];
 function dockReset() { for (const i of DOCK_CELLS) if (DECK[i] === 8) DECK[i] = 0; DOCK_CELLS = []; }   // (the dock's walkable cells, cleared before the map's things are built again)
 function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + (n === 'fire' ? 'fire_a' : n)); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = Math.floor(im.width / 2); c.ay = im.height - 1 + ((DOCK_PIECES[n] || {}).up || 0); return SPR[key] = c; }
 function dockPiece(s) {
   const n = s.v, P = DOCK_PIECES[n], sp = dockSpr(n); if (!P || !sp) return;
   const o = { k: 'dprop', v: n, x: s.x, y: s.y, spr: sp, src: s };
-  if (P.flat) {   // the dock: under everything that stands, walked on
+  if (P.flat) {   // the dock: under everything that stands, walked on (drawn with the water: dockOver, once the objects are all in)
+    setTimeout(() => { if (W.theme !== 'museum') dockOver(WATER.over); }, 0);
     o.sy = -1e6; const x0 = s.x - sp.ax, y0 = s.y - sp.ay;
     for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height - 8) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width - 1) / TS); tx++) { const i = ty * MW + tx; if (tx >= 0 && ty >= 0 && tx < MW && ty < MH && !DECK[i]) { DECK[i] = 8; DOCK_CELLS.push(i); } }
   }
   if (n === 'fire') { const b = dockSpr('fire_b') || (() => { const im = blImg('dock_fire_b'); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = sp.ax; c.ay = sp.ay; return SPR.bl_dock_fire_b = c; })(); o.frames = b ? [sp, b] : [sp]; o.ph = 0; sp.bulb = [sp.width / 2 - 3, 12]; }   // (flickers: js/game.js)
   if (P.box) o.box = P.box;
   W.objs.push(o);
+}
+function dockOver(c) {   // the dock's planks in the water's top layer, slid in under what is already there (the bank's grass, the piers), only over water tiles
+  const L = W.objs.filter(o => o.k === 'dprop' && o.v === 'planks'), key = L.map(o => o.x + ',' + o.y).join(';'); if (!c || !L.length || WATER.dockKey === key) return; WATER.dockKey = key;
+  for (const o of L) { const sp = o.spr, x0 = Math.round(o.x - sp.ax), y0 = Math.round(o.y - sp.ay), t = mk(sp.width, sp.height), m = mk(sp.width, sp.height); m.g.fillStyle = '#000';   // (m: the water tiles under it)
+    for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width) / TS); tx++) {
+      if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue; const v = GRID[ty * MW + tx]; if (v <= 1 || v === 6) m.g.fillRect(tx * TS - x0, ty * TS - y0, TS, TS); }
+    t.g.drawImage(sp, 0, 0); t.g.globalCompositeOperation = 'destination-in'; t.g.drawImage(m, 0, 0);
+    c.g.globalCompositeOperation = 'destination-over'; c.g.drawImage(t, x0, y0); c.g.globalCompositeOperation = 'source-over'; }
 }
 function dockFromGroups(list) {   // (13 Dec) the first dock went on the map as two groups ('dockpier', 'dockcamp'): split into pieces, each where it was
   const out = []; for (const s of list) {
