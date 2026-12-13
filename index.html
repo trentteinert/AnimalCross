@@ -44,19 +44,19 @@
    placed on whole art pixels and flapped frame by frame, so they glide smoothly (the CSS version jittered). Stops when the loading screen goes */
 (function () {
   var sky = document.getElementById('lsky'), ld = document.getElementById('loading'); if (!sky || !ld) return;
-  var ART = { blue: [0, 13, 10], red: [10, 13, 10], tan: [20, 13, 10], duck: [30, 21, 16], gull: [46, 19, 15] }, birds = [], next = 0.6, t0 = performance.now(), last = t0;
+  var ART = { blue: [0, 13, 10], red: [10, 13, 10], tan: [20, 13, 10], duck: [30, 21, 16], gull: [46, 19, 15] }, birds = [], next = 0, first = true, t0 = performance.now(), last = t0;
   function lp() { var w = innerWidth, h = innerHeight; return w > h ? Math.max(w / 640, h / 360) : Math.max(w / 400, h / 700); }
   function add(art, x, y, vx, vy, ph) { var e = document.createElement('b'), a = ART[art], p = lp(); e.className = 'bird'; e.style.width = a[1] * p + 'px'; e.style.height = a[2] * p + 'px';
     e.style.backgroundSize = 147 * p + 'px ' + 61 * p + 'px'; e.style.backgroundPositionY = -a[0] * p + 'px'; if (vx > 0 && art !== 'duck' || vx < 0 && art === 'duck') e.style.scale = '-1 1';
     sky.appendChild(e); birds.push({ e: e, art: art, x: x, y: y, vx: vx, vy: vy, ph: ph || 0, t: 0, glide: 0.8 + Math.random() * 0.8 }); }
   function flight() { var W = innerWidth / lp(), H = innerHeight / lp(), r = Math.random();   /* (in art pixels) */
-    if (r < 0.35) { var n = 3 + Math.floor(Math.random() * 3), d = Math.random() < 0.5 ? 1 : -1, y0 = H * (0.08 + Math.random() * 0.3), sp = 48 + Math.random() * 12;
+    if (r < 0.35) { var n = 3 + Math.floor(Math.random() * 3), d = Math.random() < 0.5 ? 1 : -1, y0 = H * (Math.random() < 0.5 ? 0.03 + Math.random() * 0.1 : 0.4 + Math.random() * 0.1), sp = 48 + Math.random() * 12;
       for (var i = 0; i < n; i++) { var row = Math.ceil(i / 2), side = i === 0 ? 0 : i % 2 ? 1 : -1; add('duck', (d > 0 ? -30 : W + 10) - d * row * 13, y0 + side * row * 9, d * sp, 0, Math.random() * 7); } }
-    else { var kinds = r < 0.55 ? ['gull'] : ['blue', 'red', 'tan'], k = kinds[Math.floor(Math.random() * kinds.length)], dx = Math.random() < 0.5 ? -1 : 1, sp2 = 62 + Math.random() * 18, x0 = W * (0.2 + Math.random() * 0.6) - dx * (H * 0.4 + 20);
-      add(k, x0, -20, dx * sp2 * Math.SQRT1_2, sp2 * Math.SQRT1_2); } }
+    else { var kinds = r < 0.55 ? ['gull'] : ['blue', 'red', 'tan'], k = kinds[Math.floor(Math.random() * kinds.length)], dx = Math.random() < 0.5 ? -1 : 1, sp2 = 62 + Math.random() * 18, x0 = W * (0.15 + Math.random() * 0.7);
+      add(k, x0, -12, dx * sp2 * Math.SQRT1_2, sp2 * Math.SQRT1_2); } }
   function frame(b) { if (b.art === 'duck') return Math.floor(b.t * 10 + b.ph) % 7; var q = b.t % (b.glide + 0.9); return q < 0.9 ? Math.floor(q * 10) % 7 : 0; }
   function tick(now) {
-    if (ld.classList.contains('hidden')) { sky.innerHTML = ''; return; } var dt = Math.min(0.05, (now - last) / 1000); last = now; next -= dt; if (next <= 0) { flight(); next = 2.5 + Math.random() * 3.5; }
+    if (ld.classList.contains('hidden')) { sky.innerHTML = ''; return; } var dt = Math.min(0.05, (now - last) / 1000); last = now; next -= dt; if (next <= 0) { var n0 = birds.length; flight(); if (first) { first = false; for (var j = n0; j < birds.length; j++) { birds[j].x += birds[j].vx * 1.2; birds[j].y += birds[j].vy * 1.2; } } next = 2 + Math.random() * 3; }   /* (the first flight is already on its way across: the screen is often gone in a second or two) */
     var p = lp(), W = innerWidth / p, H = innerHeight / p;
     for (var i = birds.length - 1; i >= 0; i--) { var b = birds[i], a = ART[b.art]; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
       if ((b.vx < 0 && b.x < -60) || (b.vx > 0 && b.x > W + 60) || b.y > H + 40) {   /* (gone off the side it's heading for) */ b.e.remove(); birds.splice(i, 1); continue; }

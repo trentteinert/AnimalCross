@@ -790,7 +790,7 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 
 /* (13 Dec) the loading screen: the dig site by the dock (assets/ui/loading_dig.png: the game itself, drawn at 1 px), birds flying over (assets/props/birds.png) */
 .ld .town{margin:-10px 0 14px;font-size:13px;letter-spacing:.06em;color:#5a4a3a}
-#loading .lsky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#loading .lsky{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}   /* (the birds fly over everything, the title box too) */
 #loading .bird{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;background-image:url(assets/props/birds.png?v=1213c);background-repeat:no-repeat;will-change:transform}   /* (13 Dec: placed and flapped by the script under #loading in index.html) */
 #fade .fplace{margin:0;font-size:20px;letter-spacing:.06em;color:#4a3326}
 
