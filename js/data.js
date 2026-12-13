@@ -131,7 +131,7 @@ const DEEP_ORDER = ['ex_deep_base', 'ex_deep_middle', 'ex_deep_top'];
 const EX_CHAINS = [STATUE_ORDER, MONUMENT_ORDER, DEEP_ORDER], chainOf = id => EX_CHAINS.find(c => c.includes(id));   // exhibits built in order
 const STALL_KINDS = ['shop', 'gear', 'ward'];   // the market stalls: the merchant, the equipment stall, the wardrobe (tools/stalls_export.py)
 const BAG_BASE = 3;   // inventory slots you start with. Each artifact you hold takes a slot, and each kind of salvage takes one slot however many you carry
-const BAGS = [        // backpack upgrades sold by the merchant, bought in order; `add` slots on top of the one before
+const BAGS = [        // backpack upgrades sold by Matt (Mattocks n More), bought in order; `add` slots on top of the one before
   { n: 'Backpack', add: 4, cost: 40, d: '+4 slots' },
   { n: 'Backpack', add: 8, cost: 120, d: '+8 slots' }];
 const bagCap = () => BAG_BASE + BAGS.slice(0, S.bag | 0).reduce((a, b) => a + b.add, 0);

@@ -87,7 +87,7 @@ function utilBuy(what, k) {
 }
 
 // ---- the equipment stall -------------------------------------------------------------------------------------------------------------------
-const EQUIP_TABS = [['brush', 'Brushes'], ['head', 'Hats'], ['hands', 'Gloves'], ['feet', 'Boots']];   // (mattocks are upgraded at the workbench: js/gear.js)
+const EQUIP_TABS = [['brush', 'Brushes'], ['bag', 'Packs'], ['head', 'Hats'], ['hands', 'Gloves'], ['feet', 'Boots']];   // (13 Dec: the backpack moved here from Bob)   // (mattocks are upgraded at the workbench: js/gear.js)
 UI.openEquip = function (tab) { UI.etab = EQUIP_TABS.some(t => t[0] === tab) ? tab : (UI.etab || 'brush'); UI.renderEquip(); sfx('pop'); };
 UI.renderEquip = function () {
   const tab = UI.etab; let rows;
@@ -95,6 +95,7 @@ UI.renderEquip = function () {
     eqState(); rows = BRUSHES.map((b, k) => { const has = S.brushes.includes(b.id), on = S.gear.brush === k;
       return { pic: clogPic('brush' + k, 0, 12), name: esc(b.n), sub: esc(b.d), warn: on,
         btn: on ? { label: 'In use', dis: true, cls: 'on', w: 27 } : has ? { label: 'Use', act: 'buse:' + b.id, cls: 'go', w: 27 } : { label: coin(b.cost), act: 'bbuy:' + b.id, dis: S.coins < b.cost, w: 27 } }; });
+  } else if (tab === 'bag') { rows = [bagRow()];
   } else {
     const wear = S.wear || {}, own = S.owned || [];
     rows = WEAR.filter(w => w.slot === tab).map(w => { const has = own.includes(w.id), on = wear[tab] === w.id;

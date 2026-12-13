@@ -1,5 +1,5 @@
 'use strict';
-// The merchant's shop: buy backpack upgrades and general supplies, sell finds. Augment crates, restoration supplies and cosmetics are listed as coming soon.
+// The merchant's shop: buy general supplies (Bob), sell finds (Bits). (The backpack: Matt's now.) Augment crates, restoration supplies and cosmetics are listed as coming soon.
 const coinTxt = n => `<span class="coins">${n | 0}</span>`;
 // The shop window (tools/src/Shop_page.aseprite, tools/shop_export.py): tabs (Sell, Mattocks, Brushes, Utility), a page of rows (the find in its slot, its name and a
 // line under it, the price on a pill button, a divider), page arrows and Sell all at the foot. Built from pieces like the collection log, about two thirds of the screen.
@@ -62,10 +62,7 @@ UI.renderShop = function (tab) {
     if (SALVAGE_ON) Object.keys(SELL_MAT).filter(id => (S.mats[id] | 0) > 0).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: '×' + S.mats[id], btn: { label: coin(SELL_MAT[id]), act: 'shopsell:m' + id } }));
     const sp = spareArts(), tot = sp.reduce((t, q) => t + sellArt(q.a), 0); foot = sp.length ? { label: `Sell all spares ${coin(tot)}`, act: 'shopsellall' } : { label: 'Sell all spares', dis: true };
   } else {
-    const owned = S.bag | 0;
-    const bi = Math.min(owned, BAGS.length - 1);   // only the next backpack: buy it, then the upgrade takes its place
-    rows = utilRows().concat([BAGS[bi]].map((b, k, _, i = bi) => ({ pic: uPic('backpack'), name: owned > i ? 'Backpack (fully upgraded)' : i ? 'Upgrade Backpack' : esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
-      btn: i < owned ? { label: 'Owned', dis: true } : i > owned ? { label: 'Later', dis: true } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost } })));
+    rows = utilRows();   // (13 Dec: the backpack is at Mattocks 'n More now: bagRow, js/equip.js)
     if (SALVAGE_ON) Object.keys(BUY_MAT).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: `${S.mats[id] | 0} in your bag`, btn: { label: coin(BUY_MAT[id]), act: 'shopbuy:' + id, dis: S.coins < BUY_MAT[id] || !bagFits(id) } }));
   }
   UI.listWin('shop', { talk: keeperTalk(), title: UI.stitle || 'Market Stall', count: coin(S.coins | 0), tabs: UI.sonly ? [] : SHOP_TABS, tab, tabAct: 'stab', rows, foot, footSpace: true, fit: Math.max(S.arts.length, 5),   // (Utility shows at most five rows: refill and upgrade for the lunchbox and the thermos, the backpack)
@@ -110,6 +107,11 @@ UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: ju
   UI.open('chat', h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   WIN.redraw = () => UI.openChat(who, title);
 };
+function bagRow() {   // the next backpack: buy it, then the upgrade takes its place (sold by Matt: js/equip.js)
+  const owned = S.bag | 0, i = Math.min(owned, BAGS.length - 1), b = BAGS[i];
+  return { pic: uPic('backpack'), name: owned > i ? 'Backpack (fully upgraded)' : i ? 'Upgrade Backpack' : esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
+    btn: i < owned ? { label: 'Owned', dis: true, w: 27 } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost, w: 27 } };
+}
 function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: sp.length }); UI.refresh(); }
 function shopBuy(what) {
   if (what === 'bag') {
