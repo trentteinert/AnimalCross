@@ -383,9 +383,10 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
 const DOCK_SET = { dockpier: ['planks', 'boat'], dockcamp: ['crate', 'mattock', 'brush', 'fire', 'bench', 'board', 'sitter'] };
 const DOCK_BOX = { crate: [-6, -4, 12, 4], bench: [-34, -5, 68, 5], board: [-12, -3, 24, 3], fire: [-8, -6, 16, 6] };   // what you bump into, from each piece's foot
 let DOCKS = [];
+const DOCK_META = {"planks":[23,84,127,37],"boat":[33,60,59,21],"crate":[144,67,13,20],"mattock":[147,68,9,9],"brush":[157,84,8,8],"fire_a":[218,75,41,31],"bench":[184,65,71,19],"board":[258,47,28,30],"sitter":[224,48,12,29],"fire_b":[218,75,41,31]};   // (13 Dec) where each piece sits in the art (tools/dock_export.py also writes it to bldg.json): here in the code, so a phone holding an older bldg.json still has the dock
 function dockSpr(n) { const key = 'bl_dock_' + n; if (SPR[key]) return SPR[key]; const im = blImg('dock_' + n); if (!im) return null; const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); c.ax = im.width / 2; c.ay = im.height - 1; return SPR[key] = c; }
 function dockBuild(s) {
-  const M = BL.meta && BL.meta.dock; if (!M) return; if (s.k === 'dockpier') DOCKS = DOCKS.filter(d => d.src !== s);
+  const M = (BL.meta && BL.meta.dock) || DOCK_META; if (s.k === 'dockpier') DOCKS = DOCKS.filter(d => d.src !== s);
   for (const n of DOCK_SET[s.k]) {
     const r = M[n === 'fire' ? 'fire_a' : n]; if (!r) continue; const x = s.x + r[0], y = s.y + r[1];
     if (n === 'planks') {   // flat: walked on
@@ -395,8 +396,9 @@ function dockBuild(s) {
     }
     const sp = dockSpr(n === 'fire' ? 'fire_a' : n); if (!sp) continue;
     const o = { k: 'dprop', v: n, x: x + r[2] / 2, y: y + r[3] - 1, spr: sp, nosel: true, src: s };
-    if (n === 'mattock' || n === 'brush') o.y = s.y + M.crate[1] + 5;   // (on the crate's top: drawn just after it)
-    if (n === 'sitter') o.y = s.y + M.bench[1] + M.bench[3] - 2;   // (sat on the bench: drawn with it)
+    if (n === 'brush') { const c = M.crate; o.x = s.x + c[0] + c[2] - 4; o.y = s.y + c[1] + 9; }   // (up on the crate's lid, by the mattock: in the art it lies on the ground beside it)
+    if (n === 'mattock' || n === 'brush') o.sy = s.y + M.crate[1] + M.crate[3] + 0.5;   // (on top of the crate: drawn just after it)
+    if (n === 'sitter') o.sy = s.y + M.bench[1] + M.bench[3] + 0.5;   // (sat on the bench: drawn just after it)
     if (n === 'fire') { o.frames = [sp, dockSpr('fire_b')]; o.ph = 0; sp.bulb = [r[2] / 2 - 3, 12]; }   // (frames flicker six a second: js/game.js)
     if (DOCK_BOX[n]) { o.box = DOCK_BOX[n]; W.solids.push({ k: 'dprop', x: o.x, y: o.y, box: o.box, owner: o }); }
     W.objs.push(o);
