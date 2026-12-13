@@ -339,8 +339,8 @@ function bldgTargets(px, py, consider) {   // called from findTarget: the counte
     if (o.k === 'bcounter' && !bldgHas(o.owner, px, py)) continue;   // (only from inside the shop: never through its wall from the street)
     if (o.k === 'bcounter' && o.rect) { const [x, y, w, h] = o.rect, d = Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h - 3)); if (d < 14) consider(o.kind || o.owner.role, o.owner, o.x, o.y - 10, d, 30, -14, { desk: o.desk, mark: o.mark || [x + w / 2, y - 4] }); }   // (art buildings: anywhere close to the counter)
     else if (o.k === 'bcounter') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 24 && dy > -1 && dy < 24) consider(o.owner.role, o.owner, o.x, o.y - 6, dy + dx * 0.3, 30, -14); }
-    else if (o.k === 'well') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 30 && dy > -4 && dy < 20) consider('well', o, o.x, o.y - 10, dy + dx * 0.3, 30, -10); }
-    else if (o.k === 'sign' && sameLv(o)) { const fy = footY(o), dx = Math.abs(o.x - px), dy = py - fy; if (dx < 14 && dy > -2 && dy < 22) consider('sign', o, o.x, fy - 8, dy + dx * 0.3, 26, -10); }
+    else if (o.k === 'well') { const d = footD(o.x - 24, o.y - 16, o.x + 24, o.y + 2, px, py); if (d < 18) consider('well', o, o.x, o.y - 10, d, 30, -10); }   // (13 Dec: from any side)
+    else if (o.k === 'sign' && sameLv(o)) { const fy = footY(o), d = footD(o.x - 8, fy - 6, o.x + 8, fy + 2, px, py); if (d < 16) consider('sign', o, o.x, fy - 8, d, 26, -10); }   // (13 Dec: from any side)
   }
 }
 function signRead(o) { const t = (o.src && o.src.text || '').trim(), g = !t && typeof gateSign === 'function' ? (gateSign(o) || signDir(o)) : null; UI.note('Sign', t || g || '(nothing written on it yet)'); sfx('pop'); }

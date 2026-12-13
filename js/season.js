@@ -13,7 +13,7 @@ function drawSeasonEx(o, cx, cy) {
   const [bx, by, bw, bh] = M.bar, fw = Math.round(bw * p); if (fw > 0) g.drawImage(im, 10 * M.w + bx, by, fw, bh, x + bx, y + by, fw, bh);   // the bar, filled as far as the island has got
 }
 function seasonTargets(px, py, consider) {   // in front of the stand
-  for (const o of W.objs) if (o.k === 'season') { const b = o.box, cx = o.x + b[0] + b[2] / 2, fy = o.y + b[1] + b[3]; if (Math.abs(px - cx) < b[2] / 2 + 4 && py > fy - 2 && py < fy + 18) consider('season', o, cx, o.y + b[1] - 8, py - fy, 30, -10); }
+  for (const o of W.objs) if (o.k === 'season') { const b = o.box, cx = o.x + b[0] + b[2] / 2, fy = o.y + b[1] + b[3]; const d = footD(o.x + b[0], o.y + b[1], o.x + b[0] + b[2], fy, px, py); if (d < 18) consider('season', o, cx, o.y + b[1] - 8, d, 30, -10); }
 }
 function seasonUse() {
   const n = typeof bigTotal === 'function' ? Math.min(bigTotal(), BIGS.goal) : 0;

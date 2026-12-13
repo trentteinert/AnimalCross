@@ -18,7 +18,7 @@ function drawBoard(o, cx, cy) {
   }
 }
 function boardTargets(px, py, consider) {   // called from findTarget: in front of a board (south of it), facing it
-  for (const o of W.objs) if (o.k === 'board' && o.v !== 'chalk') { const dx = Math.abs(o.x - px), dy = py - o.y; if (dx < 16 && dy > -2 && dy < 26) consider('board', o, o.x, o.y - 8, dy + dx * 0.3, 30, -14); }
+  for (const o of W.objs) if (o.k === 'board' && o.v !== 'chalk') { const hw = o.spr ? Math.max(10, o.spr.width / 2) : 16, d = footD(o.x - hw, o.y - 10, o.x + hw, o.y + 2, px, py); if (d < 18) consider('board', o, o.x, o.y - 8, d, 30, -14); }   // (13 Dec: from any side, not only in front)
 }
 const boardInfo = o => o.v === 'lead' ? { icon: 'book', hint: 'Press to see the leaderboard' } : { icon: 'book', hint: 'Press to see your tasks' };
 function boardUse(o) { if (o.v === 'lead') UI.openLeaders(); else UI.openTasks(); }
