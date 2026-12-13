@@ -28,7 +28,7 @@ GEO = {
   # Kudo's Thrift (8 Dec art): groups "Thrift" (outside, frame 1; frame 2 is an old misspelt sign, not used) and "Indoors" (frame 1)
   'thrift': dict(file='Kudos_thrifts', x0=14, x1=104, top=106, rb=197, bottom=207, d0=55, d1=72, out='Thrift', inn='Indoors', innf=0, front=197,
                  solid=[(9, 52, 101, 54), (9, 52, 5, 155), (104, 52, 6, 155), (9, 197, 46, 10), (72, 197, 38, 10), (14, 113, 26, 35), (18, 150, 18, 42), (80, 150, 20, 42)],   # back wall, sides, the front wall each side of the door, the till (and the shopkeeper by it), the two mannequins
-                 counter=(25, 114, 14, 34), anim={}, glow={'letters': 'Layer 49', 'win': 'Window lighting'}, glowMin=(150, 90), glowK=2.2,
+                 counter=(25, 114, 14, 34), anim={}, glow={'letters': 'Layer 49', 'win': 'Window lighting'}, nightoff=['Layer 45 (2)'], glowMin=(150, 90), glowK=2.2,
                  moving={'Layer 20': 'clock', 'Layer 21': 'cat', 'Layer 6 (3)': 'plant', 'Layer 5': 'gum', 'Layer 7': 'sitter', 'Layer 19': 'sitter'},   # (10 Dec) the clock, the cat clock, the pot plant, the owner's bubble gum, the one on the bench
                  frames={'cat': 4, 'plant': 3, 'gum': 2, 'sitter': 4}, cut={'cat': ('cateyes', 70)}),   # cut: the cat clock's top (rows above 70: its eyes) is a piece of its own, so it can run slower than the tail   # (how many of the file's 8 frames each uses: after that they are blank or a repeat)   # its red letters glow
 }
@@ -115,6 +115,11 @@ for bid, G in GEO.items():
     if 'poke' in G:   # bits of the room that stick out through a wall (the stove's chimney pipe on Mattocks' left side): shown from outside too. boxes (x, y, w, h) in the saved picture's coords
         for x, y, w, h in G['poke']: box = (ox + x, oy + y, ox + x + w, oy + y + h); bit = innAll.crop(box); bit.alpha_composite(body.crop(box)); body.paste(bit, box[:2])
     body.crop(bb).save('%s/%s.png' % (OUT, bid))
+    if G.get('nightoff'):   # (13 Dec) the outside with these layers left out (the awning's shadow on the windows): shown at night, when the windows are lit
+        lit = comp([i for i in group(G['out']) if i not in anim and L[i]['name'] not in G['nightoff']], 0)
+        if 'poke' in G:
+            for x, y, w, h in G['poke']: box = (ox + x, oy + y, ox + x + w, oy + y + h); bit = innAll.crop(box); bit.alpha_composite(lit.crop(box)); lit.paste(bit, box[:2])
+        lit.crop(bb).save('%s/%s_lit.png' % (OUT, bid))
     if inn is not None:
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
         # the room's pieces (each layer or group directly in the inside group), cut out on their own so the game can draw the standing ones (mannequins, shelves, the till) in front of you when you are behind them
@@ -161,7 +166,7 @@ for bid, G in GEO.items():
         c.crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     for k, i in G.get('glow', {}).items(): cel(i).crop(bb).save('%s/%s_%s.png' % (OUT, bid, k))
     if 'floor' in G: fl = cel(G['floor']); fl.crop(fl.getbbox()).save('%s/%s_floor.png' % (OUT, bid))
-    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []) + list(G.get('glow', {})))
+    meta['b'][bid] = dict(x0=G['x0'] - ox, x1=G['x1'] - ox, top=G['top'] - oy, rb=G['rb'] - oy, bottom=G['bottom'] - oy, d0=G['d0'] - ox, d1=G['d1'] - ox, anim=list(G['anim']) + (['flick'] if 'flick' in G else []) + list(G.get('glow', {})) + (['lit'] if G.get('nightoff') else []))
     if 'glowMin' in G: meta['b'][bid]['glowMin'] = list(G['glowMin'])
     if 'outside' in G: meta['b'][bid]['outside'] = G['outside']   # (moving pieces seen from outside too)
     if 'glowK' in G: meta['b'][bid]['glowK'] = G['glowK']   # (how strong its glow is next to the neon's: a darker sign needs more)

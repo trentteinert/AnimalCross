@@ -14,7 +14,7 @@ const BLDG = {
   // desks: Bits at the front desk (the art's counter) buys your finds; Bob at the back counter sells the lunchbox, thermos, refills and backpacks. mark: where the hand points (over each one's head)
   bits: { n: "Bits 'n Bobs", role: 'shop', desks: [{ who: 'Bits', title: 'Bits', tab: 'sell', mark: [73, 123] }, { who: 'Bob', title: 'Bob', tab: 'util', rect: [8, 66, 60, 20], mark: [32, 52] }], brick: ['#414b58', '#535f70', '#2e3846'] },
   thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
-const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_win', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_win', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_win', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
+const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_win', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_win', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_win', 'thrift_lit', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
@@ -318,6 +318,7 @@ function drawBldg(o, cx, cy, now) {
   }
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);
+  if (s.lit) { const nk = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (nk > 0.01) { const a1 = g.globalAlpha; g.globalAlpha = a1 * nk; g.drawImage(s.lit, bx, by); g.globalAlpha = a1; } }   // (13 Dec) at night, as the windows light up: the awning's shadow on them fades away (same fade as glassGlow)
   if (lit) g.drawImage(s.neon, bx, by); if (mf) g.drawImage(mf, bx, by);
   glassGlow(o, 'bldg_' + o.v, bx, by);
   for (const im of on) drawGlow(im, bx, by, k);   // the sign's halo and the light on its wall: gone with the outside when you are in

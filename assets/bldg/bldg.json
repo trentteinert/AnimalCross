@@ -483,7 +483,8 @@
    "d1": 67,
    "anim": [
     "letters",
-    "win"
+    "win",
+    "lit"
    ],
    "glowMin": [
     150,
