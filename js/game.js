@@ -440,6 +440,7 @@ function drawEnt(o, cx, cy, now) {
       if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper' || o.k === 'bpart') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
       if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
+      if (o.k === 'dprop') { const sp = o.spr; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); if (o.v === 'fire') lampGlow(o, cx, cy); return; }   // (the dock's pieces; the campfire glows at night like a lamp)
       if (o.k === 'lamp' || (o.k === 'sign' && o.v === 'post')) { const sp = o.spr, fa = behindAlpha(o); if (fa < 1) g.globalAlpha = fa; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); g.globalAlpha = 1; lampGlow(o, cx, cy); return; }   // (lamp posts and the direction post: lit at night)
       if (o.k === 'museum') return;   // the museum itself draws nothing: its three pieces do (below)
       if (o.part) { drawMuseum(o, cx, cy, now); return; }

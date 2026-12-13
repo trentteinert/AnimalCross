@@ -290,11 +290,11 @@ const STRUCT_STYLES = [
   { a: '#c9b890', b: '#d2c29c', hi: '#e6d8b4', lo: '#8e7e5a', beam: '#8a7a58', beamHi: '#a8987a', post: '#5a4e38', rail: '#a8987a' }];
 const deckAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 0 : DECK[y * MW + x];
 function nearDeck(x, y, r) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS), n = Math.ceil(r / TS); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) if (deckAt(tx + dx, ty + dy)) return true; return false; }
-function drawDeck(c) { drawDeckOld(c); if (typeof drawBridges === 'function') drawBridges(c); }   // (style 7: the new bridge art, js/buildings.js)
+function drawDeck(c) { drawDeckOld(c); if (typeof drawBridges === 'function') drawBridges(c); if (typeof drawDocks === 'function') drawDocks(c); }   /* (8: the dock's own art, js/buildings.js) */   // (style 7: the new bridge art, js/buildings.js)
 function drawDeckOld(c) { // tile-based decking: planks run along the walkway, open edges get a beam, rails and pilings appear by themselves
   const wat = (x, y) => { if (deckAt(x, y)) return false; const t = tileAt(x, y); return t <= 1 || t === 6; };
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 1: shadow and pilings under the planks
-    const id = DECK[ty * MW + tx]; if (!id || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (!id || id >= 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     c.g.fillStyle = 'rgba(14,34,60,0.28)'; c.g.fillRect(ox + 2, oy + 3, TS, TS);
     if (!deckAt(tx, ty + 1)) { // the deck stands up off the ground: a front face with slats under its south edge, and a shadow below that
       c.g.fillStyle = 'rgba(14,34,60,0.3)'; c.g.fillRect(ox + 2, oy + TS + 5, TS, 4);
@@ -304,7 +304,7 @@ function drawDeckOld(c) { // tile-based decking: planks run along the walkway, o
     }
   }
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 2: planks and edge beams
-    const id = DECK[ty * MW + tx]; if (!id || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (!id || id >= 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     const L = deckAt(tx - 1, ty), R = deckAt(tx + 1, ty), U = deckAt(tx, ty - 1), D = deckAt(tx, ty + 1), horiz = (L || R) && !(U || D);
     if (!horiz) for (let y = 0; y < TS; y += 4) {
       const k = ty * 4 + (y >> 2); RC(c, ox, oy + y, TS, 4, k & 1 ? st.b : st.a); RC(c, ox, oy + y, TS, 1, st.hi); RC(c, ox, oy + y + 3, TS, 1, st.lo);
@@ -319,7 +319,7 @@ function drawDeckOld(c) { // tile-based decking: planks run along the walkway, o
     if (!R) { RC(c, ox + TS - 2, oy, 2, TS, st.beam); RC(c, ox + TS - 2, oy, 1, TS, st.beamHi); }
   }
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) { // pass 3: rails along open edges that face water (so walkway ends stay open)
-    const id = DECK[ty * MW + tx]; if (id < 4 || id === 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
+    const id = DECK[ty * MW + tx]; if (id < 4 || id >= 7) continue; const ox = tx * TS, oy = ty * TS, st = STRUCT_STYLES[(id - 1) % 3];
     const H = 9; // railings stand up off the deck: tall capped posts with a top rail and a lower rail between them
     const post = (x, yb) => { RC(c, x, yb - H, 2, H + 1, st.post); RC(c, x - 1, yb - H - 1, 4, 2, st.beamHi); RC(c, x - 1, yb - H + 1, 4, 1, st.beam); };
     const hrail = (x0, x1, yb) => { RC(c, x0, yb - H + 2, x1 - x0, 2, st.hi); RC(c, x0, yb - H + 4, x1 - x0, 1, st.post); RC(c, x0, yb - 4, x1 - x0, 1, st.hi); RC(c, x0, yb - 3, x1 - x0, 1, st.post); };
@@ -418,6 +418,7 @@ function instantiate(s) {
     case 'bldg': { const sp = bldgSpr(s.v || 'matt'); if (!sp) return; o = { k: 'bldg', v: s.v || 'matt', spr: sp }; break; }   // a shop you walk into (js/buildings.js)
     case 'fence': { const sp = fenceSpr(s.v || 'h'); if (!sp) return; o = { k: 'fence', v: s.v || 'h', spr: sp }; break; }
     case 'well': { const sp = wellSpr(); if (!sp) return; o = { k: 'well', spr: sp, box: BL.meta.well.solid.slice() }; break; }   // the wishing well (js/buildings.js)
+    case 'dockpier': case 'dockcamp': dockBuild(s); return;   // (13 Dec) the dock and its campsite: several pieces (js/buildings.js)
     case 'lamp': { const sp = lampSpr(s.v || 'f'); if (!sp) return; o = { k: 'lamp', v: s.v || 'f', spr: sp, box: [-2, -2, 4, 2] }; break; }   // (12 Dec) a lamp post by a path
     case 'sign': { const sp = signSpr(s.v || 'one'); if (!sp) return; o = { k: 'sign', v: s.v || 'one', spr: sp, box: [-2, -2, 4, 2] }; break; }
     case 'season': o = { k: 'season', spr: Object.assign(mk(121, 107), { ax: 0, ay: 0 }), box: [6, 64, 106, 43], sy: s.y + 105 }; break;   // the season's exhibit in the museum (js/season.js)
