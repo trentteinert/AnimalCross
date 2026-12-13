@@ -802,3 +802,7 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 #loading .lbar{height:12px;border-width:3px;border-image-width:3px}
 #loading .ld{padding:14px 26px 16px}
 #loading .lver{left:50%;right:auto;transform:translateX(-50%);padding:3px 8px;background:rgba(238,234,216,.85);border-radius:3px;color:#3a2e26;font-size:13px;white-space:nowrap}
+/* (13 Dec) the title box up in the open water, clear of the boat and the dock */
+#loading{place-items:start center}
+#loading .ld{margin-top:calc(env(safe-area-inset-top) + 20vh)}
+@media (orientation:landscape){#loading .ld{margin-top:9vh}}
