@@ -23,7 +23,7 @@ function wishToss(c) {
   c = c | 0; if (!(c > 0)) return; const o = W.objs.find(q => q.k === 'well');
   if ((S.coins | 0) < c) { if (o) floater(o.x, o.y - 24, 'No coins to toss', '#e8d8b8'); sfx('no'); return; }
   wishCheck(); S.coins -= c; S.wish.gave += c; S.wishAll = (S.wishAll | 0) + c;
-  if (NET.on) NET.send({ t: 'wish', c });
+  if (NET.on) { NET.send({ t: 'wish', c }); const w = wishState(); if (w.n + c < w.goal) w.n += c; }   // (13 Dec: counted here at once, so the number goes up as you toss; the island's own count comes back and replaces it)
   else { const w = wishState(); w.n += c; if (w.n >= w.goal) { w.k++; w.n = 0; w.goal = Math.round(w.goal * WISH.grow / 10) * 10; w.until = Date.now() + WISH.life; } wishCheck(); }
   const w = wishState(); if (o) { burst(o.x, o.y - 14, '#f0d070', 4, 30, 0.5, 90, 1); floater(o.x, o.y - 24, `Plink! Wish ${w.k}: ${w.n.toLocaleString()} / ${w.goal.toLocaleString()}`, '#f0d070'); }
   sfx('coin'); if (typeof TASKS !== 'undefined') TASKS.achCheck(); saveState(); HUD.drawStats();
