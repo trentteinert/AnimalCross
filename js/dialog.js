@@ -12,7 +12,7 @@ const TREES = {
     rumour: { say: 'They say the ground past the bridges hides things nobody\'s seen in a thousand years. Also a sandwich. Don\'t ask.', opts: [['A sandwich?', 'sandwich'], BACK] },
     sandwich: { say: 'I said don\'t ask.', opts: [BACK] },
     biz: { say: 'Slow, until someone like you walks in with a full bag. Then it\'s my favourite day.', opts: [['And Bob?', 'bob'], BACK] },
-    bob: { say: 'Bob does the backpacks and the coffee. I do the haggling. He\'s the nice one. Don\'t tell him I said that.', opts: [BACK] },
+    bob: { say: 'Bob does the lunch and the coffee. I do the haggling. He\'s the nice one. Don\'t tell him I said that.', opts: [BACK] },
   },
   Bob: {
     start: [['A bigger bag?', 'bag'], ['Coffee?', 'coffee'], ['How\'s Bits?', 'bits']],
