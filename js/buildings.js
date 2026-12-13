@@ -411,6 +411,15 @@ function dockPiece(s) {
   if (P.flat) dockWalls(o);
   W.objs.push(o);
 }
+const DOCK_WL = { planks: 34, boat: 15 };   // (13 Dec) the water line on the dock's posts and the boat's hull, in rows of their pictures: below it they're under water
+function dockSub(sp, wl) {   // the picture with what's under the water line seen through the water (dark, bluish, see-through), like you when you wade
+  if (sp._sub) return sp._sub; const c = mk(sp.width, sp.height); c.g.drawImage(sp, 0, 0, sp.width, wl, 0, 0, sp.width, wl);
+  c.g.globalAlpha = 0.4; c.g.drawImage(waterTint(sp), 0, wl, sp.width, sp.height - wl, 0, wl, sp.width, sp.height - wl); c.ax = sp.ax; c.ay = sp.ay; return sp._sub = c;
+}
+function dockRipple(sp, wl, x, y, now) {   // the water line where it meets the posts or the hull: a light line and a dark one under it, rippling (as on your legs)
+  const runs = bodyRuns(sp, wl), wob = Math.round(Math.sin(now * 5 + x * 0.1) * 0.8); if (!runs) return;
+  for (const [a, b] of runs) { const x0 = x + a - 1 - (wob > 0 ? 1 : 0), w = b - a + 3 + (wob > 0 ? 2 : 0); g.fillStyle = 'rgba(228,246,252,0.75)'; g.fillRect(x0, y + wl, w, 1); g.fillStyle = 'rgba(30,76,110,0.5)'; g.fillRect(x0 + 1, y + wl + 1, Math.max(1, w - 2), 1); }
+}
 function dockWalls(o) {   // (13 Dec) the dock's edges over water are solid, so you can't step off it into the sea; open where it meets land (or another deck)
   const sp = o.spr, x0 = Math.round(o.x - sp.ax), y0 = Math.round(o.y - sp.ay), x1 = x0 + sp.width, top = y0 + 4, bot = y0 + sp.height - 10, T = 6;
   const wet = (x, y) => { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false; const i = ty * MW + tx, v = GRID[i]; return (v <= 1 || v === 6) && (!DECK[i] || DECK[i] === 8); };
@@ -423,7 +432,7 @@ function dockOver(c) {   // the dock's planks in the water's top layer, slid in 
   for (const o of L) { const sp = o.spr, x0 = Math.round(o.x - sp.ax), y0 = Math.round(o.y - sp.ay), t = mk(sp.width, sp.height), m = mk(sp.width, sp.height); m.g.fillStyle = '#000';   // (m: the water tiles under it)
     for (let ty = Math.floor(y0 / TS); ty <= Math.floor((y0 + sp.height) / TS); ty++) for (let tx = Math.floor(x0 / TS); tx <= Math.floor((x0 + sp.width) / TS); tx++) {
       if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue; const v = GRID[ty * MW + tx]; if (v <= 1 || v === 6) m.g.fillRect(tx * TS - x0, ty * TS - y0, TS, TS); }
-    t.g.drawImage(sp, 0, 0); t.g.globalCompositeOperation = 'destination-in'; t.g.drawImage(m, 0, 0);
+    t.g.drawImage(dockSub(sp, DOCK_WL.planks), 0, 0); t.g.globalCompositeOperation = 'destination-in'; t.g.drawImage(m, 0, 0);
     c.g.globalCompositeOperation = 'destination-over'; c.g.drawImage(t, x0, y0); c.g.globalCompositeOperation = 'source-over'; }
 }
 function dockFromGroups(list) {   // (13 Dec) the first dock went on the map as two groups ('dockpier', 'dockcamp'): split into pieces, each where it was

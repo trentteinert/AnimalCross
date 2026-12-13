@@ -440,7 +440,8 @@ function drawEnt(o, cx, cy, now) {
       if (o.k === 'bldg' || o.k === 'bldgin' || o.k === 'bldgfront' || o.k === 'bkeeper' || o.k === 'bpart') { drawBldg(o, cx, cy, now); return; }   // (js/buildings.js)
       if (o.k === 'fence') { drawFence(o, cx, cy); return; }
       if (o.k === 'tip') { drawTip(o, cx, cy, now); return; }
-      if (o.k === 'dprop' && o.v === 'planks' && !(EDIT && ED.mv && ED.sel === o)) return;   // (the dock is drawn with the water: js/water.js; in the editor, while dragged, here)
+      if (o.k === 'dprop' && o.v === 'planks' && !(EDIT && ED.mv && ED.sel === o)) { dockRipple(o.spr, DOCK_WL.planks, Math.round(o.x - o.spr.ax - cx), Math.round(o.y - o.spr.ay - cy), now); return; }
+      if (o.k === 'dprop' && o.v === 'boat') { const sp = o.spr, bob = Math.round(Math.sin(now * 1.7 + o.x) * 1.2), qx = Math.round(o.x - sp.ax - cx), qy = Math.round(o.y - sp.ay - cy) + bob; g.drawImage(dockSub(sp, DOCK_WL.boat), qx, qy); dockRipple(sp, DOCK_WL.boat - bob, qx, qy, now); return; }   // (13 Dec) the rowboat bobs, its hull under the water line   // (the dock is drawn with the water: js/water.js; in the editor, while dragged, here)
       if (o.k === 'dprop' && (o.v === 'mattock' || o.v === 'brush') && !EDIT && !TUT.noTools()) return;   // (taken off the crate: yours now)
       if (o.k === 'dprop') { const sp = o.spr; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); if (o.v === 'fire') lampGlow(o, cx, cy); return; }   // (the dock's pieces; the campfire glows at night like a lamp)
       if (o.k === 'lamp' || (o.k === 'sign' && o.v === 'post')) { const sp = o.spr, fa = behindAlpha(o); if (fa < 1) g.globalAlpha = fa; g.drawImage(sp, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy)); g.globalAlpha = 1; lampGlow(o, cx, cy); return; }   // (lamp posts and the direction post: lit at night)
