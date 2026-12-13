@@ -8,7 +8,7 @@ const DAILY = {
   yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); },
   state() { const s = S.daily || (S.daily = { last: null, streak: 0, logins: 0 }); return s; },
   dayNow() { const s = DAILY.state(); return s.last === DAILY.yesterday() ? (s.streak % 7) + 1 : 1; },   // which day of the streak today is
-  check() { if (typeof EDIT !== 'undefined' && EDIT) return; const s = DAILY.state(); if (s.last === DAILY.today()) return; if (UI.isOpen && UI.cur !== 'daily') { setTimeout(DAILY.check, 1500); return; } DAILY.open(); },
+  check() { if (typeof EDIT !== 'undefined' && EDIT) return; const s = DAILY.state(); if (s.last === DAILY.today()) return; if ((S.tut | 0) < 99) return;   /* (13 Dec: not during the walkthrough; it pops up once it's done: js/tutorial.js) */ if (UI.isOpen && UI.cur !== 'daily') { setTimeout(DAILY.check, 1500); return; } DAILY.open(); },
   open() {
     const s = DAILY.state(), day = DAILY.dayNow(), first = !s.logins, W = 140, H = 95, ic = r => r.gems ? 'ic_gem' : 'ic_gold';
     let h = `<b class="ct" style="${cp(6, 4, W - 12, 12)}">Daily reward</b><span class="dsub" style="${cp(7, 18, W - 14, 9)}">${first ? 'First login! Claim your reward' : day > 1 ? `Day ${day} in a row. Welcome back!` : 'Welcome back! Claim your reward'}</span><i class="cpanel" style="${cp(7, 29, W - 14, 42)}"></i>`;

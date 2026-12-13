@@ -408,7 +408,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'fbstats': copyText(playStats(), 'Stats copied: paste them into your message'); return true;
     case 'fbgive': if (FEEDBACK_URL) { copyText(playStats(), 'Stats copied: paste them into the form'); window.open(FEEDBACK_URL, '_blank', 'noopener'); } else copyText(FB_QUESTIONS + '\n\n' + playStats(), 'Copied: paste it into a message, answer the questions and send it back'); return true;
     case 'vidmode': UI.close(); vidMode(true); return true;
-    case 'tutskip': S.tut = 99; saveState(); UI.close(); UI.toast('Walkthrough skipped. Happy digging!', 'info'); if (typeof TASKS !== 'undefined') setTimeout(() => TASKS.achCheck(true), 1500); return true;
+    case 'tutskip': S.tut = 99; saveState(); UI.close(); if (typeof DAILY !== 'undefined') setTimeout(DAILY.check, 3000); UI.toast('Walkthrough skipped. Happy digging!', 'info'); if (typeof TASKS !== 'undefined') setTimeout(() => TASKS.achCheck(true), 1500); return true;
     case 'hset': {
       if (p1 === 'sound') { S.sound = !S.sound; if (S.sound) audioInit(); }
       if (p1 === 'fps') S.fps = !S.fps;
