@@ -86,7 +86,7 @@ body.lefty #hint{left:auto;right:calc(var(--sar) + 14px);text-align:right}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 
 /* modals */
-#modal{position:fixed;inset:0;box-sizing:border-box;padding:var(--sat) var(--sar) var(--sab) var(--sal);z-index:20;background:rgba(10,14,24,.31);display:flex;align-items:flex-end;justify-content:center;touch-action:pan-y}
+#modal{position:fixed;inset:0;box-sizing:border-box;padding:var(--sat) max(var(--sar),var(--mres,0px)) var(--sab) var(--sal);z-index:20;background:rgba(10,14,24,.31);display:flex;align-items:flex-end;justify-content:center;touch-action:pan-y}
 .sheet{width:min(460px,100%);max-height:88vh;overflow:auto;padding:14px 16px calc(var(--sab) + 18px);margin:0 6px;animation:up .22s ease-out;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 @media(min-width:600px){#modal{align-items:center}.sheet{margin:0}}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
@@ -443,7 +443,7 @@ body.lefty #act.round{right:auto;left:calc(var(--salm,var(--sal)) + 12px + var(-
 @keyframes tutglow{0%,100%{outline:var(--wu,3px) solid rgba(242,193,78,0)}50%{outline:var(--wu,3px) solid rgba(242,193,78,1)}}
 /* the shared window layout (js/hud.js WIN): title and coins, tabs, a page of rows, arrows */
 #modal:has(.sheet.win){align-items:center}
-.sheet.win{width:min(calc(var(--wu)*128),calc(100vw - 16px));height:min(calc(var(--wu)*172),calc(100vh - 24px));max-height:none;display:flex;flex-direction:column;padding:calc(var(--wu)*1) calc(var(--wu)*2);overflow:hidden;box-sizing:border-box;color:#22283b;font-size:max(11px,calc(var(--wu)*5*var(--tx,1)))}
+.sheet.win{width:min(calc(var(--wu)*128),calc(100vw - var(--mres,0px) - 10px));height:min(calc(var(--wu)*172),calc(100vh - 24px));max-height:none;display:flex;flex-direction:column;padding:calc(var(--wu)*1) calc(var(--wu)*2);overflow:hidden;box-sizing:border-box;color:#22283b;font-size:max(11px,calc(var(--wu)*5*var(--tx,1)))}
 .win .wh{display:flex;align-items:center;gap:calc(var(--wu)*2);margin-bottom:calc(var(--wu)*2)}
 .win .wh>b{flex:1;font-size:max(11px,calc(var(--wu)*6*var(--tx,1)));font-weight:600;color:#4a3326}
 .win .wc{display:inline-flex;align-items:center;gap:var(--wu);font-weight:600}

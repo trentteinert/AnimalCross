@@ -78,6 +78,7 @@ HUD.ins = () => {   // the edges the phone keeps clear (a notch, the island, a h
   const cs = getComputedStyle(pr); return ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
 };
 HUD.vw = () => { const i = HUD.ins(); return Math.min(innerWidth, document.documentElement.clientWidth || innerWidth, window.visualViewport ? visualViewport.width : innerWidth) - i[1] - i[3]; };   // the width you can actually see (Safari's side bar can take some), inside the edges the phone keeps clear
+HUD.ww = () => HUD.vw() - (HUD.mres || 0);   // (13 Dec) the width a window may use: the side buttons' column kept clear
 HUD.vh = () => { const i = HUD.ins(); return Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight) - i[0] - i[2]; };
 HUD.fit = function () {
   if (typeof CHAT !== 'undefined' && CHAT.kbLive) return;   // (the phone keyboard is up for chat: the HUD keeps its size instead of shrinking to the space left)
@@ -102,7 +103,9 @@ HUD.fit = function () {
     if (menu && menu.getBoundingClientRect().top < H * 0.3) { root.setProperty('--sarm', sr + 'px'); root.setProperty('--salm', sl + 'px'); }
     if (typeof MINI !== 'undefined' && MINI.place) MINI.place();
   }
-  { const want = Math.min((vw - 16) / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(HUD.px, Math.floor(Math.min(want, (vw - 16) / 128, (vh - 24) / 150) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD, never taller than the screen
+  const mres = (() => { const m = document.getElementById('menu'); if (!m || !m.children.length) return 0; const r = m.getBoundingClientRect(); return r.width ? Math.ceil(innerWidth - r.left + 6) : 0; })();   /* (13 Dec) the side buttons' column, kept clear: the windows open beside it, not under it */
+  document.documentElement.style.setProperty('--mres', mres + 'px'); HUD.mres = Math.max(0, mres - HUD.ins()[1]) + 2; const ww = Math.max(128, vw - HUD.mres - 8);
+  { const want = Math.min(ww / 128, (vh - 24) / 172, 4.5) * UI_SCALES[uiStep()]; HUD.wpx = Math.max(1, Math.floor(Math.min(want, ww / 128, (vh - 24) / 150) * dpr) / dpr); HUD.wu = HUD.wpx; }   // the menus: as big as the screen allows (a 128 art pixel window nearly fills a phone's width), on whole screen pixels; never smaller than the HUD, never taller than the screen
   for (const v of ['--wu', '--bu', '--cu']) document.documentElement.style.setProperty(v, HUD.wpx + 'px');
 };
 HUD.init = function () {
@@ -174,8 +177,8 @@ function clogPic(id, tier, n) {   // a find's picture filling an n x n box (a pi
 }
 const logDone = id => hasTiers(id) ? [1, 2, 3].every(t => tierRec(id, t)) : found(id);   // every tier found (or found at all, for a find without tiers): it goes green in the log
 HUD.clogSize = function () {   // the collection log fills most of the screen at the menus' pixel size: the grid takes as many 16 px slots as fit there (at least 6 x 3), and the panel and window are sized to the grid, so the margin round the slots is the same on every side
-  const u = HUD.wpx, aw = Math.floor(Math.max(HUD.vw() * 0.92, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 0.8, 155 * u) / u);
-  const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.vw() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18) - 1, 3, 13);   // (a row fewer than fits: room for the Achievements bar along the bottom)
+  const u = HUD.wpx, aw = Math.floor(Math.max(HUD.ww() * 0.92, 128 * u) / u), ah = Math.floor(Math.max(HUD.vh() * 0.8, 155 * u) / u);
+  const cols = clamp(Math.floor((Math.min(aw, Math.floor((HUD.ww() - 24) / u)) - 14 - 8 + 2) / 18), 6, 10), rows = clamp(Math.floor((Math.min(ah, Math.floor((HUD.vh() - 8) / u)) - 95 - 8 + 2) / 18) - 1, 3, 13);   // (a row fewer than fits: room for the Achievements bar along the bottom)
   const pw = cols * 18 - 2 + 8, ph = rows * 18 - 2 + 8; return { cols, rows, pw, ph, W: pw + 14, H: 30 + ph + 65 + 14 };
 };
 HUD.p_log = function () {
@@ -257,7 +260,7 @@ function comBar(w, pct) {   // the segmented bar at any width: rounded segments 
   if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= 15; y++) { const [o, t] = BAR_EDGE[y - 1], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
   return iconCache[ck] = c;
 }
-HUD.comSize = function () { const u = HUD.wpx, vw = HUD.vw(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 0.92 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 0.8 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
+HUD.comSize = function () { const u = HUD.wpx, vw = HUD.ww(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 0.92 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 0.8 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
 HUD.p_com = function () {
   const { W, H: H0 } = HUD.comSize(), H = H0 - 24, tab = HP.ctab || (HP.ctab = 'season'), pw = W - 14, bw = W - 13, sel0 = clamp(HP.cex | 0, 0, EXHIBIT_SETS.length - 1), np0 = EXHIBITS.filter(e => e.set === EXHIBIT_SETS[sel0][0]).length,
     textH = tab === 'perm' ? 9 + Math.max(...EXHIBIT_SETS.map(([st]) => { const q = EXHIBITS.filter(e => e.set === st).length; return Math.ceil(q / (q > 3 ? 2 : 1)); })) * 4.6 : 0,   /* (room for the longest list, so the box keeps its size from exhibit to exhibit) */ PB = tab === 'perm' ? H - 9 - textH : H - 57, ph = tab === 'perm' ? PB - 30 : PB - 30;   // (Permanent: no bar; the exhibit's name and pieces go under its box, the four info lines under them)
@@ -475,7 +478,7 @@ UI.openMe = function (first) {
   if (typeof WIN !== 'undefined') WIN.redraw = null;   // (not redrawn on a resize: the phone's keyboard opening for the name would otherwise redraw it, or the window before it, and take the keyboard away)
   const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); UI.me = { dir: UI.me && UI.me.first === !!first ? UI.me.dir : 0, first: !!first };
   const hs = HERO.tint.hairStyle || HAIR_STYLES[0], hh = HERO.hair[hs], roles = LOOK_ROLES.filter(r => r[0] === 'hair' ? hs !== 'none' && hh : (HERO.roles[r[0]] || []).length);
-  const W = clamp(Math.floor((HUD.vw() - 16) / HUD.wpx), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
+  const W = clamp(Math.floor((HUD.ww() - 16) / HUD.wpx), 128, 168), rx = 52;   // (as wide as the screen allows, so the colour swatches get room)
   const ncol = Math.max(...roles.map(([r]) => PALETTE[r].length)), sx = 38, pitch = clamp(Math.floor((W - 11 - sx) / ncol), 10, 13), sw = pitch - 3, rp = sw + 5, y0 = 84;
   const pEnd = y0 + roles.length * rp + 1, H = pEnd + 21;
   let h = `<b class="ct" style="${cp(6, 4, W - 26, 12)}">${first ? 'Make it yours' : 'Your look'}</b>${first ? '' : `<button class="cx" data-act="close" aria-label="Close" style="${cp(W - 16, 4, 12, 12)}"></button>`}`

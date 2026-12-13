@@ -190,9 +190,9 @@ function activeTxt() {   // what your equipment does right now, in plain words
 const BW = 128, BH = 223;   // upright: the mat on top, the slots and the upgrade under it
 const BENCH_L = { W: 243, H: 128, sx: 115, iy: 18, sy: 40, uy: 86 }, BENCH_P = { W: BW, H: BH, sx: 0, iy: 128, sy: 150, uy: 195 };   // (10 Dec: 10 taller for what your gear is doing, under the two buttons)   // sideways (a wide, short screen): the mat on the left, the slots and the upgrade on the right
 function benchK(Y) {   // its pixel size: what fits. (A phone mid-turn can report its screen as 0 tall for a moment: never below 1, and the window looks again once it has settled)
-  const k = Math.min(HUD.wpx || 3, (HUD.vh() - 8) / Y.H, (HUD.vw() - 8) / Y.W); return isFinite(k) ? Math.max(1, k) : 2;
+  const k = Math.min(HUD.wpx || 3, (HUD.vh() - 8) / Y.H, (HUD.ww() - 8) / Y.W); return isFinite(k) ? Math.max(1, k) : 2;
 }
-function benchLay() { const vw = HUD.vw(), vh = HUD.vh(), fit = L => Math.min(HUD.wpx, (vh - 8) / L.H, (vw - 8) / L.W); return vw > vh && fit(BENCH_L) >= fit(BENCH_P) ? BENCH_L : BENCH_P; }
+function benchLay() { const vw = HUD.ww(), vh = HUD.vh(), fit = L => Math.min(HUD.wpx, (vh - 8) / L.H, (vw - 8) / L.W); return vw > vh && fit(BENCH_L) >= fit(BENCH_P) ? BENCH_L : BENCH_P; }
 function benchPreload() {   // the grips and gems in every colour, loaded once, so swapping one in shows at once
   if (benchPreload.done) return; benchPreload.done = []; for (const a of ATTACH) { const i = new Image(); i.src = 'assets/ui/bench/wrap_' + a.id + '.png'; benchPreload.done.push(i); }
   for (const a of AUGS) { const i = new Image(); i.src = 'assets/ui/bench/gem_' + a.id + '.png'; benchPreload.done.push(i); }
