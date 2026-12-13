@@ -786,3 +786,4 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 body.vidmode #hud > *:not(#bgame):not(#cgame):not(#act):not(#joy), body.vidmode #build, body.vidmode #dchip, body.vidmode .fbask, body.vidmode #notes, body.vidmode #toasts, body.vidmode #banner { display: none !important; }
 body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 .vidhint{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:70;padding:8px 14px;background:rgba(20,14,10,.75);color:#f4ecd8;font-size:14px;border-radius:4px;transition:opacity .6s;pointer-events:none}.vidhint.out{opacity:0}
+#menu{z-index:25;pointer-events:auto}#menu .sq{pointer-events:auto}body.vidmode #menu{display:none !important}
