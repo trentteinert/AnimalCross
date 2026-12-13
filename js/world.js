@@ -682,7 +682,14 @@ function loadMap(map) {
   if (Array.isArray(map.pit) && map.pit.length === MH && map.pit.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) PIT[y * MW + x] = Math.min(8, Math.max(0, map.pit[y].charCodeAt(x) - 48));
   if (Array.isArray(map.cliff) && map.cliff.length === MH && map.cliff.every(r => typeof r === 'string' && r.length === MW)) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = Math.max(0, map.cliff[y].charCodeAt(x) - 48), cv = map.cliffv | 0; CLIFF[y * MW + x] = Math.min(CLIFF_MAX, !v || cv >= 3 ? v : cv === 2 ? [0, 1, 3, 5][Math.min(3, v)] : [0, 3, 5][Math.min(2, v)]); }   // (older maps: a 24 px level is floor 3, the half level floor 1)
   W.spawn = { x: map.spawn.x, y: map.spawn.y };
-  rebuildAll(); computeShore();
+  rebuildAll(); computeShore(); if (!EDIT) clearOverlaps();
+}
+function clearOverlaps() {   // (12 Dec) a last sweep once everything is built: no plant or stone over a bridge, a dig site's rope or a cliff's face
+  const small = o => ['decor', 'rock', 'patch'].includes(o.k) && o.spr, R = o => [o.x - (o.spr.ax | 0), o.y - (o.spr.ay | 0), o.spr.width, o.spr.height], hit = (a, r) => a[0] < r[0] + r[2] && a[0] + a[2] > r[0] && a[1] < r[1] + r[3] && a[1] + a[3] > r[1];
+  const rects = W.objs.filter(o => (o.k === 'rope' || o.k === 'cliffrun' || o.k === 'sign') && o.spr).map(R);
+  for (const b of (typeof BRIDGES !== 'undefined' ? BRIDGES : [])) rects.push([b.x0 - 4, b.y0 - 22, b.x1 - b.x0 + 8, b.y1 - b.y0 + 26]);   // (a bridge: its deck and the rail standing up behind it)
+  const gone = new Set(W.objs.filter(o => small(o) && rects.some(r => hit(R(o), r))));
+  if (gone.size) { W.objs = W.objs.filter(o => !gone.has(o)); W.solids = W.solids.filter(o => !gone.has(o) && !gone.has(o.owner)); }
 }
 function initWorld(map) { loadMap(map); }
 
