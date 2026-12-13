@@ -16,7 +16,7 @@ const BLDG = {
   thrift: { n: "Kudo's Thrift", role: 'ward', spots: [{ kind: 'phone', rect: [17, 73, 23, 8], mark: [29, 48] }], brick: ['#ad7a69', '#bf8c78', '#76505b'] } };
 const BLDG_IMGS = ['dock_planks', 'dock_boat', 'dock_crate', 'dock_mattock', 'dock_brush', 'dock_fire_a', 'dock_fire_b', 'dock_log', 'dock_barrel', 'dock_pot', 'dock_board', 'dock_sitter', 'lamp_l', 'lamp_r', 'lamp_b', 'lamp_f', 'lamp_post', 'well', 'well_shadow', 'matt', 'matt_in', 'matt_neon', 'matt_mA', 'matt_mB', 'matt_letters', 'matt_win', 'matt_parts', 'bits', 'bits_in', 'bits_letters', 'bits_win', 'bits_parts', 'thrift', 'thrift_in', 'thrift_letters', 'thrift_win', 'thrift_lit', 'thrift_parts', 'fence_h', 'fence_h2', 'fence_hgate', 'fence_v', 'fence_vopen', 'fence_dd', 'fence_ddopen', 'fence_du', 'sign_one', 'sign_two', 'sign_arrow_l', 'sign_arrow_r', 'sign_small', 'bridge_deck', 'bridge_rail', 'bridge_post'];
 const BL = { meta: null };
-const BLDG_V = '1213b';   // (13 Dec) changed when the pictures change: phones holding an hour-old copy load them fresh
+const BLDG_V = '1213c';   // (13 Dec) changed when the pictures change: phones holding an hour-old copy load them fresh
 const blImg = n => ASSET.img['bl_' + n];
 const BACK_H = 26, FRONT_H = 9, WALL_T = 4;   // inside: how tall the back wall shows, how tall the front wall's stump is, how thick the walls are (collision)
 

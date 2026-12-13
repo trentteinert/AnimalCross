@@ -91,7 +91,7 @@ for bid, G in GEO.items():
         print(bid, 'collision map:', len(G['solid']), 'boxes')
     mov = {i: G['moving'][l['name']] for i, l in enumerate(L) if l['name'] in G.get('moving', {})}
     drop = set(i for i, l in enumerate(L) if l['name'] in G.get('drop', []))
-    old = {}   # the moving layers missing from the new file: their frames from the older copy
+    oldNames = []; old = {}   # the moving layers missing from the new file: their frames from the older copy
     miss = list(G.get('moving', {}))   # (13 Dec: the new files keep one still frame; every moving piece's frames come from the older copy)
     if miss:
         W2, H2, L2, F2, *_ = read_frames('tools/src/%s_anim.aseprite' % G['file']); op2 = read_frames.cel_op
@@ -103,6 +103,7 @@ for bid, G in GEO.items():
                     if L2[j]['type'] == 0 and L2[j]['vis'] and F2[k].get(j) is not None: im = blend(im, F2[k][j], L2[j]['blend'], L2[j]['op'] * (op2.get(k, {}).get(j, 255)) / 65025)
                 return im
             old[n] = [c2(k) for k in range(G.get('frames', {}).get(G['moving'][n], len(F2)))]
+        oldNames = [l['name'] for l in L2]   # (the older file's layer order: where a missing piece goes among the room's pieces)
         W, H, L, F, *_ = read_frames('tools/src/%s.aseprite' % G['file'])   # (read_frames.cel_op back to the new file's)
     innAllOld = Image.new('RGBA', (W, H))
     for n, fr in old.items():
@@ -124,7 +125,7 @@ for bid, G in GEO.items():
         inn.crop(bb).save('%s/%s_in.png' % (OUT, bid))
         # the room's pieces (each layer or group directly in the inside group), cut out on their own so the game can draw the standing ones (mannequins, shelves, the till) in front of you when you are behind them
         gi = next(i for i, l in enumerate(L) if l['name'] == G['inn'] and l['type'] == 1); lv = L[gi]['lv']; kids = [i for i in group(G['inn']) if L[i]['lv'] == lv + 1]
-        parts = []
+        parts = []; pnames = []; CUR = [None]
         def movPart(fr, mk_):   # a moving piece's frames into the atlas
             if mk_ in G.get('rest', []):   # one more frame on the end: the first with whatever moves taken out (the coffee with no steam, between puffs)
                 a = [np.asarray(f) for f in fr]; ch = np.zeros(a[0].shape[:2], bool)
@@ -141,18 +142,26 @@ for bid, G in GEO.items():
                 if rows:
                     for f in ff: a = np.asarray(f).copy(); a[:rows[0]] = 0; a[rows[1]:] = 0; f.paste(Image.fromarray(a, 'RGBA'))
                 bs = [f.getbbox() for f in ff if f.getbbox()]
-                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); parts.append(([f.crop(pb) for f in ff], (pb[0] - bb[0], pb[1] - bb[1]), key))
+                pb = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)); pnames.append(CUR[0]); parts.append(([f.crop(pb) for f in ff], (pb[0] - bb[0], pb[1] - bb[1]), key))
         for i in kids:
             idx = group(L[i]['name']) if L[i]['type'] == 1 else [i]
             if L[i]['type'] == 1: idx = [j for j in range(i + 1, len(L)) if L[j]['lv'] > L[i]['lv'] and all(L[q]['lv'] > L[i]['lv'] for q in range(i + 1, j + 1))]   # (a group: its own layers, even if another group shares its name)
             if i in drop: continue
             if i in mov:   # a moving piece: every frame, cut from the box they all fit in, side by side in the atlas
-                continue   # (its frames: from the older copy, below)
+                n_ = L[i]['name']
+                CUR[0] = n_
+                if n_ in old: movPart([f.copy() for f in old.pop(n_)], mov[i])   # (its frames from the older copy, in its own place among the room's pieces: the order they are drawn in)
+                continue
             if L[i]['name'] in G.get('flat', []): continue   # (stays in the room picture)
             im = comp(idx, G['innf']).crop(bb); pb = im.getbbox()
             if not pb or (pb[2] - pb[0]) * (pb[3] - pb[1]) > 0.4 * (bb[2] - bb[0]) * (bb[3] - bb[1]): continue   # (the floor and walls stay in the room picture)
-            parts.append(([im.crop(pb)], pb, None))
-        for n, fr in old.items(): movPart([f.copy() for f in fr], G['moving'][n])   # (from the older copy of the file)
+            pnames.append(L[i]['name']); parts.append(([im.crop(pb)], pb, None))
+        for n, fr in old.items():   # moving pieces the new file has no layer for: in the place they had in the older file (after the nearest piece before them that's still here)
+            k0 = len(parts); CUR[0] = n; movPart([f.copy() for f in fr], G['moving'][n]); add = parts[k0:], pnames[k0:]; del parts[k0:]; del pnames[k0:]
+            at = len(parts)
+            for q in reversed(oldNames[:oldNames.index(n)]):
+                if q in pnames: at = max(j for j, x in enumerate(pnames) if x == q) + 1; break
+            parts[at:at] = add[0]; pnames[at:at] = add[1]
         if parts:
             at = Image.new('RGBA', (sum((p[0][0].width + 1) * len(p[0]) for p in parts), max(p[0][0].height for p in parts))); x = 0; pm = []
             for fr, pb, key in parts:   # [x, y, w, h, x in the atlas] (+ frames, which animation: frame k at x in the atlas + k * (w + 1))
