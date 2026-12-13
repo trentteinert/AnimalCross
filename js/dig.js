@@ -710,7 +710,7 @@ UI.testConfirm = function (id, label, fn) {   // first tap arms the button, a se
   const b = document.getElementById(id); if (!b) return; if (b.dataset.armed) { fn(); return; }
   b.dataset.armed = '1'; b.textContent = 'Sure?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = label; } }, 3500);
 };
-const RESET_KEEP = ['name', 'created', 'look', 'sound', 'lefty', 'fx', 'light', 'objShadow', 'rim', 'digMark', 'fps', 'uiStep', 'camZoom', 'shadows', 'friends', 'muted', 'blocked', 'since', 'pid', 'uid', 'discord', 'infCoins', 'ptGreet'];   // what Reset progress keeps: you, your settings, your friends; nothing you've earned
+const RESET_KEEP = ['pid', 'uid', 'discord', 'ptGreet'];   // (13 Dec) what Reset progress keeps: only what ties the save to your account (and the playtest welcome, read once). Everything else starts over: your name and look (picked again at the end of the walkthrough), settings, friends, progress
 UI.onClick2 = function (a, p1) {
   switch (a) {
     case 'testmenu': UI.openTest(); break;
