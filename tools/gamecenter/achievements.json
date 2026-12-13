@@ -1,0 +1,473 @@
+{
+ "note": "Generated from js/tasks.js ACH (13 Dec). gcId is the Game Center achievement ID; points add up to at most 1000 (Apple limit).",
+ "achievements": [
+  {
+   "id": "tut",
+   "gcId": "kkd.tut",
+   "cat": "dig",
+   "name": "Learning the Ropes",
+   "desc": "Finish the walkthrough",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "dig1",
+   "gcId": "kkd.dig1",
+   "cat": "dig",
+   "name": "First Dig",
+   "desc": "Dig once",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "notes",
+   "gcId": "kkd.notes",
+   "cat": "dig",
+   "name": "Well Read",
+   "desc": "Find and read every tip note on the island (and the one in the museum)",
+   "goal": 18,
+   "points": 7
+  },
+  {
+   "id": "wish1",
+   "gcId": "kkd.wish1",
+   "cat": "dig",
+   "name": "Wishful Thinking",
+   "desc": "Toss 100 coins into the wishing well",
+   "goal": 100,
+   "points": 7
+  },
+  {
+   "id": "big1",
+   "gcId": "kkd.big1",
+   "cat": "dig",
+   "name": "Many Hands",
+   "desc": "Help uncover a big dig with other players",
+   "goal": 1,
+   "points": 7
+  },
+  {
+   "id": "big10",
+   "gcId": "kkd.big10",
+   "cat": "dig",
+   "name": "Dig Crew",
+   "desc": "Help uncover 10 big digs",
+   "goal": 10,
+   "points": 18
+  },
+  {
+   "id": "dig25",
+   "gcId": "kkd.dig25",
+   "cat": "dig",
+   "name": "Getting Started",
+   "desc": "Dig 25 times",
+   "goal": 25,
+   "points": 3
+  },
+  {
+   "id": "dig100",
+   "gcId": "kkd.dig100",
+   "cat": "dig",
+   "name": "Digging In",
+   "desc": "Dig 100 times",
+   "goal": 100,
+   "points": 7
+  },
+  {
+   "id": "dig500",
+   "gcId": "kkd.dig500",
+   "cat": "dig",
+   "name": "Seasoned Excavator",
+   "desc": "Dig 500 times",
+   "goal": 500,
+   "points": 14
+  },
+  {
+   "id": "dig1k",
+   "gcId": "kkd.dig1k",
+   "cat": "dig",
+   "name": "Dedicated Archaeologist",
+   "desc": "Dig 1,000 times",
+   "goal": 1000,
+   "points": 21
+  },
+  {
+   "id": "dig5k",
+   "gcId": "kkd.dig5k",
+   "cat": "dig",
+   "name": "Master Excavator",
+   "desc": "Dig 5,000 times",
+   "goal": 5000,
+   "points": 43
+  },
+  {
+   "id": "dig10k",
+   "gcId": "kkd.dig10k",
+   "cat": "dig",
+   "name": "Keep Digging",
+   "desc": "Dig 10,000 times",
+   "goal": 10000,
+   "points": 72
+  },
+  {
+   "id": "z_shores",
+   "gcId": "kkd.z_shores",
+   "cat": "dig",
+   "name": "Shore Explorer",
+   "desc": "Dig 100 times in Shores",
+   "goal": 100,
+   "points": 7
+  },
+  {
+   "id": "z_meadows",
+   "gcId": "kkd.z_meadows",
+   "cat": "dig",
+   "name": "Meadow Explorer",
+   "desc": "Dig 100 times in Meadows",
+   "goal": 100,
+   "points": 7
+  },
+  {
+   "id": "z_cliffside",
+   "gcId": "kkd.z_cliffside",
+   "cat": "dig",
+   "name": "Cliffside Explorer",
+   "desc": "Dig 100 times in Cliffside",
+   "goal": 100,
+   "points": 14
+  },
+  {
+   "id": "z_wetlands",
+   "gcId": "kkd.z_wetlands",
+   "cat": "dig",
+   "name": "Wetlands Explorer",
+   "desc": "Dig 100 times in Wetlands",
+   "goal": 100,
+   "points": 14
+  },
+  {
+   "id": "z_deep",
+   "gcId": "kkd.z_deep",
+   "cat": "dig",
+   "name": "Deep Explorer",
+   "desc": "Dig 100 times in the Deep Dig",
+   "goal": 100,
+   "points": 28
+  },
+  {
+   "id": "z_all",
+   "gcId": "kkd.z_all",
+   "cat": "dig",
+   "name": "World Traveler",
+   "desc": "Dig in all 5 zones",
+   "goal": 5,
+   "points": 28
+  },
+  {
+   "id": "m_steel",
+   "gcId": "kkd.m_steel",
+   "cat": "dig",
+   "name": "Steel Yourself",
+   "desc": "Get the Steel Mattock",
+   "goal": 1,
+   "points": 10
+  },
+  {
+   "id": "m_gold",
+   "gcId": "kkd.m_gold",
+   "cat": "dig",
+   "name": "Golden Touch",
+   "desc": "Get the Gold Mattock",
+   "goal": 1,
+   "points": 18
+  },
+  {
+   "id": "m_diamond",
+   "gcId": "kkd.m_diamond",
+   "cat": "dig",
+   "name": "Diamond Digger",
+   "desc": "Get the Diamond Mattock",
+   "goal": 1,
+   "points": 28
+  },
+  {
+   "id": "aug3",
+   "gcId": "kkd.aug3",
+   "cat": "dig",
+   "name": "Fully Augmented",
+   "desc": "Use 3 augments at once",
+   "goal": 3,
+   "points": 21
+  },
+  {
+   "id": "find1",
+   "gcId": "kkd.find1",
+   "cat": "finds",
+   "name": "First Discovery",
+   "desc": "Find an artifact",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "find25",
+   "gcId": "kkd.find25",
+   "cat": "finds",
+   "name": "Curious Collector",
+   "desc": "Find 25 artifacts",
+   "goal": 25,
+   "points": 3
+  },
+  {
+   "id": "find100",
+   "gcId": "kkd.find100",
+   "cat": "finds",
+   "name": "Artifact Enthusiast",
+   "desc": "Find 100 artifacts",
+   "goal": 100,
+   "points": 7
+  },
+  {
+   "id": "find500",
+   "gcId": "kkd.find500",
+   "cat": "finds",
+   "name": "Relic Researcher",
+   "desc": "Find 500 artifacts",
+   "goal": 500,
+   "points": 18
+  },
+  {
+   "id": "find1k",
+   "gcId": "kkd.find1k",
+   "cat": "finds",
+   "name": "Artifact Expert",
+   "desc": "Find 1,000 artifacts",
+   "goal": 1000,
+   "points": 28
+  },
+  {
+   "id": "find2500",
+   "gcId": "kkd.find2500",
+   "cat": "finds",
+   "name": "Master Collector",
+   "desc": "Find 2,500 artifacts",
+   "goal": 2500,
+   "points": 54
+  },
+  {
+   "id": "q70",
+   "gcId": "kkd.q70",
+   "cat": "finds",
+   "name": "Well Preserved",
+   "desc": "A find at 70%+ intact",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "q90",
+   "gcId": "kkd.q90",
+   "cat": "finds",
+   "name": "Nearly Perfect",
+   "desc": "A find at 90%+ intact",
+   "goal": 1,
+   "points": 10
+  },
+  {
+   "id": "q100",
+   "gcId": "kkd.q100",
+   "cat": "finds",
+   "name": "Perfect Find",
+   "desc": "A find at 100% intact",
+   "goal": 1,
+   "points": 21
+  },
+  {
+   "id": "q90x10",
+   "gcId": "kkd.q90x10",
+   "cat": "finds",
+   "name": "Careful Keeper",
+   "desc": "10 finds at 90%+ intact",
+   "goal": 10,
+   "points": 14
+  },
+  {
+   "id": "q90x50",
+   "gcId": "kkd.q90x50",
+   "cat": "finds",
+   "name": "Preservation Expert",
+   "desc": "50 finds at 90%+ intact",
+   "goal": 50,
+   "points": 36
+  },
+  {
+   "id": "t2",
+   "gcId": "kkd.t2",
+   "cat": "finds",
+   "name": "Something Special",
+   "desc": "Find a decorated artifact",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "t2x25",
+   "gcId": "kkd.t2x25",
+   "cat": "finds",
+   "name": "Decorated Collector",
+   "desc": "Find 25 decorated artifacts",
+   "goal": 25,
+   "points": 10
+  },
+  {
+   "id": "t3",
+   "gcId": "kkd.t3",
+   "cat": "finds",
+   "name": "Golden Discovery",
+   "desc": "Find a gilded artifact",
+   "goal": 1,
+   "points": 10
+  },
+  {
+   "id": "t3x10",
+   "gcId": "kkd.t3x10",
+   "cat": "finds",
+   "name": "Gilded Collector",
+   "desc": "Find 10 gilded artifacts",
+   "goal": 10,
+   "points": 21
+  },
+  {
+   "id": "t3x50",
+   "gcId": "kkd.t3x50",
+   "cat": "finds",
+   "name": "Gilded Expert",
+   "desc": "Find 50 gilded artifacts",
+   "goal": 50,
+   "points": 43
+  },
+  {
+   "id": "col10",
+   "gcId": "kkd.col10",
+   "cat": "museum",
+   "name": "Starting a Collection",
+   "desc": "Find 10 different artifacts",
+   "goal": 10,
+   "points": 3
+  },
+  {
+   "id": "col25",
+   "gcId": "kkd.col25",
+   "cat": "museum",
+   "name": "Growing Collection",
+   "desc": "Find 25 different artifacts",
+   "goal": 25,
+   "points": 14
+  },
+  {
+   "id": "colgrp",
+   "gcId": "kkd.colgrp",
+   "cat": "museum",
+   "name": "Group Complete",
+   "desc": "Every artifact in one Collection Log group",
+   "goal": 1,
+   "points": 18
+  },
+  {
+   "id": "colall",
+   "gcId": "kkd.colall",
+   "cat": "museum",
+   "name": "Complete Collection",
+   "desc": "Find every artifact",
+   "goal": 43,
+   "points": 72
+  },
+  {
+   "id": "colperf",
+   "gcId": "kkd.colperf",
+   "cat": "museum",
+   "name": "Perfect Group",
+   "desc": "Every artifact in one group at 90%+ intact",
+   "goal": 1,
+   "points": 43
+  },
+  {
+   "id": "mus1",
+   "gcId": "kkd.mus1",
+   "cat": "museum",
+   "name": "Museum Supporter",
+   "desc": "Give the curator a piece",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "mus10",
+   "gcId": "kkd.mus10",
+   "cat": "museum",
+   "name": "Generous Donor",
+   "desc": "10 pieces in the museum",
+   "goal": 10,
+   "points": 7
+  },
+  {
+   "id": "mus25",
+   "gcId": "kkd.mus25",
+   "cat": "museum",
+   "name": "Museum Regular",
+   "desc": "25 pieces in the museum",
+   "goal": 25,
+   "points": 14
+  },
+  {
+   "id": "musex",
+   "gcId": "kkd.musex",
+   "cat": "museum",
+   "name": "Exhibit Builder",
+   "desc": "Finish a permanent exhibit",
+   "goal": 1,
+   "points": 18
+  },
+  {
+   "id": "musall",
+   "gcId": "kkd.musall",
+   "cat": "museum",
+   "name": "Museum Patron",
+   "desc": "Every artifact in the museum",
+   "goal": 43,
+   "points": 72
+  },
+  {
+   "id": "br1",
+   "gcId": "kkd.br1",
+   "cat": "brush",
+   "name": "Steady Hands",
+   "desc": "Brush a find without losing it",
+   "goal": 1,
+   "points": 3
+  },
+  {
+   "id": "br25",
+   "gcId": "kkd.br25",
+   "cat": "brush",
+   "name": "Careful Excavator",
+   "desc": "Brush 25 finds",
+   "goal": 25,
+   "points": 3
+  },
+  {
+   "id": "br100",
+   "gcId": "kkd.br100",
+   "cat": "brush",
+   "name": "Brush Expert",
+   "desc": "Brush 100 finds",
+   "goal": 100,
+   "points": 10
+  },
+  {
+   "id": "br500",
+   "gcId": "kkd.br500",
+   "cat": "brush",
+   "name": "Master of the Brush",
+   "desc": "Brush 500 finds",
+   "goal": 500,
+   "points": 28
+  }
+ ]
+}

@@ -188,7 +188,7 @@ TASKS.achCheck = function (quiet) {   // achievements reached: paid once each (S
   for (const a of ACH) if (!S.ach[a.id] && a.val() >= a.goal) { S.ach[a.id] = Date.now(); if (!(quiet && a.id === 'tut')) { n++; coins += a.c; xp += a.x; } /* (the walkthrough's one gets its own notice) */ if (a.c) S.coins = (S.coins | 0) + a.c; if (a.x) gainXP(a.x); if (!quiet || a.id === 'tut') TASKS.q.push(`Achievement: ${a.n}` + (a.c ? ` (+${a.c} coins${a.x !== a.c ? `, +${a.x} XP` : ''})` : a.x ? ` (+${a.x} XP)` : '') + (a.extra ? ` · ${a.extra}` : '')); }
   if (quiet && n) TASKS.q.push(`${n} achievement${n > 1 ? 's' : ''} earned so far` + (coins || xp ? `: ${coins ? `+${coins} coins, ` : ''}+${xp} XP` : ''));
   const r1 = rankOf(rankPts()); if (r1 > r0) TASKS.q.push(`New rank: ${rankTitle(r1)}!`);
-  if (n) saveState();
+  if (n) saveState(); if (n && typeof GC !== 'undefined') GC.sync();   // (13 Dec: and to Game Center, in the app)
 };
 setInterval(() => {   // the notices: one at a time, and never while you are digging or brushing
   if (!TASKS.q.length || (typeof A !== 'undefined' && A) || performance.now() - TASKS.qt < 2800 || (UI.isOpen && UI.cur !== 'tasks' && UI.cur !== 'ach')) return;
