@@ -677,7 +677,7 @@ function boot() {
     if (EDIT) { startEditor(src); return; }
     S.stats.sessions = (S.stats.sessions | 0) + 1; saveState(); { const b = document.createElement('div'); b.id = 'build'; b.textContent = BUILD; document.body.appendChild(b); } discordUI();
     ME = { k: 'me', x: W.spawn.x, y: W.spawn.y, dir: 'd', t: 0, moving: false, bubble: null, bt: 0 };
-    TUT.init(); if (TUT.noTools() && AREA === 'island' && !S.pos) { const d = TUT.dockSpawn(); if (d) { ME.x = d.x; ME.y = d.y; ME.dir = 'r'; ME.face = FACE_OF_DIR.r; } }   /* (13 Dec) a new player starts on the dock (js/tutorial.js) */
+    TUT.init(); if (TUT.noTools() && AREA === 'island') { const d = TUT.dockSpawn(); if (d) { ME.x = d.x; ME.y = d.y; ME.dir = 'r'; ME.face = FACE_OF_DIR.r; } }   /* (13 Dec) a new player starts on the dock (js/tutorial.js) */
     if (S.pos && S.pos.area === AREA && !qs.has('area') && S.pos.x > 0 && S.pos.y > 0 && S.pos.x < PW && S.pos.y < PH && !blockedAt(S.pos.x, S.pos.y, 3, 3, true)) { ME.x = S.pos.x; ME.y = S.pos.y; ME.dir = S.pos.dir || 'd'; ME.face = FACE_OF_DIR[ME.dir]; }   // back where you were
     AUTH.start(); setInterval(savePos, 3000); addEventListener('pagehide', savePos); document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(); });
     if (typeof DAILY !== 'undefined') setTimeout(DAILY.check, LOAD_MIN + 300);   // the daily reward (its tap also turns the sound on)

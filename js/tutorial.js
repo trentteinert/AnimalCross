@@ -52,9 +52,9 @@ function donate(i, cut) {   // cut: what share of the coins, kudos and XP you ge
 }
 // ---- (13 Dec) the arrival: you step off the boat onto the dock. The digger by the campfire calls over: grab the mattock and brush off the crate,
 // then dig the ground anywhere (then the four scripted digs above). S.intro: 0 on the dock, no tools; 2 tools in hand (old saves count as 2)
-const INTRO = { near: 170, grab: 20 };   // how near you must be to hear the digger by the fire; to pick the tools off the crate
+const INTRO = { near: 64, grab: 20 };   // how near you must be to hear the digger by the fire; to pick the tools off the crate
 const dockObj = v => W.objs && W.objs.find(o => o.k === 'dprop' && o.v === v);
-TUT.init = function () { if (S.intro == null) S.intro = ((S.tut | 0) > 0 || (S.arts && S.arts.length) || S.created || (S.stats && (S.stats.digs | 0) > 0)) ? 2 : 0; };
+TUT.init = function () { if (S.intro == null) S.intro = ((S.tut | 0) > 0 || (S.arts && S.arts.length) || (S.stats && (S.stats.digs | 0) > 0)) ? 2 : 0; };
 TUT.noTools = () => (S.intro | 0) < 2 && (S.tut | 0) < 99;   // (a skipped walkthrough: tools in hand)
 TUT.dockSpawn = function () {   // a new player starts on the dock, by the boat, looking toward the camp
   const p = dockObj('planks'); if (!p || !p.spr) return null; const x = p.x - 30, y = p.y - 14; return blockedAt(x, y, 3, 3, true) ? null : { x, y };
@@ -68,10 +68,11 @@ TUT.say = function () {   // what the digger by the fire calls out right now (a 
 };
 TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire (js/game.js, with the name tags)
   const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return;
+  g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
   const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 96 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
   const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 8, bh = lines.length * 8 + 4, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = clamp(x - (bw >> 1), 3, Math.floor(VW) - bw - 3), by = y - bh - 3;
-  g.save(); g.textAlign = 'center'; g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh);
-  g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, x, by + 8 + i * 8)); g.restore();
+  g.fillStyle = '#2a1c1c'; g.fillRect(bx, by - 1, bw, bh + 2); g.fillRect(bx - 1, by, bw + 2, bh); g.fillStyle = '#f5e9cf'; g.fillRect(bx, by, bw, bh);
+  g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 8 + i * 8)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
 };
 TUT.arrive = function () {   // on the dock: walk to the crate and the tools are yours
   if ((S.intro | 0) >= 2 || !ME || UI.isOpen || W.theme === 'museum') return; const c = dockObj('crate'); if (!c || Math.hypot(ME.x - c.x, ME.y - c.y) > INTRO.grab) return;
