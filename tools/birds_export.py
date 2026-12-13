@@ -6,9 +6,11 @@ sys.path.insert(0, 'tools')
 from ase_frames import read_frames
 from PIL import Image
 W, H, L, F, *_ = read_frames('tools/src/Birds.aseprite')
-ROWS = [('blue', 9), ('red', 10), ('tan', 11), ('duck', 12)]
+ROWS = [('blue', 'Layer 3 (3)'), ('red', 'Layer 3 (4)'), ('tan', 'Layer 3 (5)'), ('duck', 'Layer 4'), ('gull', 'Seagull')]   # (by layer name: 13 Dec, the seagull added; new layers no longer shift them)
 cells = []
+LN = {l['name']: k for k, l in enumerate(L)}
 for n, i in ROWS:
+    i = LN[i]
     bbs = [F[k][i].getbbox() for k in range(len(F)) if F[k].get(i) is not None and F[k][i].getbbox()]
     bb = (min(b[0] for b in bbs), min(b[1] for b in bbs), max(b[2] for b in bbs), max(b[3] for b in bbs))
     cells.append((n, i, bb))

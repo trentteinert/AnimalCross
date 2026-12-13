@@ -13,7 +13,7 @@ const SKY_CFG = {
   cloudShade: 0.11,       // how dark a cloud's shadow is at noon (12 Dec: half as dark, was 0.22)
   wind: [11, 3]           // px/s the clouds drift
 };
-const BIRD_ART = { blue: { y: 0, w: 13, h: 10, face: -1 }, red: { y: 10, w: 13, h: 10, face: -1 }, tan: { y: 20, w: 13, h: 10, face: -1 }, duck: { y: 30, w: 21, h: 16, face: 1 } };   // (face: which way the art looks: the small birds left, the duck right)
+const BIRD_ART = { blue: { y: 0, w: 13, h: 10, face: -1 }, red: { y: 10, w: 13, h: 10, face: -1 }, tan: { y: 20, w: 13, h: 10, face: -1 }, duck: { y: 30, w: 21, h: 16, face: 1 }, gull: { y: 46, w: 19, h: 15, face: -1 } };   // (13 Dec: the seagull, over the Shores)   // (face: which way the art looks: the small birds left, the duck right)
 const skyOn = () => true;   // (for a settings switch later)
 const SKY = { birds: [], clouds: [], tb: 8, tc: 4, shapes: null };
 const skr = (a, b) => a + Math.random() * (b - a);
@@ -28,7 +28,8 @@ function skyFlight() {   // a flight across the screen, passing near you
       SKY.birds.push({ art: 'duck', x: x0 - vx * row * 13 - vy * side * row * 11, y: y0 - vy * row * 13 + vx * side * row * 11, vx: vx * sp, vy: vy * sp, alt: alt + skr(-3, 3), ph: Math.random() * 7, t: 0 }); }
   } else {   // a small bird: its art flies down to the south-west at 45 degrees; half of them go south-east instead (the art flipped)
     const ux = Math.SQRT1_2 * (Math.random() < 0.5 ? -1 : 1), uy = Math.SQRT1_2, D = Math.max(VW, VH) / 2 + 60, side = skr(-VW * 0.3, VW * 0.3), sp = skr(62, 80);
-    SKY.birds.push({ art: ['blue', 'red', 'tan'][Math.floor(Math.random() * 3)], x: cx - ux * D + uy * side, y: cy - uy * D - ux * side, vx: ux * sp, vy: uy * sp, alt: skr(SKY_CFG.alt[0], SKY_CFG.alt[1]), ph: 0, t: 0, glide: skr(0.8, 1.6) });
+    const shore = typeof digZoneAt === 'function' && ME && (digZoneAt(ME.x, ME.y) || {}).id === 'shores';   // (on the Shores: seagulls)
+    SKY.birds.push({ art: shore && Math.random() < 0.85 ? 'gull' : ['blue', 'red', 'tan'][Math.floor(Math.random() * 3)], x: cx - ux * D + uy * side, y: cy - uy * D - ux * side, vx: ux * sp, vy: uy * sp, alt: skr(SKY_CFG.alt[0], SKY_CFG.alt[1]), ph: 0, t: 0, glide: skr(0.8, 1.6) });
   }
 }
 function cloudShape(i) {   // a blob of shadow: overlapping puffs, cut to a crisp outline

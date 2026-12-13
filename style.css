@@ -792,7 +792,7 @@ body.vidmode #act, body.vidmode #joy { opacity: 0 !important; }
 .ld .town{margin:-10px 0 14px;font-size:13px;letter-spacing:.06em;color:#5a4a3a}
 #loading .lsky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #loading .fl{position:absolute;left:0;animation:ldfly 14s linear infinite}
-#loading .bird{display:block;image-rendering:pixelated;background:url(assets/props/birds.png) 0 0/calc(147*var(--lp)) calc(46*var(--lp)) no-repeat;animation:ldflap7 .7s steps(7) infinite}
+#loading .bird{display:block;image-rendering:pixelated;background:url(assets/props/birds.png) 0 0/calc(147*var(--lp)) calc(61*var(--lp)) no-repeat;animation:ldflap7 .7s steps(7) infinite}
 #loading .bird.duck{width:calc(21*var(--lp));height:calc(16*var(--lp));background-position-y:calc(-30*var(--lp));animation-name:ldflapD}
 #loading .bird.blue{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:0}
 #loading .bird.tan{width:calc(13*var(--lp));height:calc(10*var(--lp));background-position-y:calc(-20*var(--lp))}
