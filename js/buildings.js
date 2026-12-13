@@ -182,6 +182,7 @@ function glowSpr(im, wide) {
   for (let i = 0; i < w * h; i++) { const p = i * 4, f = Math.min(1, A[i] / (mx || 1) * (wide ? 1 : 1.6)), q = A[i] > 1e-4 ? 1 / A[i] : 0; a[p] = R[i] * q; a[p + 1] = G[i] * q; a[p + 2] = B[i] * q; a[p + 3] = Math.round(255 * f); }   // the light's own colour, fading out from the tube
   c.g.putImageData(d, 0, 0); c.pad = P; return im[key] = c;
 }
+const GLQ = { c: document.createElement('canvas') }; GLQ.g = GLQ.c.getContext('2d');   // (the glow layer: glowFlush)
 const PLQ = { c: document.createElement('canvas') }; PLQ.g = PLQ.c.getContext('2d');   // (the sign's pool of light, with people cut out: glowFlush)
 function tintOf(s, col) { const k = '_tint' + col; if (s[k]) return s[k]; const c = mk(s.width, s.height); c.g.drawImage(s, 0, 0); c.g.globalCompositeOperation = 'source-in'; c.g.fillStyle = `rgb(${col})`; c.g.fillRect(0, 0, s.width, s.height); return s[k] = c; }   // a sprite's shape in one colour
 const GLOWQ = [];   // this frame's neon, drawn after the time of day's tint (glowFlush, from entEnd in js/light.js), so at night it still shines
@@ -208,7 +209,7 @@ function glassMask(sp, key) {   // the glass pixels, coloured by the light behin
 function glassGlow(o, key, bx, by) {   // at night only (it fades in through dusk)
   const G = GLASS[key], night = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (!G || night < 0.02 || !o.spr) return;
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
-  GLOWQ.push(['glass', m, bx, by, k * 0.32 * a0]); drawGlow(m, bx, by, k * 0.8);
+  GLOWQ.push(['glass', m, bx, by, k * 0.2 * a0]); drawGlow(m, bx, by, k * 0.5);   /* (12 Dec: softer, it was a bit much) */
   if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(',')]);   // (a lamp: a round pool at its foot, under the light)
   if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of G.r) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
 }
@@ -220,7 +221,9 @@ function litBox(im) {   // where a sign piece's lit tubes are, and how much of t
 }
 function glowFlush() {
   if (!GLOWQ.length) return; const night = 1 - (typeof SUN === 'number' ? SUN : 1), op = g.globalCompositeOperation, a0 = g.globalAlpha; g.globalCompositeOperation = 'lighter';
-  for (const q of GLOWQ) if (q[0] === 'glass') { g.globalAlpha = Math.min(1, q[4]); g.drawImage(q[1], q[2], q[3]); }   // lit glass (glassGlow)
+  const T0 = g.getTransform(), W1 = g.canvas.width, H1 = g.canvas.height, L = GLQ.c; if (L.width !== W1 || L.height !== H1) { L.width = W1; L.height = H1; }   // (12 Dec) the glow is drawn on its own layer first, so people standing in front of what glows can be cut out of it
+  const lg = GLQ.g; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, W1, H1); lg.setTransform(T0); lg.globalCompositeOperation = 'lighter';
+  for (const q of GLOWQ) if (q[0] === 'glass') { lg.globalAlpha = Math.min(1, q[4]); lg.drawImage(q[1], q[2], q[3]); }   // lit glass (glassGlow)
   const pools = GLOWQ.filter(q => q[0] === 'pool');
   if (pools.length) {   // the light on the ground in front: a soft warm ellipse, brightest under the sign. (12 Dec) Drawn on its own layer with the people cut out of it,
     // then each person standing in it is lit all over by how strong it is at their feet: it used to light just the part of you over the ellipse, flat on the ground
@@ -235,8 +238,13 @@ function glowFlush() {
       for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
       if (a > 0.01 && typeof warmOf === 'function') { g.globalAlpha = a * 0.55; g.drawImage(tintOf(sp, col), sx, sy); } }
   }
-  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass') continue; const gw = glowSpr(im, true); if (gw) { g.globalAlpha = k * GLOW_CFG.wide; g.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
-    const gl = glowSpr(im); if (!gl) continue; g.globalAlpha = k * GLOW_CFG.halo; g.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { g.globalAlpha = k * night * 0.15; g.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
+  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass') continue; const gw = glowSpr(im, true); if (gw) { lg.globalAlpha = k * GLOW_CFG.wide; lg.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
+    const gl = glowSpr(im); if (!gl) continue; lg.globalAlpha = k * GLOW_CFG.halo; lg.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { lg.globalAlpha = k * night * 0.15; lg.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }
+  { const src = GLOWQ.filter(q => q[0] !== 'pool').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
+    lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out';
+    for (const e of folk) { const [sp, sx, sy] = e._last, foot = sy + sp.height;   // someone in front of a thing that glows (their feet nearer than its foot): the glow doesn't go over them
+      if (src.some(([im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && foot >= by + im.height - 3)) lg.drawImage(sp, sx, sy); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; g.drawImage(L, 0, 0); g.setTransform(T0); }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
 function tubeOf(im) { const c = mk(im.width, im.height); c.g.drawImage(im, 0, 0); const d = c.g.getImageData(0, 0, im.width, im.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i] < gmin(im)[0]) a[i + 3] = 0; c.g.putImageData(d, 0, 0); return c; }
