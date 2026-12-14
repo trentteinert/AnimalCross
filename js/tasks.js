@@ -231,6 +231,10 @@ function tbFocus() {   // (12 Dec) opening the board with a task done: the list 
 
 // ---- achievements (opened from the Collection Log) ----
 const AW = { tab: 'dig', open: null, info: '' };
+function rankNote(ri, pts, nx) {   // (13 Dec) your rank under the achievements: its name and points, and the season exhibit's segmented bar (js/hud.js comBar)
+  const bw = Math.max(60, HUD.comSize().W - 26), f = nx ? clamp((pts - RANKS[ri][0]) / (nx[0] - RANKS[ri][0]), 0, 1) : 1, k = 'cbar' + bw + ':' + f.toFixed(3);
+  return `<span class="rk2"><span class="rkt"><span>Rank <b>${rankTitle(ri)}</b></span><i>${nx ? `${pts}/${nx[0]} to ${nx[1]}` : 'the top rank!'}</i></span><img class="cbar" src="${dataURL(comBar(bw, f), k)}" alt="" style="width:calc(var(--cu)*${bw});height:calc(var(--cu)*17)"></span>`;
+}
 UI.openAch = function (again) {
   TASKS.achCheck(); const k = AW.tab, list = ACH.filter(a => a.cat === k).sort((a, b) => (!!(S.ach || {})[a.id] - !!(S.ach || {})[b.id]) || 0), pts = rankPts(), ri = rankOf(pts), nx = RANKS[ri + 1];
   if (AW.open && !list.some(a => a.id === AW.open)) AW.open = null;
@@ -238,8 +242,8 @@ UI.openAch = function (again) {
     const op = AW.open === a.id, more = op ? `${esc(a.d)}.<br>` + (done ? 'Earned!' : a.goal > 1 ? `${v} of ${a.goal} so far.` : 'Not yet.') + ` Reward: ${esc(rw)}.` : '';   // (tapped: it opens like a drop-down, its whole text right under it, 12 Dec)
     return { act: 'achx:' + a.id, on: op, more, moreH: op ? 5 + 5 * Math.ceil((a.d.length + 42) / 50) : 0, pic: `<img class="achpic${done ? '' : ' dim'}" src="assets/ui/hud/ic_ach.png" alt="${done ? 'Earned' : 'Not yet'}">`, name: esc(a.n), sub: `${a.goal > 1 ? pbar(v / a.goal) + (done ? '' : v + '/' + a.goal + ' · ') : ''}${esc(a.d)}`, slot: { act: 'achx:' + a.id, done, html: (a.c ? `<img src="assets/ui/hud/ic_gold.png" alt="Reward: ${a.c} coins">` : a.x ? `<img src="assets/ui/hud/ic_xp.png" alt="Reward: ${a.x} XP">` : a.extra ? `<em class="rsoon">Coming soon</em>` : `<img src="assets/ui/hud/ic_ach.png" alt="Reward">`) + (a.c || a.x ? `<b class="rn">${a.c || a.x}</b>` : '') + (done ? '<i class="rok">✓</i>' : '') } }; });   // (12 Dec: the reward was at the end of the line and cut off with "…": now a slot with its picture and amount, like an item you get)
   const got = ACH.filter(a => S.ach && S.ach[a.id]).length;
-  UI.listWin('ach', { title: 'Achievements', icon: 'assets/ui/hud/ic_ach.png', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 16, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
-    note: `<span class="rkline">Rank <b>${rankTitle(ri)}</b>${nx ? ` <span class="rkbar">${pbar((pts - RANKS[ri][0]) / (nx[0] - RANKS[ri][0]))}</span> ${pts}/${nx[0]} to ${nx[1]}` : ' (the top rank!)'}</span>`, pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
+  UI.listWin('ach', { title: 'Achievements', icon: 'assets/ui/hud/ic_ach.png', count: got + '/' + ACH.length, tabs: ACH_CATS, tab: k, tabAct: 'achtab', rows, fit: 5, noteH: 30, foot: { label: '‹ Collection Log', act: 'hpanel:log' },
+    note: rankNote(ri, pts, nx), pk: 'ach/' + k }); WIN.redraw = () => UI.openAch(true);   // (its page arrows redraw this window, not the one before)
   if (!again) sfx('pop');
 };
 UI.taskClick = function (a, p, p2) {
