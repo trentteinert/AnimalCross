@@ -565,7 +565,7 @@ HUD.newNext = function () {
     head = res.ex ? 'New exhibit piece!' : res.isNewTier ? 'New tier!' : 'New find!'; sub = res.ex ? 'Take it to the curator' : 'Added to your collection log'; }
   const el = document.createElement('div'); el.className = 'newfind px'; el.style.setProperty('--rc', col);
   el.innerHTML = `<div class="nfpic">${pic}</div><div class="nft"><b>${head}</b><span style="color:${col}">${esc(name)}</span><small>${sub}</small></div>`;
-  { let top = 10; for (const k of ['stats', 'time', 'tip']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent && getComputedStyle(e).display !== 'none') { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 8); } } el.style.top = top + 'px'; }   // (under the boxes at the top)
+  { let top = 10; const cb = document.getElementById('chatbar'); if (cb && document.body.classList.contains('chatting')) top = cb.getBoundingClientRect().bottom + 8; else for (const k of ['stats', 'time', 'tip']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent && getComputedStyle(e).display !== 'none') { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 8); } } el.style.top = top + 'px'; }   // (under the boxes at the top)
   document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); sfx('pop');
   const done = () => { el.remove(); HUD.newQ.shift(); if (HUD.newQ.length) setTimeout(HUD.newNext, 250); };
   const tuck = () => {   // into the Log button

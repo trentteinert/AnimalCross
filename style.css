@@ -886,3 +886,5 @@ body.vidmode .ptgreet{display:none}
 body.chatting #hstats,body.chatting #htip,body.chatting #hmini{transform:translateY(calc(-100% - var(--sat) - 40px));opacity:0;pointer-events:none}
 /* (14 Dec) the players-online count is easier to hit: its tap area reaches the box's top and bottom and a little either side (the map's arrow keeps its own) */
 
+body.chatting #buffs,body.chatting #pops{transform:translateY(calc(-100% - var(--sat) - 60px));opacity:0;pointer-events:none}
+#buffs,#pops{transition:transform .3s ease,opacity .3s ease}
