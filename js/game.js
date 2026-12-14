@@ -103,6 +103,7 @@ function outlineOf(sp) {   // (12 Dec, Settings > High contrast character) a dar
 const CAM_ZOOMS = [1, 0.75];   // (12 Dec, Settings > Camera) how close the camera is: normal, or a bit further out (any further and the names get too small to read)
 const RSZ = { w: -1, h: -1 };
 function resize() {
+  if (typeof KB !== 'undefined' && KB.live) return;   // (14 Dec: the phone keyboard is up: nothing is resized while you type; once it's down the size is checked again)
   RSZ.w = cv.clientWidth; RSZ.h = cv.clientHeight;
   DPR = Math.max(1, Math.min(2, Math.floor(window.devicePixelRatio || 1)));   // at most 2 drawn pixels per screen pixel: a 3x phone would draw 2.25 times as many for no gain (a world pixel is still a whole number of drawn pixels, so the art stays crisp)
   const r = cv.getBoundingClientRect(), w = r.width || innerWidth, h = r.height || innerHeight;   // the canvas fills the page by CSS; its size is read back from the page, so it matches exactly on phones with browser bars, notches and folding screens

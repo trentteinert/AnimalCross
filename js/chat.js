@@ -41,7 +41,7 @@ HUD.p_chat = function () {
     const go = e => { e.preventDefault(); e.stopPropagation(); CHAT.send(); };
     sb.addEventListener('mousedown', e => e.preventDefault()); sb.addEventListener('touchstart', go, { passive: false }); sb.addEventListener('click', go); } }
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } });   // (typing doesn't walk you about)
-  i.addEventListener('touchstart', e => { if (document.activeElement === i) return; e.preventDefault(); CHAT.kbPrep(); CHAT.tapAt = CHAT.prepAt = Date.now(); setTimeout(() => { if (!CHAT.kbLive) CHAT.kbReset(); }, 1500); }, { passive: false }); i.addEventListener('touchend', e => { if (document.activeElement === i || !CHAT.tapAt) return; e.preventDefault(); CHAT.tapAt = 0; i.focus(); }, { passive: false }); i.addEventListener('focus', () => { CHAT.kbOn(true); }); i.addEventListener('blur', () => setTimeout(() => CHAT.kbOn(false), 50));   // (the phone's own tap is held back: the window moves first, then the box is focused by hand, so the tap can't land on the dark backdrop where the box was and close the window)
+  // (14 Dec: the phone keyboard is handled for every text box by js/kb.js: the window slides up, nothing is resized)
 };
 // ---- the phone keyboard: while you type, the chat window sits flush on top of the keyboard and gets shorter to fit, and nothing else moves ----
 CHAT.PH = 108;   // the window's normal panel height (art pixels; HUD.p_chat)
@@ -63,7 +63,8 @@ CHAT.kbFit = function () {
   if (kb > 60) { window.scrollTo(0, 0); m.style.top = vv.offsetTop + 'px'; m.style.bottom = kb + 'px'; m.style.alignItems = 'flex-end'; m.style.paddingTop = ''; CHAT.fitTo(vv.height - 6); }   // (flush on the keyboard)
 };
 CHAT.kbReset = function () { const m = document.getElementById('modal'); if (m) m.style.top = m.style.bottom = m.style.alignItems = m.style.paddingTop = ''; if (document.getElementById('chatin')) CHAT.setH(CHAT.PH); };
-CHAT.kbOn = function (on) {
+CHAT.kbOn = function () { };   // (old: js/kb.js now)
+CHAT.kbOnOld = function (on) {
   const vv = window.visualViewport; if (!vv) return;
   if (on && !CHAT.kbLive) { CHAT.kbLive = true; vv.addEventListener('resize', CHAT.kbFit); vv.addEventListener('scroll', CHAT.kbFit); [60, 200, 400, 700].forEach(t => setTimeout(CHAT.kbFit, t)); }   // (the keyboard slides up over a few hundred ms)
   if (!on && CHAT.kbLive && document.activeElement && document.activeElement.id === 'chatin') return;

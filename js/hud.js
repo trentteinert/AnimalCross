@@ -83,7 +83,7 @@ HUD.vw = () => { const i = HUD.ins(); return Math.min(innerWidth, document.docum
 HUD.ww = () => HUD.vw() - (HUD.mres || 0);   // (13 Dec) the width a window may use: the side buttons' column kept clear
 HUD.vh = () => { const i = HUD.ins(); return Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight) - i[0] - i[2]; };
 HUD.fit = function () {
-  if (typeof CHAT !== 'undefined' && CHAT.kbLive) return;   // (the phone keyboard is up for chat: the HUD keeps its size instead of shrinking to the space left)
+  if (typeof KB !== 'undefined' && KB.live) return;   // (the phone keyboard is up: the HUD and the windows keep their size while you type: js/kb.js)
   const vw = HUD.vw(), vh = HUD.vh();
   HUD.u = Math.min((Math.min(vw, vh) < 520 ? 2 : 3) * UI_SCALES[uiStep()], (vw - 24) / 128);   // (never so big that the narrowest window, 128 art pixels, can't fit across the screen)
   const dpr = window.devicePixelRatio || 1; HUD.px = Math.max(1, Math.round(Math.min(HUD.u, 4) * dpr)) / dpr; while (HUD.px * 128 > vw - 24 && HUD.px * dpr > 1) HUD.px -= 1 / dpr;   // (rounding up must not push it over; and never past 4 page pixels an art pixel, however big the screen)   // one art pixel = a whole number of screen pixels (on a 2.625x phone, 2 page pixels would be 5.25 screen pixels and thin borders would drop out)
@@ -123,7 +123,7 @@ HUD.init = function () {
   if (typeof museumObjs === 'function') setTimeout(museumObjs, 1500);
   HUD.preload();   // (load the museum's layout early: the community window draws its exhibits from it)
   addEventListener('orientationchange', () => [300, 900].forEach(t => setTimeout(() => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }, t)));   // (a phone turning: Safari's sizes settle a little after the turn, so the HUD and an open window fit again then)
-  HUD.fit(); if (window.visualViewport) visualViewport.addEventListener('resize', () => { HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
+  HUD.fit(); if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (typeof KB !== 'undefined' && KB.live) return; HUD.fit(); if (UI.isOpen && WIN.redraw) WIN.redraw(); }); addEventListener('resize', () => { HUD.fit(); if (UI.cur === 'hlog') HUD.p_log(); if (UI.cur === 'hcom') HUD.p_com(); }); HUD.drawStats(); HUD.drawClock(); HUD.drawBag(); HUD.drawLogBadge(); setInterval(HUD.drawClock, 15000);
 };
 
 // ---- the windows ----------------------------------------------------------------------------------------------------------------------
