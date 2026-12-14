@@ -84,7 +84,7 @@ EQ.catOdds = function (rar) {   // the share of each group among the finds of on
 function attDig(zone) {   // after a dig in a zone: now and then a broken attachment, one of that zone's (ones you don't have yet come up three times as often)
   if ((S.tut | 0) < 99 || !zone || Math.random() * ATT_DIG >= 1) return; eqState(); const pool = ATTACH.filter(a => a.zone === zone); if (!pool.length) return;
   const a = pool[pickW(pool.map(q => S.att.own.includes(q.id) || S.att.broken.includes(q.id) ? 1 : 3))]; S.att.broken.push(a.id); saveState(); sfx('rare');
-  setTimeout(() => UI.note('A broken ' + a.n + '!', `Take it to Matt at Mattocks 'n More to fix it up`), 900);
+  setTimeout(() => { if (typeof HUD !== 'undefined' && HUD.newFind) HUD.newFind({ card: { pic: clogPic('mattock' + (S.gear.mattock | 0), 0, 12), head: 'Broken attachment!', name: a.n, col: '#e8b860', sub: `Take it to Matt to fix it up` } }); else UI.note('A broken ' + a.n + '!', `Take it to Matt at Mattocks 'n More to fix it up`); }, 900);   // (14 Dec) the drop-down card, like a new find's
 }
 function attRepair() {   // at Matt's counter: he deals with one broken attachment you brought (fixes it for a fee, or buys a spare). true if he did something
   eqState(); if (!S.att.broken.length) return false; const id = S.att.broken[0], a = ATT[id];

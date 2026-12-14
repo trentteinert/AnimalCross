@@ -553,19 +553,22 @@ addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !(doc
 // stays a few seconds, then shrinks into the Log button on the side, which pulses. One at a time.
 HUD.newQ = [];
 HUD.newFind = function (res) {
-  const it = ITEM[res.id]; if (!it) return; HUD.newQ.push(res); if (HUD.newQ.length === 1) HUD.newNext();
+  if (!res.card && !ITEM[res.id]) return; HUD.newQ.push(res); if (HUD.newQ.length === 1) HUD.newNext();
 };
 HUD.newNext = function () {
-  const res = HUD.newQ[0]; if (!res) return; const it = ITEM[res.id], tier = res.tier || 1;
-  const name = (res.isNewTier && tier > 1 && tierName(res.id, tier) ? tierName(res.id, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
-  const head = res.ex ? 'New exhibit piece!' : res.isNewTier ? 'New tier!' : 'New find!', sub = res.ex ? 'Take it to the curator' : 'Added to your collection log';
+  const res = HUD.newQ[0]; if (!res) return; const cd = res.card;   // (card: another kind of news in the same card, e.g. a broken attachment: { pic, head, name, col, sub, to })
+  let pic, name, col, head, sub, to = '#menu [data-act="hpanel:log"]';
+  if (cd) ({ pic, name, col, head, sub } = cd), to = cd.to || null;
+  else { const it = ITEM[res.id], tier = res.tier || 1; pic = clogPic(res.id, tier, 12);
+    name = (res.isNewTier && tier > 1 && tierName(res.id, tier) ? tierName(res.id, tier) + ' ' : '') + it.name; col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
+    head = res.ex ? 'New exhibit piece!' : res.isNewTier ? 'New tier!' : 'New find!'; sub = res.ex ? 'Take it to the curator' : 'Added to your collection log'; }
   const el = document.createElement('div'); el.className = 'newfind px'; el.style.setProperty('--rc', col);
-  el.innerHTML = `<div class="nfpic">${clogPic(res.id, tier, 12)}</div><div class="nft"><b>${head}</b><span style="color:${col}">${esc(name)}</span><small>${sub}</small></div>`;
+  el.innerHTML = `<div class="nfpic">${pic}</div><div class="nft"><b>${head}</b><span style="color:${col}">${esc(name)}</span><small>${sub}</small></div>`;
   { let top = 10; for (const k of ['stats', 'time', 'tip']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent && getComputedStyle(e).display !== 'none') { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 8); } } el.style.top = top + 'px'; }   // (under the boxes at the top)
   document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); sfx('pop');
   const done = () => { el.remove(); HUD.newQ.shift(); if (HUD.newQ.length) setTimeout(HUD.newNext, 250); };
   const tuck = () => {   // into the Log button
-    if (!el.isConnected) return; const b = document.querySelector('#menu [data-act="hpanel:log"]'), r = el.getBoundingClientRect();
+    if (!el.isConnected) return; const b = to && document.querySelector(to), r = el.getBoundingClientRect();
     if (!b || !b.offsetParent) { el.classList.remove('in'); setTimeout(done, 350); return; }
     const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - (r.left + r.width / 2), dy = q.top + q.height / 2 - (r.top + r.height / 2);
     el.classList.add('tuck'); el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px) scale(.15)`; el.style.opacity = '0.2';
