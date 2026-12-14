@@ -248,18 +248,18 @@ HUD.p_bag = function () {
 // and Permanent (the museum's four exhibits). Built from pieces like the collection log, about two thirds of the screen at the HUD's pixel size.
 const SEASON = { name: 'The First Dig', pct: 0.05, ends: 'Ends with the season', desc: 'Everyone on the island digs toward one big exhibit. Donate your finds to fill the bar.' };   // (placeholder until seasons are real: the bar starts at 5%)
 const BAR_EDGE = [[2, 'mmdd'], [2, 'mmd'], [1, 'mdd'], [1, 'mmmmd'], [1, 'mmmd'], [1, 'md'], [1, 'mdd'], [2, 'mmd'], [2, 'mmdd'], [2, 'mmdd'], [2, 'mmmmd'], [2, 'md'], [1, 'mmmd'], [1, 'mmd'], [0, 'mmmmmd']];   // the ragged front of the fill, row by row (from the file)
-function comBar(w, pct) {   // the segmented bar at any width: rounded segments about 14 px each, red up to pct with its ragged front
-  const ck = 'cbar' + w + ':' + pct.toFixed(3); if (iconCache[ck]) return iconCache[ck];
-  const c = mk(w, 17), g = c.g, n = Math.max(3, Math.round((w - 1) / 14)), b = k => Math.round(k * (w - 1) / n), O = '#764a44'.replace('#764a44', 'rgb(118,80,68)'), Lt = 'rgb(233,233,221)', C = { r: 'rgb(193,108,85)', m: 'rgb(180,90,65)', d: 'rgb(160,79,80)' };
+function comBar(w, pct, h = 17) {   // (13 Dec: h, the height: 17 as drawn, less for a slim one)   // the segmented bar at any width: rounded segments about 14 px each, red up to pct with its ragged front
+  const ck = 'cbar' + w + 'x' + h + ':' + pct.toFixed(3); if (iconCache[ck]) return iconCache[ck];
+  const c = mk(w, h), B = h - 1, g = c.g, n = Math.max(3, Math.round((w - 1) / 14)), b = k => Math.round(k * (w - 1) / n), O = '#764a44'.replace('#764a44', 'rgb(118,80,68)'), Lt = 'rgb(233,233,221)', C = { r: 'rgb(193,108,85)', m: 'rgb(180,90,65)', d: 'rgb(160,79,80)' };
   const fx = Math.round(1 + pct * (w - 2)), px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
   for (let k = 0; k < n; k++) { const x0 = b(k), x1 = b(k + 1);
-    for (let x = x0 + 2; x <= x1 - 2; x++) { px(x, 0, O); px(x, 16, O); }
-    px(x0 + 1, 1, O); px(x1 - 1, 1, O); px(x0 + 1, 15, O); px(x1 - 1, 15, O);
-    for (let y = 2; y <= 14; y++) { px(x0, y, O); px(x1, y, O); }
-    for (let y = 1; y <= 15; y++) for (let x = (y === 1 || y === 15) ? x0 + 2 : x0 + 1; x <= ((y === 1 || y === 15) ? x1 - 2 : x1 - 1); x++) px(x, y, x < fx ? C.r : Lt);
-    if (k) { px(x0, 1, Lt); px(x0, 15, Lt); }
+    for (let x = x0 + 2; x <= x1 - 2; x++) { px(x, 0, O); px(x, B, O); }
+    px(x0 + 1, 1, O); px(x1 - 1, 1, O); px(x0 + 1, B - 1, O); px(x1 - 1, B - 1, O);
+    for (let y = 2; y <= B - 2; y++) { px(x0, y, O); px(x1, y, O); }
+    for (let y = 1; y <= B - 1; y++) for (let x = (y === 1 || y === B - 1) ? x0 + 2 : x0 + 1; x <= ((y === 1 || y === B - 1) ? x1 - 2 : x1 - 1); x++) px(x, y, x < fx ? C.r : Lt);
+    if (k) { px(x0, 1, Lt); px(x0, B - 1, Lt); }
   }
-  if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= 15; y++) { const [o, t] = BAR_EDGE[y - 1], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
+  if (pct > 0.004 && pct < 0.996) for (let y = 1; y <= B - 1; y++) { const [o, t] = BAR_EDGE[Math.min(14, Math.floor((y - 1) * 15 / (B - 1)))], e = fx - 1 - o; for (let q = 0; q < t.length; q++) { const x = e - (t.length - 1 - q); if (x > 0 && x < w - 1) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, C[t[q]]); } } for (let x = e + 1; x < fx; x++) { const cur = g.getImageData(x, y, 1, 1).data; if (cur[0] !== 118) px(x, y, Lt); } }
   return iconCache[ck] = c;
 }
 HUD.comSize = function () { const u = HUD.wpx, vw = HUD.ww(), vh = HUD.vh(); return { W: clamp(Math.floor(vw * 0.92 / u), 128, Math.max(128, Math.min(200, Math.floor((vw - 24) / u)))), H: clamp(Math.floor(vh * 0.8 / u), 172, Math.max(172, Math.min(260, Math.floor((vh - 8) / u)))) }; };
