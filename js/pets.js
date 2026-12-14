@@ -26,7 +26,10 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
   for (const o of owners) {
     let p = PETS.get(o); const id = PET_OF(o);
     if (!p || p.id !== id) { p = { k: 'pet', id, x: o.x - 12, y: o.y + 2, dir: 's', moving: false, t: 0, st: {}, goal: null, rest: now + 1 }; PETS.set(o, p); }
-    p.elev = o === ME ? (ME.elev || 0) : (o.elev || 0); p.area = o === ME ? AREA : o.a;
+    const oe = o === ME ? (ME.elev || 0) : (o.elev || 0); p.area = o === ME ? AREA : o.a;
+    { const pe = petGround(p, oe); p.elev = p.elev == null ? pe : p.elev + (pe - p.elev) * Math.min(1, dt * 18); }   // (14 Dec) his height from where HE stands (a cliff top, a stair, the ground), not from you: he no longer sinks into a cliff beside you
+    { const wd = AREA === p.area && typeof wetAt === 'function' && wetAt(p.x, p.y - 1) && !(p.elev > 0.5) ? Math.min(5, waterDepth(p.x, p.y - 1) * 0.45) : 0; p.sub = (p.sub || 0) + (wd - (p.sub || 0)) * Math.min(1, dt * 8);   // (14 Dec) wading: he sinks in, and leaves rings behind him as he goes
+      if (p.sub > 0.6 && p.moving && (p.rpT = (p.rpT || 0) - dt) <= 0) { p.rpT = 0.22; ripple(p.x, p.y - 1); } }
     const far = Math.hypot(o.x - p.x, o.y - p.y);
     if (far > PET_FAR) { p.x = o.x; p.y = o.y; p.goal = null; p.moving = false; continue; }
     if (far > PET_LEASH && (!p.goal || !p.goal.follow)) p.goal = { follow: true };   // you've walked off: after you
@@ -40,7 +43,7 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy);
     if (d < 2 || (p.goal.follow && far < PET_LEASH * 0.55 && d < 8)) { p.goal = null; p.moving = false; p.t = 0; p.v = 0; p.rest = now + 2 + Math.random() * 5; continue; }   // there: he stops, facing the way he was going
     const want = p.goal.follow ? PET_WALK * (far > 56 ? 1.5 : 1) : PET_ROAM; p.v = (p.v || 0) + (want - (p.v || 0)) * (1 - Math.exp(-dt * 6));   // (he speeds up and slows down smoothly)
-    const sp = Math.min(p.v, d / dt), mx = dx / d * sp * dt, my = dy / d * sp * dt, free = (x, y) => (o === ME ? (ME.elevZ || 0) > 0.5 : (o.elev || 0) > 0.5) || !blockedAt(x, y, 2, 2, true);   // (he goes round furniture and walls like you; up on a cliff top he just follows)
+    const sp = Math.min(p.v, d / dt), mx = dx / d * sp * dt, my = dy / d * sp * dt, free = (x, y) => oe > 0.5 ? Math.abs(petGround({ x, y }, oe) - oe) < 3.5 : !blockedAt(x, y, 2, 2, true);   // (he goes round furniture and walls like you; up on a cliff top he just follows)
     if (free(p.x + mx, p.y + my)) { p.x += mx; p.y += my; p.stuck = 0; } else if (mx && free(p.x + mx, p.y)) { p.x += mx; p.stuck = 0; } else if (my && free(p.x, p.y + my)) { p.y += my; p.stuck = 0; }
     else if ((p.stuck = (p.stuck || 0) + dt) > 1.2) { p.goal = null; p.stuck = 0; if (far > PET_LEASH) { p.x = o.x; p.y = o.y; } continue; }   // (boxed in: give up the wander; well behind you, he catches up at your side)
     p.moving = true; p.t += dt * Math.max(0.5, sp / PET_WALK);   // (his steps keep pace with his speed)
@@ -48,11 +51,19 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     if (side ? ay > ax * 1.4 : ax > ay * 1.4) p.dir = side ? (dy < 0 ? 'n' : 's') : (dx < 0 ? 'w' : 'e'); else if (side) p.dir = dx < 0 ? 'w' : 'e'; else p.dir = dy < 0 ? 'n' : 's';
   }
 }
+function petGround(p, oe) {   // how high the ground is where he stands: a stair's slope, a cliff top's level, or the ground (oe: his owner's, where we can't tell)
+  if (typeof CLIFF_GH === 'undefined' || !CLIFF_GH || AREA !== 'island') return oe > 0.5 ? oe : 0;
+  const q = W.zones.find(z => z.grid && p.x >= z.x0 && p.x <= z.x1 && p.y >= z.y0 && p.y <= z.y1); if (q) return q.e0 + (q.e1 - q.e0) * clamp((p.x - q.x0) / (q.x1 - q.x0), 0, 1);
+  const gl = cliffH(p.x, p.y, 3, 3); return gl == null ? oe : gl > 0 ? CLIFF_HT[gl] : 0;
+}
 function petsDrawList(L, cx, cy) { for (const p of PETS.values()) if ((p.area == null || p.area === AREA) && p.x > cx - 20 && p.x < cx + VW + 20 && p.y > cy - 10 && p.y < cy + VH + 30) L.push(p); }
 function drawPet(p, cx, cy, now) {
   const M = petMeta(p.id); if (!M) return; const still = !p.moving, row = M.rows.indexOf(still ? 'idle' : p.dir), f = !still ? Math.floor(p.t / 0.16) % M.n : npcArtFrame(p.st, now, M.n);   // stopped: his idle (it faces you; idles for the other ways to come)
   const x = Math.round(p.x - cx), y = Math.round(p.y - cy + pitZ(p.x, p.y) * PIT_U - (p.elev || 0));
-  g.fillStyle = 'rgba(30,24,20,0.22)'; g.beginPath(); g.ellipse(x, y - 1, 5, 1.6, 0, 0, Math.PI * 2); g.fill();
+  const sb = Math.round(p.sub || 0);
+  if (!sb) { g.fillStyle = 'rgba(30,24,20,0.22)'; g.beginPath(); g.ellipse(x, y - 1, 5, 1.6, 0, 0, Math.PI * 2); g.fill(); }
   g.save(); g.translate(snapDev(p.x - Math.round(p.x)), snapDev(p.y - Math.round(p.y)));   // (between whole pixels like you are, so walking beside you he doesn't shimmer a pixel back and forth)
-  g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h, M.w, M.h); g.restore();
+  if (sb) { g.beginPath(); g.rect(x - M.w, y - M.h - 4, M.w * 2, M.h + 3); g.clip(); }   // (in the water: he sits lower, cut off at the water line)
+  g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h + sb, M.w, M.h); g.restore();
+  if (sb) { g.fillStyle = 'rgba(235,248,252,0.75)'; const hw = Math.min(5, Math.round(M.w * 0.35)); g.fillRect(x - hw, y - 1, hw * 2, 1); }   // (the water line round him)
 }
