@@ -21,7 +21,7 @@ FR.open = function (p) {
 FR.got = function (m) {
   if (m.t === 'inspect') { if (!FR.cur || m.id !== FR.cur.id) return; if (m.gone) { FR.info = { gone: true }; } else { FR.info = m; FR.cur.fk = m.fk || FR.cur.fk; FR.cur.n = m.n; FR.cur.look = m.look || FR.cur.look; } if (UI.cur === 'insp') UI.openInspect(); return; }
   if (m.t === 'freq') { if (!m.fk || FR.blocked(m.fk)) return; if (S.friends[m.fk]) { NET.send({ t: 'facc', id: m.id }); return; }   // (already friends here: just say yes)
-    FR.inc[m.fk] = { id: m.id, n: m.n }; FR.bubble(`<b>${esc(m.n)}</b> asked to be your friend`, 'Tap to answer'); FR.dot(); FR.redraw(); return; }
+    FR.inc[m.fk] = { id: m.id, n: m.n }; FR.bubble(`<b>${esc(m.n)}</b> asked to be your friend`, null, m.fk); FR.dot(); FR.redraw(); return; }
   if (m.t === 'friend') { if (!m.fk) return; const was = !!S.friends[m.fk]; S.friends[m.fk] = m.n; delete FR.inc[m.fk]; delete FR.asked[m.fk]; saveState(); if (!was) { FR.bubble(`You and <b>${esc(m.n)}</b> are friends now`); sfx('rare'); } FR.dot(); FR.redraw(); return; }
   if (m.t === 'fon') { FR.on = m.on || {}; if (UI.cur === 'friends') UI.openFriends(); return; }
   if (m.t === 'report') { UI.toast(m.ok ? 'Thanks: your report went to the moderators' : 'That report could not be sent right now', m.ok ? 'gold' : 'info'); return; }
@@ -113,18 +113,24 @@ UI.friendsClick = function (a, p1) {
 // (14 Dec) friend news: a speech bubble drops out of the players-online dot by the clock (its tail pointing at it), stays a few seconds, and shrinks back into it
 // (the way a new find tucks into the Log button). Tap it to open the friends list. While a request waits, the dot has a little "!".
 FR.bq = [];
-FR.bubble = function (html, sub) { FR.bq.push([html, sub]); if (FR.bq.length === 1) FR.bubNext(); };
+FR.bubble = function (html, sub, ask) { FR.bq.push([html, sub, ask]); if (FR.bq.length === 1) FR.bubNext(); };
 FR.bubNext = function () {
   const q = FR.bq[0]; if (!q) return; const hon = document.getElementById('hon'); sfx('pop');
   const done = () => { FR.bq.shift(); if (FR.bq.length) setTimeout(FR.bubNext, 250); };
   if (!hon || !hon.offsetParent) { UI.toast(q[0].replace(/<[^>]+>/g, ''), 'gold'); setTimeout(done, 1200); return; }
   const r = hon.getBoundingClientRect(), el = document.createElement('div'); el.className = 'frbub px';
-  el.innerHTML = `<span>${q[0]}</span>${q[1] ? `<small>${q[1]}</small>` : ''}`; document.body.appendChild(el);
+  el.innerHTML = `<div class="frbt"><span>${q[0]}</span>${q[1] ? `<small>${q[1]}</small>` : ''}</div>` + (q[2] ? `<button class="frb yes" aria-label="Accept"><img src="assets/ui/hud/ic_yes.png" alt=""></button><button class="frb no" aria-label="Decline"><img src="assets/ui/hud/ic_no.png" alt=""></button>` : '');
+  if (q[2]) el.classList.add('ask'); document.body.appendChild(el);
   const w = el.offsetWidth, cx = r.left + r.width / 2, left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2));
   el.style.left = left + 'px'; el.style.top = (r.bottom + 10) + 'px'; el.style.setProperty('--tail', (cx - left) + 'px'); el.style.transformOrigin = `${cx - left}px -8px`;
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
   const tuck = () => { if (!el.isConnected) return; el.classList.remove('in'); el.classList.add('out'); hon.classList.remove('pulse'); void hon.offsetWidth; hon.classList.add('pulse'); setTimeout(() => { el.remove(); hon.classList.remove('pulse'); done(); }, 420); };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(el._t); el.remove(); done(); if (!UI.isOpen) FR.openList(); });
-  el._t = setTimeout(tuck, 4200);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(el._t);
+    const yes = e.target.closest('.yes'), no = e.target.closest('.no'), fk = q[2], r = fk && FR.inc[fk];   // (14 Dec) a request: the green tick says yes, the red cross no, right there; the rest of the bubble opens the friends list
+    if (yes && r) { NET.send({ t: 'facc', id: r.id, fk }); sfx('pop'); tuck(); return; }
+    if (no && fk) { delete FR.inc[fk]; FR.dot(); FR.redraw(); sfx('ui'); tuck(); return; }
+    el.remove(); done(); if (!UI.isOpen) FR.openList(); });
+  ['touchstart', 'touchend', 'click', 'mousedown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));   // (a tap on the bubble isn't a tap on the ground)
+  el._t = setTimeout(tuck, q[2] ? 9000 : 4200);   // (a request stays longer: time to answer it)
 };
 FR.dot = function () { const hon = document.getElementById('hon'); if (hon) hon.classList.toggle('frreq', Object.keys(FR.inc || {}).length > 0); };
