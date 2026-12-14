@@ -831,3 +831,5 @@ body.vidmode .ptgreet{display:none}
 .newfind b{font-size:11px;color:#b07a1a;letter-spacing:.04em}.newfind span{font-size:13px;line-height:1.1;margin:1px 0;font-weight:bold;white-space:normal;overflow:visible;padding-bottom:1px;text-shadow:1px 0 0 #3a2a1e,-1px 0 0 #3a2a1e,0 1px 0 #3a2a1e,0 -1px 0 #3a2a1e,1px 1px 0 #3a2a1e}.newfind small{font-size:10px;opacity:.75}
 #menu .sq.pulse{animation:logpulse .7s ease-out}
 @keyframes logpulse{0%{transform:scale(1)}35%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+.newfind .nfatt{width:48px;height:48px;image-rendering:pixelated;display:block}   /* (14 Dec) a broken attachment: the same icon as in Matt's attachment window */
