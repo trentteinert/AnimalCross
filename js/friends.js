@@ -90,7 +90,13 @@ UI.openFriends = function () {
 };
 FR.ask = () => { const ks = Object.keys(S.friends || {}); if (NET.on && ks.length) NET.send({ t: 'fon', ks }); };
 FR.openList = () => { FR.ask(); UI.openFriends(); sfx('pop'); };
-document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#hon') && !UI.isOpen) { e.preventDefault(); e.stopPropagation(); FR.openList(); } }, true);   // (the players-online count by the clock opens the friends list; the rest of that box still opens the map)
+FR.honHit = function (e) {   // (14 Dec) the players-online count's tap area: from a little left of the dot to the map's arrow, the box's whole height (it was just the dot and number, and taps opened the map)
+  const h = document.getElementById('hon'), bx = document.getElementById('hmini'); if (!h || !bx || !h.offsetParent || e.clientX == null) return false;
+  const r = h.getBoundingClientRect(), B = bx.getBoundingClientRect(), ch = bx.querySelector('.mchev'), cl = ch ? ch.getBoundingClientRect().left : r.right + 6, mr = bx.querySelector('.mrow'), M = mr ? mr.getBoundingClientRect() : B;
+  return e.clientX >= r.left - 16 && e.clientX < cl - 1 && e.clientY >= Math.max(B.top, M.top - 8) && e.clientY <= Math.min(B.bottom, M.bottom + 8);
+};
+document.addEventListener('pointerdown', e => { if ((e.target.closest && e.target.closest('#hon') || FR.honHit(e)) && !UI.isOpen) { e.preventDefault(); e.stopPropagation(); FR.honDown = Date.now(); FR.openList(); } }, true);
+document.addEventListener('click', e => { if (FR.honDown && Date.now() - FR.honDown < 700 && FR.honHit(e)) { e.preventDefault(); e.stopPropagation(); } }, true);   // (and the click that follows doesn't open the map as well)   // (the players-online count by the clock opens the friends list; the rest of that box still opens the map)
 
 UI.friendsClick = function (a, p1) {
   const c = FR.cur, fk = c && c.fk;
