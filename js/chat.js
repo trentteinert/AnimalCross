@@ -91,7 +91,7 @@ CHAT.barToggle = function () { if (document.getElementById('chatbar')) CHAT.barC
 CHAT.barOpen = function () {
   CHAT.unread = false; CHAT.badge(); sfx('pop');
   const b = document.createElement('div'); b.id = 'chatbar'; b.style.top = CHAT.barTop() + 'px';
-  b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close">✕</button></div>`
+  b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close"></button></div>`
     + `<div class="cblog" id="chatlog">${CHAT_LOG.slice(-5).map(chatLine).join('')}</div>`;
   document.body.appendChild(b); const i = b.querySelector('#chatin'), log = b.querySelector('#chatlog'); log.scrollTop = log.scrollHeight;
   const tap = (el, f) => { el.addEventListener('mousedown', e => e.preventDefault()); el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); f(); }); };   // (pressing them leaves the keyboard where it is)

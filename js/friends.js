@@ -119,7 +119,7 @@ FR.bubNext = function () {
   const done = () => { FR.bq.shift(); if (FR.bq.length) setTimeout(FR.bubNext, 250); };
   if (!hon || !hon.offsetParent) { UI.toast(q[0].replace(/<[^>]+>/g, ''), 'gold'); setTimeout(done, 1200); return; }
   const r = hon.getBoundingClientRect(), el = document.createElement('div'); el.className = 'frbub px';
-  el.innerHTML = `<div class="frbt"><span>${q[0]}</span>${q[1] ? `<small>${q[1]}</small>` : ''}</div>` + (q[2] ? `<button class="frb yes" aria-label="Accept"><img src="assets/ui/hud/ic_yes.png" alt=""></button><button class="frb no" aria-label="Decline"><img src="assets/ui/hud/ic_no.png" alt=""></button>` : '');
+  el.innerHTML = `<div class="frbt"><span>${q[0]}</span>${q[1] ? `<small>${q[1]}</small>` : ''}</div>` + (q[2] ? `<button class="frb yes" aria-label="Accept"></button><button class="frb no" aria-label="Decline"></button>` : '');
   if (q[2]) el.classList.add('ask'); document.body.appendChild(el);
   const w = el.offsetWidth, cx = r.left + r.width / 2, left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2));
   el.style.left = left + 'px'; el.style.top = (r.bottom + 10) + 'px'; el.style.setProperty('--tail', (cx - left) + 'px'); el.style.transformOrigin = `${cx - left}px -8px`;

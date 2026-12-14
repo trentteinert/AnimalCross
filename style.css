@@ -876,3 +876,7 @@ body.vidmode .ptgreet{display:none}
 .frbub::before{border-bottom-color:#764f44}.frbub::after{top:-5px;border-bottom-color:#e1e1cc}
 .frbub b{color:#4f7a2e}
 #chatbar .cbsend,#chatbar .cbx{background:none;color:#2a2230;text-shadow:none}
+/* (14 Dec) closing and answering use the windows' own close button (shop/close.png): a tile with a thin X, no outline; the tick is the same tile */
+#chatbar .cbx,.frbub .frb{border:0;border-image:none;padding:0;background:url(assets/ui/shop/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;width:calc(var(--ui)*10);height:calc(var(--ui)*10);flex:none;align-self:center;font-size:0}
+.frbub .frb.yes{background-image:url(assets/ui/hud/btn_yes.png)}.frbub .frb.no{background-image:url(assets/ui/hud/btn_no.png)}
+.frbub{gap:6px}
