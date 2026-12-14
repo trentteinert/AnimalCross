@@ -888,3 +888,5 @@ body.chatting #hstats,body.chatting #htip,body.chatting #hmini{transform:transla
 
 body.chatting #buffs,body.chatting #pops{transform:translateY(calc(-100% - var(--sat) - 60px));opacity:0;pointer-events:none}
 #buffs,#pops{transition:transform .3s ease,opacity .3s ease}
+
+#chatbar.fit{transform:translateY(calc(-100% - var(--sat) - 70px))}#chatbar.fit.in{transform:none}

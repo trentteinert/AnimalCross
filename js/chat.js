@@ -91,8 +91,9 @@ CHAT.barToggle = function () { const b = document.getElementById('chatbar'); if 
 CHAT.barOpen = function () {
   CHAT.unread = false; CHAT.badge(); sfx('pop');
   const b = document.createElement('div'); b.id = 'chatbar';
-  { const sat = HUD.ins()[0], phone = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth && innerWidth < 520;   // (14 Dec) clear of the camera: the phone says how much room its notch or island needs; when it says nothing (some apps, and iPhone mirroring), a phone held upright gets room for a hole-punch camera anyway
-    b.style.top = (sat >= 20 ? sat + 8 : phone ? 50 : 12) + 'px'; }   // (14 Dec: it takes the top boxes' place: they slide up out of the way, it slides down; what's said shows bottom left as always)
+  { const L = document.getElementById('hstats'), R = document.getElementById('hmini'), lr = L && L.getBoundingClientRect(), rr = R && R.getBoundingClientRect();   // (14 Dec) exactly where the top boxes sit: their top line and their outer edges (the HUD already keeps those clear of the notch, island and rounded corners)
+    if (lr && rr && lr.width && rr.width && rr.right > lr.left + 200) { b.style.top = Math.round(Math.min(lr.top, rr.top)) + 'px'; b.style.left = Math.round(lr.left) + 'px'; b.style.width = Math.round(rr.right - lr.left) + 'px'; b.classList.add('fit'); }
+    else b.style.top = (HUD.ins()[0] + 12) + 'px'; }   // (14 Dec: it takes the top boxes' place: they slide up out of the way, it slides down; what's said shows bottom left as always)
   b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close"></button></div>`
     ;
   document.body.appendChild(b); document.body.classList.add('chatting'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in'))); const i = b.querySelector('#chatin');
