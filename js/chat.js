@@ -90,7 +90,9 @@ CHAT.barTop = function () { let top = 8; for (const k of ['stats', 'time']) { co
 CHAT.barToggle = function () { const b = document.getElementById('chatbar'); if (b && !b.classList.contains('going')) CHAT.barClose(); else if (!b) CHAT.barOpen(); };
 CHAT.barOpen = function () {
   CHAT.unread = false; CHAT.badge(); sfx('pop');
-  const b = document.createElement('div'); b.id = 'chatbar';   // (14 Dec: it takes the top boxes' place: they slide up out of the way, it slides down; what's said shows bottom left as always)
+  const b = document.createElement('div'); b.id = 'chatbar';
+  { const sat = HUD.ins()[0], phone = matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth && innerWidth < 520;   // (14 Dec) clear of the camera: the phone says how much room its notch or island needs; when it says nothing (some apps, and iPhone mirroring), a phone held upright gets room for a hole-punch camera anyway
+    b.style.top = (sat >= 20 ? sat + 8 : phone ? 50 : 12) + 'px'; }   // (14 Dec: it takes the top boxes' place: they slide up out of the way, it slides down; what's said shows bottom left as always)
   b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close"></button></div>`
     ;
   document.body.appendChild(b); document.body.classList.add('chatting'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in'))); const i = b.querySelector('#chatin');
