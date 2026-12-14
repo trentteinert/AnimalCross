@@ -862,3 +862,17 @@ body.vidmode .ptgreet{display:none}
 .frbub .frb{flex:none;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:#f7f1e1;border:2px solid #6b4a36;border-radius:0;cursor:pointer;-webkit-appearance:none}
 .frbub .frb img{width:22px;height:22px;image-rendering:pixelated;display:block}
 .frbub .frb:active{transform:translateY(1px)}
+
+/* (14 Dec) the new pop-ups in the game's own frames: the HUD's box (box_rect.png) for the card, the friend bubble and the chat bar; the shop's pills for their buttons; its slot for pictures */
+.newfind,.frbub,#chatbar .cbrow{background:none;box-shadow:none;border:solid transparent;border-width:calc(var(--ui)*4);border-image:url(assets/ui/hud/box_rect.png) 4 fill/calc(var(--ui)*4) stretch;image-rendering:pixelated;color:#3a2a1e}
+.newfind{padding:2px 6px 2px 2px}.frbub{padding:1px 2px}#chatbar .cbrow{padding:0}
+.newfind .nfpic{background:url(assets/ui/shop/slot.png) 0 0/100% 100% no-repeat;border:0;padding:calc(var(--ui)*1.5)}
+#chatbar input{background:#fbf6e8;border:2px solid #8a6f5c;border-radius:3px;font:inherit;font-size:16px;color:#2a2230}
+#chatbar input:focus{border-color:#764f44}
+#chatbar button,.frbub .frb{background:none;border:solid transparent;border-width:calc(var(--ui)*3);border-image:url(assets/ui/shop/pill.png) 3 fill/calc(var(--ui)*3) stretch;image-rendering:pixelated;font:inherit;font-size:16px;font-weight:600;color:#2a2230;text-shadow:none;padding:0 4px;border-radius:0}
+#chatbar .cbsend{border-image-source:url(assets/ui/shop/pill_on.png)}
+#chatbar .cbx{padding:0 2px}
+.frbub .frb{width:auto;height:auto;padding:0}.frbub .frb img{width:20px;height:20px}
+.frbub::before{border-bottom-color:#764f44}.frbub::after{top:-5px;border-bottom-color:#e1e1cc}
+.frbub b{color:#4f7a2e}
+#chatbar .cbsend,#chatbar .cbx{background:none;color:#2a2230;text-shadow:none}
