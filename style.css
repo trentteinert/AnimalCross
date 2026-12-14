@@ -731,7 +731,7 @@ input.chin{position:absolute;box-sizing:border-box;border:2px solid #8a6f5c;bord
 /* the achievement trophy (assets/ui/hud/ic_ach.png): the Awards tab, the achievements window's title and rows, achievement notices */
 .tico{height:1.1em;width:auto;image-rendering:pixelated;vertical-align:-0.15em;margin-right:0.3em}
 .ctab .tico{height:calc(var(--cu)*7);margin:0}
-.achpic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated}.achpic.dim{filter:grayscale(1) brightness(.75);opacity:.45}
+.achpic{width:calc(var(--cu)*12);height:calc(var(--cu)*12);image-rendering:pixelated}.achpic.dim{filter:saturate(.55) brightness(.9);opacity:.5}   /* (14 Dec) not earned yet: faded, but you can still tell bronze, silver and gold apart */
 .clog .cach{background:url(assets/ui/clog/slot.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;border:0;padding:0;display:grid;place-items:center;cursor:pointer}.clog .cach img{width:calc(var(--cu)*9);height:calc(var(--cu)*9);image-rendering:pixelated}.clog .cach:active{transform:translateY(var(--cu))}
 .petpic{width:calc(var(--cu)*14);height:auto;image-rendering:pixelated}
 #kicked .kbox .kalt { display: block; margin: 10px auto 0; background: none; border: 0; box-shadow: none; color: #6b4a36; text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; padding: 4px 8px; }
