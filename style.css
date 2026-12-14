@@ -833,3 +833,16 @@ body.vidmode .ptgreet{display:none}
 @keyframes logpulse{0%{transform:scale(1)}35%{transform:scale(1.25)}100%{transform:scale(1)}}
 
 .newfind .nfatt{width:48px;height:48px;image-rendering:pixelated;display:block}   /* (14 Dec) a broken attachment: the same icon as in Matt's attachment window */
+
+/* (14 Dec) the chat bar at the top */
+#chatbar{position:fixed;z-index:43;left:50%;transform:translateX(-50%);width:min(calc(100vw - var(--sal) - var(--sar) - 24px),440px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#chatbar .cbrow{display:flex;gap:6px;align-items:stretch;background:#efe6cf;border:2px solid #6b4a36;box-shadow:0 0 0 2px #3a2a1e,0 4px 0 rgba(0,0,0,.25);padding:5px}
+#chatbar input{flex:1;min-width:0;font:16px "m6x11",monospace;color:#3a2a1e;background:#f7f1e1;border:2px solid #b89a74;padding:4px 7px;outline:none;border-radius:0;-webkit-appearance:none}
+#chatbar input:focus{border-color:#6b4a36}
+#chatbar button{font:16px "m6x11",monospace;border:2px solid #3a2a1e;padding:0 10px;cursor:pointer;border-radius:0;-webkit-appearance:none}
+#chatbar .cbsend{background:#7fae5a;color:#fff;text-shadow:0 1px 0 #3a5a2a}
+#chatbar .cbx{background:#d9c7a6;color:#3a2a1e;padding:0 8px}
+#chatbar .cblog{display:flex;flex-direction:column;gap:2px;max-height:calc(5 * 1.3em);overflow:hidden;font-size:15px;pointer-events:none}
+#chatbar .cblog:empty{display:none}
+#chatbar .cmsg{color:var(--cream);text-shadow:0 1px 0 #3a2a1e,1px 0 0 #3a2a1e,-1px 0 0 #3a2a1e,0 -1px 0 #3a2a1e;line-height:1.3}
+#chatbar .cmsg b{color:#cfe3b0}#chatbar .cmsg.ment{color:#ffe08a}#chatbar .cmsg.sys{opacity:.8}

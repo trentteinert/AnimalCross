@@ -16,7 +16,7 @@ CHAT.got = function (m) {   // a message from the server
   const mine = m.id === NET.id, ment = !mine && chatMentions(m.text), e = { who: m.name, text: m.text, ment, mine };
   CHAT_LOG.push(e); while (CHAT_LOG.length > CHAT.max) CHAT_LOG.shift();
   const log = document.getElementById('chatlog');
-  if (log) { log.insertAdjacentHTML('beforeend', chatLine(e)); log.scrollTop = log.scrollHeight; }
+  if (log) { log.insertAdjacentHTML('beforeend', chatLine(e)); if (log.classList.contains('cblog')) while (log.children.length > 5) log.firstChild.remove(); log.scrollTop = log.scrollHeight; }
   else { HUD.chat(m.name, chatHi(m.text), ment); if (ment) { CHAT.unread = true; CHAT.badge(); } }
   if (ment) { sfx('pop'); vib && vib(20); }
   const who = mine ? ME : NET.peers.get(m.id); if (who) { who.say = m.text.length > 34 ? m.text.slice(0, 32) + '…' : m.text; who.sayUntil = performance.now() + 4500; }   // (what they said, over their head for a few seconds)
@@ -27,7 +27,7 @@ CHAT.send = function () {
   const i = document.getElementById('chatin'); if (!i) return; const t = i.value.replace(/\s+/g, ' ').trim(); if (!t) return;
   if (!NET.on) { UI.toast('Chat needs a connection to the island', 'info'); sfx('no'); return; }
   const w = wordCheck(t); if (w.hate) { CHAT.no({ why: 'words' }); return; }   // (told at once; the server checks again either way)
-  NET.send({ t: 'chat', text: t.slice(0, 100) }); i.value = ''; i.blur(); UI.close();   // (sent: the window closes, and what you said shows over your head)
+  NET.send({ t: 'chat', text: t.slice(0, 100) }); i.value = ''; if (!document.getElementById('chatbar')) { i.blur(); UI.close(); }   // (the bar stays open with the keyboard up, for the next line; the old window closed: and what you said shows over your head)
 };
 HUD.p_chat = function () {
   CHAT.unread = false; CHAT.badge();
@@ -83,3 +83,22 @@ CHAT.renamed = function (m) {   // the island gave you another name (yours is ta
   UI.toast(m.why === 'taken' ? `"${m.was}" is already someone's name. You're ${m.name} for now: pick another in Settings > Character.` : `That name isn't allowed. You're ${m.name} for now: pick another in Settings > Character.`, 'info');
   UI.refresh();
 };
+
+// ---- (14 Dec) the chat bar: a box to type in and a Send button, at the top of the screen, with the last few lines under it.
+// Nothing covers the ground, so you see the people around you (and what they say over their heads) while you talk. The chat button opens and closes it.
+CHAT.barTop = function () { let top = 8; for (const k of ['stats', 'time']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 6); } } return top; };
+CHAT.barToggle = function () { if (document.getElementById('chatbar')) CHAT.barClose(); else CHAT.barOpen(); };
+CHAT.barOpen = function () {
+  CHAT.unread = false; CHAT.badge(); sfx('pop');
+  const b = document.createElement('div'); b.id = 'chatbar'; b.style.top = CHAT.barTop() + 'px';
+  b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close">✕</button></div>`
+    + `<div class="cblog" id="chatlog">${CHAT_LOG.slice(-5).map(chatLine).join('')}</div>`;
+  document.body.appendChild(b); const i = b.querySelector('#chatin'), log = b.querySelector('#chatlog'); log.scrollTop = log.scrollHeight;
+  const tap = (el, f) => { el.addEventListener('mousedown', e => e.preventDefault()); el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); f(); }); };   // (pressing them leaves the keyboard where it is)
+  tap(b.querySelector('.cbsend'), CHAT.send); tap(b.querySelector('.cbx'), CHAT.barClose);
+  i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } else if (e.key === 'Escape') { e.preventDefault(); CHAT.barClose(); } });   // (typing doesn't walk you about)
+  i.addEventListener('keyup', e => e.stopPropagation());
+  b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); b.addEventListener('mousedown', e => e.stopPropagation());   // (a tap on the bar isn't a tap on the ground)
+  i.focus();
+};
+CHAT.barClose = function () { const b = document.getElementById('chatbar'); if (!b) return; const i = b.querySelector('#chatin'); if (i) i.blur(); b.remove(); };

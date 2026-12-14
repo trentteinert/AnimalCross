@@ -157,7 +157,8 @@ function logPic(id, tier, big) {   // a find's picture: the slot picture in a ro
 const nameOf = a => (a.tier > 1 ? tierName(a.id, a.tier) + ' ' : '') + ITEM[a.id].name;
 const LOG_TABS = ART_CATS.map(c => [c[0], c[1].replace(' & Arts', '')]).concat([['exhibit', 'Exhibits']]);
 const logList = tab => tab === 'exhibit' ? EXHIBITS : ALL_ART.filter(a => a.cat === tab);
-HUD.panel = function (k) { if (k === 'emoji') { if (UI.isOpen) UI.close(); HUD.emojiPop(); sfx('pop'); return; } HUD.emojiPop(false); const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
+HUD.panel = function (k) { if (k === 'chat') { if (UI.isOpen) UI.close(); HUD.emojiPop(false); CHAT.barToggle(); return; }   // (14 Dec) chat is a bar at the top now (js/chat.js), not a window
+  if (k === 'emoji') { if (UI.isOpen) UI.close(); HUD.emojiPop(); sfx('pop'); return; } HUD.emojiPop(false); const f = HUD['p_' + k]; if (!f) return; if (UI.cur === 'h' + k) { UI.close(); return; } if (UI.isOpen) UI.close(); f(); sfx('pop'); };   // (its button again closes it)
 // The collection log: its own window, drawn in tools/src/Clog.aseprite (tools/clog_export.py): the title, tabs (all, then each dig site), a page of 15 slots,
 // the page arrows, the big picture of the chosen find with its three tiers under it, and what is known about it beside and below. Positions are in its art pixels.
 const CLOG_TABS = [['all', 'All'], ['meadow', 'Meadow'], ['hillside', 'Hillside'], ['deep', 'Deep']];   // (the achievements: their own trophy button in the title row, not a tab)
