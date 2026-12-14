@@ -50,6 +50,7 @@ function wordCheck(text) {   // { hate: true if it holds a slur, clean: the text
 }
 const CHAT_MAX = 100;   // characters in a chat message
 const NAMES_MAX = 20000;   // names kept as taken
+const LB_EPOCH = 2;   // (14 Dec) the leaderboard's edition: 2 = wiped after testing, before Playtest 1
 const LB_MAX = 2000;   // leaderboard entries kept (one a player)
 const LB_KEYS = ['xp', 'ku', 'fi', 'fr'];   // level (XP), kudos, different finds, bone fragments found
 const weekOf = t => Math.floor((t - 6 * 3600000 + 3 * 86400000) / 604800000);   // the week number, weeks starting Monday at midnight in Texas (UTC-6; an hour off in summer)
@@ -168,7 +169,10 @@ export class Island extends DurableObject {
       this.ctx.storage.put('names', this.names); }
     return { name, why };
   }
-  async lbLoad() { if (!this.lb) this.lb = (await this.ctx.storage.get('lb')) || {}; }
+  async lbLoad() {   // (14 Dec) LB_EPOCH: change it and deploy to start the leaderboard over (the testing entries all go; everyone playing comes back on as they play)
+    if (this.lb) return; this.lb = (await this.ctx.storage.get('lb')) || {};
+    if ((await this.ctx.storage.get('lbEpoch')) !== LB_EPOCH) { this.lb = {}; await this.ctx.storage.put('lb', {}); await this.ctx.storage.put('lbEpoch', LB_EPOCH); }
+  }
   lbSave() { if (!this.lb || !this.lbDirty) return; this.lbDirty = false; this.lbSaved = Date.now(); this.ctx.storage.put('lb', this.lb); }
   save() { this.ctx.storage.put('holes', this.holes); this.ctx.storage.put('locks', this.locks); }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch (e) { } }
