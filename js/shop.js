@@ -78,6 +78,10 @@ function talkBox(t, pw) {   // face, name and line; then your replies (tap one),
     + (t.more ? `<i class="tmore" style="${cp(pw - 10, 25, 7, 5)}">▸</i>` : '') + (n ? t.opts.map((l, i) => `<button class="topt" data-act="talkopt:${i}" style="${cp(3 + i * (gw + 2), 32, gw, 10)}">${esc(l)}</button>`).join('') : '') + '</div>';
 }
 UI.listWin = function (type, o) {
+  UI.lwLast = [type, o];
+  o.rows.forEach((r, k) => {   // (14 Dec) a row whose line under its name doesn't fit: tap it and it opens like a drop-down with the whole text (as achievements and tasks do; which ones overflow: after drawing, below)
+    if ((r.act && !r._lw) || !r.sub || (r.more && !r._lw)) return; const id = type + ':' + k + ':' + String(r.name).replace(/<[^>]*>/g, '').slice(0, 30); r._lw = id;
+    if (UI.lwOpen === id) { const txt = String(r.sub).replace(/<[^>]*>/g, ''); r.act = 'lwx:' + encodeURIComponent(id); r.on = true; r.more = r.sub; r.moreH = 5 + 5 * Math.ceil(txt.length / 50); } else { r.act = null; r.on = false; r.more = null; } });
   const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? talkH(o.talk) + 4 : 0, top = (tabs.length ? 30 : 20) + tk;
   const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), fh = foot || o.footSpace ? 15 : 0, nh = o.noteH || 0,
     want = Math.max(2, Math.min(fit, o.vis || (LIST_SHOPS.has(type) ? 4 : fit))), roomRows = Math.max(2, Math.floor((sz.H + tk - 7 - top - 4 - fh - nh) / 22)),
@@ -100,6 +104,8 @@ UI.listWin = function (type, o) {
   const same = UI.isOpen && UI.cur === type, sc = same && document.querySelector('#modal .srows'), keep = sc && sc.dataset.pk === (o.pk || type) ? sc.scrollTop : 0;
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   const sc2 = document.querySelector('#modal .srows'); if (sc2 && sc2.scrollTop !== keep) sc2.scrollTop = keep;   // (a new tab starts at its top; the same list keeps its place as you sell)
+  { const els = document.querySelectorAll('#modal .srows .stx'); rows.forEach((r, k) => { const el = els[k], sm = el && el.querySelector('small'); if (!r._lw || !el || r.act) return;
+    if (sm && sm.scrollWidth > sm.clientWidth + 1) { el.dataset.act = 'lwx:' + encodeURIComponent(r._lw); el.setAttribute('role', 'button'); el.classList.add('lwx'); const pic = el.previousElementSibling; if (pic && pic.classList.contains('sslot') && !pic.dataset.act) pic.dataset.act = el.dataset.act; } }); }
 };
 UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: just the talk box (tap it for their next line)
   const t = keeperTalk(who); if (!t) return; const sz = HUD.comSize(), W = sz.W, pw = W - 14, H = 18 + talkH(t) + 7;
