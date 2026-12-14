@@ -249,7 +249,7 @@ export class Island extends DurableObject {
         this.send(w, { t: 'freq', id: p.id, n: p.name, fk: p.fk }); return;
       }
       case 'facc': {   // yes to a friend request: both of you get each other
-        const w = this.byId(m.id); if (!w || w === ws || !p.fk) return; const q = w.deserializeAttachment(); if (!q.fk) return;
+        const fk0 = word(m.fk, 20); let w = this.byId(m.id); if (!w && fk0) for (const w2 of this.ctx.getWebSockets()) { const q2 = w2.deserializeAttachment(); if (q2 && q2.ready && q2.fk === fk0) { w = w2; break; } }   /* (14 Dec) by who they are, too: a phone that went to sleep comes back with a new connection id, and the yes went nowhere */ if (!w || w === ws || !p.fk) return; const q = w.deserializeAttachment(); if (!q.fk) return;
         this.send(ws, { t: 'friend', n: q.name, fk: q.fk }); this.send(w, { t: 'friend', n: p.name, fk: p.fk }); return;
       }
       case 'fon': {   // which of my friends are on now, and where
