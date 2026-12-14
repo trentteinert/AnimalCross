@@ -549,3 +549,27 @@ function vidMode(on) {
 }
 { let last = 0; addEventListener('pointerdown', e => { if (!VIDMODE) return; if (e.clientX > innerWidth - 70 && e.clientY < 70) { const n = performance.now(); if (n - last < 400) { vidMode(false); e.stopPropagation(); } last = n; } }, true); }
 addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) vidMode(!VIDMODE); });
+// (14 Dec) A new find for your collection log: a little card slides in at the top (its picture, NEW!, its name in its rarity's colour),
+// stays a few seconds, then shrinks into the Log button on the side, which pulses. One at a time.
+HUD.newQ = [];
+HUD.newFind = function (res) {
+  const it = ITEM[res.id]; if (!it) return; HUD.newQ.push(res); if (HUD.newQ.length === 1) HUD.newNext();
+};
+HUD.newNext = function () {
+  const res = HUD.newQ[0]; if (!res) return; const it = ITEM[res.id], tier = res.tier || 1;
+  const name = (res.isNewTier && tier > 1 && tierName(res.id, tier) ? tierName(res.id, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
+  const head = res.ex ? 'New exhibit piece!' : res.isNewTier ? 'New tier!' : 'New find!', sub = res.ex ? 'Take it to the curator' : 'Added to your collection log';
+  const el = document.createElement('div'); el.className = 'newfind px'; el.style.setProperty('--rc', col);
+  el.innerHTML = `<div class="nfpic">${clogPic(res.id, tier, 16)}</div><div class="nft"><b>${head}</b><span style="color:${col}">${esc(name)}</span><small>${sub}</small></div>`;
+  { let top = 10; for (const k of ['stats', 'time', 'tip']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent && getComputedStyle(e).display !== 'none') { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 8); } } el.style.top = top + 'px'; }   // (under the boxes at the top)
+  document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in'))); sfx('pop');
+  const done = () => { el.remove(); HUD.newQ.shift(); if (HUD.newQ.length) setTimeout(HUD.newNext, 250); };
+  const tuck = () => {   // into the Log button
+    if (!el.isConnected) return; const b = document.querySelector('#menu [data-act="hpanel:log"]'), r = el.getBoundingClientRect();
+    if (!b || !b.offsetParent) { el.classList.remove('in'); setTimeout(done, 350); return; }
+    const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - (r.left + r.width / 2), dy = q.top + q.height / 2 - (r.top + r.height / 2);
+    el.classList.add('tuck'); el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px) scale(.15)`; el.style.opacity = '0.2';
+    setTimeout(() => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 700); done(); }, 480);
+  };
+  el.addEventListener('click', () => { clearTimeout(el._t); tuck(); }); el._t = setTimeout(tuck, 3200);
+};
