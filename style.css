@@ -835,7 +835,7 @@ body.vidmode .ptgreet{display:none}
 .newfind .nfatt{width:48px;height:48px;image-rendering:pixelated;display:block}   /* (14 Dec) a broken attachment: the same icon as in Matt's attachment window */
 
 /* (14 Dec) the chat bar at the top */
-#chatbar{position:fixed;z-index:43;left:50%;transform:translateX(-50%);width:min(calc(100vw - var(--sal) - var(--sar) - 24px),440px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#chatbar{position:fixed;z-index:43;left:50%;top:calc(var(--sat) + 12px);transform:translate(-50%,calc(-100% - var(--sat) - 20px));transition:transform .3s cubic-bezier(.2,1.1,.4,1);width:min(calc(100vw - var(--sal) - var(--sar) - 24px),440px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #chatbar .cbrow{display:flex;gap:6px;align-items:stretch;background:#efe6cf;border:2px solid #6b4a36;box-shadow:0 0 0 2px #3a2a1e,0 4px 0 rgba(0,0,0,.25);padding:5px}
 #chatbar input{flex:1;min-width:0;font:16px "m6x11",monospace;color:#3a2a1e;background:#f7f1e1;border:2px solid #b89a74;padding:4px 7px;outline:none;border-radius:0;-webkit-appearance:none}
 #chatbar input:focus{border-color:#6b4a36}
@@ -880,3 +880,7 @@ body.vidmode .ptgreet{display:none}
 #chatbar .cbx,.frbub .frb{border:0;border-image:none;padding:0;background:url(assets/ui/shop/close.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;width:calc(var(--ui)*10);height:calc(var(--ui)*10);flex:none;align-self:center;font-size:0}
 .frbub .frb.yes{background-image:url(assets/ui/hud/btn_yes.png)}.frbub .frb.no{background-image:url(assets/ui/hud/btn_no.png)}
 .frbub{gap:6px}
+
+#chatbar.in{transform:translate(-50%,0)}#chatbar.going{transition:transform .28s ease-in}
+#hstats,#htip,#hmini{transition:transform .3s ease,opacity .3s ease}
+body.chatting #hstats,body.chatting #htip,body.chatting #hmini{transform:translateY(calc(-100% - var(--sat) - 40px));opacity:0;pointer-events:none}

@@ -87,13 +87,13 @@ CHAT.renamed = function (m) {   // the island gave you another name (yours is ta
 // ---- (14 Dec) the chat bar: a box to type in and a Send button, at the top of the screen, with the last few lines under it.
 // Nothing covers the ground, so you see the people around you (and what they say over their heads) while you talk. The chat button opens and closes it.
 CHAT.barTop = function () { let top = 8; for (const k of ['stats', 'time']) { const e = HUD.el && HUD.el[k]; if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 6); } } return top; };
-CHAT.barToggle = function () { if (document.getElementById('chatbar')) CHAT.barClose(); else CHAT.barOpen(); };
+CHAT.barToggle = function () { const b = document.getElementById('chatbar'); if (b && !b.classList.contains('going')) CHAT.barClose(); else if (!b) CHAT.barOpen(); };
 CHAT.barOpen = function () {
   CHAT.unread = false; CHAT.badge(); sfx('pop');
-  const b = document.createElement('div'); b.id = 'chatbar'; b.style.top = CHAT.barTop() + 'px';
+  const b = document.createElement('div'); b.id = 'chatbar';   // (14 Dec: it takes the top boxes' place: they slide up out of the way, it slides down; what's said shows bottom left as always)
   b.innerHTML = `<div class="cbrow"><input id="chatin" maxlength="100" placeholder="${NET.on ? 'Say something…' : 'Chat needs a connection'}" autocomplete="off" spellcheck="true" enterkeyhint="send"><button class="cbsend" type="button">Send</button><button class="cbx" type="button" aria-label="Close"></button></div>`
-    + `<div class="cblog" id="chatlog">${CHAT_LOG.slice(-5).map(chatLine).join('')}</div>`;
-  document.body.appendChild(b); const i = b.querySelector('#chatin'), log = b.querySelector('#chatlog'); log.scrollTop = log.scrollHeight;
+    ;
+  document.body.appendChild(b); document.body.classList.add('chatting'); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in'))); const i = b.querySelector('#chatin');
   const tap = (el, f) => { el.addEventListener('mousedown', e => e.preventDefault()); el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); f(); }); };   // (pressing them leaves the keyboard where it is)
   tap(b.querySelector('.cbsend'), CHAT.send); tap(b.querySelector('.cbx'), CHAT.barClose);
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); CHAT.send(); } else if (e.key === 'Escape') { e.preventDefault(); CHAT.barClose(); } });   // (typing doesn't walk you about)
@@ -101,4 +101,4 @@ CHAT.barOpen = function () {
   b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); b.addEventListener('mousedown', e => e.stopPropagation());   // (a tap on the bar isn't a tap on the ground)
   i.focus();
 };
-CHAT.barClose = function () { const b = document.getElementById('chatbar'); if (!b) return; const i = b.querySelector('#chatin'); if (i) i.blur(); b.remove(); };
+CHAT.barClose = function () { const b = document.getElementById('chatbar'); if (!b || b.classList.contains('going')) return; const i = b.querySelector('#chatin'); if (i) i.blur(); b.classList.add('going'); b.classList.remove('in'); document.body.classList.remove('chatting'); setTimeout(() => b.remove(), 320); };
