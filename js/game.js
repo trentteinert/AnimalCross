@@ -593,8 +593,8 @@ function render(now) {
     if (o.tagOff || (o === ME && (ME.hold || ME.behindWall))) continue;   // (no names through walls: see tagSeen)
     if (o !== ME) { g.save(); g.translate(0, Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(o.elev || 0)); }   // (another player's name rises with them: up a cliff, down in a pit)   // (no name over the wall while you are behind it)
     if (o === ME) { g.save(); g.translate(snapDev(o.x - Math.round(o.x)), snapDev(o.y - Math.round(o.y)) + Math.round(pitZ(o.x, o.y) * PIT_U) - Math.round(ME.elev || 0)); }
-    if (typeof VIDMODE !== 'undefined' && VIDMODE) continue; const nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy) - (o.nameUp || 0);   // just over the head (the hero's head is 36 pixels above his feet)
-    { const lv = o.lvTxt || '', wn = g.measureText(nm).width, wl = lv ? g.measureText(lv).width : 0, rk = nameRank(o), sq = rk >= 0 ? 6 : 0, x0 = Math.round(x - (wn + wl + sq) / 2);   // [square] name Lv.N, centred over the head
+    const vm = typeof VIDMODE !== 'undefined' && VIDMODE, nm = o === ME ? S.name : o.name, x = Math.round(o.x - cx), y = Math.round(o.y - NAME_Y - cy) - (o.nameUp || 0);   // just over the head (the hero's head is 36 pixels above his feet). (14 Dec: video mode hides only the name tags: the "!" and the emotes still show)
+    if (!vm) { const lv = o.lvTxt || '', wn = g.measureText(nm).width, wl = lv ? g.measureText(lv).width : 0, rk = nameRank(o), sq = rk >= 0 ? 6 : 0, x0 = Math.round(x - (wn + wl + sq) / 2);   // [square] name Lv.N, centred over the head
       g.textAlign = 'left'; g.globalAlpha = 0.9;
       if (sq) { g.fillStyle = 'rgba(20,16,24,0.75)'; g.fillRect(x0, y - 5, 5, 5); g.fillStyle = rankCol(rk); g.fillRect(x0 + 1, y - 4, 3, 3); }   // the rank's colour, in a dark frame
       g.fillStyle = 'rgba(20,16,24,0.55)'; g.fillText(nm, x0 + sq, y + 1); if (lv) g.fillText(lv, x0 + sq + wn, y + 1);
