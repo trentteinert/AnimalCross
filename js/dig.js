@@ -466,7 +466,7 @@ function drawHoldText(cx, cy) {   // over the held find: its name in the rarity 
   const y = Math.round(ME.y + pitZ(ME.x, ME.y) * PIT_U - (ME.elev || 0) - (h.pose ? 45 : 44 + 16 * (big ? 3 : 2)) - cy), col = big ? RAR[it.r].c : '#d8c8a8', txt = big ? (r.tier > 1 ? tierName(r.id, r.tier) + ' ' : '') + it.name : '+' + r.n + ' ' + it.name;
   g.globalAlpha = clamp((h.dur - h.t) / 0.35, 0, 1) * (h.t > 0.2 ? 1 : h.t / 0.2); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const line = (t, yy, c, f) => { g.font = f; g.fillStyle = 'rgba(14,10,8,0.9)'; g.fillText(t, x + 1, yy + 1); g.fillText(t, x, yy + 1); g.fillText(t, x + 1, yy); g.fillStyle = c; g.fillText(t, x, yy); };
-  if (big) line(r.ex ? 'Exhibit piece' : r.pct + '% intact', y, r.ex ? '#e8d49a' : pctCol(r.pct), 'bold 7px "m6x11", monospace');   /* (14 Dec) just how intact it is over your head; a new find's name goes on the card at the top (HUD.newFind) */
+  if (big) line(r.ex ? ((ITEM[r.id] && ITEM[r.id].name) || 'Exhibit piece') : r.pct + '% intact', y, r.ex ? '#e8d49a' : pctCol(r.pct), 'bold 7px "m6x11", monospace');   /* (14 Dec) just how intact it is over your head; a new find's name goes on the card at the top (HUD.newFind) */
   else line(txt, y, col, 'bold 7px "m6x11", monospace');
   g.globalAlpha = 1; g.font = '6px "m6x11", monospace';
 }

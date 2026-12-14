@@ -846,3 +846,5 @@ body.vidmode .ptgreet{display:none}
 #chatbar .cblog:empty{display:none}
 #chatbar .cmsg{color:var(--cream);text-shadow:0 1px 0 #3a2a1e,1px 0 0 #3a2a1e,-1px 0 0 #3a2a1e,0 -1px 0 #3a2a1e;line-height:1.3}
 #chatbar .cmsg b{color:#cfe3b0}#chatbar .cmsg.ment{color:#ffe08a}#chatbar .cmsg.sys{opacity:.8}
+
+.ctab::after{content:'';position:absolute;left:-1px;right:-1px;top:calc(var(--cu)*-3);bottom:calc(var(--cu)*-3)}   /* (14 Dec) the tabs are easier to hit: a bigger target than they look */

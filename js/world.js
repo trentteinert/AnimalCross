@@ -718,7 +718,8 @@ let ROPE_IN = false;   // set by moveEnt: whoever is moving is down in a dig sit
 function footD(x0, y0, x1, y1, px, py) { return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1)); }   // (13 Dec) how far your feet are from a thing's footprint (0 inside it): to use things from any side
 function bankStop(e, nx, ny) {   // (13 Dec) off grass you can't step into the water (from sand or dirt you can wade in). Out of the water onto grass is fine
   const wet = (x, y) => { const t = typeAt(x, y); return t === 0 || t === 1 || t === 6; }, t0 = typeAt(e.x, e.y), ci = Math.floor(e.y / TS) * MW + Math.floor(e.x / TS), onDock = DECK[ci] === 8; if ((t0 !== 3 && !onDock) || wet(e.x, e.y)) return false;   /* (13 Dec: nor off the dock) */   /* (only grass: sand and dirt lead into the water, as in the wetlands) */
-  return wet(nx - 3, ny) || wet(nx + 3, ny) || wet(nx - 3, ny - 3) || wet(nx + 3, ny - 3);
+  const n = (x, y) => wet(x - 3, y) + wet(x + 3, y) + wet(x - 3, y - 3) + wet(x + 3, y - 3);
+  return n(nx, ny) > n(e.x, e.y);   // (14 Dec) only a step further INTO the water is stopped: standing on grass with your feet already touching the water (where grass, dirt and water meet in the wetlands) you could not move at all
 }
 function blockedAt(x, y, hw = 3, hh = 3, wade = false) {   // wade: you can walk into the shallows (deep water still stops everyone); 'stone': a kicked stone ignores water and ledges (the caller deals with falling in)   // hw/hh: half width and height of the thing being moved (you by default; small stones pass their own)
   if (x < 10 || y < 10 || x > PW - 10 || y > PH - 10) return true;

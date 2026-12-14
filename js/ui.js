@@ -88,9 +88,14 @@ UI.close = function () {
 };
 const head = (t, x) => `<div class="mh"><h2>${t}</h2>${x === false ? '' : '<button class="x" data-act="close" aria-label="Close">✕</button>'}</div>`;
 
+UI.nearWin = function (e) {   // (14 Dec) a tap on the dark around a window closes it, but not one that just missed a tab or a button: within 14 px of the window counts as on it
+  const x = e.clientX, y = e.clientY; if (x == null) return false; const m = document.getElementById('modal'); if (!m) return false;
+  for (const el of m.querySelectorAll('*')) { const r = el.getBoundingClientRect(); if (r.width && r.height && x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14) return true; }
+  return false;
+};
 UI.onClick = function (e) {
   if (!e.target.closest('#emopop') && !e.target.closest('[data-act="hpanel:emoji"]') && typeof HUD !== 'undefined') HUD.emojiPop(false);   // (a tap anywhere else closes the emote pop-out)
-  const b = e.target.closest('[data-act]'); if (!b) { if ((e.target.id === 'modal' || e.target.id === 'jr') && UI.cur !== 'creator' && UI.cur !== 'daily' && !(typeof KB !== 'undefined' && KB.live)) UI.close(); return; }   // (not while the chat is moving out of the keyboard's way)
+  const b = e.target.closest('[data-act]'); if (!b) { if ((e.target.id === 'modal' || e.target.id === 'jr') && !UI.nearWin(e) && UI.cur !== 'creator' && UI.cur !== 'daily' && !(typeof KB !== 'undefined' && KB.live)) UI.close(); return; }   // (not while the chat is moving out of the keyboard's way)
   const [a, p1, p2, p3] = b.dataset.act.split(':'); sfx('ui'); if (HUD.click(a, p1, p2)) return; if (UI.gearClick && UI.gearClick(a, p1, p2)) return; if (UI.friendsClick && UI.friendsClick(a, p1, p2)) return; if (UI.journalClick && UI.journalClick(a, p1, p2)) return; if (a === 'tip' && UI.tipClick && UI.tipClick(p1)) return; if (UI.lbClick && UI.lbClick(a, p1)) return; if (UI.taskClick && UI.taskClick(a, p1, p2)) return; if (UI.chatClick && UI.chatClick(a)) return;
   switch (a) {
     case 'close': UI.close(); break;
