@@ -890,3 +890,6 @@ body.chatting #buffs,body.chatting #pops{transform:translateY(calc(-100% - var(-
 #buffs,#pops{transition:transform .3s ease,opacity .3s ease}
 
 #chatbar.fit{transform:translateY(calc(-100% - var(--sat) - 70px))}#chatbar.fit.in{transform:none}
+
+.beff{display:flex;flex-direction:column;align-items:center;gap:calc(var(--cu)*.5)}.beff.r{text-align:center}
+.beff i{font-style:normal;font-weight:600;white-space:nowrap;padding:0 calc(var(--cu)*1.5);background:#efe6cf;border:solid transparent;border-width:var(--cu);border-image:url(assets/ui/shop/pill.png) 3 fill/var(--cu) stretch;image-rendering:pixelated;color:#3a2a1e;line-height:1.3}

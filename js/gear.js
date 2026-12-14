@@ -212,7 +212,7 @@ UI.openBench = function (mode, again) {
     const btn = (m, f, x, y, l, n) => `<button class="bmode${md === m ? ' on' : ''}" data-act="bmode:${m}" style="${cp(x, y, 30, 23)};background-image:url(${P}${f}.png)"><b>${l}</b><small>${n}</small></button>`;
     h += btn('att', 'att', 9, 27, 'Attachments', `${S.att.on.length}/${attSlots()}`) + btn('aug', 'aug', 77, 94, 'Augments', `${S.aug.on.length}/${augSlots()}`);
     const ea = S.att.on.map(id => ATT_FX[id]).filter(Boolean), eg = S.aug.on.filter(id => S.aug.best[id] != null).map(id => AUG_FX[id](EQ_CFG.augPct[S.aug.best[id]]));   // what your gear is doing, in a few words, under its button
-    h += `<span class="beff" style="${cp(3, 48, 48, 14)}">${ea.join('<br>')}</span><span class="beff r" style="${cp(55, 118, 54, 10)}">${eg.join(' · ')}</span>`;
+    h += (ea.length ? `<span class="beff" style="${cp(0, 51, 48, 6 * ea.length + 2)}">${ea.map(t => `<i>${t}</i>`).join('')}</span>` : '') + (eg.length ? `<span class="beff" style="${cp(62, 118, 60, 6 * eg.length + 2)}">${eg.map(t => `<i>${t}</i>`).join('')}</span>` : '');   // (14 Dec) each effect a little label of its own, centred under its bubble (it was loose text running into the bubble and the picture)
   }
   // the slots: attachments, or augments and then a crate
   const items = tut ? [] : md === 'att' ? ATTACH.map(a => ({ id: a.id, ic: ATT_IC[a.id], on: S.att.on.includes(a.id), have: S.att.own.includes(a.id), dim: !S.att.own.includes(a.id) }))
