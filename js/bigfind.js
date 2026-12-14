@@ -12,7 +12,7 @@
 //   Test: ?big in the address makes every dig a big find while none is going.
 const BIGS = { id: 'trex', n: 'T-Rex', goal: 200, island: null, pieces: [['head', 'T-Rex Skull Fragment'], ['larm', 'T-Rex Arm Fragment'], ['rarm', 'T-Rex Arm Fragment'], ['lleg', 'T-Rex Leg Fragment'], ['rleg', 'T-Rex Leg Fragment'], ['tail', 'T-Rex Tail Fragment']] };   // (pieces: in assets/props/bones.png order; a big find gives a fragment of one, not the whole bone)
 //   goal: fragments the whole island brings the curator to finish the season's T-Rex (meant to take 2-3 weeks: tune here). island: the server's count {id, n, g: by piece} (server/src/index.js 'bigturn' -> 'seas')
-const BIG = { every: 3600, jitter: 0.2, first: [600, 2400], life: 150, corner: 300, digK: 0.45, fragMore: 0.35, need: 180, active: 4, gap: 2.5, bonus: 5, after: 5 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments;
+const BIG = { every: 3600, jitter: 0.3, first: [600, 2400], life: 150, corner: 300, digK: 0.45, fragMore: 0.35, need: 180, active: 4, gap: 2.5, bonus: 5, after: 5 };   // seconds between chances (plus or minus jitter); the first chance this long after you start; how long the event lasts; how long a go takes (x your dig time); chance a go gives 2 fragments;
 //   need: seconds of digging to uncover it (one digger's; N at once count sqrt(N) times, the server's BIG_NEED); active: seconds since your last go that you still count as digging; gap: the most one go credits; bonus: fragments each digger gets when it's uncovered; after: seconds it stays once uncovered
 const BIG_TEST = /[?&]big\b/.test(location.search);   // ?big in the address: every dig is a big find, and a dig that can't be one says why
 const nowS = () => Date.now() / 1000;
@@ -26,7 +26,12 @@ function bigSeasGot(z) { if (!z || z.id !== BIGS.id) return; BIGS.island = z; if
 function bigDue() {
   if (BIG_TEST) return true;
   if (!S.bigAt) { S.bigAt = nowS() + rnd(BIG.first[0], BIG.first[1]); saveState(); }
+  if (NET.on && BIG.islandAt && Date.now() < BIG.islandAt) return false;   // (14 Dec) online, the island keeps one clock for everyone (the server's bigNext): about once an hour for the whole island, not once an hour each
   return nowS() >= S.bigAt;
+}
+function bigNextGot(m) {   // (js/net.js) the island's next chance; a "no" means our dig asked too late: someone else's just started, so ours was only a dig
+  BIG.islandAt = +m.at || 0;
+  if (m.no && S.big && S.big.mine && !(S.big.prog > 0) && !(S.big.work > 0)) { S.big = null; for (const h of HOLES) if (h.big) { h.big = false; h.t = 0; } }
 }
 const bigHere = () => S.big && S.big.area === AREA;
 const bigTiles = b => [[b.bx, b.by], [b.bx + 1, b.by], [b.bx, b.by + 1], [b.bx + 1, b.by + 1]];

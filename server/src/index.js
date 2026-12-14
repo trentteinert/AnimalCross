@@ -12,6 +12,7 @@ const AFK_MS = 60000;   // ms without input after which a game counts as away (t
 const BIG_CORNER = 300000;   /* ms to dig its other three spots (12 Dec: the dig-together starts once all four are dug) */
 const BIG_LIFE = 150000;   // ms a big community find (the season's T-Rex pieces) lasts once found (the game's BIG.life, js/bigfind.js)
 const BIG_NEED = 180, BIG_ACTIVE = 4000, BIG_GAP = 2.5, BIG_AFTER = 5000;   // its uncovered bar (the game's BIG.need ...): seconds of digging to fill; N players digging at once (a go within BIG_ACTIVE ms) count sqrt(N) times one; one go credits at most BIG_GAP s; once full it stays BIG_AFTER ms
+const BIG_EVERY = 3600000, BIG_JIT = 0.3;   /* (14 Dec) one big find for the whole island about once an hour (give or take 18 min): each player's own timer used to count, so two players made two an hour */
 const BIG_PIECES = 6;   // pieces of the season's find (head, arms, legs, tail)
 const WISH_GOAL = 1000, WISH_GROW = 1.25, WISH_LIFE = 24 * 3600 * 1000, WISH_MAX = 1;   /* (one coin a press) */   // the wishing well (the game's WISH, js/well.js): the island's coins toward a wish; each wish granted makes the next 25% bigger; a granted wish blesses everyone for WISH_LIFE; one toss at most WISH_MAX
 const SEASON_ID = 'trex', SEASON_KEYS = ['head', 'larm', 'rarm', 'lleg', 'rleg', 'tail'];   // the season's exhibit: everyone's fragments brought to the curator add up here (the game's BIGS, js/bigfind.js)
@@ -142,7 +143,7 @@ export class Island extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.holes = {}; this.locks = {}; this.rate = new Map(); this.chatT = new Map();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));   // the game's heartbeat, answered without waking the island; its time is how we know a player is still there (alarm)
-    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; this.big = (await ctx.storage.get('big')) || null; this.seas = (await ctx.storage.get('seas')) || null; this.wish = (await ctx.storage.get('wish')) || null; });   // (kept in storage: the island may sleep between visits)
+    ctx.blockConcurrencyWhile(async () => { this.holes = (await ctx.storage.get('holes')) || {}; this.locks = (await ctx.storage.get('locks')) || {}; this.big = (await ctx.storage.get('big')) || null; this.bigNext = (await ctx.storage.get('bignext')) || 0; this.seas = (await ctx.storage.get('seas')) || null; this.wish = (await ctx.storage.get('wish')) || null; });   // (kept in storage: the island may sleep between visits)
   }
   async fetch(req) {
     const live = this.ctx.getWebSockets().length; if (live >= MAX_PLAYERS) return new Response('Island full', { status: 503 });
@@ -207,7 +208,7 @@ export class Island extends DurableObject {
       if (p.key) for (const w of this.ctx.getWebSockets()) { if (w === ws) continue; const q = w.deserializeAttachment(); if (q && q.ready && q.key === p.key) { this.send(w, { t: 'kicked' }); this.gone(w); w.serializeAttachment(Object.assign(q, { ready: false, id: null })); } }   // the same player in another window or device: that one is closed (one of you on the island at a time)
       const nm = await this.claimName(p, p.name); if (nm.name !== p.name) { this.send(ws, { t: 'rename', name: nm.name, was: p.name, why: nm.why }); p.name = nm.name; }   // (a name someone else has, or one not allowed: a numbered one instead)
       ws.serializeAttachment(p); if (this.prune()) this.save();
-      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList(), big: this.bigPub(), seas: this.seasPub(), wish: this.wishPub() });
+      this.send(ws, { t: 'welcome', id: p.id, players: this.others(ws).map(w => this.pub(w.deserializeAttachment())), holes: this.holeList(), locks: this.lockList(), big: this.bigPub(), bigNext: this.bigNext || 0, seas: this.seasPub(), wish: this.wishPub() });
       this.cast(ws, { t: 'join', p: this.pub(p) }); return;
     }
     if (!p.ready) return;
@@ -280,10 +281,12 @@ export class Island extends DurableObject {
       case 'show': { const id = word(m.id, 40), tier = int(m.tier, 1, 9), pct = int(m.pct, 0, 100); if (id) this.cast(ws, { t: 'show', id: p.id, item: id, tier: tier || 1, pct: pct || 0 }); return; }
       case 'bigstart': {   // someone dug up the corner of a big find: it is the island's, unless one is already going (then they hear of that one instead)
         const cur = this.bigPub(); if (cur) { this.send(ws, { t: 'big', b: cur }); return; }
+        if (Date.now() < (this.bigNext || 0)) { this.send(ws, { t: 'bignext', at: this.bigNext, no: true }); return; }   /* (too soon after the island's last one: this dig was just a dig) */
         const a = AREAS.has(m.a) ? m.a : null, bx = int(m.bx, 0, 4096), by = int(m.by, 0, 4096), pc = int(m.p, 0, BIG_PIECES - 1); if (!a || bx == null || by == null || pc == null) return;
         const dug = (Array.isArray(m.dug) ? m.dug : []).slice(0, 4).map(d => [int(d && d[0], 0, 4096), int(d && d[1], 0, 4096)]).filter(d => d[0] != null && d[1] != null && d[0] >= bx && d[0] <= bx + 1 && d[1] >= by && d[1] <= by + 1);
         this.big = { a, p: pc, bx, by, place: String(m.place || '').replace(/[^\w '-]/g, '').slice(0, 30), dug, until: Date.now() + BIG_CORNER, who: p.name, prog: 0, last: {}, won: false }; this.ctx.storage.put('big', this.big);
-        this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); return;
+        this.bigNext = Date.now() + BIG_EVERY * (1 + (Math.random() * 2 - 1) * BIG_JIT); this.ctx.storage.put('bignext', this.bigNext);
+        this.cast(ws, { t: 'big', b: this.bigPub(), start: true }); { const nx = { t: 'bignext', at: this.bigNext }; this.send(ws, nx); this.cast(ws, nx); } return;
       }
       case 'wish': {   // coins tossed in the wishing well: they count for the whole island; when the pot is full the wish comes true (a blessing for everyone) and the next one starts, bigger
         const c = Math.floor(+m.c); if (!(c > 0 && c <= WISH_MAX)) return; const now0 = Date.now(); if (now0 - (p.wishT || 0) < 250) return; p.wishT = now0;   /* (one coin at a time, not too fast) */ const w = this.wishPub() && this.wish;
