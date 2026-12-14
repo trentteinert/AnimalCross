@@ -7,7 +7,7 @@ const qs = new URLSearchParams(DEV ? location.search : '');   // (the test optio
 let AREA = 'island', fading = false;
 let ME = null, NPCS = [], A = null, held = false, target = null, autoWalk = null, tOff = 0, timeNow = 0;
 const PT = [], FL = [], RP = [];
-if (qs.has('hour')) { const d = new Date(); tOff = parseFloat(qs.get('hour')) - (d.getHours() + d.getMinutes() / 60); }
+{ const hq = new URLSearchParams(location.search).get('hour'); if (hq !== null && isFinite(parseFloat(hq))) { const d = new Date(); tOff = parseFloat(hq) - (d.getHours() + d.getMinutes() / 60); } }   // (14 Dec) ?hour=N works for everyone, not just DEV: it only changes the light, for filming
 
 // ---- time, weather --------------------------------------------------------
 function hourNow() { const d = new Date(); return (((d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + tOff) % 24) + 24) % 24; }

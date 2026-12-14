@@ -829,6 +829,5 @@ body.vidmode .ptgreet{display:none}
 .newfind .nfpic{flex:none;padding:3px;background:#f7f1e1;border:2px solid #6b4a36;--cu:3px;line-height:0}
 .newfind .nft{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .newfind b{font-size:13px;color:#b07a1a;letter-spacing:.04em}.newfind span{font-size:16px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:1px 0 0 #3a2a1e,-1px 0 0 #3a2a1e,0 1px 0 #3a2a1e,0 -1px 0 #3a2a1e,1px 1px 0 #3a2a1e}.newfind small{font-size:12px;opacity:.75;white-space:nowrap}
-body.vidmode .newfind{display:none}
 #menu .sq.pulse{animation:logpulse .7s ease-out}
 @keyframes logpulse{0%{transform:scale(1)}35%{transform:scale(1.25)}100%{transform:scale(1)}}
