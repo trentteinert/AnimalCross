@@ -139,7 +139,8 @@ const bagUsed = () => S.arts.length + Object.keys(S.mats).filter(k => (S.mats[k]
 const bagFits = id => bagUsed() < bagCap() || (id in S.mats && (S.mats[id] | 0) > 0);   // room for one more of this: a new artifact or a new kind of salvage needs a free slot; more of a salvage you already carry does not
 const SELL_ART = [6, 20, 50];   // what the merchant pays for an artifact by rarity, scaled by how intact it is
 const TIER_MULT = [1, 1.7, 3];   // a decorated find sells for more, a gilded one for much more
-const sellArt = a => Math.max(1, Math.round(SELL_ART[ITEM[a.id].r] * TIER_MULT[clamp((a.tier | 0) || 1, 1, 3) - 1] * (0.4 + 0.6 * a.pct / 100) * (typeof EQ !== 'undefined' ? EQ.calc().sellMult : 1)));   // (the Haggler augment: js/gear.js)
+const coinBoost = () => (typeof wishBlessed === 'function' && wishBlessed()) ? WISH.bless : 1;   // (14 Dec) a wish come true: +25% coins too (selling, the museum's pay, coins in the ground: js/well.js)
+const sellArt = a => Math.max(1, Math.round(SELL_ART[ITEM[a.id].r] * TIER_MULT[clamp((a.tier | 0) || 1, 1, 3) - 1] * (0.4 + 0.6 * a.pct / 100) * (typeof EQ !== 'undefined' ? EQ.calc().sellMult : 1) * coinBoost()));   // (the Haggler augment: js/gear.js)
 const BUY_MAT = { nails: 5, fabric: 6, boot: 10, scrap: 8 }, SELL_MAT = { nails: 2, fabric: 3, boot: 5, scrap: 4 };   // general supplies: what one costs, and what the merchant pays for one
 const RECIPES = [];   // (crafting tools from salvage is gone: mattocks are bought at the workbench, brushes at the equipment stall: js/gear.js)
 const SITES = [{ id: 'wild', n: 'Open ground', tier: 0 },   // 0 = ordinary ground: you can dig almost anywhere, but only the marked sites below (painted onto the map, SITE layer) have good odds; a site opens when your mattock tier reaches its tier

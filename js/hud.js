@@ -443,7 +443,7 @@ HUD.buffs = function () {   // the boosts running now, under the clock: the lunc
   if (B) { const left = Math.max(0, B.until - Date.now()), f = B.won ? 1 : bigProg(), ss = Math.ceil(left / 1000);   // (the time left, then the bar: how much is uncovered)
     bt = B.won ? 'Uncovered!' : B.dug && B.dug.length < 4 ? `Dig ${4 - B.dug.length} more · ${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')}` : `${Math.floor(ss / 60)}:${String(ss % 60).padStart(2, '0')} · ${Math.round(f * 100)}%`; bw = Math.round(f * 100);
     bh = `<button class="buff bigb" data-act="buff:big" aria-label="Big dig"><img src="assets/ui/hud/ic_frag.png" alt=""><span><b></b><i class="bbar"><i></i></i></span></button>`; }
-  if (typeof wishBlessed === 'function' && wishBlessed()) bh += `<button class="buff" data-act="buff:wish" aria-label="Wish blessing"><img src="assets/ui/hud/ic_gold.png" alt=""><span><b>+25% XP</b></span></button>`;   // (a wish came true: js/well.js)
+  if (typeof wishBlessed === 'function' && wishBlessed()) bh += `<button class="buff" data-act="buff:wish" aria-label="Wish blessing"><img src="assets/ui/hud/ic_gold.png" alt=""><span><b>+25% XP &amp; coins</b></span></button>`;   // (a wish came true: js/well.js)
   const all = bh + h; if (all !== HUD.buffsH) { HUD.buffsH = all; el.innerHTML = all; }
   if (B) { const bb = el.querySelector('.bigb b'), bi = el.querySelector('.bigb .bbar i'); if (bb && bb.textContent !== bt) bb.textContent = bt; if (bi && bi.style.width !== bw + '%') bi.style.width = bw + '%'; }
 };

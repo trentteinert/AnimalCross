@@ -101,7 +101,7 @@ function recordFind(res) {
   if (res.id && S.col[res.id] && res.zone != null) { const c = S.col[res.id], k = SITES[res.zone].id; c.at = c.at || {}; c.at[k] = (c.at[k] | 0) + 1; }   // where it was found (the collection log's site tabs)
   gainXP(findXP(res) * (res.mult || 1) * (1 + augVal('scholar') / 100));   // (Scholar: more XP)
   const sl = augVal('second'); if (sl && !res.wild && Math.random() * 100 < sl * 2) {   // Second Look: now and then a little extra with the find
-    const gem = Math.random() < 0.1, c = gem ? 0 : 5 + Math.floor(Math.random() * 6) * (1 + (res.zone | 0));
+    const gem = Math.random() < 0.1, c = gem ? 0 : Math.round((5 + Math.floor(Math.random() * 6) * (1 + (res.zone | 0))) * coinBoost());
     if (gem) S.gems = (S.gems | 0) + 1; else S.coins += c;
     setTimeout(() => { floater(ME.x, ME.y - 30, gem ? 'Second Look: +1 gem' : `Second Look: +${c} coins`, gem ? '#9ad8f0' : '#f0d070'); sfx('coin'); HUD.drawStats(); }, 1200);
   }

@@ -37,7 +37,7 @@ function bestDonations() {   // for "Donate all": the most valuable copy of each
 function donateAll() { if (!bestDonations().length) { sfx('no'); return; } const k0 = S.kudos | 0, c0 = S.coins | 0; let n = 0; UI.donQuiet = true; for (let g = 0; g < 99; g++) { const b = bestDonations().sort((p, q) => q.i - p.i); if (!b.length) break; donate(b[0].i); n++; } UI.donQuiet = false; UI.toast(n + ' donated!  +' + (S.coins - c0) + ' coins, +' + (S.kudos - k0) + ' kudos', 'gold'); UI.refresh(); UI.openDonate(); }
 function donate(i, cut) {   // cut: what share of the coins you get (an express collector keeps the rest: js/express.js). (13 Dec: the kudos and XP are always all yours)
   const a = S.arts[i]; if (!a) return; const st = donState(a); if (st === 'have' || st === 'order') { sfx('no'); return; } cut = cut == null ? 1 : cut;
-  const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.round(Math.max(0, val - (donK(a.id) || 0))), pay = Math.round(DONATE_PAY[st] * cut);
+  const k0 = S.kudos | 0, val = kudosOf(a), gain = Math.round(Math.max(0, val - (donK(a.id) || 0))), pay = Math.round(DONATE_PAY[st] * cut * coinBoost());
   S.don = S.don || {}; S.donP = S.donP || {}; S.donK = S.donK || {}; const old = st === 'swap' && S.donP[a.id] != null ? { id: a.id, pct: S.donP[a.id], tier: S.don[a.id] || 1 } : null;
   S.don[a.id] = a.tier | 0 || 1; S.donP[a.id] = a.pct; S.donK[a.id] = val; S.arts.splice(i, 1);
   if (old) S.arts.push(old);   // (the curator hands back the copy that was on show: sell it, or keep it)   // (the copy on show is the one just given)

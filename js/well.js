@@ -1,6 +1,6 @@
 // The wishing well in town (11 Dec): a coin project for the whole island, and somewhere for spare coins to go.
 //   Press at the well: one coin drops in (no window, just a little message over the well). Everyone's coins fill one pot toward the current wish (its goal grows 25% with each one).
-//   When the pot is full the wish comes true: everyone on the island is blessed with +25% XP for 24 hours (WISH.bless), and everyone who tossed coins into
+//   When the pot is full the wish comes true: everyone on the island is blessed with +25% XP and coins for 24 hours (WISH.bless), and everyone who tossed coins into
 //   that wish gets WISH.gems gems. The pot is the server's (server/src/index.js 'wish'); offline it is your own.
 // Also here: PLAYTEST_XP, a flat XP boost for the playtest (1 for none).
 const WISH = { gap: 0.35, gems: 3, bless: 1.25, goal: 1000, grow: 1.25, life: 24 * 3600 * 1000, island: null };
@@ -14,8 +14,8 @@ function wishGot(w) {   // the island's well (the welcome, and 'wish' whenever a
 function wishCheck(was) {   // a wish you tossed coins into came true: your gems (once), and the blessing news
   const my = S.wish || (S.wish = { k: wishState().k, gave: 0 }), w = wishState();
   if (w.k > my.k) {
-    if (my.gave > 0) { S.gems = (S.gems | 0) + WISH.gems; UI.banner('Your wish came true!', `The island is blessed: +25% XP for everyone for 24 hours. +${WISH.gems} gems for helping`); sfx('rare'); }
-    else if (was && w.until > Date.now()) UI.banner('A wish came true!', 'The island is blessed: +25% XP for 24 hours');
+    if (my.gave > 0) { S.gems = (S.gems | 0) + WISH.gems; UI.banner('Your wish came true!', `The island is blessed: +25% XP and coins for everyone for 24 hours. +${WISH.gems} gems for helping`); sfx('rare'); }
+    else if (was && w.until > Date.now()) UI.banner('A wish came true!', 'The island is blessed: +25% XP and coins for 24 hours');
     S.wish = { k: w.k, gave: 0 }; saveState(); HUD.drawStats();
   }
 }
