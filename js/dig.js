@@ -399,6 +399,11 @@ const HOLE_FILL = 4;   // its last seconds: it fills back in, the opening frames
 const holeFill = h => h.t > HOLE_LIFE - HOLE_FILL ? 3 - Math.min(3, Math.floor(h.t - (HOLE_LIFE - HOLE_FILL))) : -1;   // the opening frame it is back to, or -1 (still open)
 const holeNb = (h, dx, dy) => { const o = holeAt(h.tx + dx, h.ty + dy); return !!o && (o.e || 0) === (h.e || 0) && holeFill(o) < 0; };   // (a hole up on a cliff top doesn't join one at its foot)
 function drawHoleAt(h, cx, cy) {
+  const ry = pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) > 0.01 ? rimY((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) : null;   // (14 Dec) a hole down in a dig site is cut off by the ground in front of it, like you are: it used to show over the site's front edge and the rope
+  if (ry != null) { g.save(); g.beginPath(); g.rect(h.tx * TS - cx - 4, -1000, TS + 8, ry - cy + 1000); g.clip(); drawHoleAt0(h, cx, cy); g.restore(); return; }
+  drawHoleAt0(h, cx, cy);
+}
+function drawHoleAt0(h, cx, cy) {
   const x = h.tx * TS - cx, y = h.ty * TS - cy + Math.round(pitZ((h.tx + 0.5) * TS, (h.ty + 0.5) * TS) * PIT_U) - (h.e || 0); if (x < -20 || x > VW || y < -20 || y > VH) return;
   const wh = isWater((h.tx + 0.5) * TS, (h.ty + 0.5) * TS), im = ASSET.img.holes;   // (dug under the water: the same, murky)
   g.globalAlpha = wh ? 0.4 : 1;

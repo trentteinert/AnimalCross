@@ -154,10 +154,13 @@ function bigWorkStart(t) {   // (startAction) dig at it: the dig animation over 
 function bigDraw(cx, cy) {   // the bone in its hole (only where it is dug so far), and the spots still to dig
   if (!bigHere()) return; const b = S.big, im = ASSET.img.bones, now = performance.now() / 1000;
   const ox = b.bx * TS - cx, oy = b.by * TS - cy + Math.round(pitZ((b.bx + 1) * TS, (b.by + 1) * TS) * PIT_U);
-  bigTiles(b).forEach(([x, y]) => { const lx = (x - b.bx) * TS, ly = (y - b.by) * TS;
+  bigTiles(b).forEach(([x, y]) => { const lx = (x - b.bx) * TS, ly = (y - b.by) * TS, ry = pitZ((x + 0.5) * TS, (y + 0.5) * TS) > 0.01 ? rimY((x + 0.5) * TS, (y + 0.5) * TS) : null;   // (14 Dec: in a dig site, the ground in front cuts it off)
+    if (ry != null) { g.save(); g.beginPath(); g.rect(ox + lx - 4, -1000, TS + 8, ry - cy + 1000); g.clip(); }
+    try { bigTile(x, y, lx, ly); } finally { if (ry != null) g.restore(); } });
+  function bigTile(x, y, lx, ly) {
     if (bigDugAt(x, y)) { if (im) g.drawImage(im, b.p * 32 + lx, ly, TS, TS, ox + lx, oy + ly, TS, TS); return; }   // (bone where it's dug)
     g.globalAlpha = 0.55 + 0.35 * Math.sin(now * 5); g.strokeStyle = '#ffd24a'; g.lineWidth = 1; g.setLineDash([2, 2]); g.strokeRect(ox + lx + 2.5, oy + ly + 2.5, TS - 5, TS - 5); g.setLineDash([]); g.globalAlpha = 1;   // a spot still to dig: marked
-  });
+  }
 }
 function bigBar(cx, cy) {   // (13 Dec) the bar over it, drawn with the name tags: over you, the trees and everything standing (js/game.js)
   if (!bigHere()) return; const b = S.big, now = performance.now() / 1000, ox = b.bx * TS - cx, oy = b.by * TS - cy + Math.round(pitZ((b.bx + 1) * TS, (b.by + 1) * TS) * PIT_U);
