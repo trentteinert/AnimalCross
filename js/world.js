@@ -134,7 +134,7 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   if (W.theme === 'museum' && MGRID) return renderMuseum();
   if (R && !W.terrain) R = null; if (R) R = { x0: Math.max(0, R.x0 - 1), y0: Math.max(0, R.y0 - 1), x1: Math.min(MW - 1, R.x1 + 1), y1: Math.min(MH - 1, R.y1 + 1), pit: R.pit };   // (a tile's grass details look at its neighbours)
   const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);
-  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) : null;
+  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) + '|wet1' : null;   /* (wet1: the wetlands' darker mud, 14 Dec) */
   if (memo && TERRAIN_MEMO.key === memo) { Object.assign(WATER, TERRAIN_MEMO.water); return TERRAIN_MEMO.c; }   // back on the island from the museum: the ground as it was drawn last time (drawing it is the slow part of loading)
   const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
   const bx0 = R ? Math.max(0, R.x0 - 1) : 0, by0 = R ? Math.max(0, R.y0 - 1) : 0, bx1 = R ? Math.min(MW - 1, R.x1 + 1) : MW - 1, by1 = R ? Math.min(MH - 1, R.y1 + 1) : MH - 1;
@@ -154,7 +154,7 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   }
   if (R) { groundDetails(c); drawSites(c); if (R.pit) drawPits(c); if (!WON) drawDeck(c); c.g.restore(); return c; }   // (the water's depth, shading and the rest wait until you let go)
   if (cliffM && !WON) cliffShadow(c, cliffM);   // (the animated water draws the cliffs' shadow itself, js/water.js)
-  if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (typeof cliffGroundShade === 'function') cliffGroundShade(c); if (!WON) drawDeck(c);
+  if (shade) { groundPatches(c); cliffGroundShadows(c); } groundDetails(c); if (FEATURES.groundDetail) decorate(c); drawSites(c); drawPits(c); if (shade) pitPatches(c); if (typeof cliffGroundShade === 'function') cliffGroundShade(c); try { wetlandShade(c); } catch (e) { } if (!WON) drawDeck(c);
   waterBuild(cliffM, c); if (memo) { TERRAIN_MEMO.key = memo; TERRAIN_MEMO.c = c; TERRAIN_MEMO.water = Object.assign({}, WATER); if (typeof TSTORE !== 'undefined') TSTORE.saveSoon(memo); } return c;   // (and saved on the device for next time: js/tstore.js)
 }
 const TERRAIN_MEMO = { key: null, c: null, water: null };   // the last outdoor ground drawn, with its water: kept while you are in the museum so walking back out is quick
@@ -787,4 +787,27 @@ function moveEnt(e, dx, dy) {
 function distToBox(x, y, o) {
   const bx = o.x + o.box[0], by = o.y + o.box[1], cx = clamp(x, bx, bx + o.box[2]), cy = clamp(y, by, by + o.box[3]);
   return Math.hypot(x - cx, y - cy);
+}
+
+// (14 Dec) The wetlands' mud: its dirt drawn darker and a little cooler, wet, fading in over a few tiles across the zone's edge so there is no line.
+// Only the dirt's own pixels (brown: red well over green and blue) are touched: the grass, the sand and the water stay as they are.
+const WET_MUD = { zone: 'wetlands', fade: 3, k: [0.78, 0.8, 0.86] };
+function wetlandShade(c) {
+  if (W.theme !== 'day' && W.theme !== undefined && W.theme !== 'island') { if (W.theme === 'museum' || W.theme === 'cave') return; }
+  const zi = typeof ZONES !== 'undefined' ? ZONES.findIndex(z => z.id === WET_MUD.zone) + 1 : 0; if (!zi) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < ZONE.length; i++) if (ZONE[i] === zi) { const x = i % MW, y = (i / MW) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return; const F = WET_MUD.fade; x0 = Math.max(0, x0 - F - 1); y0 = Math.max(0, y0 - F - 1); x1 = Math.min(MW - 1, x1 + F + 1); y1 = Math.min(MH - 1, y1 + F + 1);
+  const tw = x1 - x0 + 1, th = y1 - y0 + 1; let a = new Float32Array(tw * th);
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) a[y * tw + x] = ZONE[(y + y0) * MW + x + x0] === zi ? 1 : 0;
+  for (let pass = 0; pass < 2; pass++) {   // soft at the edge: a box blur, across then down, twice
+    const b = new Float32Array(tw * th), R2 = Math.ceil(F / 2);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { let s = 0, n = 0; for (let k = -R2; k <= R2; k++) { const xx = x + k; if (xx >= 0 && xx < tw) { s += a[y * tw + xx]; n++; } } b[y * tw + x] = s / n; }
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { let s = 0, n = 0; for (let k = -R2; k <= R2; k++) { const yy = y + k; if (yy >= 0 && yy < th) { s += b[yy * tw + x]; n++; } } a[y * tw + x] = s / n; }
+  }
+  const PX = x0 * TS, PY = y0 * TS, W2 = Math.min(PW - PX, tw * TS), H2 = Math.min(PH - PY, th * TS), id = c.g.getImageData(PX, PY, W2, H2), d = id.data, K = WET_MUD.k;
+  const at = (px, py) => { const fx = px / TS - 0.5, fy = py / TS - 0.5, ix = Math.max(0, Math.min(tw - 2, Math.floor(fx))), iy = Math.max(0, Math.min(th - 2, Math.floor(fy))), u = clamp(fx - ix, 0, 1), v = clamp(fy - iy, 0, 1);
+    return (a[iy * tw + ix] * (1 - u) + a[iy * tw + ix + 1] * u) * (1 - v) + (a[(iy + 1) * tw + ix] * (1 - u) + a[(iy + 1) * tw + ix + 1] * u) * v; };   // (smooth between tile centres)
+  for (let py = 0; py < H2; py++) for (let px = 0; px < W2; px++) { const i = (py * W2 + px) * 4, r = d[i], gg = d[i + 1], bb = d[i + 2]; if (d[i + 3] < 200 || !(r - gg > 22 && r - bb > 40)) continue;
+    const f = at(px, py); if (f < 0.02) continue; d[i] = r * (1 - (1 - K[0]) * f); d[i + 1] = gg * (1 - (1 - K[1]) * f); d[i + 2] = bb * (1 - (1 - K[2]) * f); }
+  c.g.putImageData(id, PX, PY);
 }
