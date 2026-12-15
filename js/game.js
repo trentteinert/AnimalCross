@@ -205,7 +205,7 @@ function burstLift(x, y) {   // how far a spot is drawn from where it is: down a
   if (Math.abs(x - ME.x) <= 8 && y <= ME.y + 4 && y >= ME.y - 48) return Math.round(pitZ(ME.x, ME.y) * PIT_U) - Math.round(ME.elev || 0);
   const lv = CLIFF_GH ? cliffLevelAt(x, y) : 0; return Math.round(pitZ(x, y) * PIT_U) - (lv > 0 ? CLIFF_HT[lv] : 0);
 }
-function floater(x, y, txt, col, d) { FL.push({ x, y, txt, col: col || '#fff', t: 0, d: d || 1.3 }); }
+function floater(x, y, txt, col, d, sm) { FL.push({ x, y, txt, col: col || '#fff', t: 0, d: d || 1.3, sm }); }
 function ripple(x, y, big) { RP.push({ x, y, t: 0, max: big ? 1.1 : 0.9, big }); }
 function doEmote(e) {
   ME.bubble = e; ME.bt = 2.6; sfx('pop'); if (e === 'wave' && !A) ME.wave = { t: 0 };
@@ -620,7 +620,7 @@ function render(now) {
   if (typeof bigBar === 'function') bigBar(cx, cy);   // (a big dig's bar, over everything)
   TUT.drawSay(g, cx, cy);   // (the digger by the fire calling over: js/tutorial.js)
   g.font = 'bold 7px "m6x11", monospace';
-  for (const f of FL) { const u = f.t / (f.d || 1.3); g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
+  for (const f of FL) { const u = f.t / (f.d || 1.3); g.font = f.sm ? '6px "m6x11", monospace' : 'bold 7px "m6x11", monospace'; g.globalAlpha = (1 - u * u) * (f.sm ? 0.85 : 1); g.lineWidth = f.sm ? 1.6 : 2.4;   /* (15 Dec) sm: a quiet line, smaller and thinner-edged (the empty-dig lines) */ g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
   g.textAlign = 'left';
 }
 

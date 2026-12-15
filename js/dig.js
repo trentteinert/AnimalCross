@@ -384,13 +384,14 @@ const EMPTY_LINES = {   /* (15 Dec) what you turn up when there is nothing to fi
 };
 function emptyLine(x, y) {
   const z = typeof digZoneAt === 'function' ? digZoneAt(x, y) : null, L = [...EMPTY_LINES.any, ...((z && EMPTY_LINES[z[0]]) || []), ...((z && EMPTY_LINES[z[0]]) || [])];   /* (the zone's own lines twice as likely) */
+  if (Math.random() < 0.7) return 'Just dirt and pebbles';   /* (15 Dec) mostly the plain line; the fun ones now and then */
   let t = L[Math.floor(Math.random() * L.length)];
-  if (t === emptyLine.last) t = L[Math.floor(Math.random() * L.length)]; emptyLine.last = t;
+  if (t === emptyLine.last || t === 'Just dirt and pebbles') t = L[Math.floor(Math.random() * L.length)]; emptyLine.last = t;
   if (t === '#CRABS') { const n = 1 + Math.floor(Math.random() * 5); t = n === 1 ? 'A crab blinks slowly at you' : n + ' crabs blink slowly at you'; }
   return t;
 }
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
-  if (res.kind === 'dirt') { floater(hx, hy - 8, emptyLine(hx, hy), '#d8c8a8', 2.6); sfx('no'); UI.refresh(); return; }
+  if (res.kind === 'dirt') { floater(hx, hy - 8, emptyLine(hx, hy), '#d8c8a8', 2.2, 1); sfx('no'); UI.refresh(); return; }
   ME.hold = { res, t: 0, dur: res.kind === 'artifact' ? 4 : 2.6 };
   const rr = res.kind === 'artifact' ? ITEM[res.id].r : 0;
   sfx(rr >= 1 ? 'rare' : 'catch'); vib(rr >= 1 ? [20, 40, 30] : 20);

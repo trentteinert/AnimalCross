@@ -193,7 +193,7 @@ const GLASS = {
   bldg_thrift: { col: [255, 200, 130], pool: 1, r: [[12, 143, 29, 18], [76, 143, 23, 18], [54, 147, 9, 15]] },
   bldg_bits: { col: [255, 214, 150], pool: 1, r: [[48, 143, 45, 19], [22, 145, 11, 7], [22, 153, 11, 7], [22, 162, 11, 8]] },
   bldg_matt: { col: [255, 200, 130], pool: 1, r: [[66, 133, 33, 30], [25, 150, 13, 25], [41, 150, 13, 25]] },
-  board_lead: { col: [255, 220, 140], k: 0.7, r: [[4, 8, 20, 14]] },
+  board_lead: { col: [255, 220, 140], k: 0.7, pool: 1, poolK: 0.5, r: [[4, 8, 20, 14]] },   /* (15 Dec) a smaller pool of light out front than the shops' */
   well: { col: [170, 220, 255], k: 0.35, r: [[14, 36, 27, 7]] } };
 function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a pool of light on the ground under it, like the neon signs
   const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v); if (o.frames) o.frames.forEach(f => f.bulb = sp.bulb);
@@ -232,7 +232,7 @@ function glassGlow(o, key, bx, by) {   // at night only (it fades in through dus
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
   GLOWQ.push(['glass', m, bx, by, k * 0.2 * a0]); drawGlow(m, bx, by, k * 0.5);   /* (12 Dec: softer, it was a bit much) */
   if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(','), 1]);   // (round: a whole ellipse, not cut off at the top like a sign's)   // (a lamp: a round pool at its foot, under the light)
-  if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of (m._r || G.r)) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55, G.col.join(',')]);   // (the big windows throw light on the ground out front)
+  if (G.pool && GLOW_CFG.pool > 0) for (const [x, , w] of (m._r || G.r)) if (w > 14) GLOWQ.push(['pool', bx + x + w / 2, by + o.spr.ay, w * 0.75, k * 0.55 * (G.poolK || 1), G.col.join(',')]);   // (the big windows throw light on the ground out front)
 }
 function drawGlow(im, bx, by, k) { if (im && k > 0) GLOWQ.push([im, bx, by, k * g.globalAlpha]); }
 function litBox(im) {   // where a sign piece's lit tubes are, and how much of them (for the pool of light below)
@@ -268,9 +268,9 @@ function glowFlush() {
       for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
       if (a > 0.01 && typeof warmOf === 'function') { g.globalAlpha = a * 0.55; g.drawImage(tintOf(sp, col), sx, sy); } }
   }
-  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass' || im === 'lit') continue; const gw = glowSpr(im, true); if (gw) { lg.globalAlpha = k * GLOW_CFG.wide; lg.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
+  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass' || im === 'lit' || im === 'rfl') continue; const gw = glowSpr(im, true); if (gw) { lg.globalAlpha = k * GLOW_CFG.wide; lg.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
     const gl = glowSpr(im); if (!gl) continue; lg.globalAlpha = k * GLOW_CFG.halo; lg.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { lg.globalAlpha = k * night * 0.15; lg.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }
-  { const src = GLOWQ.filter(q => q[0] !== 'pool' && q[0] !== 'lit').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
+  { const src = GLOWQ.filter(q => q[0] !== 'pool' && q[0] !== 'lit' && q[0] !== 'rfl').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
     lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out';
     for (const [sp, sx, sy] of glowFronts(folk)) { const foot = sy + sp.height;   // someone or something in front of a thing that glows (its foot nearer than the glow's): the glow doesn't go over it
       if (src.some(([im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && foot >= by + im.height - 3)) lg.drawImage(sp, sx, sy); }
@@ -279,6 +279,8 @@ function glowFlush() {
       lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out'; const fr = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last).map(e => e._last);
       for (const [sp, sx, sy] of fr) if (lits.some(([, im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && sy + sp.height >= by + im.height - 1)) lg.drawImage(sp, sx, sy);
       lg.globalCompositeOperation = 'lighter'; } }
+    { const rf = GLOWQ.filter(q => q[0] === 'rfl'); if (rf.length) {   /* (15 Dec) people's reflections in lit windows: taken out of the glow over the glass, so they show as a dim shape against it */
+      lg.globalCompositeOperation = 'destination-out'; for (const q of rf) { lg.globalAlpha = Math.min(1, q[4]); lg.drawImage(q[1], q[2], q[3]); } lg.globalAlpha = 1; lg.globalCompositeOperation = 'lighter'; } }
     g.globalCompositeOperation = 'lighter'; lowBlit(GLQ, T0, false); }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
@@ -474,17 +476,19 @@ function winWhite(s) {   // the glass as plain white, and where it reaches down 
   c.g.putImageData(id, 0, 0); c.y0 = y0; c.y1 = y1; return s._winW = y1 >= 0 ? c : null;
 }
 function windowShine(o, s, bx, by) {
-  const day = typeof SUN === 'number' ? SUN : 1; if (!s.win || !s.win.width || day < 0.3 || (o.fade != null && o.fade < 0.99)) return;
+  const day = typeof SUN === 'number' ? SUN : 1; if (!s.win || !s.win.width || (o.fade != null && o.fade < 0.99)) return;   /* (15 Dec) the reflections day and night; the shine by day only */
   const m = winWhite(s); if (!m) return; const W = s.width, H = s.height, now = performance.now() / 1000;
   if (!WSH.c || WSH.c.width < W || WSH.c.height < H) WSH.c = mk(Math.max(W, WSH.c ? WSH.c.width : 0), Math.max(H, WSH.c ? WSH.c.height : 0));
   const t = WSH.c.g; t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); let any = false;
   if (typeof LORD !== 'undefined' && LORD) {   /* (15 Dec) people standing out front show faintly in the glass: as far behind it as they stand in front, so further up the wall the further back they are */
     let n = 0; for (const p of LORD) { if (!p || (p !== ME && p.k !== 'npc') || !p._last || (p.lv | 0) > 0) continue; const d = p.y - o.y; if (d < 0 || d > 90) continue;
-      const [im, ix, iy] = p._last; if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d * 1.5)); n++; }
-    if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';
-      const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45 * clamp((day - 0.3) * 2, 0, 1); g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0; t.clearRect(0, 0, W, H); } }
+      const [im, ix, iy] = p._last; if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d)); n++; }
+    if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = day < 0.5 ? `rgba(30,26,40,${(0.5 - day) * 1.2})` : 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';   /* (at night a darker shape against the lit glass) */
+      const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45; g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
+      if (day < 0.5) { const rc = mk(W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H); GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 0.9]); }
+      t.clearRect(0, 0, W, H); } }
   const per = 11, ph = WSH.ph != null ? WSH.ph : ((now + hash2(o.x | 0, o.y | 0, 77) * per) % per) / per;   // every 11 s or so, out of step from house to house
-  if (ph < 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted
+  if (ph < 0.3 && day >= 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted
     const band = (x, w, a) => { t.fillStyle = `rgba(255,255,255,${a})`; t.beginPath(); t.moveTo(x, m.y0); t.lineTo(x + w, m.y0); t.lineTo(x + w - span, m.y1 + 1); t.lineTo(x - span, m.y1 + 1); t.closePath(); t.fill(); };
     band(Math.round(pos), 5, 0.9); band(Math.round(pos) + 8, 2, 0.7); any = true; }
   if (!any) return;
