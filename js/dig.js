@@ -375,11 +375,11 @@ function showOff(id, tier) {
   sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1); NET.send({ t: 'show', id, tier: tier || 1, pct });
 }
 const EMPTY_LINES = {   /* (15 Dec) what you turn up when there is nothing to find: a few for anywhere, a few for each zone */
-  any: ['Just worms under here. You apologize to them', 'Ants moving house. You let them pass', 'Just dirt and pebbles', 'A beetle waves at you. Nothing else down here', 'Nothing but dirt. It seems proud of itself'],
-  meadows: ['Just grass roots. Smells like summer', 'A ladybug lands on your mattock, then leaves'],
+  any: ['Just worms under here. You apologize to them', 'Ants moving house. You let them pass', 'Just dirt and pebbles', 'A beetle waves at you. Nothing else down here'],
+  meadows: ['Mhmm, smells like summer', 'A ladybug lands on your knee, then leaves'],
   shores: ['#CRABS', 'Sand, shells and more sand', 'A hermit crab moved out of this one'],
-  wetlands: ['Ugh, just mud. Lots of mud', 'A tadpole found a new home', 'A frog watches you, unimpressed'],
-  cliffside: ['Just rock. Your arms buzz', 'A lizard darts off into the sun'],
+  wetlands: ['Ugh, just mud. Lots of mud', 'A tadpole found a new home'],
+  cliffside: ['Just a rock', 'A lizard scurried away'],
   deep: ['Old dirt. Very old dirt', 'A worm, this deep? Respect'],
 };
 function emptyLine(x, y) {
