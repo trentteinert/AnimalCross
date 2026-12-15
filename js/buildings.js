@@ -482,7 +482,7 @@ function windowShine(o, s, bx, by) {
   const t = WSH.c.g; t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); let any = false;
   if (typeof LORD !== 'undefined' && LORD) {   /* (15 Dec) people standing out front show faintly in the glass: as far behind it as they stand in front, so further up the wall the further back they are */
     let n = 0; for (const p of LORD) { if (!p || (p !== ME && p.k !== 'npc') || !p._last || (p.lv | 0) > 0) continue; const d = p.y - o.y; if (d < 0 || d > 90) continue;
-      const [im, ix, iy] = p._last; if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d)); n++; }
+      let [im, ix, iy, lcx, lcy, lx, ly] = p._last; if (lcx != null) { ix += lcx - (o.x - s.ax - bx) + (p.x - lx); iy += lcy - (o.y - s.ay - by) + (p.y - ly); }   /* (15 Dec) moved on to where they and the camera are this frame: it lagged a frame behind and jittered as you walked */ if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d)); n++; }
     if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = day < 0.5 ? `rgba(30,26,40,${(0.5 - day) * 1.2})` : 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';   /* (at night a darker shape against the lit glass) */
       const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45; g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
       if (day < 0.5) { const rc = mk(W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H); GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 0.9]); }

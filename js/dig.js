@@ -294,7 +294,7 @@ function updateAct(dt) {
     if (A.ph === 'nudge') {   // waiting for the find to show itself, then a short window to tap for it
       A.nt += dt; A.d = Math.max(0, A.t - A.hit);   // (you keep digging while you wait)
       if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4 && !A.bit) { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); sfx('dig'); } A.lf = fr; }
-      if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(1.2, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
+      if (!A.bit && A.nt >= A.nw) { A.bit = true; A.bt0 = A.nt; A.pressed = false; sfx('bite'); vib(30); shake(0.9, 0.1); burst(A.x, A.y, '#d8c8a8', 6, 30, 0.5, 80, 1); }
       if (A.bit && A.pressed) { A.pressed = false; A.ph = 'catch'; A.bt = 0; sfx('hook'); const r = A.res.kind === 'artifact' ? ITEM[A.res.id].r | 0 : A.res.ex ? 2 : 0; A.cg = { z: 0.2, zv: 0, zs: clamp(CATCH.zone * EQ.calc().zone, 0.15, 0.46), auto: EQ.calc().auto, f: 0.3, fv: 0, ft: 0.5, nt: 0.4, pr: CATCH.start, inT: 0, dif: 1 + 0.45 * r + 0.2 * A.depth, mult: streakMult() }; if (TUT.on()) A.cg.easy = true; return; }   // (while learning: the same game, but the bar barely drains and never empties)
       if (A.bit && A.nt - A.bt0 > NUDGE.window && !TUT.on()) failCatch('Too slow, it crumbled away');   // (while learning it waits for you)
       return;
@@ -325,7 +325,7 @@ function updateAct(dt) {
     }
     A.d = Math.max(0, A.t - A.hit);   // digging only starts when the mattock first lands (frame 5 of the east dig); until then you are just winding up
     if (A.d <= 0) return;
-    const strike = () => { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); burst(A.x, A.y, '#b08a58', 3, 26, 0.45, 90, 2); shake(1.6, 0.14); sfx('dig'); };   // each hit of the mattock kicks up dirt and gives the screen a small thump
+    const strike = () => { burst(A.x + rnd(-3, 3), A.y + rnd(-2, 2), '#8a6a44', 6, 38, 0.55, 90, 1); burst(A.x, A.y, '#b08a58', 3, 26, 0.45, 90, 2); shake(1.1, 0.14); sfx('dig'); };   // each hit of the mattock kicks up dirt and gives the screen a small thump
     if (digAnim(A.dir)) { const fr = digFrameE(A); if (fr === 4 && A.lf !== 4) strike(); A.lf = fr; }   // the dig sound and dust happen only as the mattock lands (frame 5 of the animation)
     else { A.fx -= dt; if (A.fx <= 0) { A.fx = 0.22; strike(); } }
     if (A.d >= A.dur) {

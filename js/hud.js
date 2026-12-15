@@ -406,7 +406,7 @@ HUD.click = function (a, p1, p2) {   // returns true when the click was the HUD'
     case 'acctsave': AUTH.push(true).then(() => { if (UI.cur) HUD.p_set(); }); return true;
     case 'discord': openDiscord(); return true;
     case 'fbidea': window.open('suggest.html#' + encodeURIComponent(JSON.stringify(bugInfo())), '_blank'); return true;
-    case 'fblv': { const L = HUD.fbLvN | 0; window.open('suggest.html#' + encodeURIComponent(JSON.stringify(Object.assign(bugInfo(), { title: `Levels ${Math.max(1, L - 4)}-${L}: my thoughts` }))), '_blank'); return true; }
+    case 'fblv': { const L = HUD.fbLvN | 0; window.open('suggest.html#' + encodeURIComponent(JSON.stringify(Object.assign(bugInfo(), { title: `Levels ${Math.max(1, L - 4)}-${L}: my thoughts`, lv: L }))), '_blank'); return true; }
     case 'camtog': S.camZoom = (S.camZoom | 0) ? 0 : 1; saveState(); resize(); HUD.p_set(); sfx('pop'); return true;
     case 'ptgreet': UI.close(); HUD.ptGreet(true); return true;
     case 'fbaskno': return true;

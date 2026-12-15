@@ -371,9 +371,9 @@ function drawChar(e, cx, cy, now) {
   if (wy != null) { g.save(); g.beginPath(); g.rect(-1000, -1000, 3000, 1000 + wy); g.clip(); }   // only what is above the water is drawn normally
   if (anim) {
     const dd = digging ? A.dir : rdig ? rdig[1] : holding.pose.dir, fi = digging ? digFrameE(A) : rdig ? clamp(+rdig[2] | 0, 0, 11) : DIGE.reward[3];
-    { const ds0 = digSprite(dd, fi, e === ME ? null : e.look), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); if (e === ME && S.hiCon) g.drawImage(outlineOf(ds), qx - 1, qy - 1); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy]; }
+    { const ds0 = digSprite(dd, fi, e === ME ? null : e.look), ds = wl ? wetOf(ds0, wl, wh) : ds0, qx = Math.round(e.x - anim.ax - cx), qy = Math.round(e.y - anim.ay - cy); if (e === ME && S.hiCon) g.drawImage(outlineOf(ds), qx - 1, qy - 1); g.drawImage(ds, qx, qy); e._last = [ds, qx, qy, cx, cy, e.x, e.y]; }
     if (digging && A.ph === 'catch' && A.res) { const ob = digObjAt(dd, fi), ic = itemIcon(A.res.id, A.res.tier), ox = Math.round(e.x - anim.ax - cx), oy = Math.round(e.y - anim.ay - cy); if (ob) { g.drawImage(ic, Math.round(ox + ob.x - ic.width / 2), Math.round(oy + ob.y - ic.height / 2)); g.drawImage(digBlob(dd, fi, A.rv || 0), ox, oy); } }   // the find sits under the dirt blob, which is brushed away pixel by pixel
-  } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); if (e === ME && S.hiCon) g.drawImage(outlineOf(spr), qx - 1, qy - 1); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy]; }
+  } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); if (e === ME && S.hiCon) g.drawImage(outlineOf(spr), qx - 1, qy - 1); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy, cx, cy, e.x, e.y]; }
   if (wy != null) {
     g.restore(); const im = e._last;
     if (im) { const wt = waterTint(im[0]), r0 = wy - im[2], H = im[0].height;   // under the surface you are only a dark, bluish shape, fading out with depth (14 Dec: it ran down as a long dark streak, like a shadow)
@@ -506,9 +506,9 @@ function onScreen(o, cx, cy) {   // does any part of this thing show: its pictur
   return x1 > cx - m && x0 < cx + VW + m && y1 > cy - m && y0 < cy + VH + m;
 }
 function render(now) {
-  const sk = SHK.t > 0 ? SHK.a * SHK.t / SHK.d : 0, cx = Math.round(cam.x + (sk ? (Math.random() * 2 - 1) * sk : 0)), cy = Math.round(cam.y + (sk ? (Math.random() * 2 - 1) * sk : 0)), K = DPR * Z;
+  const sk = SHK.t > 0 ? SHK.a * SHK.t / SHK.d : 0, skx = sk ? Math.round((Math.random() * 2 - 1) * sk) : 0, sky = sk ? Math.round((Math.random() * 2 - 1) * sk) : 0, cx = Math.round(cam.x) + skx, cy = Math.round(cam.y) + sky, K = DPR * Z;   /* (15 Dec) the shake moves the whole picture: it used to be taken back out of the ground's offset below, so only the things on separate layers jumped about */
   // the world is drawn on whole native pixels, then the whole scene is slid by the camera's fractional part (in device pixels): the camera glides instead of stepping
-  g.setTransform(K, 0, 0, K, Math.round((cx - cam.x) * K), Math.round((cy - cam.y) * K)); g.imageSmoothingEnabled = false;
+  g.setTransform(K, 0, 0, K, Math.round((cx - skx - cam.x) * K), Math.round((cy - sky - cam.y) * K)); g.imageSmoothingEnabled = false;
   g.fillStyle = W.theme === 'museum' ? '#14161c' : '#2c5a86'; g.fillRect(-2, -2, VW + 4, VH + 4); g.drawImage(W.terrain, -cx, -cy); drawWater(cx, cy, now);   // the animated water over the ground (js/water.js)
   if (fxOn()) fxWater(cx, cy, now);
   drawLockedShade(cx, cy); drawHoles(cx, cy); drawDigMarker(cx, cy, now); drawPrints(cx, cy, Math.min(0.1, Math.max(0, now - (drawPrints.last || now)))); drawPrints.last = now; if (typeof skyGround === 'function') skyGround(cx, cy);   // (birds' shadows: under the trees and people)
