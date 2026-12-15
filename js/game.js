@@ -154,6 +154,11 @@ function joyDrop() { if (joy.id == null) return; if (joy.act) actUp(); joy.id = 
 ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, e => { if (e.pointerId === joy.id && e.target !== inp) joyDrop(); }, true));
 ['touchend', 'touchcancel'].forEach(ev => addEventListener(ev, e => { if (joy.id != null && !e.touches.length) setTimeout(() => { if (joy.id != null) joyDrop(); }, 0); }, true));   // (no finger left on the screen: the stick can't still be held)
 addEventListener('blur', joyDrop); document.addEventListener('visibilitychange', () => { if (document.hidden) joyDrop(); });
+function groundLost() {   /* (15 Dec) iOS can wipe a big canvas while the app sits in the background: the island came back as plain water. Five spots of the ground picture all see-through = it was wiped */
+  const c = W && W.terrain; if (!c || !c.width || EDIT) return false;
+  try { const g = c.g || c.getContext('2d'); let n = 0; for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.3, 0.75], [0.7, 0.7]]) if (g.getImageData(Math.floor(c.width * fx), Math.floor(c.height * fy), 1, 1).data[3] === 0) n++; return n === 5; } catch (e) { return false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { if (!document.hidden && groundLost()) { try { saveState(); } catch (e) { } location.reload(); } }, 400); });   /* (back in the app with the ground gone: reload, from where you were) */
 document.addEventListener('contextmenu', e => e.preventDefault());
 (function () {   // iPhone: no pinch-zoom, no text selection loupe (double-tap zoom is off through touch-action in style.css, which keeps quick taps on buttons working); text fields are left alone
   const isField = t => t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
