@@ -41,12 +41,12 @@ setInterval(() => {
   if (document.hidden || Date.now() - NET.visT < 5000) { NET.inT = Math.max(NET.inT, Date.now() - 1000); return; }   // (hidden, or just back: the clock for being away starts now)
   if (A && A !== NET.aRef) { NET.aRef = A; NET.aT0 = Date.now(); }
   if ((A && Date.now() - NET.aT0 < 90000) || (ME && ME.moving)) NET.inT = Date.now();   /* (an action counts as playing, but not one that has somehow gone on for minutes) */ if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing; so does walking, as a finger held on the joystick sends no new touches)
-const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L), pet: S.petOut || '' });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
+const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L), pet: S.petOut || '', petn: S.petOut && typeof petNameOwn === 'function' ? petNameOwn(S.petOut).replace(/ /g, '_') : '' });   /* (15 Dec) his name: spaces sent as _ (the server keeps only word characters) */   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 const netSelf = n => !!n && n === S.name;   // a copy of you (your own game open elsewhere, or a connection the server has not dropped yet): not shown
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
   if (netSelf(p.name)) { NET.peers.delete(p.id); return null; }
   const o = NET.peers.get(p.id) || { k: 'npc', id: p.id, t: 0, bubble: null, bt: 0, sub: 0 };
-  Object.assign(o, { fk: p.fk || o.fk || '', acct: !!p.acct, name: p.name || 'Digger', look: cleanLook(p.look || {}), pet: p.look && p.look.pet || null, rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
+  Object.assign(o, { fk: p.fk || o.fk || '', acct: !!p.acct, name: p.name || 'Digger', look: cleanLook(p.look || {}), pet: p.look && p.look.pet || null, petN: p.look && p.look.petn || '', rk: p.look && /^\d{1,2}$/.test(p.look.rk) ? +p.look.rk : 0, lv: p.look && /^\d{1,4}$/.test(p.look.lv) ? +p.look.lv : 0, a: p.a || 'island' });
   if (o.x == null) { o.x = p.x; o.y = p.y; } o.seen = performance.now(); o.tx = p.x; o.ty = p.y; o.dir = p.d || 'd'; o.m = !!p.m; o.elev = p.e || 0; o.ac = p.ac || '';
   NET.peers.set(p.id, o); return o;
 }
@@ -78,7 +78,7 @@ NET.handle = function (m) {
     case 'join': netPeer(m.p); return;
     case 'leave': NET.peers.delete(m.id); return;
     case 'mv': if (p) { p.seen = performance.now(); const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
-    case 'look': if (p && netSelf(m.name)) { NET.peers.delete(m.id); return; } if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.pet = m.look && m.look.pet || null; p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
+    case 'look': if (p && netSelf(m.name)) { NET.peers.delete(m.id); return; } if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.pet = m.look && m.look.pet || null; p.petN = m.look && m.look.petn || ''; p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
     case 'emo': if (p && !(typeof FR !== 'undefined' && FR.muted(p.fk))) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'found': if (p && typeof m.item === 'string' && m.item.startsWith('att.') && typeof ATT !== 'undefined' && ATT[m.item.slice(4)] && p.a === AREA && ME) {   /* (15 Dec) someone dug up a broken attachment: same zone rule as finds */
       const zMe = digZoneAt(ME.x, ME.y), zP = digZoneAt(p.x, p.y), near = zMe ? zP === zMe : Math.hypot(p.x - ME.x, p.y - ME.y) < 320; if (near) NET.attLine(p.name, m.item.slice(4)); return; }

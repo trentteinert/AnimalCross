@@ -11,8 +11,8 @@ function petBuy(id) {
   const P = PET_INFO[id]; if (!P) return; S.pets = S.pets || {};
   if (S.pets[id]) { S.petOut = S.petOut === id ? null : id; UI.toast(S.petOut ? P.n + ' is with you' : P.n + ' is resting at home', 'info'); }
   else if ((S.frag | 0) < P.frag) { UI.toast(`${P.n} costs ${P.frag} bone fragments (you have ${S.frag | 0})`, 'info'); sfx('no'); return; }
-  else { S.frag -= P.frag; S.pets[id] = Date.now(); S.petOut = id; UI.banner(P.n + ' is yours!', 'He follows you everywhere. Fran can send him home and back'); sfx('rare'); }
-  saveState(); HUD.drawStats(); UI.openFragShop(true);
+  else { S.frag -= P.frag; S.pets[id] = Date.now(); S.petOut = id; UI.banner(P.n + ' is yours!', 'Give him a name: tap him any time to pet him, rename him or send him home'); sfx('rare'); setTimeout(() => { UI.close(); const pt = PETS.get(ME); if (pt) PETCARD.open(pt, true); }, 2200); }
+  saveState(); HUD.drawStats(); UI.openFragShop(true); if (typeof NET !== 'undefined' && NET.sendLook) NET.sendLook();
 }
 { const tc = UI.taskClick; UI.taskClick = function (a, p, p2) { if (a === 'petbuy') { petBuy(p); return true; } return tc ? tc(a, p, p2) : false; }; }
 const PETS = new Map();   // owner -> pet
@@ -66,11 +66,62 @@ function petGround(p, oe) {   // how high the ground is where he stands: a stair
 function petsDrawList(L, cx, cy) { for (const p of PETS.values()) if ((p.area == null || p.area === AREA) && p.x > cx - 20 && p.x < cx + VW + 20 && p.y > cy - 10 && p.y < cy + VH + 30) L.push(p); }
 function drawPet(p, cx, cy, now) {
   const M = petMeta(p.id); if (!M) return; const still = !p.moving, row = M.rows.indexOf(still ? 'idle' : p.dir), f = !still ? Math.floor(p.t / 0.16) % M.n : npcArtFrame(p.st, now, M.n);   // stopped: his idle (it faces you; idles for the other ways to come)
-  const x = Math.round(p.x - cx), y = Math.round(p.y - cy + pitZ(p.x, p.y) * PIT_U - (p.elev || 0));
+  const hop = p.pat && performance.now() - p.pat < 700 ? Math.round(Math.abs(Math.sin((performance.now() - p.pat) / 700 * Math.PI * 3)) * 3) : 0;   /* (15 Dec) petted: a happy little bounce */
+  const x = Math.round(p.x - cx), y = Math.round(p.y - cy + pitZ(p.x, p.y) * PIT_U - (p.elev || 0)) - hop;
   const sb = Math.round(p.sub || 0);
   if (!sb) { g.fillStyle = 'rgba(30,24,20,0.22)'; g.beginPath(); g.ellipse(x, y - 1, 5, 1.6, 0, 0, Math.PI * 2); g.fill(); }
   g.save(); g.translate(snapDev(p.x - Math.round(p.x)), snapDev(p.y - Math.round(p.y)));   // (between whole pixels like you are, so walking beside you he doesn't shimmer a pixel back and forth)
   if (sb) { g.beginPath(); g.rect(x - M.w, y - M.h - 4, M.w * 2, M.h + 3); g.clip(); }   // (in the water: he sits lower, cut off at the water line)
   g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h + sb, M.w, M.h); g.restore();
   if (sb) { g.fillStyle = 'rgba(235,248,252,0.75)'; const hw = Math.min(5, Math.round(M.w * 0.35)); g.fillRect(x - hw, y - 1, hw * 2, 1); }   // (the water line round him)
+  { const n = petNameOf(p); if (n && (!PETCARD.p || PETCARD.p !== p)) { g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center'; g.globalAlpha = 0.8; g.lineWidth = 1.6; g.strokeStyle = 'rgba(20,16,24,0.85)'; g.strokeText(n, x, y - M.h - 1); g.fillStyle = '#f0e6d2'; g.fillText(n, x, y - M.h - 1); g.restore(); } }   /* (15 Dec) his name, small, over him */
+}
+
+// ---- (15 Dec) his name and his card: tap a pet to see who he is; tap yours to pet him, rename him or send him home ----
+function petNameOwn(id) { const n = S.petNames && S.petNames[id]; return n || (PET_INFO[id] ? PET_INFO[id].n : 'Pet'); }
+function petNameOf(p) {   /* p: a pet; the name its owner gave it (others' come over the network, starred if rude) */
+  const o = [...PETS].find(([, q]) => q === p); if (!o) return ''; const own = o[0];
+  if (own === ME) return petNameOwn(p.id);
+  const n = String(own.petN || '').replace(/_/g, ' ').trim(); if (!n) return PET_INFO[p.id] ? PET_INFO[p.id].n : '';
+  const w = typeof wordCheck === 'function' ? wordCheck(n) : { clean: n }; return w.hate ? (PET_INFO[p.id] ? PET_INFO[p.id].n : '') : w.clean;
+}
+function petNameOk(n) {   /* letters, numbers and spaces, 1 to 12; nothing rude */
+  n = String(n || '').replace(/\s+/g, ' ').trim(); if (!n || n.length > 12 || !/^[A-Za-z0-9 ]+$/.test(n)) return null;
+  const w = typeof wordCheck === 'function' ? wordCheck(n) : { clean: n }; return w.hate || w.clean !== n ? null : n;
+}
+const PETCARD = { el: null, p: null, t: 0 };
+PETCARD.close = function () { const el = PETCARD.el; PETCARD.el = PETCARD.p = null; if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 250); } };
+PETCARD.open = function (p, naming) {
+  PETCARD.close(); const owner = ([...PETS].find(([, q]) => q === p) || [])[0]; if (!owner) return; const mine = owner === ME;
+  const el = document.createElement('div'); el.className = 'petcard px'; PETCARD.el = el; PETCARD.p = p; PETCARD.t = performance.now();
+  const since = mine && S.pets && S.pets[p.id] ? new Date(S.pets[p.id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+  const draw = (edit) => {
+    el.innerHTML = edit
+      ? `<b>Name your dog</b><div class="pcrow"><input id="pcname" maxlength="12" value="${esc(petNameOwn(p.id))}" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="pcb go" data-pc="save">OK</button></div><small id="pcmsg">Up to 12 letters or numbers</small>`
+      : `<b>${esc(petNameOf(p))}</b><small>${mine ? (since ? 'Your dog since ' + since : 'Your dog') : esc(owner.name || 'Someone') + '\'s dog'}</small>` + (mine ? `<div class="pcrow"><button class="pcb go" data-pc="pat">Pet him</button><button class="pcb" data-pc="name">Rename</button><button class="pcb" data-pc="home">Send home</button></div>` : '');
+    if (edit) { const i = el.querySelector('#pcname'); setTimeout(() => { i.focus(); i.select(); }, 60); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') act('save'); }); i.addEventListener('keyup', e => e.stopPropagation()); }
+  };
+  const act = a => {
+    if (a === 'pat') { p.pat = performance.now(); floater(p.x, p.y - 20, '♥', '#ff8aa0', 1.2, 1); sfx('pop'); vib(10); PETCARD.t = performance.now(); }
+    else if (a === 'name') { draw(true); PETCARD.t = performance.now() + 60000; }
+    else if (a === 'save') { const n = petNameOk(el.querySelector('#pcname').value); if (!n) { el.querySelector('#pcmsg').textContent = 'Try another name: letters and numbers only'; sfx('no'); return; }
+      S.petNames = S.petNames || {}; S.petNames[p.id] = n; saveState(); if (typeof NET !== 'undefined' && NET.sendLook) NET.sendLook(); sfx('coin'); draw(false); PETCARD.t = performance.now(); }
+    else if (a === 'home') { S.petOut = null; saveState(); if (typeof NET !== 'undefined' && NET.sendLook) NET.sendLook(); UI.toast(petNameOwn(p.id) + ' is resting at home. Fossil Fran can bring him back', 'info'); PETCARD.close(); }
+  };
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); const b = e.target.closest('[data-pc]'); if (b) { e.preventDefault(); act(b.dataset.pc); } });
+  draw(!!naming); if (naming) PETCARD.t = performance.now() + 60000; document.body.appendChild(el); PETCARD.place(); requestAnimationFrame(() => el.classList.add('in'));
+};
+PETCARD.place = function () {   /* over his head, kept on screen; it goes when he's out of sight or after a while */
+  const el = PETCARD.el, p = PETCARD.p; if (!el || !p) return;
+  if (!PETS.size || ![...PETS.values()].includes(p) || performance.now() - PETCARD.t > 7000) { PETCARD.close(); return; }
+  const r = document.getElementById('game') ? document.getElementById('game').getBoundingClientRect() : { left: 0, top: 0 }, sx = r.left + (p.x - cam.x) * Z, sy = r.top + (p.y - 20 - (p.elev || 0) - cam.y) * Z;
+  const w = el.offsetWidth, h = el.offsetHeight, x = clamp(sx - w / 2, 6, innerWidth - w - 6), y = clamp(sy - h - 10, 6, innerHeight - h - 6);
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--tail', clamp(sx - x, 14, w - 14) + 'px');
+};
+setInterval(() => PETCARD.place(), 50);
+addEventListener('pointerdown', e => { if (PETCARD.el && !PETCARD.el.contains(e.target) && performance.now() - PETCARD.t > 0 && performance.now() - PETCARD.t < 1e5) PETCARD.close(); }, true);
+function tapPet(e) {   /* a tap on a pet: its card */
+  if (UI.isOpen || !PETS.size) return false; const wx = e.clientX / Z + Math.round(cam.x), wy = e.clientY / Z + Math.round(cam.y);
+  const p = [...PETS.values()].filter(q => (q.area == null || q.area === AREA) && Math.abs(q.x - wx) < 10 && wy > q.y - 18 - (q.elev || 0) && wy < q.y + 4).sort((a, b) => Math.hypot(a.x - wx, a.y - 8 - wy) - Math.hypot(b.x - wx, b.y - 8 - wy))[0];
+  if (!p) return false; PETCARD.open(p); sfx('pop'); return true;
 }
