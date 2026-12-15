@@ -205,7 +205,7 @@ function burstLift(x, y) {   // how far a spot is drawn from where it is: down a
   if (Math.abs(x - ME.x) <= 8 && y <= ME.y + 4 && y >= ME.y - 48) return Math.round(pitZ(ME.x, ME.y) * PIT_U) - Math.round(ME.elev || 0);
   const lv = CLIFF_GH ? cliffLevelAt(x, y) : 0; return Math.round(pitZ(x, y) * PIT_U) - (lv > 0 ? CLIFF_HT[lv] : 0);
 }
-function floater(x, y, txt, col) { FL.push({ x, y, txt, col: col || '#fff', t: 0 }); }
+function floater(x, y, txt, col, d) { FL.push({ x, y, txt, col: col || '#fff', t: 0, d: d || 1.3 }); }
 function ripple(x, y, big) { RP.push({ x, y, t: 0, max: big ? 1.1 : 0.9, big }); }
 function doEmote(e) {
   ME.bubble = e; ME.bt = 2.6; sfx('pop'); if (e === 'wave' && !A) ME.wave = { t: 0 };
@@ -247,7 +247,7 @@ function tick(dt) {
   if (ME.moving && !A) { ME.dt = (ME.dt || 0) - dt; if (ME.dt <= 0) { ME.dt = 0.17; const ty = typeAt(ME.x, ME.y); if (ty >= 2 && ty <= 5) burst(ME.x + rnd(-2, 2), ME.y - 1, ty === 2 ? '#ead9ae' : ty === 4 ? '#b58a64' : '#c9cfa4', 1, 12, 0.32, -14, 1, true); } }   // little dust puffs at your feet while you run on land
   tickHoles(dt); tickTrees(dt);
   for (let i = PT.length - 1; i >= 0; i--) { const p = PT[i]; p.life -= dt; if (p.life <= 0) { PT.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
-  for (let i = FL.length - 1; i >= 0; i--) { FL[i].t += dt; if (FL[i].t > 1.3) FL.splice(i, 1); }
+  for (let i = FL.length - 1; i >= 0; i--) { FL[i].t += dt; if (FL[i].t > (FL[i].d || 1.3)) FL.splice(i, 1); }
   for (let i = RP.length - 1; i >= 0; i--) { RP[i].t += dt; if (RP[i].t > RP[i].max) RP.splice(i, 1); }
   // the camera eases toward the player instead of being locked to them (snaps on teleports / first frame)
   const ctx_ = PW <= VW ? (PW - VW) / 2 : clamp(ME.x - VW / 2, 0, Math.max(0, PW - VW)), cty_ = PH <= VH ? (PH - VH) / 2 : clamp(ME.y + pitZ(ME.x, ME.y) * PIT_U - VH / 2 - 10, 0, Math.max(0, PH - VH));   // a room smaller than the screen sits in the middle of it
@@ -620,7 +620,7 @@ function render(now) {
   if (typeof bigBar === 'function') bigBar(cx, cy);   // (a big dig's bar, over everything)
   TUT.drawSay(g, cx, cy);   // (the digger by the fire calling over: js/tutorial.js)
   g.font = 'bold 7px "m6x11", monospace';
-  for (const f of FL) { const u = f.t / 1.3; g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
+  for (const f of FL) { const u = f.t / (f.d || 1.3); g.globalAlpha = 1 - u * u; g.lineWidth = 2.4; g.strokeStyle = 'rgba(20,16,24,0.9)'; g.strokeText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); g.fillStyle = f.col; g.fillText(f.txt, Math.round(f.x - cx), Math.round(f.y - cy - u * 14)); } g.globalAlpha = 1;
   g.textAlign = 'left';
 }
 

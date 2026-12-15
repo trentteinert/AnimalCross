@@ -374,8 +374,23 @@ function showOff(id, tier) {
   HUD.chat(S.name, it.ex ? `is showing off a piece of the ${esc(it.set)}: <i style="color:${col}">${esc(name)}</i>` : `is showing off a <i style="color:${col}">${esc(name)}</i> (${pct}%)`);
   sfx('rare'); burst(ME.x, ME.y - 36, RAR[it.r | 0].c, 10, 50, 0.8, 50, 1); NET.send({ t: 'show', id, tier: tier || 1, pct });
 }
+const EMPTY_LINES = {   /* (15 Dec) what you turn up when there is nothing to find: a few for anywhere, a few for each zone */
+  any: ['Just worms under here. You apologize to them', 'Ants moving house. You let them pass', 'Just dirt and pebbles', 'A beetle waves at you. Nothing else down here', 'Nothing but dirt. It seems proud of itself'],
+  meadows: ['Just grass roots. Smells like summer', 'A ladybug lands on your mattock, then leaves'],
+  shores: ['#CRABS', 'Sand, shells and more sand', 'A hermit crab moved out of this one'],
+  wetlands: ['Ugh, just mud. Lots of mud', 'A tadpole found a new home', 'A frog watches you, unimpressed'],
+  cliffside: ['Just rock. Your arms buzz', 'A lizard darts off into the sun'],
+  deep: ['Old dirt. Very old dirt', 'A worm, this deep? Respect'],
+};
+function emptyLine(x, y) {
+  const z = typeof digZoneAt === 'function' ? digZoneAt(x, y) : null, L = [...EMPTY_LINES.any, ...((z && EMPTY_LINES[z[0]]) || []), ...((z && EMPTY_LINES[z[0]]) || [])];   /* (the zone's own lines twice as likely) */
+  let t = L[Math.floor(Math.random() * L.length)];
+  if (t === emptyLine.last) t = L[Math.floor(Math.random() * L.length)]; emptyLine.last = t;
+  if (t === '#CRABS') { const n = 1 + Math.floor(Math.random() * 5); t = n === 1 ? 'A crab blinks slowly at you' : n + ' crabs blink slowly at you'; }
+  return t;
+}
 function showFind(res, hx, hy) {   // the find is held up over your head with its name and how intact it is
-  if (res.kind === 'dirt') { floater(hx, hy - 8, 'Just dirt and pebbles', '#d8c8a8'); sfx('no'); UI.refresh(); return; }
+  if (res.kind === 'dirt') { floater(hx, hy - 8, emptyLine(hx, hy), '#d8c8a8', 2.6); sfx('no'); UI.refresh(); return; }
   ME.hold = { res, t: 0, dur: res.kind === 'artifact' ? 4 : 2.6 };
   const rr = res.kind === 'artifact' ? ITEM[res.id].r : 0;
   sfx(rr >= 1 ? 'rare' : 'catch'); vib(rr >= 1 ? [20, 40, 30] : 20);
