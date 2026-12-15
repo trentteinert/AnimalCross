@@ -23,3 +23,13 @@ for n, i, bb in cells:
     meta[n] = {'y': y, 'w': w, 'h': h, 'n': len(F)}; y += h
 im = next(F[k][LN['Duck in water']] for k in range(len(F)) if F[k].get(LN['Duck in water']) is not None); im.crop(im.getbbox()).save('assets/props/duck_water.png')   # (13 Dec) a duck floating on the water (js/sky.js duckDraw)
 sheet.save('assets/props/birds.png'); json.dump(meta, open('assets/props/birds.json', 'w')); print(meta)
+# (14 Dec) butterflies: two layers ('Butterfly vertical', '1utterfly horizontal': flying up/down or sideways), wings shut and open in frames 1-2 ->
+# assets/props/butterfly.png: a row each (vertical, horizontal), 2 cells of 2x2, the frames lined up in the row's box (js/critters.js)
+BF = [LN[n] for n in ('Butterfly vertical', '1utterfly horizontal') if n in LN]
+if BF:
+    bsheet = Image.new('RGBA', (4, 2 * len(BF)))
+    for r, i in enumerate(BF):
+        fr = [F[k][i] for k in range(len(F)) if F[k].get(i) is not None and F[k][i].getbbox()][:2]
+        bbs = [f.getbbox() for f in fr]; x0, y0 = min(b[0] for b in bbs), min(b[1] for b in bbs)
+        for c, f in enumerate(fr): bsheet.alpha_composite(f.crop((x0, y0, x0 + 2, y0 + 2)), (c * 2, r * 2))
+    bsheet.save('assets/props/butterfly.png'); print('butterfly', bsheet.size)
