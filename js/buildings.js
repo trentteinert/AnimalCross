@@ -430,7 +430,7 @@ function dockPiece(s) {
   if (P.flat) dockWalls(o);
   W.objs.push(o);
 }
-const DOCK_WL = { planks: 34, boat: 18 };   // (13 Dec) the water line on the dock's posts and the boat's hull, in rows of their pictures: below it they're under water
+const DOCK_WL = { planks: 34, boat: 19 };   /* (14 Dec: the boat rides higher, it looked half sunk) */   // (13 Dec) the water line on the dock's posts and the boat's hull, in rows of their pictures: below it they're under water
 function dockSub(sp, wl) {   // the picture with what's under the water line seen through the water (dark, bluish, see-through), like you when you wade
   if (sp._sub) return sp._sub; const c = mk(sp.width, sp.height); c.g.drawImage(sp, 0, 0, sp.width, wl, 0, 0, sp.width, wl);
   c.g.globalAlpha = 0.4; c.g.drawImage(waterTint(sp), 0, wl, sp.width, sp.height - wl, 0, wl, sp.width, sp.height - wl); c.ax = sp.ax; c.ay = sp.ay; return sp._sub = c;
