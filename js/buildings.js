@@ -199,7 +199,7 @@ function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a
   const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v); if (o.frames) o.frames.forEach(f => f.bulb = sp.bulb);
   if (!GLASS[key]) { const [bx, by] = sp.bulb; GLASS[key] = { col: [255, 214, 140], k: 1.15, r: [[Math.round(bx) - 5, Math.round(by) - 5, 11, 11]], lamp: true }; }
   glassGlow(o, key, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy));
-  const nt = 1 - (typeof SUN === 'number' ? SUN : 1), lit = lampLit(sp); if (lit && nt > 0.05) GLOWQ.push(['lit', lit, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy), nt * 0.7 * g.globalAlpha]);   // (14 Dec) and the post itself lit from its lamp: brightest at the top, fading down to its foot (it stood dark against its own light)
+  const nt = Math.max(DAY_LIT, 1 - (typeof SUN === 'number' ? SUN : 1)), lit = lampLit(sp); if (lit && nt > 0.05) GLOWQ.push(['lit', lit, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy), nt * 0.7 * g.globalAlpha]);   // (14 Dec) and the post itself lit from its lamp: brightest at the top, fading down to its foot (it stood dark against its own light)
 }
 function lampLit(sp) {   // the lamp post's own pixels in the lamp's warm light, strongest at the bulb and fading down the post (once a sprite)
   if (sp._lit !== undefined) return sp._lit; try {
@@ -226,8 +226,9 @@ function glassMask(sp, key) {   // the glass pixels, coloured by the light behin
     if (l < 0.22) continue; o[i] = G.col[0] * (0.45 + 0.55 * l); o[i + 1] = G.col[1] * (0.45 + 0.55 * l); o[i + 2] = G.col[2] * (0.45 + 0.55 * l); o[i + 3] = 255; }   // (the dark frames stay dark)
   c.g.clearRect(0, 0, sp.width, sp.height); c.g.putImageData(out, 0, 0); c._gmin = [0, 0]; return sp[kk] = c;
 }
+const DAY_LIT = 0.2;   /* (15 Dec) windows and lamps keep a little of their light by day */
 function glassGlow(o, key, bx, by) {   // at night only (it fades in through dusk)
-  const G = GLASS[key], night = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (!G || night < 0.02 || !o.spr) return;
+  const G = GLASS[key], night = Math.max(DAY_LIT, clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1)); if (!G || night < 0.02 || !o.spr) return;
   const m = glassMask(o.spr, key); if (!m) return; const k = night * (G.k || 1), a0 = g.globalAlpha;
   GLOWQ.push(['glass', m, bx, by, k * 0.2 * a0]); drawGlow(m, bx, by, k * 0.5);   /* (12 Dec: softer, it was a bit much) */
   if (G.lamp && GLOW_CFG.pool > 0) GLOWQ.push(['pool', bx + o.spr.bulb[0], by + o.spr.ay - 6, 20, k * 0.6, G.col.join(','), 1]);   // (round: a whole ellipse, not cut off at the top like a sign's)   // (a lamp: a round pool at its foot, under the light)
@@ -337,7 +338,7 @@ function drawBldg(o, cx, cy, now) {
   }
   if (o.fade <= 0.01) return; if (o.fade < 1) g.globalAlpha = o.fade;
   g.drawImage(s, bx, by);
-  if (s.lit) { const nk = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (nk > 0.01) { const a1 = g.globalAlpha; g.globalAlpha = a1 * nk; g.drawImage(s.lit, bx, by); g.globalAlpha = a1; } }   // (13 Dec) at night, as the windows light up: the awning's shadow on them fades away (same fade as glassGlow)
+  if (s.lit) { const nk = Math.max(DAY_LIT, clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1)); if (nk > 0.01) { const a1 = g.globalAlpha; g.globalAlpha = a1 * nk; g.drawImage(s.lit, bx, by); g.globalAlpha = a1; } }   // (13 Dec) at night, as the windows light up: the awning's shadow on them fades away (same fade as glassGlow)
   if (lit) g.drawImage(s.neon, bx, by); if (mf) g.drawImage(mf, bx, by);
   glassGlow(o, 'bldg_' + o.v, bx, by);
   try { windowShine(o, s, bx, by); } catch (e) { }
