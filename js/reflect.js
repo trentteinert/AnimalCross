@@ -23,7 +23,7 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
       top = Math.min(top, fy); bot = Math.max(bot, fy + wl - s0 + 2); continue; }
     if (o.k === 'dprop' && typeof DOCK_PIECES !== 'undefined' && DOCK_PIECES[o.v] && DOCK_PIECES[o.v].flat) continue;
     let im, ix, iy;
-    if ((o === ME || o.k === 'npc') && o._last) { if (o === ME && (ME.elev || 0) > 0.5) continue; if (!((o === ME ? ME.sub : o.sub) > 0.03)) continue; [im, ix, iy] = o._last; ix += dx; iy += dy; }   // (14 Dec: people only once they're in the water: standing on the shore their reflection read as a long shadow)
+    if ((o === ME || o.k === 'npc') && o._last) { if (o === ME && (ME.elev || 0) > 0.5) continue; [im, ix, iy] = o._last; ix += dx; iy += dy; }   // (on the shore too: wherever the reflection falls on water)
     else if (o.spr && o.spr.width > 3 && o.spr.ax != null) { im = o.spr; ix = Math.round(o.x - o.spr.ax - cx); iy = Math.round(o.y - o.spr.ay - cy); }
     else continue;
     if (!im || !im.width || ix > VW + 8 || ix + im.width < -8) continue;
