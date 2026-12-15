@@ -74,6 +74,8 @@ function drawPet(p, cx, cy, now) {
   if (sb) { g.beginPath(); g.rect(x - M.w, y - M.h - 4, M.w * 2, M.h + 3); g.clip(); }   // (in the water: he sits lower, cut off at the water line)
   g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h + sb, M.w, M.h); g.restore();
   if (sb) { g.fillStyle = 'rgba(235,248,252,0.75)'; const hw = Math.min(5, Math.round(M.w * 0.35)); g.fillRect(x - hw, y - 1, hw * 2, 1); }   // (the water line round him)
+  { const hk = p.pat ? (performance.now() - p.pat) / 1300 : 1, hi = typeof ASSET !== 'undefined' && ASSET.img && ASSET.img.e_heart;   /* (15 Dec) petted: Trenton's heart emoji floats up off him */
+    if (hk < 1 && hi) { g.save(); g.globalAlpha = hk < 0.7 ? 1 : (1 - hk) / 0.3; g.drawImage(hi, Math.round(x - hi.width / 2), Math.round(y - M.h - 6 - hi.height - hk * 10)); g.restore(); } }
   { const n = petNameOf(p); if (n && (!PETCARD.p || PETCARD.p !== p)) { g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center'; g.globalAlpha = 0.8; g.lineWidth = 1.6; g.strokeStyle = 'rgba(20,16,24,0.85)'; g.strokeText(n, x, y - M.h - 1); g.fillStyle = '#f0e6d2'; g.fillText(n, x, y - M.h - 1); g.restore(); } }   /* (15 Dec) his name, small, over him */
 }
 
@@ -102,7 +104,7 @@ PETCARD.open = function (p, naming) {
     if (edit) { const i = el.querySelector('#pcname'); setTimeout(() => { i.focus(); i.select(); }, 60); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') act('save'); }); i.addEventListener('keyup', e => e.stopPropagation()); }
   };
   const act = a => {
-    if (a === 'pat') { p.pat = performance.now(); floater(p.x, p.y - 20, '♥', '#ff8aa0', 1.2, 1); sfx('pop'); vib(10); PETCARD.close(); }   /* (15 Dec: the card closes, so you see him bounce and the heart) */
+    if (a === 'pat') { p.pat = performance.now(); sfx('pop'); vib(10); PETCARD.close(); }   /* (15 Dec: the card closes, so you see him bounce and the heart) */
     else if (a === 'name') { draw(true); PETCARD.t = performance.now() + 60000; }
     else if (a === 'save') { const n = petNameOk(el.querySelector('#pcname').value); if (!n) { el.querySelector('#pcmsg').textContent = 'Try another name: letters and numbers only'; sfx('no'); return; }
       S.petNames = S.petNames || {}; S.petNames[p.id] = n; saveState(); if (typeof NET !== 'undefined' && NET.sendLook) NET.sendLook(); sfx('coin'); draw(false); PETCARD.t = performance.now(); }
