@@ -15,6 +15,8 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
   const dx = (RFL.cx == null ? cx : RFL.cx) - cx, dy = (RFL.cy == null ? cy : RFL.cy) - cy;   // (people's pictures were placed against last frame's camera)
   let top = 1e9, bot = -1e9;
   for (const o of LORD) {
+    const brg = (o === ME || o.k === 'npc' || o.k === 'pet') && (o.elev || 0) > 0.5 && typeof BRIDGES !== 'undefined' ? BRIDGES.find(b => o.x >= b.x0 && o.x <= b.x1 && o.y >= b.y0 && o.y <= b.y1) : null;   /* (15 Dec) up on a bridge: mirrored about the water at the bridge's foot */
+    if (brg && o._last) { const [im, lx, ly] = o._last; if (!im) continue; const ix = lx + dx, iy = ly + dy, fy = brg.y1 - cy; R.setTransform(1, 0, 0, -1, cx - x0, cy - y0 + 2 * fy); R.drawImage(im, ix, iy); top = Math.min(top, fy); bot = Math.max(bot, fy + (fy - iy) + 2); continue; }
     if (!o || RFL_SKIP.has(o.k) || o.crown || (o.elev || 0) > 0.5 || (o.lv | 0) > 0) continue;
     if (o.k === 'dprop' && typeof DOCK_WL !== 'undefined' && DOCK_WL[o.v] && o.spr && o.spr.ax != null) {   // (14 Dec) the dock and the boat stand in the water: mirrored at their own water line. Of the dock only its front edge and posts
       const sp = o.spr, wl = DOCK_WL[o.v], s0 = DOCK_PIECES[o.v] && DOCK_PIECES[o.v].flat ? Math.max(0, wl - 6) : 0, ix = Math.round(o.x - sp.ax - cx), iy = Math.round(o.y - sp.ay - cy), fy = iy + wl;   // show: a flat deck seen from above has no reflection
@@ -42,10 +44,10 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
   R.globalCompositeOperation = 'destination-in'; R.drawImage(WATER.cv, 0, 0);   // only on the water
   R.globalCompositeOperation = 'source-atop'; R.fillStyle = 'rgba(70,122,138,0.5)';   /* (lighter: a reflection, not a shadow) */ R.fillRect(0, 0, w, h);   // the water's colour in it
   const tc = typeof nightTint === 'function' && FEATURES.light ? nightTint() : null;
-  if (tc) { const dk = clamp(1 - (tc[0] + tc[1] + tc[2]) / 765, 0, 0.85); if (dk > 0.02) { R.fillStyle = `rgba(8,14,30,${dk})`; R.fillRect(0, 0, w, h); } }   // (dark with the night)
+  if (tc) { const dk = clamp(1 - (tc[0] + tc[1] + tc[2]) / 765, 0, 0.85) * 0.45;   /* (15 Dec: less: at night they all but vanished) */ if (dk > 0.02) { R.fillStyle = `rgba(8,14,30,${dk})`; R.fillRect(0, 0, w, h); } }   // (dark with the night)
   R.globalCompositeOperation = 'source-over';
   const ry0 = clamp(Math.floor(top - (y0 - cy)), 0, h), ry1 = clamp(Math.ceil(bot - (y0 - cy)), 0, h), ox = x0 - cx, oy = y0 - cy;
-  g.save(); g.globalAlpha = 0.22;   /* (14 Dec: subtler) */
+  g.save(); g.globalAlpha = 0.28;   /* (14 Dec: subtler) */
   for (let py = ry0; py < ry1; py += 2) {   // the rows in pairs, each nudged sideways by the waves (whole pixels)
     const wy = y0 + py, off = Math.round(Math.sin(wy * 0.42 + now * 2.6) * 0.7 + Math.sin(wy * 0.13 - now * 1.3) * 0.5);
     g.drawImage(RFL.c, 0, py, w, Math.min(2, ry1 - py), ox + off, oy + py, w, Math.min(2, ry1 - py));
