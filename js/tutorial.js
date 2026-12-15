@@ -69,7 +69,7 @@ TUT.say = function () {   // what the digger by the fire calls out right now (a 
   return null;
 };
 const TOM_IDLE = ['Pirates. I reckon it was pirates.', 'Ancient? Oh, easily two hundred years. Maybe three.', 'I studied this, you know. Some of it.', 'Back again? Find anything I\'d have found?'];   /* (15 Dec) Tutor Tom, after the tutorial: wild, confident guesses */
-TUT.idleSay = function () { if (TUT.active() || W.theme === 'museum' || EDIT) return null; const t = Math.floor(performance.now() / 9000); return t % 3 === 2 ? null : TOM_IDLE[Math.floor(t / 3) % TOM_IDLE.length]; };
+TUT.idleSay = function () { if (TUT.active() || W.theme === 'museum' || EDIT || UI.isOpen) return null; const t = Math.floor(performance.now() / 9000); return t % 3 === 2 ? null : TOM_IDLE[Math.floor(t / 3) % TOM_IDLE.length]; };
 TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire (js/game.js, with the name tags)
   const txt = (TUT.active() && TUT.say()) || TUT.idleSay(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return; if (!TUT.metT) TUT.metT = performance.now();
   g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
@@ -79,7 +79,8 @@ TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire
   g.fillStyle = '#2a1c1c'; g.fillRect(x - 1, by + bh + 1, 2, 2); g.fillStyle = '#f5e9cf'; g.fillRect(x - 1, by + bh, 2, 2); g.fillStyle = '#2a1c1c'; lines.forEach((l, i) => g.fillText(l, bx + (bw >> 1), by + 7 + i * 7)); g.restore();   /* (the text centred in the box, wherever the box is pushed to stay on screen) */
 };
 TUT.pickTarget = function (px, py, consider) {   // the crate's tools, to tap (the action button) while you have none
-  if (!TUT.noTools() || W.theme === 'museum') return; const c = dockObj('crate'); if (!c) return; consider('pickup', c, c.x, c.y - 6, Math.hypot(px - c.x, py - c.y), 28, -6);
+  if (W.theme === 'museum') return; const tm = dockObj('sitter'); if (tm && !TUT.noTools()) consider('tom', tm, tm.x, tm.y - 6, Math.hypot(px - tm.x, py - tm.y), 26, -4);   /* (15 Dec) Tutor Tom, by the fire: talk to him like anyone else */
+  if (!TUT.noTools()) return; const c = dockObj('crate'); if (!c) return; consider('pickup', c, c.x, c.y - 6, Math.hypot(px - c.x, py - c.y), 28, -6);
 };
 TUT.take = function () {   // tapped: the mattock and brush are yours
   if (!TUT.noTools()) return; S.intro = 2; saveState(); sfx('rare'); UI.toast('Got a Stone Mattock and a Brush!', 'gold'); if (typeof HUD !== 'undefined' && HUD.tipFlash) HUD.tipFlash('Tap the ground to dig');

@@ -124,6 +124,7 @@ function targetInfo(t) {
   if (t.kind === 'pickup') return { icon: 'mattock0', hint: 'Press to pick up the mattock and brush' };
   if (t.kind === 'gear') return { icon: 'bag', hint: 'Press to browse equipment' };
   if (t.kind === 'phone') return { icon: 'bag', hint: 'Press to talk' };
+  if (t.kind === 'tom') return { icon: 'bag', hint: 'Press to talk to Tom' };
   if (t.kind === 'ward') return { icon: 'bag', hint: 'Press to browse the wardrobe' };
   if (t.kind === 'furnace') { const fi = furnaceInfo(); return { icon: STATION.furnace.icon, hint: fi.st === 'ready' ? 'Press to take the bar' : fi.st === 'idle' ? STATION.furnace.hint : 'Smelting…' }; }
   if (t.kind === 'bench') return { icon: 'mattock' + (S.gear.mattock | 0), hint: 'Press to use the workbench' };
@@ -156,7 +157,7 @@ function findTarget() {
   if (A || UI.isOpen) return null;
   const px = ME.x, py = ME.y, fv = DV[ME.dir]; let best = null;
   const consider = (kind, ref, x, y, dist, range, bias, more) => {   // more: extra fields for the target (a shop desk: which shopkeeper, where the hand points)
-    if (dist > range || (TUT.on() && kind !== 'dig' && kind !== 'pickup') || (kind === 'dig' && TUT.noTools && TUT.noTools())) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
+    if (dist > range || (TUT.on() && kind !== 'dig' && kind !== 'pickup' && kind !== 'tom') || (kind === 'dig' && TUT.noTools && TUT.noTools())) return; const dx = x - px, dy = y - py, d = Math.hypot(dx, dy) || 1;   // (during the first digs only digging counts)
     const sc = dist - (dx / d * fv[0] + dy / d * fv[1]) * 5 + (bias || 0);
     if (!best || sc < best.sc) best = Object.assign({ kind, ref, sc, dist, dir: dirOf(dx, dy) }, more);
   };
@@ -264,6 +265,7 @@ function startAction() {
   if (t.kind === 'well') { held = false; wellUse(); return; }
   if (t.kind === 'pickup') { held = false; TUT.take(); return; }
   if (t.kind === 'gear') { held = false; UI.openEquip(); return; }   /* (15 Dec) Matt asks about a broken attachment in his window now (js/dialog.js TREES.Matt.brk) */   // (Matt fixes a broken attachment you bring him first: js/gear.js)
+  if (t.kind === 'tom') { held = false; UI.openChat('Tom', 'Tutor Tom'); sfx('pop'); return; }
   if (t.kind === 'phone') { held = false; UI.openChat('Remy', "Kudo's Thrift"); sfx('pop'); return; }   // (the one on the chair in the back of the thrift shop, on his phone: only a word or two)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }

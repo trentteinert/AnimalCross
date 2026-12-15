@@ -20,6 +20,7 @@ function faceCut(img, sx, sy, w, h, dy) {   // dy: up or down from the head's to
 }
 const _keeperFace = keeperFace;
 keeperFace = function (who) { const k = KEEPERS[who];
+  if (who === 'Tom' && !k.face && typeof dockObj === 'function') { const o = dockObj('sitter'), sp = o && o.spr; if (sp && sp.width) try { k.face = faceCut(sp, 0, 0, sp.width, sp.height); } catch (e) { } }   /* (Tutor Tom: from his own sprite by the fire) */
   if (k && k.part && !k.face) { try { const [b, tag, f, dy] = k.part, im = ASSET.img['bl_' + b + '_parts'], pr = BL.meta.b[b].parts.filter(q => q[6] === tag).sort((p, q) => q[3] - p[3])[0]; if (im && pr) k.face = faceCut(im, pr[4] + Math.min(f | 0, pr[5] - 1) * (pr[2] + 1), 0, pr[2], pr[3], dy); } catch (e) { } }
   if (k && k.img) { if (k.imgFace) return k.imgFace; if (!k.imgEl) { k.imgEl = new Image(); k.imgEl.onload = () => { if (UI.isOpen && WIN.redraw) WIN.redraw(); }; k.imgEl.src = k.img; } if (k.imgEl.complete && k.imgEl.naturalWidth) return k.imgFace = faceCut(k.imgEl, 0, 0, k.imgEl.naturalWidth, k.imgEl.naturalHeight); }   // (its own cache: the generated face may already sit in k.face)
   if (k && k.art && typeof npcArtOk === 'function' && npcArtOk(k.art)) { if (!k.face) { const M = NPCART.meta[k.art], f = Math.min(k.artFr | 0, M.n - 1); k.face = faceCut(NPCART.img[k.art], f * M.w, 0, M.w, M.h); } return k.face; }

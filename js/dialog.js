@@ -45,6 +45,13 @@ const TREES = {
     work: { say: 'Technically. Kudo pays me in snacks.', opts: [['Good snacks?', 'snack'], BACK] },
     snack: { say: 'Mid. Don\'t tell Kudo that either.', opts: [['Bye', 'bye'], BACK] },
   },
+  Tom: {
+    start: [['What\'s all this?', 'what'], ['Any tips?', 'tips'], ['You studied?', 'study']],
+    what: { say: 'Digmere! Quiet little place, till someone found something by the bins. Now look at it. Boats every day.', opts: [['Who found it?', 'who'], BACK] },
+    who: { say: 'Couldn\'t say. Well, I could. But Bits does the talking in that shop.', opts: [BACK] },
+    tips: { say: 'Dig everywhere. Brush gently. Take the good stuff to the museum, sell the spares to Bits. Simple. I\'d do it myself, but the fire needs me.', opts: [BACK] },
+    study: { say: 'Archaeology. Two whole years. I know all the basics, and most of the rest. The curator might know a bit more. A bit.', opts: [BACK] },
+  },
   Fran: {
     start: [['Bone shards?', 'shards'], ['The T-Rex?', 'trex'], ['Your shop?', 'shop']],
     shards: { say: 'Big digs turn them up. The ground rumbles, you dig the four corners, and with a bit of luck there\'s a fragment in there.', opts: [['Where?', 'where'], BACK] },
