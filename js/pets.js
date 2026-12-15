@@ -75,7 +75,7 @@ function drawPet(p, cx, cy, now) {
   g.drawImage(PET_IMG[p.id], f * M.w, row * M.h, M.w, M.h, x - M.w / 2, y - M.h + sb, M.w, M.h); g.restore();
   if (sb) { g.fillStyle = 'rgba(235,248,252,0.75)'; const hw = Math.min(5, Math.round(M.w * 0.35)); g.fillRect(x - hw, y - 1, hw * 2, 1); }   // (the water line round him)
   { const hk = p.pat ? (performance.now() - p.pat) / 1300 : 1, hi = typeof ASSET !== 'undefined' && ASSET.img && ASSET.img.e_heart;   /* (15 Dec) petted: Trenton's heart emoji floats up off him */
-    if (hk < 1 && hi) { g.save(); g.globalAlpha = hk < 0.7 ? 1 : (1 - hk) / 0.3; g.drawImage(hi, Math.round(x - hi.width / 2), Math.round(y - M.h - 6 - hi.height - hk * 10)); g.restore(); } }
+    if (hk < 1 && hi) { g.save(); g.globalAlpha = hk < 0.7 ? 1 : (1 - hk) / 0.3; const hw = 8;   /* (15 Dec: smaller than yours: 8 px, not 12) */ g.imageSmoothingEnabled = false; g.drawImage(hi, Math.round(x - hw / 2), Math.round(y - M.h - 4 - hw - hk * 8), hw, hw); g.restore(); } }
   { const n = petNameOf(p); if (n && (!PETCARD.p || PETCARD.p !== p)) { g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center'; g.globalAlpha = 0.8; g.lineWidth = 1.6; g.strokeStyle = 'rgba(20,16,24,0.85)'; g.strokeText(n, x, y - M.h - 1); g.fillStyle = '#f0e6d2'; g.fillText(n, x, y - M.h - 1); g.restore(); } }   /* (15 Dec) his name, small, over him */
 }
 
