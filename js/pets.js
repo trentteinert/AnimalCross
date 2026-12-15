@@ -102,7 +102,7 @@ PETCARD.open = function (p, naming) {
     if (edit) { const i = el.querySelector('#pcname'); setTimeout(() => { i.focus(); i.select(); }, 60); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') act('save'); }); i.addEventListener('keyup', e => e.stopPropagation()); }
   };
   const act = a => {
-    if (a === 'pat') { p.pat = performance.now(); floater(p.x, p.y - 20, '♥', '#ff8aa0', 1.2, 1); sfx('pop'); vib(10); PETCARD.t = performance.now(); }
+    if (a === 'pat') { p.pat = performance.now(); floater(p.x, p.y - 20, '♥', '#ff8aa0', 1.2, 1); sfx('pop'); vib(10); PETCARD.close(); }   /* (15 Dec: the card closes, so you see him bounce and the heart) */
     else if (a === 'name') { draw(true); PETCARD.t = performance.now() + 60000; }
     else if (a === 'save') { const n = petNameOk(el.querySelector('#pcname').value); if (!n) { el.querySelector('#pcmsg').textContent = 'Try another name: letters and numbers only'; sfx('no'); return; }
       S.petNames = S.petNames || {}; S.petNames[p.id] = n; saveState(); if (typeof NET !== 'undefined' && NET.sendLook) NET.sendLook(); sfx('coin'); draw(false); PETCARD.t = performance.now(); }
