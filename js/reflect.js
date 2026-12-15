@@ -4,8 +4,8 @@
 // under the grass and cliffs that hang over it, from last frame's list of things standing (LORD, js/light.js). At night it darkens with the light.
 const RFL = { c: null, g: null, on: true };
 const RFL_SKIP = new Set(['leaf', 'hole', 'holeA', 'tip', 'cstairtop', 'bpart', 'rope', 'sign', 'flower', 'grass', 'pebble']);
-function rflNearWater(x, y, wd) {   // water just below its feet (or under them: wading, the boat)
-  for (const k of [1, 4, 8, 12]) for (const ox of [0, -wd * 0.35, wd * 0.35]) if (isWater(x + ox, y + k)) return true;
+function rflNearWater(x, y, wd, ht) {   // any water where its reflection would fall: from its feet down as far as it is tall (14 Dec: it only looked 12 px down, so walking towards the water your reflection popped in whole)
+  for (let k = 1; k <= ht + 2; k += 3) for (const ox of [0, -wd * 0.35, wd * 0.35]) if (isWater(x + ox, y + k)) return true;
   return false;
 }
 function waterReflect(cx, cy, now, x0, y0, w, h) {
@@ -29,7 +29,7 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
     if (!im || !im.width || ix > VW + 8 || ix + im.width < -8) continue;
     const sb = o === ME ? ME.sub || 0 : (o.k === 'npc' ? o.sub || 0 : 0), fy = Math.round(o.y - cy - (sb > 0.03 && typeof WADE_MAX !== 'undefined' ? WADE_MAX * sb : 0)); if (fy > VH + 4 || fy + im.height < -4) continue;   // (wading or swimming: the water line on them, and only what is above it)
     const sh = Math.min(im.height, fy - iy); if (sh <= 0) continue;
-    if (!rflNearWater(o.x, o.y, im.width)) continue;
+    if (!rflNearWater(o.x, o.y, im.width, Math.min(im.height, o.y - cy - iy + 2))) continue;
     R.setTransform(1, 0, 0, -1, cx - x0, cy - y0 + 2 * fy); R.drawImage(im, 0, 0, im.width, sh, ix, iy, im.width, sh);   // (flipped about its feet: a point y above them lands as far below)
     top = Math.min(top, fy); bot = Math.max(bot, fy + sh + 2);
   }
