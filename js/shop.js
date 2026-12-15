@@ -57,7 +57,7 @@ UI.renderShop = function (tab) {
   if (tab === 'sell') {
     rows = S.arts.map((a, i) => ({ a, i })).sort((p, q) => sellArt(q.a) - sellArt(p.a)).map(({ a, i }) => { const st = typeof donState === 'function' ? donState(a) : 'have';
       const need = st === 'fresh', ask = UI.sellAsk === i;   // the museum still needs it: marked out, and selling takes a second tap
-      return { pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub: need ? `${a.pct}% intact · Museum needs this!` : `${a.pct}% intact${st === 'swap' ? ' · better than the museum\'s' : ''}`, warn: st === 'swap', need,
+      return { long: ITEM[a.id] && ITEM[a.id].desc ? esc(ITEM[a.id].desc) + (need ? ' The museum still needs this one: give it to the curator instead for kudos.' : '') : null, pic: clogPic(a.id, a.tier, 12), name: esc(nameOf(a)), sub: need ? `${a.pct}% intact · Museum needs this!` : `${a.pct}% intact${st === 'swap' ? ' · better than the museum\'s' : ''}`, warn: st === 'swap', need,
         btn: ask ? { label: 'Sell?', act: 'shopsell:a' + i, cls: 'bad' } : { label: coin(sellArt(a)), act: need ? 'shopask:' + i : 'shopsell:a' + i } }; })
       .sort((p, q) => (q.need ? 1 : 0) - (p.need ? 1 : 0));
     if (SALVAGE_ON) Object.keys(SELL_MAT).filter(id => (S.mats[id] | 0) > 0).forEach(id => rows.push({ pic: clogPic(id, 0, 12), name: esc(ITEM[id].name), sub: '×' + S.mats[id], btn: { label: coin(SELL_MAT[id]), act: 'shopsell:m' + id } }));
@@ -82,7 +82,7 @@ UI.listWin = function (type, o) {
   UI.lwLast = [type, o];
   o.rows.forEach((r, k) => {   // (14 Dec) a row whose line under its name doesn't fit: tap it and it opens like a drop-down with the whole text (as achievements and tasks do; which ones overflow: after drawing, below)
     if ((r.act && !r._lw) || !r.sub || (r.more && !r._lw)) return; const id = type + ':' + k + ':' + String(r.name).replace(/<[^>]*>/g, '').slice(0, 30); r._lw = id;
-    if (UI.lwOpen === id) { const txt = String(r.sub).replace(/<[^>]*>/g, ''); r.act = 'lwx:' + encodeURIComponent(id); r.on = true; r.more = r.sub; r.moreH = 5 + 5 * Math.ceil(txt.length / 50); } else { r.act = null; r.on = false; r.more = null; } });
+    if (UI.lwOpen === id) { const full = r.long || r.sub, txt = String(full).replace(/<[^>]*>/g, ''); r.act = 'lwx:' + encodeURIComponent(id); r.on = true; r.more = full; r.moreH = 6 + 6.5 * Math.ceil(txt.length / 40); } else { r.act = null; r.on = false; r.more = null; } });
   const rows = o.rows, foot = o.foot, tabs = o.tabs || [], tk = o.talk ? talkH(o.talk) + 4 : 0, top = (tabs.length ? 30 : 20) + tk;
   const sz = HUD.comSize(), W = sz.W, fit = Math.max(2, o.fit || rows.length), fh = foot || o.footSpace ? 15 : 0, nh = o.noteH || 0,
     want = Math.max(2, Math.min(fit, o.vis || (LIST_SHOPS.has(type) ? 4 : fit))), roomRows = Math.max(2, Math.floor((sz.H + tk - 7 - top - 4 - fh - nh) / 22)),
@@ -106,7 +106,7 @@ UI.listWin = function (type, o) {
   UI.open(type, h); const sh = document.querySelector('#modal .sheet'); if (sh) { sh.classList.remove('win', 'bpk', 'com'); sh.classList.add('clog', 'shop2'); sh.style.width = `calc(var(--cu)*${W})`; sh.style.height = `calc(var(--cu)*${H})`; }
   const sc2 = document.querySelector('#modal .srows'); if (sc2 && sc2.scrollTop !== keep) sc2.scrollTop = keep;   // (a new tab starts at its top; the same list keeps its place as you sell)
   { const els = document.querySelectorAll('#modal .srows .stx'); rows.forEach((r, k) => { const el = els[k], sm = el && el.querySelector('small'); if (!r._lw || !el || r.act) return;
-    if (sm && sm.scrollWidth > sm.clientWidth + 1) { el.dataset.act = 'lwx:' + encodeURIComponent(r._lw); el.setAttribute('role', 'button'); el.classList.add('lwx'); const pic = el.previousElementSibling; if (pic && pic.classList.contains('sslot') && !pic.dataset.act) pic.dataset.act = el.dataset.act; } }); }
+    if (sm && (r.long || sm.scrollWidth > sm.clientWidth + 1)) {   /* (15 Dec) a row with more to say (r.long), or whose line is cut off, opens */ el.dataset.act = 'lwx:' + encodeURIComponent(r._lw); el.setAttribute('role', 'button'); el.classList.add('lwx'); const pic = el.previousElementSibling; if (pic && pic.classList.contains('sslot') && !pic.dataset.act) pic.dataset.act = el.dataset.act; } }); }
 };
 UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: just the talk box (tap it for their next line)
   const t = keeperTalk(who); if (!t) return; const sz = HUD.comSize(), W = sz.W, pw = W - 14, H = 18 + talkH(t) + 7;
@@ -116,7 +116,7 @@ UI.openChat = function (who, title) {   // a shopkeeper with nothing to sell: ju
 };
 function bagRow() {   // the next backpack: buy it, then the upgrade takes its place (sold by Matt: js/equip.js)
   const owned = S.bag | 0, i = Math.min(owned, BAGS.length - 1), b = BAGS[i];
-  return { pic: uPic('backpack'), name: owned > i ? 'Backpack (fully upgraded)' : i ? 'Upgrade Backpack' : esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
+  return { long: 'A bigger backpack carries more finds, so you can keep digging longer before heading back to town to sell.', pic: uPic('backpack'), name: owned > i ? 'Backpack (fully upgraded)' : i ? 'Upgrade Backpack' : esc(b.n), sub: `${esc(b.d)} (${BAG_BASE + BAGS.slice(0, i + 1).reduce((a, x) => a + x.add, 0)} in all)`,
     btn: i < owned ? { label: 'Owned', dis: true, w: 27 } : { label: coin(b.cost), act: 'shopbuy:bag', dis: S.coins < b.cost, w: 27 } };
 }
 function shopSellAll() { const sp = spareArts(); if (!sp.length) { sfx('no'); return; } let gain = 0; sp.sort((p, q) => q.i - p.i).forEach(q => { gain += sellArt(q.a); S.arts.splice(q.i, 1); }); S.coins += gain; sfx('coin'); UI.toast('Sold ' + sp.length + ' for +' + gain + ' coins', 'gold'); if (typeof TASKS !== 'undefined') TASKS.ev('sell', { n: sp.length }); UI.refresh(); }

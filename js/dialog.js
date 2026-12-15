@@ -16,7 +16,7 @@ const TREES = {
   },
   Bob: {
     start: [['A bigger bag?', 'bag'], ['Coffee?', 'coffee'], ['How\'s Bits?', 'bits']],
-    bag: { say: 'More slots, fewer trips back to town. Every digger upgrades sooner or later.', opts: [BACK] },
+    bag: { say: 'Matt sells the backpacks now, over at Mattocks \'n More. More slots, fewer trips back to town.', opts: [BACK] },
     coffee: { say: 'A coffee puts a spring in your step. A lunch pack keeps your hands steady, so your finds come up cleaner.', opts: [['Which is better?', 'better'], BACK] },
     better: { say: 'Both. Obviously both.', opts: [BACK] },
     bits: { say: 'He acts tough. He cried at the museum\'s last opening. Big happy tears.', opts: [BACK] },

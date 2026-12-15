@@ -66,12 +66,13 @@ function utilRows() {
   const rows = [];
   for (const k in CONT) {
     const C = CONT[k], c = contState(k), slots = contSlots(k), bt = boostTxt(C.b);
-    if (!c.lv) { rows.push({ pic: uPic(C.icon), name: C.n, sub: `${bt} · 1 free ${C.item}`, btn: { label: coin(C.cost), act: 'ubuy:' + k, dis: S.coins < C.cost } }); continue; }
+    const lng = k === 'lunch' ? `Holds lunch packs. Each one lasts ${C.mins} minutes and your finds come up ${C.b.pres}% more intact. Comes with one free pack; Bob refills it, and an upgrade holds more packs, eaten one after another.` : `Holds coffee. Each cup lasts ${C.mins} minutes and you walk ${C.b.speed}% faster. Comes with one free cup; Bob refills it, and an upgrade holds more cups, drunk one after another.`;
+    if (!c.lv) { rows.push({ long: lng, pic: uPic(C.icon), name: C.n, sub: `${bt} · 1 free ${C.item}`, btn: { label: coin(C.cost), act: 'ubuy:' + k, dis: S.coins < C.cost } }); continue; }
     const cost = refillCost(k);
-    rows.push({ pic: uPic(C.fill), name: `Refill ${C.n} (${plural(slots, 'slot')})`, warn: !cost,
+    rows.push({ long: lng, pic: uPic(C.fill), name: `Refill ${C.n} (${plural(slots, 'slot')})`, warn: !cost,
       sub: cost ? `${plural(slots, C.item)}, ${C.mins} min: ${boostTxt(mulB(C.b, slots)).toLowerCase()}` : `Full · ${minsLeft(c.until)} min left`,
       btn: cost ? { label: coin(cost), act: 'ubuy:refill:' + k, dis: S.coins < cost } : { label: 'Full', dis: true } });
-    if (c.lv < C.slots.length) rows.push({ pic: uPic(C.icon), name: `Upgrade ${C.n}`, sub: `${plural(slots, 'slot')} now, ${C.slots[c.lv]} after`, btn: { label: coin(C.up[c.lv - 1]), act: 'ubuy:up:' + k, dis: S.coins < C.up[c.lv - 1] } });
+    if (c.lv < C.slots.length) rows.push({ long: `Your ${C.n.toLowerCase()} holds ${C.slots[c.lv]} instead of ${slots}: a refill lasts ${C.slots[c.lv] * C.mins} minutes instead of ${slots * C.mins}.`, pic: uPic(C.icon), name: `Upgrade ${C.n}`, sub: `${plural(slots, 'slot')} now, ${C.slots[c.lv]} after`, btn: { label: coin(C.up[c.lv - 1]), act: 'ubuy:up:' + k, dis: S.coins < C.up[c.lv - 1] } });
   }
   return rows;
 }
@@ -93,13 +94,13 @@ UI.renderEquip = function () {
   const tab = UI.etab; let rows;
   if (tab === 'brush') {   // one in use at a time, bought once, free to switch (js/gear.js)
     eqState(); rows = BRUSHES.map((b, k) => { const has = S.brushes.includes(b.id), on = S.gear.brush === k;
-      return { pic: clogPic('brush' + k, 0, 12), name: esc(b.n), sub: esc(b.d), warn: on,
+      return { long: esc(b.d) + '. When you find something, you brush it out: stop in the green and it comes up more intact.', pic: clogPic('brush' + k, 0, 12), name: esc(b.n), sub: esc(b.d), warn: on,
         btn: on ? { label: 'In use', dis: true, cls: 'on', w: 27 } : has ? { label: 'Use', act: 'buse:' + b.id, cls: 'go', w: 27 } : { label: coin(b.cost), act: 'bbuy:' + b.id, dis: S.coins < b.cost, w: 27 } }; });
   } else if (tab === 'bag') { rows = [bagRow()];
   } else {
     const wear = S.wear || {}, own = S.owned || [];
     rows = WEAR.filter(w => w.slot === tab).map(w => { const has = own.includes(w.id), on = wear[tab] === w.id;
-      return { pic: uPic(w.icon), name: esc(w.n), sub: boostTxt(w.b) + (on ? ' · wearing' : ''), warn: on,
+      return { long: `${boostTxt(w.b)} while you wear it. Buy it once and it's yours; you wear one ${{ head: 'hat', hands: 'pair of gloves', feet: 'pair of boots' }[w.slot] || 'piece'} at a time.`, pic: uPic(w.icon), name: esc(w.n), sub: boostTxt(w.b) + (on ? ' · wearing' : ''), warn: on,
         btn: on ? { label: 'Take off', act: 'wear:' + w.id, w: 27 } : has ? { label: 'Wear', act: 'wear:' + w.id, cls: 'go', w: 27 } : { label: coin(w.cost), act: 'wbuy:' + w.id, dis: S.coins < w.cost, w: 27 } }; });
   }
   const b = ['pres', 'dig', 'speed'].map(k => [k, boost(k)]).filter(q => q[1]), foot = { label: b.length ? 'Boosts: ' + b.map(([k, v]) => `+${v}% ${{ pres: 'intact', dig: 'dig speed', speed: 'walk' }[k]}`).join(' · ') : 'No boosts yet', dis: true, cls: 'note' };   // (short: it has to fit on the bar)
