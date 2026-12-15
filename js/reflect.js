@@ -33,6 +33,9 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
     R.setTransform(1, 0, 0, -1, cx - x0, cy - y0 + 2 * fy); R.drawImage(im, 0, 0, im.width, sh, ix, iy, im.width, sh);   // (flipped about its feet: a point y above them lands as far below)
     top = Math.min(top, fy); bot = Math.max(bot, fy + sh + 2);
   }
+  if (typeof BRIDGES !== 'undefined' && AREA === 'island') for (const b of BRIDGES) {   /* (15 Dec) the bridges, mirrored about their foot where it meets the water */
+    if (!b.rf) continue; const ix = b.rx - cx, iy = b.ry - cy, fy = b.y1 - cy; if (ix > VW + 8 || ix + b.rf.width < -8 || fy > VH + 4 || fy + b.rf.height < -4) continue;
+    R.setTransform(1, 0, 0, -1, cx - x0, cy - y0 + 2 * fy); R.drawImage(b.rf, ix, iy); top = Math.min(top, fy); bot = Math.max(bot, fy + (b.y1 - b.ry) + 2); }
   RFL.cx = cx; RFL.cy = cy;
   if (top > bot) return;
   R.setTransform(1, 0, 0, 1, 0, 0);

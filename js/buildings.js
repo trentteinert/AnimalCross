@@ -407,7 +407,9 @@ function bridgeObjs() {   // the near rail of each bridge: drawn in order with y
     const c = mk(w + 8, 30); slice3(c.g, rl, 16, rl.height - 16, M.rail[0] + 4, 0, w - 2 * M.rail[0], 12); posts(c.g, pst, 21, pst.height - 21, M.post[0] + 4, M.post[1] + 21 - (M.rail[1] + 16), w - 2 * M.post[0]);
     c.ax = 4; c.ay = 0; W.objs.push({ k: 'bridgerail', x, y: y + M.rail[1] + 16, sy: y + 2 * TS - 1, spr: c, nosel: true });
     W.solids.push({ k: 'bridge', x: 0, y: 0, box: [x, y - 8, w, 10 + BRIDGE.far] }, { k: 'bridge', x: 0, y: 0, box: [x, y + BRIDGE.near, w, 2 * TS + 5 - BRIDGE.near] });   // (the near rail's box starts BRIDGE.near px down the deck: your feet stay behind the rail)
-    BRIDGES.push({ x0: x, x1: x + w, y0: y - 2, y1: y + 2 * TS });   // its two rails are solid: you can only get on and off at its ends
+    const rf = mk(w + 8, 2 * TS + 34), dk = blImg('bridge_deck');   /* (15 Dec) the whole bridge as one picture, for its reflection in the water (js/reflect.js) */
+    if (dk) slice3(rf.g, dk, 0, dk.height, 4, 22, w, 10); slice3(rf.g, rl, 0, 16, 4 + M.rail[0], 22 + M.rail[1], w - 2 * M.rail[0], 12); posts(rf.g, pst, 0, 21, 4 + M.post[0], 22 + M.post[1], w - 2 * M.post[0]); rf.g.drawImage(c, 0, 22 + M.rail[1] + 16);
+    BRIDGES.push({ x0: x, x1: x + w, y0: y - 2, y1: y + 2 * TS, rf, rx: x - 4, ry: y - 22 });   // its two rails are solid: you can only get on and off at its ends
   }
 }
 
@@ -482,10 +484,15 @@ function windowShine(o, s, bx, by) {
   const t = WSH.c.g; t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); let any = false;
   if (typeof LORD !== 'undefined' && LORD) {   /* (15 Dec) people standing out front show faintly in the glass: as far behind it as they stand in front, so further up the wall the further back they are */
     let n = 0; for (const p of LORD) { if (!p || (p !== ME && p.k !== 'npc') || !p._last || (p.lv | 0) > 0) continue; const d = p.y - o.y; if (d < 0 || d > 90) continue;
-      let [im, ix, iy, lcx, lcy, lx, ly] = p._last; if (lcx != null) { ix += lcx - (o.x - s.ax - bx) + (p.x - lx); iy += lcy - (o.y - s.ay - by) + (p.y - ly); }   /* (15 Dec) moved on to where they and the camera are this frame: it lagged a frame behind and jittered as you walked */ if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d)); n++; }
+      let [im, ix, iy, lcx, lcy, lx, ly] = p._last; if (lcx != null) { ix += lcx - (o.x - s.ax - bx) + (p.x - lx); iy += lcy - (o.y - s.ay - by) + (p.y - ly); }   /* (15 Dec) moved on to where they and the camera are this frame: it lagged a frame behind and jittered as you walked */ if (!im || ix + im.width < bx || ix > bx + W) continue;
+      const f = clamp(1 - d / 90, 0, 1), sc = 1 + d / 22;   /* (15 Dec) further from the glass: fainter and softer (drawn small and blown back up, smoothed) */
+      t.globalAlpha = 0.25 + 0.75 * f * f; if (sc < 1.3) t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d));
+      else { const bw = Math.max(1, Math.round(im.width / sc)), bh = Math.max(1, Math.round(im.height / sc)); if (!WSH.b || WSH.b.width < im.width || WSH.b.height < im.height) WSH.b = mk(Math.max(64, im.width), Math.max(64, im.height));
+        const q = WSH.b.g; q.clearRect(0, 0, WSH.b.width, WSH.b.height); q.imageSmoothingEnabled = true; q.drawImage(im, 0, 0, bw, bh); t.imageSmoothingEnabled = true; t.drawImage(WSH.b, 0, 0, bw, bh, Math.round(ix - bx), Math.round(iy - by - d), im.width, im.height); t.imageSmoothingEnabled = false; }
+      t.globalAlpha = 1; n++; }
     if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = day < 0.5 ? `rgba(30,26,40,${(0.5 - day) * 1.2})` : 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';   /* (at night a darker shape against the lit glass) */
-      const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45; g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
-      if (day < 0.5) { const rc = mk(W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H); GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 0.9]); }
+      const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55; g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
+      if (day < 0.5) { const rc = mk(W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H); GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 1.4]); }
       t.clearRect(0, 0, W, H); } }
   const per = 11, ph = WSH.ph != null ? WSH.ph : ((now + hash2(o.x | 0, o.y | 0, 77) * per) % per) / per;   // every 11 s or so, out of step from house to house
   if (ph < 0.3 && day >= 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted

@@ -28,7 +28,7 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
     if (!p || p.id !== id) { p = { k: 'pet', id, x: o.x - 12, y: o.y + 2, dir: 's', moving: false, t: 0, st: {}, goal: null, rest: now + 1 }; PETS.set(o, p); }
     const oe = o === ME ? (ME.elev || 0) : (o.elev || 0); p.area = o === ME ? AREA : o.a;
     { const pe = petGround(p, oe); p.elev = p.elev == null ? pe : p.elev + (pe - p.elev) * Math.min(1, dt * 18); }   // (14 Dec) his height from where HE stands (a cliff top, a stair, the ground), not from you: he no longer sinks into a cliff beside you
-    { const wd = AREA === p.area && typeof wetAt === 'function' && wetAt(p.x, p.y - 1) && !(p.elev > 0.5) ? Math.min(5, waterDepth(p.x, p.y - 1) * 0.45) : 0; p.sub = (p.sub || 0) + (wd - (p.sub || 0)) * Math.min(1, dt * 8);   // (14 Dec) wading: he sinks in, and leaves rings behind him as he goes
+    { const wd = AREA === p.area && typeof wetAt === 'function' && wetAt(p.x, p.y - 1) && !(p.elev > 0.5) && !(typeof DECK !== 'undefined' && DECK[Math.floor((p.y - 1) / TS) * MW + Math.floor(p.x / TS)] > 0) ? Math.min(5, waterDepth(p.x, p.y - 1) * 0.45) : 0; p.sub = (p.sub || 0) + (wd - (p.sub || 0)) * Math.min(1, dt * 8);   // (14 Dec) wading: he sinks in, and leaves rings behind him as he goes
       if (p.sub > 0.6 && p.moving && (p.rpT = (p.rpT || 0) - dt) <= 0) { p.rpT = 0.22; ripple(p.x, p.y - 1); } }
     const far = Math.hypot(o.x - p.x, o.y - p.y);
     if (far > PET_FAR) { p.x = o.x; p.y = o.y; p.goal = null; p.moving = false; continue; }
@@ -52,6 +52,7 @@ function petsTick(dt, now) {   // each frame: who has a pet, and each pet walks 
   }
 }
 function petGround(p, oe) {   // how high the ground is where he stands: a stair's slope, a cliff top's level, or the ground (oe: his owner's, where we can't tell)
+  if (AREA === 'island' && typeof bridgeLift === 'function') { const b = bridgeLift(p.x, p.y); if (b) return b; }   /* (15 Dec) up on a bridge */
   if (typeof CLIFF_GH === 'undefined' || !CLIFF_GH || AREA !== 'island') return oe > 0.5 ? oe : 0;
   const q = W.zones.find(z => z.grid && p.x >= z.x0 && p.x <= z.x1 && p.y >= z.y0 && p.y <= z.y1); if (q) return q.e0 + (q.e1 - q.e0) * clamp((p.x - q.x0) / (q.x1 - q.x0), 0, 1);
   const gl = cliffH(p.x, p.y, 3, 3); return gl == null ? oe : gl > 0 ? CLIFF_HT[gl] : 0;
