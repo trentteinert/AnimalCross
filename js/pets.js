@@ -2,7 +2,7 @@
 // Pets: a little creature that follows its player around (art: tools/src/Characters.aseprite -> tools/npc_export.py -> assets/chars/pet_<id>.png).
 // Four ways to walk (w e s n) and an idle that plays in spurts. Bought from Fossil Fran for bone fragments (PET_INFO; S.pets: the ones you own, S.petOut: the one with you).
 // Everyone sees it: yours goes out with your look (js/net.js netLook 'pet'), so other players' pets come in on theirs (o.pet).
-const PET_INFO = { bones: { n: 'Bones', d: 'A little fossil dog who follows you around', frag: 10 } };   // (10 fragments: a price for testing)
+const PET_INFO = { bones: { n: 'Bones', kind: 'T-Rex', d: 'A baby T-Rex who follows you around', frag: 10 } };   /* (15 Dec: a baby T-Rex, not a dog) */   // (10 fragments: a price for testing)
 const PET_OF = o => { const id = o === ME ? S.petOut : o && o.pet; return id && PET_INFO[id] ? id : null; };
 function petPic(id) {   // his picture for a shop row: facing you, the first frame (a data URL; '' until his art is in)
   const M = petMeta(id); if (!M) return ''; if (PET_INFO[id].pic) return PET_INFO[id].pic; const r = Math.max(0, M.rows.indexOf('s')), c = mk(M.w, M.h); c.g.drawImage(PET_IMG[id], 0, r * M.h, M.w, M.h, 0, 0, M.w, M.h); return PET_INFO[id].pic = c.toDataURL();
@@ -97,8 +97,8 @@ PETCARD.open = function (p, naming) {
   const since = mine && S.pets && S.pets[p.id] ? new Date(S.pets[p.id]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
   const draw = (edit) => {
     el.innerHTML = edit
-      ? `<b>Name your dog</b><div class="pcrow"><input id="pcname" maxlength="12" value="${esc(petNameOwn(p.id))}" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="pcb go" data-pc="save">OK</button></div><small id="pcmsg">Up to 12 letters or numbers</small>`
-      : `<b>${esc(petNameOf(p))}</b><small>${mine ? (since ? 'Your dog since ' + since : 'Your dog') : esc(owner.name || 'Someone') + '\'s dog'}</small>` + (mine ? `<div class="pcrow"><button class="pcb go" data-pc="pat">Pet him</button><button class="pcb" data-pc="name">Rename</button><button class="pcb" data-pc="home">Send home</button></div>` : '');
+      ? `<b>Name your ${esc(PET_INFO[p.id].kind || 'pet')}</b><div class="pcrow"><input id="pcname" maxlength="12" value="${esc(petNameOwn(p.id))}" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="pcb go" data-pc="save">OK</button></div><small id="pcmsg">Up to 12 letters or numbers</small>`
+      : `<b>${esc(petNameOf(p))}</b><small>${mine ? (since ? 'Your baby ' + (PET_INFO[p.id].kind || 'pet') + ' since ' + since : 'Your baby ' + (PET_INFO[p.id].kind || 'pet')) : esc(owner.name || 'Someone') + '\'s baby ' + (PET_INFO[p.id].kind || 'pet')}</small>` + (mine ? `<div class="pcrow"><button class="pcb go" data-pc="pat">Pet him</button><button class="pcb" data-pc="name">Rename</button><button class="pcb" data-pc="home">Send home</button></div>` : '');
     if (edit) { const i = el.querySelector('#pcname'); setTimeout(() => { i.focus(); i.select(); }, 60); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') act('save'); }); i.addEventListener('keyup', e => e.stopPropagation()); }
   };
   const act = a => {
