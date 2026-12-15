@@ -199,6 +199,15 @@ function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a
   const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v); if (o.frames) o.frames.forEach(f => f.bulb = sp.bulb);
   if (!GLASS[key]) { const [bx, by] = sp.bulb; GLASS[key] = { col: [255, 214, 140], k: 1.15, r: [[Math.round(bx) - 5, Math.round(by) - 5, 11, 11]], lamp: true }; }
   glassGlow(o, key, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy));
+  const nt = 1 - (typeof SUN === 'number' ? SUN : 1), lit = lampLit(sp); if (lit && nt > 0.05) GLOWQ.push(['lit', lit, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy), nt * 0.7 * g.globalAlpha]);   // (14 Dec) and the post itself lit from its lamp: brightest at the top, fading down to its foot (it stood dark against its own light)
+}
+function lampLit(sp) {   // the lamp post's own pixels in the lamp's warm light, strongest at the bulb and fading down the post (once a sprite)
+  if (sp._lit !== undefined) return sp._lit; try {
+    const w = sp.width, h = sp.height, c = mk(w, h); c.g.drawImage(sp, 0, 0); const id = c.g.getImageData(0, 0, w, h), d = id.data, by = sp.bulb[1], bx = sp.bulb[0], span = Math.max(8, h - by);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 10) { d[i + 3] = 0; continue; }
+      const dy = y - by, near = Math.hypot(x - bx, Math.min(0, dy)) < 4 && dy < 3, f = dy <= 2 ? 1 : Math.pow(clamp(1 - (dy - 2) / span, 0, 1), 1.6), l = (d[i] + d[i + 1] + d[i + 2]) / 765;
+      const k = near ? 0 : (0.18 + 0.7 * l) * f; d[i] = 255 * k; d[i + 1] = 190 * k; d[i + 2] = 120 * k; d[i + 3] = 255; }   // (the bulb has its own glow; the post's side towards it lit warm)
+    c.g.putImageData(id, 0, 0); return sp._lit = c; } catch (e) { return sp._lit = null; }
 }
 function glassMask(sp, key) {   // the glass pixels, coloured by the light behind them (the art's own shading kept)
   const G = GLASS[key]; if (!G) return null; const kk = '_glass'; if (sp[kk]) return sp[kk];
@@ -258,12 +267,17 @@ function glowFlush() {
       for (const [, x, y, w, k, c] of pools) { const h = GLOW_CFG.poolH; if (fy < y || fy > y + 2 * h) continue; const d = Math.hypot((fx - x) / w, (fy - y - h * 0.35) / h); if (d < 1) { const v = Math.min(1, k) * 0.5 * (1 - d) ** 1.2; if (v > a) { a = v; col = c; } } }
       if (a > 0.01 && typeof warmOf === 'function') { g.globalAlpha = a * 0.55; g.drawImage(tintOf(sp, col), sx, sy); } }
   }
-  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass') continue; const gw = glowSpr(im, true); if (gw) { lg.globalAlpha = k * GLOW_CFG.wide; lg.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
+  for (const [im, bx, by, k] of GLOWQ) { if (im === 'pool' || im === 'glass' || im === 'lit') continue; const gw = glowSpr(im, true); if (gw) { lg.globalAlpha = k * GLOW_CFG.wide; lg.drawImage(gw, bx - gw.pad, by - gw.pad); }   // the wide light on the wall ...
     const gl = glowSpr(im); if (!gl) continue; lg.globalAlpha = k * GLOW_CFG.halo; lg.drawImage(gl, bx - gl.pad, by - gl.pad); if (night > 0.05) { lg.globalAlpha = k * night * 0.15; lg.drawImage(gl.tube || (gl.tube = tubeOf(im)), bx, by); } }
-  { const src = GLOWQ.filter(q => q[0] !== 'pool').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
+  { const src = GLOWQ.filter(q => q[0] !== 'pool' && q[0] !== 'lit').map(q => q[0] === 'glass' ? [q[1], q[2], q[3]] : q), folk = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last);
     lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out';
     for (const [sp, sx, sy] of glowFronts(folk)) { const foot = sy + sp.height;   // someone or something in front of a thing that glows (its foot nearer than the glow's): the glow doesn't go over it
       if (src.some(([im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && foot >= by + im.height - 3)) lg.drawImage(sp, sx, sy); }
+    { const lits = GLOWQ.filter(q => q[0] === 'lit'); if (lits.length) {   // (14 Dec) a lamp post lit by its own lamp: added after the cut-outs above (which took the post itself out), then only people standing in front of it are cut out of it
+      lg.globalCompositeOperation = 'lighter'; for (const q of lits) { lg.globalAlpha = Math.min(1, q[4]); lg.drawImage(q[1], q[2], q[3]); }
+      lg.globalAlpha = 1; lg.globalCompositeOperation = 'destination-out'; const fr = [typeof ME !== 'undefined' ? ME : null, ...(typeof NPCS !== 'undefined' ? NPCS : [])].filter(e => e && e._last).map(e => e._last);
+      for (const [sp, sx, sy] of fr) if (lits.some(([, im, bx, by]) => sx < bx + im.width && sx + sp.width > bx && sy < by + im.height && sy + sp.height >= by + im.height - 1)) lg.drawImage(sp, sx, sy);
+      lg.globalCompositeOperation = 'lighter'; } }
     g.globalCompositeOperation = 'lighter'; lowBlit(GLQ, T0, false); }   // (the bright halo; and at night the tubes themselves, back up to full brightness)
   g.globalAlpha = a0; g.globalCompositeOperation = op; GLOWQ.length = 0;
 }
