@@ -80,6 +80,8 @@ NET.handle = function (m) {
     case 'mv': if (p) { p.seen = performance.now(); const far = p.a !== m.a || Math.hypot(m.x - p.x, m.y - p.y) > 80; p.tx = m.x; p.ty = m.y; p.dir = m.d; p.m = m.m; p.a = m.a; p.elev = m.e || 0; p.ac = typeof m.ac === 'string' ? m.ac : ''; if (far) { p.x = m.x; p.y = m.y; } } return;   // (a jump, or into another place: no gliding there)
     case 'look': if (p && netSelf(m.name)) { NET.peers.delete(m.id); return; } if (p) { p.name = m.name; p.look = cleanLook(m.look || {}); p.pet = m.look && m.look.pet || null; p.rk = m.look && /^\d{1,2}$/.test(m.look.rk) ? +m.look.rk : 0; p.lv = m.look && /^\d{1,4}$/.test(m.look.lv) ? +m.look.lv : 0; } return;
     case 'emo': if (p && !(typeof FR !== 'undefined' && FR.muted(p.fk))) { p.bubble = m.e; p.bt = 2.6; } return;
+    case 'found': if (p && typeof m.item === 'string' && m.item.startsWith('att.') && typeof ATT !== 'undefined' && ATT[m.item.slice(4)] && p.a === AREA && ME) {   /* (15 Dec) someone dug up a broken attachment: same zone rule as finds */
+      const zMe = digZoneAt(ME.x, ME.y), zP = digZoneAt(p.x, p.y), near = zMe ? zP === zMe : Math.hypot(p.x - ME.x, p.y - ME.y) < 320; if (near) NET.attLine(p.name, m.item.slice(4)); return; }
     case 'found': if (p && ITEM[m.item] && p.a === AREA && ME) {   // (13 Dec) someone dug something up: shown if they're in your zone (or close by, off the zones)
       const zMe = digZoneAt(ME.x, ME.y), zP = digZoneAt(p.x, p.y), near = zMe ? zP === zMe : Math.hypot(p.x - ME.x, p.y - ME.y) < 320; if (!near) return;
       NET.foundLine(p.name, m.item, m.tier, m.pct);
@@ -135,6 +137,11 @@ NET.tick = function (dt) {
   }
 };
 
+NET.attLine = function (who, id) {   /* (15 Dec) "Kudos found a broken Swift attachment" in the chat feed */
+  const a = typeof ATT !== 'undefined' && ATT[id]; if (!a || typeof HUD === 'undefined' || !HUD.chat) return;
+  HUD.chat(who, `found a broken <i style="color:#e8b860">${esc(a.n)}</i>`);
+  CHAT_LOG.push({ who, text: `found a broken ${a.n}`, sys: true }); while (CHAT_LOG.length > 50) CHAT_LOG.shift();
+};
 NET.foundLine = function (who, item, tier, pct) {   // "Kudos found a Clay Jug 82%" in the chat feed, the name in its rarity's colour (14 Dec: your own finds too)
   const it = ITEM[item]; if (!it || typeof HUD === 'undefined' || !HUD.chat) return;
   const name = (tier > 1 && tierName(item, tier) ? tierName(item, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c, pc = it.ex ? '' : ` <i style="color:${pctCol(pct | 0)}">${pct | 0}%</i>`;

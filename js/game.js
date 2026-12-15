@@ -195,7 +195,8 @@ function stepToward(e, tx, ty, sp, dt) {
   const s = Math.min(d, sp * dt); e.dir = dirOf(dx, dy); e.face = faceOf(dx, dy); e.faceDir = e.dir; return moveEnt(e, dx / d * s, dy / d * s);
 }
 const SHK = { a: 0, t: 0, d: 0.12 };
-function shake(a, d) { if (a >= SHK.a * SHK.t / SHK.d || SHK.t <= 0) { SHK.a = a; SHK.d = d || 0.12; SHK.t = SHK.d; } }   // a short screen thump: whole pixels, fading out
+const SHAKE_K = 0.5;   /* (15 Dec) every shake half as strong: now that the whole picture moves it was a lot */
+function shake(a, d) { a *= SHAKE_K; if (a >= SHK.a * SHK.t / SHK.d || SHK.t <= 0) { SHK.a = a; SHK.d = d || 0.12; SHK.t = SHK.d; } }   // a short screen thump: whole pixels, fading out
 function burst(x, y, col, n, sp, life, grav, sz, behind) {   // behind: drawn on the ground, under everything (the dust of your footsteps)
   y += burstLift(x, y);   // (down in a pit or up on a cliff, drawn where the ground there is drawn: it used to float above your head in a deep pit)
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = rnd(0.3, 1) * sp; PT.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.4, g: grav == null ? 60 : grav, life: rnd(0.5, 1) * life, max: life, col, sz: sz || 1, behind: !!behind }); }
