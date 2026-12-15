@@ -190,5 +190,6 @@ function drawWater(cx, cy, now) {
   }
   WATER.cv.g.putImageData(out, 0, 0);
   g.drawImage(WATER.cv, x0 - cx, y0 - cy);
+  if (typeof waterReflect === 'function') try { waterReflect(cx, cy, now, x0, y0, w, h); } catch (e) { console.error(e); }   /* (14 Dec) what stands by the water, upside down in it: js/reflect.js */
   if (WATER.over) g.drawImage(WATER.over, x0, y0, w, h, x0 - cx, y0 - cy, w, h);   // cliffs and piers over the water
 }
