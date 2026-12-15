@@ -82,9 +82,7 @@ NET.handle = function (m) {
     case 'emo': if (p && !(typeof FR !== 'undefined' && FR.muted(p.fk))) { p.bubble = m.e; p.bt = 2.6; } return;
     case 'found': if (p && ITEM[m.item] && p.a === AREA && ME) {   // (13 Dec) someone dug something up: shown if they're in your zone (or close by, off the zones)
       const zMe = digZoneAt(ME.x, ME.y), zP = digZoneAt(p.x, p.y), near = zMe ? zP === zMe : Math.hypot(p.x - ME.x, p.y - ME.y) < 320; if (!near) return;
-      const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c, pc = it.ex ? '' : ` <i style="color:${pctCol(m.pct | 0)}">${m.pct | 0}%</i>`;
-      HUD.chat(p.name, `found ${/^[aeiou]/i.test(name) ? 'an' : 'a'} <i style="color:${col}">${esc(name)}</i>${pc}`);
-      CHAT_LOG.push({ who: p.name, text: `found ${name}` + (it.ex ? '' : ` (${m.pct | 0}% intact)`), sys: true }); while (CHAT_LOG.length > 50) CHAT_LOG.shift();
+      NET.foundLine(p.name, m.item, m.tier, m.pct);
     } return;
     case 'show': if (p && ITEM[m.item]) {
       const it = ITEM[m.item], name = (m.tier > 1 && tierName(m.item, m.tier) ? tierName(m.item, m.tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c;
@@ -135,4 +133,11 @@ NET.tick = function (dt) {
     if (typeof FR !== 'undefined' && FR.blocked(p.fk)) continue;   // (someone you blocked: not shown)
     NPCS.push(p);
   }
+};
+
+NET.foundLine = function (who, item, tier, pct) {   // "Kudos found a Clay Jug 82%" in the chat feed, the name in its rarity's colour (14 Dec: your own finds too)
+  const it = ITEM[item]; if (!it || typeof HUD === 'undefined' || !HUD.chat) return;
+  const name = (tier > 1 && tierName(item, tier) ? tierName(item, tier) + ' ' : '') + it.name, col = it.ex ? '#e8d49a' : RAR[it.r | 0].c, pc = it.ex ? '' : ` <i style="color:${pctCol(pct | 0)}">${pct | 0}%</i>`;
+  HUD.chat(who, `found ${/^[aeiou]/i.test(name) ? 'an' : 'a'} <i style="color:${col}">${esc(name)}</i>${pc}`);
+  CHAT_LOG.push({ who, text: `found ${name}` + (it.ex ? '' : ` (${pct | 0}% intact)`), sys: true }); while (CHAT_LOG.length > 50) CHAT_LOG.shift();
 };

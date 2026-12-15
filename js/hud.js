@@ -575,5 +575,13 @@ HUD.newNext = function () {
     el.classList.add('tuck'); el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px) scale(.15)`; el.style.opacity = '0.2';
     setTimeout(() => { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 700); done(); }, 480);
   };
-  el.addEventListener('click', () => { clearTimeout(el._t); tuck(); }); el._t = setTimeout(tuck, 3200);
+  el.addEventListener('click', () => { clearTimeout(el._t);
+    if (!cd && res.id) { el.remove(); done(); HUD.logAt(res.id, res.tier || 1); return; }   // (14 Dec) a tap on a new find: its page in the collection log
+    tuck(); }); el._t = setTimeout(tuck, 3200);
+};
+
+HUD.logAt = function (id, tier) {   // the collection log, opened on one find (its page, picked, at its tier)
+  if (!ITEM[id]) return; if (UI.isOpen) UI.close(); HP.tab = 'all'; HP.detail = id; HP.tier = tier || 1;
+  try { const { cols, rows } = HUD.clogSize(), i = ALL_ART.findIndex(q => q.id === id); if (i >= 0) WIN.page['clog/all'] = Math.floor(i / (cols * rows)); } catch (e) { }
+  HUD.panel('log');
 };
