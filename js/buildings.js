@@ -477,11 +477,16 @@ function windowShine(o, s, bx, by) {
   const m = winWhite(s); if (!m) return; const W = s.width, H = s.height, now = performance.now() / 1000;
   if (!WSH.c || WSH.c.width < W || WSH.c.height < H) WSH.c = mk(Math.max(W, WSH.c ? WSH.c.width : 0), Math.max(H, WSH.c ? WSH.c.height : 0));
   const t = WSH.c.g; t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); let any = false;
+  if (typeof LORD !== 'undefined' && LORD) {   /* (15 Dec) people standing out front show faintly in the glass: as far behind it as they stand in front, so further up the wall the further back they are */
+    let n = 0; for (const p of LORD) { if (!p || (p !== ME && p.k !== 'npc') || !p._last || (p.lv | 0) > 0) continue; const d = p.y - o.y; if (d < 0 || d > 90) continue;
+      const [im, ix, iy] = p._last; if (!im || ix + im.width < bx || ix > bx + W) continue; t.drawImage(im, Math.round(ix - bx), Math.round(iy - by - d * 1.5)); n++; }
+    if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';
+      const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45 * clamp((day - 0.3) * 2, 0, 1); g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0; t.clearRect(0, 0, W, H); } }
   const per = 11, ph = WSH.ph != null ? WSH.ph : ((now + hash2(o.x | 0, o.y | 0, 77) * per) % per) / per;   // every 11 s or so, out of step from house to house
   if (ph < 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted
     const band = (x, w, a) => { t.fillStyle = `rgba(255,255,255,${a})`; t.beginPath(); t.moveTo(x, m.y0); t.lineTo(x + w, m.y0); t.lineTo(x + w - span, m.y1 + 1); t.lineTo(x - span, m.y1 + 1); t.closePath(); t.fill(); };
     band(Math.round(pos), 5, 0.9); band(Math.round(pos) + 8, 2, 0.7); any = true; }
   if (!any) return;
   t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-over';
-  const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55 * clamp((day - 0.3) * 2, 0, 1); g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
+  const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.08 * clamp((day - 0.3) * 2, 0, 1); g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
 }

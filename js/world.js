@@ -134,7 +134,7 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   if (W.theme === 'museum' && MGRID) return renderMuseum();
   if (R && !W.terrain) R = null; if (R) R = { x0: Math.max(0, R.x0 - 1), y0: Math.max(0, R.y0 - 1), x1: Math.min(MW - 1, R.x1 + 1), y1: Math.min(MH - 1, R.y1 + 1), pit: R.pit };   // (a tile's grass details look at its neighbours)
   const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);
-  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) + '|wet1|gb1' : null;   /* (wet1: the wetlands' darker mud, 14 Dec) */
+  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) + '|wet1|gb2' : null;   /* (wet1: the wetlands' darker mud, 14 Dec) */
   if (memo && TERRAIN_MEMO.key === memo) { Object.assign(WATER, TERRAIN_MEMO.water); return TERRAIN_MEMO.c; }   // back on the island from the museum: the ground as it was drawn last time (drawing it is the slow part of loading)
   const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
   const bx0 = R ? Math.max(0, R.x0 - 1) : 0, by0 = R ? Math.max(0, R.y0 - 1) : 0, bx1 = R ? Math.min(MW - 1, R.x1 + 1) : MW - 1, by1 = R ? Math.min(MH - 1, R.y1 + 1) : MH - 1;
@@ -822,19 +822,17 @@ function groundBits(c) {
   const put = (r, tx, ty, seed, dy, flip) => { const x = tx * TS + Math.floor(hash2(tx, ty, seed) * Math.max(1, TS - r[2])), y = ty * TS + Math.floor(hash2(tx, ty, seed + 1) * Math.max(1, TS - r[3])) + (dy || 0);
     if (flip) { c.g.save(); c.g.translate(x + r[2], y); c.g.scale(-1, 1); c.g.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); c.g.restore(); } else c.g.drawImage(im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
   const pick = (L, tx, ty, s) => L[Math.floor(hash2(tx, ty, s) * L.length) % L.length];
-  const tools = [...(G.bucket || []), ...(G.trowel || []), ...(G.crate || [])];
+  const tools = [...(G.bucket || []), ...(G.trowel || [])], bits = [...(G.shard || []), ...(G.bone || [])];   /* (15 Dec) no dirt clumps or crates: a few tools, and shards and bones here and there */
   for (let ty = 1; ty < MH - 1; ty++) for (let tx = 1; tx < MW - 1; tx++) {
     const i = ty * MW + tx, inZone = ZONE[i] > 0 || SITE[i] > 0, h = hash2(tx, ty, 861);
-    if (pitFloor(tx, ty)) {   // down in a trench: its floor stands lower (the pit's depth), and not in the front row the wall in front hides
+    if (pitFloor(tx, ty)) {   /* down in a trench: its floor stands lower (the pit's depth), and not in the front row the wall in front hides */
       if (!pitFloor(tx, ty + 1)) continue; const dy = Math.round(pitZ((tx + 0.5) * TS, (ty + 0.5) * TS) * PIT_U);
-      if (h < 0.05 && tools.length) put(pick(tools, tx, ty, 862), tx, ty, 863, dy, hash2(tx, ty, 864) < 0.5);
-      else if (h < 0.16 && G.shard) put(pick([...G.shard, ...(G.bone || [])], tx, ty, 865), tx, ty, 866, dy, hash2(tx, ty, 867) < 0.5);
-      else if (h < 0.3 && G.clump) put(pick(G.clump, tx, ty, 868), tx, ty, 869, dy, hash2(tx, ty, 870) < 0.5);
+      if (h < 0.04 && tools.length) put(pick(tools, tx, ty, 862), tx, ty, 863, dy, hash2(tx, ty, 864) < 0.5);
+      else if (h < 0.08 && bits.length) put(pick(bits, tx, ty, 865), tx, ty, 866, dy, hash2(tx, ty, 867) < 0.5);
       continue; }
-    if (!dirt(tx, ty) || !dirt(tx - 1, ty) || !dirt(tx + 1, ty) || !dirt(tx, ty - 1) || !dirt(tx, ty + 1)) continue;   // (on open dirt, away from its edges)
+    if (!dirt(tx, ty) || !dirt(tx - 1, ty) || !dirt(tx + 1, ty) || !dirt(tx, ty - 1) || !dirt(tx, ty + 1)) continue;   /* (on open dirt, away from its edges) */
     const nearPit = [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].some(([dx, dy]) => { const j = at(tx + dx, ty + dy); return j >= 0 && PIT[j] > 0; });
-    if (nearPit && h < 0.035 && tools.length) put(pick(tools, tx, ty, 871), tx, ty, 872, 0, hash2(tx, ty, 873) < 0.5);   // the odd tool left up by the trench
-    else if (inZone && h < 0.07 && G.shard) put(pick([...G.shard, ...(G.bone || [])], tx, ty, 874), tx, ty, 875, 0, hash2(tx, ty, 876) < 0.5);
-    else if (h < (inZone ? 0.2 : 0.12) && G.clump) put(pick(G.clump, tx, ty, 877), tx, ty, 878, 0, hash2(tx, ty, 879) < 0.5);
+    if (nearPit && h < 0.025 && tools.length) put(pick(tools, tx, ty, 871), tx, ty, 872, 0, hash2(tx, ty, 873) < 0.5);   /* the odd tool left up by the trench */
+    else if (h < (inZone ? 0.03 : 0.008) && bits.length) put(pick(bits, tx, ty, 874), tx, ty, 875, 0, hash2(tx, ty, 876) < 0.5);
   }
 }
