@@ -196,10 +196,17 @@ const GLASS = {
   board_lead: { col: [255, 220, 140], k: 0.7, pool: 1, poolK: 0.5, r: [[4, 8, 20, 14]] },   /* (15 Dec) a smaller pool of light out front than the shops' */
   well: { col: [170, 220, 255], k: 0.35, r: [[14, 36, 27, 7]] } };
 function lampGlow(o, cx, cy) {   // a lamp at night: its glass lit, a halo and a pool of light on the ground under it, like the neon signs
-  const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v); if (o.frames) o.frames.forEach(f => f.bulb = sp.bulb);
+  const sp = o.spr; if (!sp || !sp.bulb) return; const key = 'lamp_' + (o.k === 'sign' ? 'post' : o.v); const lb = lampBulb(sp); if (o.frames) o.frames.forEach(f => f.bulb = sp.bulb);
   if (!GLASS[key]) { const [bx, by] = sp.bulb; GLASS[key] = { col: [255, 214, 140], k: 1.15, r: [[Math.round(bx) - 5, Math.round(by) - 5, 11, 11]], lamp: true }; }
   glassGlow(o, key, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy));
+  { const nb = Math.max(DAY_LIT * 1.5, 1 - (typeof SUN === 'number' ? SUN : 1)); if (lb) GLOWQ.push(['lit', lb, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy), nb * g.globalAlpha]); }   /* (15 Dec) the bulb itself, bright */
   const nt = Math.max(DAY_LIT, 1 - (typeof SUN === 'number' ? SUN : 1)), lit = lampLit(sp); if (lit && nt > 0.05) GLOWQ.push(['lit', lit, Math.round(o.x - sp.ax - cx), Math.round(o.y - sp.ay - cy), nt * 0.7 * g.globalAlpha]);   // (14 Dec) and the post itself lit from its lamp: brightest at the top, fading down to its foot (it stood dark against its own light)
+}
+function lampBulb(sp) {   /* (15 Dec) the lamp's yellow glass (the art's own bulb pixels), bright; and the light's centre moved onto it (it was guessed, and sat on the shade) */
+  if (sp._bulbM !== undefined) return sp._bulbM; try {
+    const w = sp.width, h = sp.height, c = mk(w, h); c.g.drawImage(sp, 0, 0); const id = c.g.getImageData(0, 0, w, h), d = id.data; let n = 0, sx = 0, sy = 0;
+    for (let i = 0; i < d.length; i += 4) { const yel = d[i + 3] > 200 && d[i] > 200 && d[i + 1] > 170 && d[i] - d[i + 2] > 60; if (yel) { const p = i >> 2; n++; sx += p % w; sy += (p / w) | 0; d[i] = 255; d[i + 1] = 236; d[i + 2] = 170; d[i + 3] = 255; } else d[i + 3] = 0; }
+    if (!n) return sp._bulbM = null; c.g.putImageData(id, 0, 0); sp.bulb = [sx / n + 0.5, sy / n + 0.5]; return sp._bulbM = c; } catch (e) { return sp._bulbM = null; }
 }
 function lampLit(sp) {   // the lamp post's own pixels in the lamp's warm light, strongest at the bulb and fading down the post (once a sprite)
   if (sp._lit !== undefined) return sp._lit; try {
