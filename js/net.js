@@ -11,7 +11,7 @@ NET.connect = function () {
   ws.onopen = async () => { NET.retry = 1; NET.last = ''; NET.look = JSON.stringify([S.name, netLook()]); const tok = typeof AUTH !== 'undefined' ? await AUTH.token() : null; if (!S.pid) { S.pid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); saveState(); } NET.send({ t: 'hello', dev: netDev(), pid: S.pid, name: S.name, look: netLook(), x: ME.x, y: ME.y, d: ME.dir, a: AREA, e: Math.round(ME.elev || 0), tok }); };   // (signed in: your access token, so the island knows it is you)
   clearInterval(NET.hb); NET.hb = setInterval(() => { if (ws.readyState === 1) try { ws.send('ping'); } catch (e) { } }, 20000);   // the heartbeat: tells the server this game is still here (it drops the quiet ones)
   ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } NET.handle(m); };
-  ws.onclose = () => { if (NET.kicked) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
+  ws.onclose = () => { if (NET.kicked || NET.napping) { NET.ws = null; NET.on = false; NET.peers.clear(); NPCS.length = 0; return; } NET.ws = null; NET.on = false; NET.peers.clear(); NET.locks.clear(); NPCS.length = 0; NET.retry = Math.min(30, NET.retry * 2); setTimeout(NET.connect, NET.retry * 1000); };   // (tries again, waiting longer each time)
 };
 NET.stop = function (title, text, btn, alt) {   // this window stops (no more saving here, no more trying to reconnect) and shows why, with a button that starts it again (alt: [label, fn], a second, quieter button)
   NET.kicked = true; SAVE_LOCK = true; if (typeof AUTH !== 'undefined') AUTH.ready = false; try { NET.ws && NET.ws.close(); } catch (e) { }
@@ -33,10 +33,14 @@ NET.visT = Date.now();
 document.addEventListener('visibilitychange', () => {
   const now = Date.now(); NET.visT = now; NET.inT = now;
   if (document.hidden) { NET.hidT = now; return; }
+  if (NET.napping) { NET.napping = false; NET.ws = null; }
   if (!NET.kicked && !NET.ws && NET_URL) { NET.retry = 0.5; setTimeout(() => { if (!NET.ws && !NET.kicked) NET.connect(); }, 50); }   // (the phone dropped the connection while the game was in the background: straight back)
 });
-setInterval(() => { if (document.hidden || Date.now() - NET.visT < 5000) { NET.inT = Math.max(NET.inT, Date.now() - 1000); return; }   // (hidden, or just back: the clock for being away starts now)
-  if (A || (ME && ME.moving)) NET.inT = Date.now(); if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing; so does walking, as a finger held on the joystick sends no new touches)
+setInterval(() => {
+  if (document.hidden && !NET.napping && NET.ws && NET.hidT && Date.now() - NET.hidT > 45000) { NET.napping = true; try { NET.ws.close(); } catch (e) { } }   // (14 Dec) left in the background (another tab, the phone's app switcher): after 45 s the game leaves the island quietly, and comes straight back when you return. Its heartbeat kept going, so others saw you frozen there for as long as the tab stayed open
+  if (document.hidden || Date.now() - NET.visT < 5000) { NET.inT = Math.max(NET.inT, Date.now() - 1000); return; }   // (hidden, or just back: the clock for being away starts now)
+  if (A && A !== NET.aRef) { NET.aRef = A; NET.aT0 = Date.now(); }
+  if ((A && Date.now() - NET.aT0 < 90000) || (ME && ME.moving)) NET.inT = Date.now();   /* (an action counts as playing, but not one that has somehow gone on for minutes) */ if (!NET.kicked && NET.on && Date.now() - NET.inT > NET_AFK * 1000) NET.stop('You are away', 'You left the island after a minute without playing.' + (typeof AUTH !== 'undefined' && AUTH.user() ? ' You are still signed in.' : ''), 'Keep playing'); }, 2000);   // (digging, even hands-off at a big find, counts as playing; so does walking, as a finger held on the joystick sends no new touches)
 const netLook = () => Object.assign({}, HERO.tint, { rk: String(typeof RANKS !== 'undefined' && S.ach ? rankOf(rankPts()) : 0), lv: String(levelOf(S.xp).L), pet: S.petOut || '' });   // your look, plus your rank (js/tasks.js) and level, which others show by your name
 const netSelf = n => !!n && n === S.name;   // a copy of you (your own game open elsewhere, or a connection the server has not dropped yet): not shown
 function netPeer(p) {   // another digger, as the game draws people (see drawChar: an 'npc' with its own look)
