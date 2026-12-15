@@ -29,7 +29,7 @@ const ATTACH = [   // cat: the artifact group it favours (ART_CATS), +25% relati
 const attZone = a => typeof ZONES !== 'undefined' ? ZONES.find(z => z.id === a.zone) : null;
 const attReach = a => { const z = attZone(a); return !z || (zoneOpen(z) && (z.lvl | 0) <= levelOf(S.xp).L); };   // (you can dig where it turns up: the zone's mattock and level, js/gates.js)
 const ATT = {}; ATTACH.forEach(a => ATT[a.id] = a);
-const ATT_DIG = 90, ATT_FIX = [0, 60, 180], ATT_SELL = [0, 80, 220];   // 1 in this many digs in a zone that has attachments (11 Dec: was 150, anywhere); Matt's fee and what he pays for a spare, by the attachment's need (Bronze 1, Steel 2)
+const ATT_DIG = 90, ATT_FIX = [0, 20, 20], ATT_SELL = [0, 80, 220];   // 1 in this many digs in a zone that has attachments (11 Dec: was 150, anywhere); Matt's fee and what he pays for a spare, by the attachment's need (Bronze 1, Steel 2)
 const CAT_BOOST = 25;   // % for a group attachment
 const AUGS = [
   { id: 'swift', n: 'Swift Hands', d: v => `Dig ${v}% faster` },
@@ -239,7 +239,7 @@ UI.openBench = function (mode, again) {
   } else {
     const a = AUG[sel], s = S.aug.best[sel], n = augSlots(), on = S.aug.on.includes(sel), fresh = EQ.last && EQ.last.id === sel && EQ.last.res !== 'dup';
     if (s == null) { nm = '???'; sub = 'Not found yet: open crates'; }
-    else { nm = esc(a.n) + ` ${AUG_STR[s]} <small class="w" style="color:${TIER_COL[AUG_TIER[a.id]]}">${TIER_N[AUG_TIER[a.id]]}</small>` + (fresh ? ' <i class="newtag">new</i>' : ''); sub = esc(a.d(EQ_CFG.augPct[s]));
+    else { nm = esc(a.n) + ` ${AUG_STR[s]}`; sub = `<span style="color:${TIER_COL[AUG_TIER[a.id]]}">${TIER_N[AUG_TIER[a.id]]}</span>${fresh ? ' <span style="color:#3f9a4a">new!</span>' : ''} · ` + esc(a.d(EQ_CFG.augPct[s]));   /* (15 Dec) the tier and 'new' on the line under the name: beside it they wrapped and were cut off */
       act = on ? { label: 'Remove', act: 'gtog:' + sel } : n ? { label: 'Use', act: 'gtog:' + sel, cls: 'go' } : { label: `${AUG_SLOTS[0]} kudos`, dis: true }; }
   }
   const pill = (b, x, y, w) => `<button class="spill${b.cls ? ' ' + b.cls : ''}${b.dis ? ' dis' : ''}" ${b.dis ? '' : `data-act="${b.act}"`} style="${cp(x, y, w, 11)}">${b.label}</button>`;
@@ -248,7 +248,7 @@ UI.openBench = function (mode, again) {
   // the upgrade
   h += `<i class="cpanel" style="${cp(7 + sx, Y.uy, 114, 22)}"></i><span class="sslot" style="${cp(10 + sx, Y.uy + 3, 16, 16)}">${clogPic('mattock' + (nx ? cur + 1 : cur), 0, 12)}</span>`;
   if (nx) { const lvLow = (nx.lv | 0) > levelOf(S.xp).L, zn = nx.tier > MATTOCKS[cur].tier ? ZONES.filter(q => q.tier === nx.tier).map(q => q.n).join(', ') : '';   // (only a mattock of a higher tier opens new zones: Diamond opens none after Gold)
-    h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${nx.t} s digs (now ${MATTOCKS[cur].t} s)${zn ? ' · opens ' + esc(zn) : ''}${nx.bonus ? ` · decorated/gilded +${nx.bonus}%` : ''}${lvLow ? ` · <b>needs level ${nx.lv}</b>` : ''}</small></div>`
+    h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 56, 18)}"><b>${esc(nx.n)}</b><small>${zn ? 'Opens ' + esc(zn) + ' · ' : ''}${nx.t} s digs${nx.bonus ? ` · +${nx.bonus}% fancy` : ''}</small></div>`
       + pill(lvLow ? { label: 'Lv ' + nx.lv, act: 'mbuy', dis: true } : { label: coin(nx.cost), act: 'mbuy', dis: S.coins < nx.cost, cls: 'go' }, 87 + sx, Y.uy + 6, 31); }
   else h += `<div class="stx" style="${cp(29 + sx, Y.uy + 2, 88, 18)}"><b>${esc(MATTOCKS[cur].n)}</b><small>The best mattock there is</small></div>`;
   UI.open('bench', h); const sh = document.querySelector('#modal .sheet');

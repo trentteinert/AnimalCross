@@ -134,7 +134,7 @@ function renderTerrain(R) {   // R (the editor, while you paint): redraw just th
   if (W.theme === 'museum' && MGRID) return renderMuseum();
   if (R && !W.terrain) R = null; if (R) R = { x0: Math.max(0, R.x0 - 1), y0: Math.max(0, R.y0 - 1), x1: Math.min(MW - 1, R.x1 + 1), y1: Math.min(MH - 1, R.y1 + 1), pit: R.pit };   // (a tile's grass details look at its neighbours)
   const shade = !(typeof ED !== 'undefined' && ED.on && !ED.shade);
-  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) + '|wet1|gb4' : null;   /* (wet1: the wetlands' darker mud, 14 Dec) */
+  const memo = !R && !EDIT && !(typeof ED !== 'undefined' && ED.on) && MAPDATA && MAPDATA.srcKey ? MAPDATA.srcKey + '|' + W.theme + '|' + (FEATURES.groundDetail ? 1 : 0) + '|wet1|gb5' : null;   /* (wet1: the wetlands' darker mud, 14 Dec) */
   if (memo && TERRAIN_MEMO.key === memo) { Object.assign(WATER, TERRAIN_MEMO.water); return TERRAIN_MEMO.c; }   // back on the island from the museum: the ground as it was drawn last time (drawing it is the slow part of loading)
   const A = atlasFor(W.theme), c = R ? W.terrain : mk(PW, PH), WON = waterOn(); let cliffM = null;   // (the editor leaves out the light and shadow patches unless you turn them on: they are slow)
   const bx0 = R ? Math.max(0, R.x0 - 1) : 0, by0 = R ? Math.max(0, R.y0 - 1) : 0, bx1 = R ? Math.min(MW - 1, R.x1 + 1) : MW - 1, by1 = R ? Math.min(MH - 1, R.y1 + 1) : MH - 1;
@@ -829,11 +829,11 @@ function groundBits(c) {
     if (pitFloor(tx, ty)) {   /* down in a trench: its floor stands lower (the pit's depth), and not in the front row the wall in front hides. (15 Dec) far fewer tools */
       if (!pitFloor(tx, ty + 1)) continue; const dy = Math.round(pitZ((tx + 0.5) * TS, (ty + 0.5) * TS) * PIT_U);
       if (h < 0.006 && tools.length) put(pick(tools, tx, ty, 862), tx, ty, 863, dy, hash2(tx, ty, 864) < 0.5);
-      else if (h < 0.025 && bits.length) put(pick(bits, tx, ty, 865), tx, ty, 866, dy, hash2(tx, ty, 867) < 0.5);
+      else if (h < 0.04 && bits.length) put(pick(bits, tx, ty, 865), tx, ty, 866, dy, hash2(tx, ty, 867) < 0.5);
       continue; }
     const T = GRID[i]; if (T !== 2 && T !== 3 && T !== 4) continue;   /* (15 Dec) out on the grass, the sand and the dig zones' dirt; hardly any on the town's dirt paths */
     if (!open(tx, ty, T) || !open(tx - 1, ty, T) || !open(tx + 1, ty, T) || !open(tx, ty - 1, T) || !open(tx, ty + 1, T)) continue;   /* (away from edges) */
-    const p = T === 4 ? (inZone ? 0.012 : 0.0015) : (inZone ? 0.008 : 0.004);
+    const p = T === 4 ? (inZone ? 0.02 : 0.0015) : (inZone ? 0.013 : 0.0065);   /* (15 Dec: a few more shards and bones) */
     if (h < (inZone ? 0.002 : T === 4 ? 0 : 0.0012) && tools.length) put(pick(tools, tx, ty, 871), tx, ty, 872, 0, hash2(tx, ty, 873) < 0.5);   /* the odd tool left lying about: in a dig zone, or out on the grass and sand (15 Dec), never on the town's paths */
     else if (h < p && bits.length) put(pick(bits, tx, ty, 874), tx, ty, 875, 0, hash2(tx, ty, 876) < 0.5);
   }
