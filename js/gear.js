@@ -86,13 +86,18 @@ function attDig(zone) {   // after a dig in a zone: now and then a broken attach
   const a = pool[pickW(pool.map(q => S.att.own.includes(q.id) || S.att.broken.includes(q.id) ? 1 : 3))]; S.att.broken.push(a.id); saveState(); sfx('rare'); setTimeout(() => { if (typeof NET !== 'undefined') { if (NET.attLine) NET.attLine(S.name, a.id); if (NET.on) NET.send({ t: 'found', id: 'att.' + a.id, tier: 1, pct: 0 }); } }, 1000);   /* (15 Dec) in your chat feed, and others' in your zone */
   setTimeout(() => { if (typeof HUD !== 'undefined' && HUD.newFind) HUD.newFind({ card: { pic: `<img class="nfatt" src="assets/ui/gear/att_${a.id}.png" alt="">`, head: 'Broken attachment!', name: a.n, col: '#e8b860', sub: S.att.own.includes(a.id) ? `A spare: Matt will buy it off you` : `Take it to Matt: he'll fix it and fit it to your mattock` } }); else UI.note('A broken ' + a.n + '!', `Take it to Matt at Mattocks 'n More to fix it up`); }, 900);   // (14 Dec) the drop-down card, like a new find's
 }
+function attBroken() { eqState(); const id = S.att.broken[0]; return id && ATT[id] ? ATT[id] : null; }   /* (15 Dec) the broken attachment you're carrying, if any (Matt asks about it: js/dialog.js) */
+function attGreet(b) {   /* walking into Matt's with one: he calls out from behind the counter */
+  if (!b || b.v !== 'matt' || !attBroken()) return; const k = W.objs.find(o => o.k === 'bkeeper' && o.owner === b) || b.counter; if (!k) return;   /* (behind his counter) */
+  floater(k.x, k.y - 34, 'Got something broken for me?', '#f0e0b0', 2.8, 1);
+}
 function attRepair() {   // at Matt's counter: he deals with one broken attachment you brought (fixes it for a fee, or buys a spare). true if he did something
   eqState(); if (!S.att.broken.length) return false; const id = S.att.broken[0], a = ATT[id];
   if (!a) { S.att.broken.shift(); saveState(); return false; }
   if (S.att.own.includes(id)) { const pay = ATT_SELL[a.need] || 80; S.att.broken.shift(); S.coins = (S.coins | 0) + pay; sfx('coin'); saveState(); UI.note('Matt buys your spare ' + a.n, `You have one already: +${pay} coins`); UI.refresh(); return true; }
   const fee = ATT_FIX[a.need] || 60; if ((S.coins | 0) < fee) { sfx('no'); UI.note(`Matt can fix your ${a.n}`, `It costs ${fee} coins: come back when you have them`); return true; }
   S.coins -= fee; S.att.broken.shift(); S.att.own.push(id); S.att.on.push(id); if (S.att.on.length > attSlots()) S.att.on.shift(); sfx('dig'); setTimeout(() => sfx('dig'), 220); setTimeout(() => sfx('level'), 520);   // (a few hammer blows)
-  saveState(); UI.note(`Matt fixed your ${a.n}!`, `-${fee} coins · fitted on your mattock`); UI.refresh(); return true;
+  saveState(); UI.note(`Matt fixed your ${a.n}!`, `-${fee} coins · fitted on your mattock`); UI.refresh(); if (typeof guideCheck === 'function') guideCheck(); return true;
 }
 
 // ---- buying and switching ----
@@ -125,7 +130,7 @@ function openCrate() {
     const f = CRATE_FILL[pickW(CRATE_FILL.map(q => q[0]))], what = f[3](); saveState(); UI.refresh();
     crateSpin({ img: `assets/ui/hud/${f[1]}.png`, n: f[2], col: FILL_COL, label: f[2] + ': ' + what }, () => { UI.toast(`${f[2]}: ${what}`, 'info'); sfx('pop'); }); return;
   } const a = augPick(), s = pickW(EQ_CFG.crateOdds), had = S.aug.best[a.id];
-  let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); } else if (had < 2) { S.aug.best[a.id] = had + 1; res = 'better'; } else res = 'dup';   // a new augment: a random strength (60/30/10); one you have again: up one strength, to Rare; one already Rare: nothing
+  let res; if (had == null) { S.aug.best[a.id] = s; res = 'new'; if (S.aug.on.length < augSlots()) S.aug.on.push(a.id); if (typeof guideCheck === 'function') setTimeout(guideCheck, 1500); } else if (had < 2) { S.aug.best[a.id] = had + 1; res = 'better'; } else res = 'dup';   // a new augment: a random strength (60/30/10); one you have again: up one strength, to Rare; one already Rare: nothing
   const got = S.aug.best[a.id]; EQ.last = { id: a.id, s: got, res, had }; saveState(); UI.refresh();   // (kept the moment you pay: the reel below only shows it)
   crateSpin({ img: `assets/ui/gear/aug_${a.id}.png`, n: a.n, col: TIER_COL[AUG_TIER[a.id]], label: `${TIER_N[AUG_TIER[a.id]]}: ${a.n} ${AUG_STR[s]}!`, gold: AUG_TIER[a.id] === 3 }, () => {
   UI.toast(res === 'new' ? `${a.n} ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%): new!` : res === 'better' ? `${a.n} again: up to ${AUG_STR[got]} (${EQ_CFG.augPct[got]}%)!` : `${a.n} again: yours is already at III (${EQ_CFG.augPct[2]}%)`, res === 'dup' ? 'info' : 'gold');
@@ -162,7 +167,7 @@ function crateSpin(win, done) {   // win: the card it lands on {img, n, col, lab
 function burstDom(el) { el.classList.add('gold'); }
 function toggleAug(id) {
   eqState(); if (S.aug.best[id] == null) return; const i = S.aug.on.indexOf(id);
-  if (i >= 0) S.aug.on.splice(i, 1); else if (augSlots()) { S.aug.on.push(id); if (S.aug.on.length > augSlots()) S.aug.on.shift(); }   // (slots full: the oldest one comes off, like attachments)
+  if (i >= 0) S.aug.on.splice(i, 1); else if (augSlots()) { S.aug.on.push(id); if (S.aug.on.length > augSlots()) S.aug.on.shift(); } if (typeof guideCheck === 'function') guideCheck();   // (slots full: the oldest one comes off, like attachments)
   else { UI.toast(`Augment slots open at ${AUG_SLOTS[0]} kudos`, 'info'); sfx('no'); return; }
   sfx('pop'); saveState(); UI.refresh();
 }

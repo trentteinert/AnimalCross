@@ -263,7 +263,7 @@ function startAction() {
   if (t.kind === 'sign') { held = false; signRead(t.ref); return; }
   if (t.kind === 'well') { held = false; wellUse(); return; }
   if (t.kind === 'pickup') { held = false; TUT.take(); return; }
-  if (t.kind === 'gear') { held = false; if (typeof attRepair === 'function' && attRepair()) return; UI.openEquip(); return; }   // (Matt fixes a broken attachment you bring him first: js/gear.js)
+  if (t.kind === 'gear') { held = false; UI.openEquip(); return; }   /* (15 Dec) Matt asks about a broken attachment in his window now (js/dialog.js TREES.Matt.brk) */   // (Matt fixes a broken attachment you bring him first: js/gear.js)
   if (t.kind === 'phone') { held = false; UI.openChat('Remy', "Kudo's Thrift"); sfx('pop'); return; }   // (the one on the chair in the back of the thrift shop, on his phone: only a word or two)
   if (t.kind === 'ward') { held = false; UI.openWardrobe(); return; }
   if (t.kind === 'museum') { held = false; goArea('museum', 0, 0, 'u'); return; }

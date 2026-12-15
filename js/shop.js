@@ -34,6 +34,7 @@ function keeperTalk(who) {   // what goes in the window's talk box (who: the sho
   who = who || UI.stitle; const k = KEEPERS[who]; if (!k) return null;
   if (TALK.who !== who) { TALK.who = who; TALK.say = null; TALK.node = null; const d = Math.floor(Date.now() / 86400000); TALK.i = d % k.lines.length; TALK.n = 0; }   // (a new day, a new first line)
   if (!UI.isOpen) TALK.node = null;   // (a window just opening: the conversation starts over)
+  if (!UI.isOpen && who === 'Matt' && typeof attBroken === 'function' && attBroken()) TALK.node = 'brk';   /* (15 Dec) with a broken attachment on you, he asks about it first */
   const tr = typeof TREES !== 'undefined' && TREES[who], node = tr && TALK.node ? tr[TALK.node] : null, say = node && node.say;   // replies to pick from (js/dialog.js)
   const text = TALK.say || (say ? (Array.isArray(say) ? say[(TALK.n | 0) % say.length] : say) : k.lines[(TALK.i + TALK.n) % k.lines.length]);
   return { name: k.n, face: keeperFace(who), text: '"' + esc(text) + '"', more: !tr && !TALK.say, opts: tr ? (node ? node.opts : tr.start).map(o => o[0]) : null };

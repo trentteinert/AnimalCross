@@ -72,7 +72,7 @@ const EM = { c: document.createElement('canvas') }; EM.g = EM.c.getContext('2d')
 let INDOOR = null, INDOOR_K = 0;   // the building you are standing in (js/game.js sets it each tick), and how far its light has come up (0 to 1)
 const INDOOR_FADE = 0.45;   // seconds for the room's light to come up as you walk in, or die away as you leave (12 Dec: it snapped, and looked jittery)
 function indoorTick(dt, b) {
-  if (b && b !== INDOOR) { INDOOR = b; if (INDOOR_K > 0.5) INDOOR_K = 0.5; }   // (into another building straight from one: start it half up)
+  if (b && b !== INDOOR) { INDOOR = b; if (INDOOR_K > 0.5) INDOOR_K = 0.5; try { if (typeof attGreet === 'function') attGreet(b); } catch (e) { } }   // (into another building straight from one: start it half up)
   INDOOR_K = clamp(INDOOR_K + (b ? 1 : -1) * dt / INDOOR_FADE, 0, 1); if (!b && INDOOR_K <= 0) INDOOR = null;
 }
 function indoorMask(o) {   // the room's own outline (its inside art and front wall, not the roof), once: what gets lit, not the grass round it

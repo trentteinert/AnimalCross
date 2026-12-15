@@ -46,6 +46,15 @@ const TASK_DEFS = {
     { id: 'w_don5', kind: 'museum', n: 'Museum Regular', d: 'Give the curator 5 new or better pieces', ev: 'donate', goal: 5, c: 250, need: () => piecesLeft() >= 5 }]
 };
 const TASK_DEF = {}; TASK_DEFS.day.concat(TASK_DEFS.week).forEach(t => TASK_DEF[t.id] = t);
+// (15 Dec) Guide tasks: one-off, at the top of the Daily tab while they matter, to point you at a part of the game you might miss. Paid once (S.gt)
+const GUIDE_T = [
+  { id: 'g_att', n: 'Fix It Up', d: 'Take a broken attachment to Matt and have him fit it on your mattock', c: 45, show: () => S.att && (S.att.broken.length > 0 || S.att.own.length > 0), done: () => S.att.own.length > 0 },
+  { id: 'g_aug', n: 'Augmented', d: 'Open an augment crate at the workbench and fit an augment', c: 60, show: () => typeof augSlots === 'function' && augSlots() >= 1, done: () => S.aug && S.aug.on.length > 0 }];
+function guideList() { S.gt = S.gt || {}; if (typeof eqState === 'function') eqState(); return GUIDE_T.filter(t => S.gt[t.id] !== 'c' && (S.gt[t.id] === 'r' || t.show())); }
+function guideCheck() {   // a guide task just done: ready to claim, said once
+  if ((S.tut | 0) < 99) return; S.gt = S.gt || {};
+  for (const t of guideList()) if (!S.gt[t.id] && t.done()) { S.gt[t.id] = 'r'; TASKS.q.push(`Task complete: ${t.n}! Claim your reward at the Task Board`); saveState(); }
+}
 
 // ---- achievements: id, category, name, what it asks, the goal, how far you are (from the save), coins (and as much XP), rank points, a reward to come ----
 const ACH_CATS = [['dig', 'Digging'], ['finds', 'Finds'], ['museum', 'Museum'], ['brush', 'Brushing']];   // (the achievement window's tabs; each groups a few of the doc's categories)
@@ -174,10 +183,11 @@ TASKS.ev = function (type, e) {
     }
     if (!set.bonus && !set.bonusReady && set.list.every(t => t.done)) { set.bonusReady = 1; TASKS.q.push(per === 'day' ? 'All daily tasks done! Claim the bonus at the Task Board' : 'All weekly tasks done! Claim the bonus at the Task Board'); saveState(); }
   }
-  TASKS.achCheck();
+  guideCheck(); TASKS.achCheck();
 };
-const taskUnclaimed = () => { const s = taskSets(); return ['day', 'week'].reduce((n, k) => n + s[k].list.filter(t => t.ready).length + (s[k].bonusReady ? 1 : 0), 0); };   // rewards waiting at the board (it shows a "!")
+const taskUnclaimed = () => { const s = taskSets(); return ['day', 'week'].reduce((n, k) => n + s[k].list.filter(t => t.ready).length + (s[k].bonusReady ? 1 : 0), 0) + GUIDE_T.filter(t => S.gt && S.gt[t.id] === 'r').length; };   // rewards waiting at the board (it shows a "!")
 function taskClaim(per, i) {   // at the board: a finished task's reward (i: its row), or 'bonus' for finishing them all
+  if (per === 'guide') { const t = GUIDE_T.find(q => q.id === i); if (!t || !S.gt || S.gt[t.id] !== 'r') return; S.gt[t.id] = 'c'; taskPay(t.c, t.n); sfx('coin'); TASKS.qt = 0; UI.openTasks(true); return; }
   const set = taskSets()[per]; if (!set) return;
   if (i === 'bonus') { if (!set.bonusReady || set.list.some(t => t.ready)) return; set.bonusReady = 0; set.bonus = 1; taskPay(TASK_BONUS[per], per === 'day' ? 'Daily bonus' : 'Weekly bonus'); sfx('level'); }
   else { const t = set.list[+i]; if (!t || !t.ready) return; t.ready = 0; taskPay(TASK_DEF[t.id].c, taskName(t)); sfx('coin'); }
@@ -209,12 +219,16 @@ const TB = { tab: 'day' };
 const leftTxt = ms => { const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
 const pbar = f => `<i class="tkbar"><b style="width:${Math.round(clamp(f, 0, 1) * 100)}%"></b></i>`;
 UI.openTasks = function (again) {
-  const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
-  const rows = set.list.map((t, ti) => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done, gm = taskGems(D.c), xp = taskXP(D.c), op = TB.open === k + ti;   // (12 Dec: like the achievements: the reward in a slot, tap a row to open it like a drop-down)
+  guideCheck(); const sets = taskSets(), k = TB.tab, set = sets[k], c = sets.clock;
+  const grows = k !== 'day' ? [] : guideList().map(t => { const rd = S.gt[t.id] === 'r', gm = taskGems(t.c), xp = taskXP(t.c), op = TB.open === 'g' + t.id;   /* the guide tasks, first */
+    return { act: `tbx:g${t.id}`, on: op, more: op ? `${esc(t.d)}.<br>${rd ? 'Done! Claim it with the button.' : 'A one-off task: it stays until you do it.'} Reward: ${gm} gem${gm > 1 ? 's' : ''} and ${xp} XP.` : '', moreH: op ? 5 + 5 * Math.ceil((t.d.length + 60) / 50) : 0, need: rd,
+      pic: `<span class="lbr pc">${rd ? '✓' : '★'}</span>`, name: esc(t.n), sub: rd ? 'Done! Claim your reward' : esc(t.d),
+      ...(rd ? { btn: { label: 'Claim', act: `tclaim:guide:${t.id}`, w: 27, cls: 'go' } } : { slot: { act: `tbx:g${t.id}`, html: `<img src="assets/ui/hud/ic_gem.png" alt="Reward: ${gm} gems"><b class="rn">${gm}</b>` } }) }; });
+  const rows = grows.concat(set.list.map((t, ti) => { const D = TASK_DEF[t.id], g = taskGoal(t), done = !!t.done, gm = taskGems(D.c), xp = taskXP(D.c), op = TB.open === k + ti;   // (12 Dec: like the achievements: the reward in a slot, tap a row to open it like a drop-down)
     const more = op ? `${esc(taskDesc(t))}.<br>` + (t.ready ? 'Done! Claim it with the button.' : done ? 'Done and claimed.' : `${t.p} of ${g} so far.`) + ` Reward: ${gm} gem${gm > 1 ? 's' : ''} and ${xp} XP.` : '';
     return { act: `tbx:${k}${ti}`, on: op, more, moreH: op ? 5 + 5 * Math.ceil((taskDesc(t).length + 44) / 50) : 0, need: !!t.ready, tid: ti,
       pic: `<span class="lbr${done ? ' t1' : ' pc'}">${done ? '✓' : Math.floor(t.p / g * 100) + '%'}</span>`, name: esc(taskName(t)), sub: `${pbar(t.p / g)}${t.ready ? 'Done! Claim your reward' : done ? 'Done!' : `${t.p}/${g} · ${esc(taskDesc(t))}`}`,
-      ...(t.ready ? { btn: { label: 'Claim', act: `tclaim:${k}:${ti}`, w: 27, cls: 'go' } } : { slot: { act: `tbx:${k}${ti}`, done, html: `<img src="assets/ui/hud/ic_gem.png" alt="Reward: ${gm} gems"><b class="rn">${gm}</b>` + (done ? '<i class="rok">✓</i>' : '') } }) }; });
+      ...(t.ready ? { btn: { label: 'Claim', act: `tclaim:${k}:${ti}`, w: 27, cls: 'go' } } : { slot: { act: `tbx:${k}${ti}`, done, html: `<img src="assets/ui/hud/ic_gem.png" alt="Reward: ${gm} gems"><b class="rn">${gm}</b>` + (done ? '<i class="rok">✓</i>' : '') } }) }; }));
   const left = set.list.filter(t => !t.done).length, B = TASK_BONUS[k];
   const bfoot = set.bonusReady ? { label: set.list.some(t => t.ready) ? 'Claim your tasks first' : `Claim the bonus: ${taskGems(B)} gems`, act: `tclaim:${k}:bonus`, cls: 'go', dis: set.list.some(t => t.ready) } : null;
   UI.listWin('tasks', { foot: bfoot, footSpace: !!bfoot, title: 'Task Board', count: 'New in ' + leftTxt(k === 'day' ? c.leftDay : c.leftWeek), tabs: [['day', 'Daily'], ['week', 'Weekly']], tab: k, tabAct: 'tbtab', rows, fit: 5,

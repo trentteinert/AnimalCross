@@ -63,9 +63,16 @@ const TREES = {
     fast: { say: 'Fastest on the island. I\'d race you, but you\'ve got a mattock and I\'ve got a reputation.', opts: [BACK] },
   },
 };
+Object.defineProperty(TREES.Matt, 'brk', { get() {   /* (15 Dec) you're carrying a broken attachment: Matt brings it up first */
+  const a = typeof attBroken === 'function' && attBroken(); if (!a) return { say: 'All fixed up. Anything else?', opts: [BACK] };
+  if (S.att.own.includes(a.id)) return { say: `Another ${a.n}? You've got one already. I'll buy the spare off you, ${ATT_SELL[a.need] || 80} coins.`, opts: [['Sell it', 'attfix'], ['Not now', 'back']] };
+  const fee = ATT_FIX[a.need] || 60; return { say: `Is that a ${a.n}? Bent all to pieces. Give me ${fee} coins and I'll fix it and fit it to your mattock.`, opts: [[`Fix it (${fee})`, 'attfix'], ['Not now', 'back']] };
+} });
 function talkOpt(i) {   // a reply picked: on to its node (or back to the first replies; 'bye' closes a chat-only window)
   const tr = TREES[TALK.who]; if (!tr) return; const node = TALK.node ? tr[TALK.node] : null, opts = node ? node.opts : tr.start, o = opts && opts[+i]; if (!o) return;
   TALK.say = null; sfx('pop');
+  if (o[1] === 'attfix') { TALK.node = null; const a = attBroken(), spare = a && S.att.own.includes(a.id); if (typeof attRepair === 'function') attRepair();
+    TALK.say = !a ? null : attBroken() === a && !spare ? 'Come back when you\'ve got the coins. I\'ll keep the bench warm.' : spare ? 'Pleasure doing business.' : 'There you go, good as new. It\'s on your mattock.'; if (WIN.redraw) WIN.redraw(); return; }
   if (o[1] === 'bye' && UI.cur === 'chat') { TALK.node = null; UI.close(); return; }
   TALK.node = o[1] === 'back' || o[1] === 'bye' ? null : o[1]; if (WIN.redraw) WIN.redraw();
 }
