@@ -499,7 +499,7 @@ function windowShine(o, s, bx, by) {
       t.globalAlpha = 1; n++; }
     if (n) { t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = day < 0.5 ? `rgba(30,26,40,${(0.5 - day) * 1.2})` : 'rgba(120,150,170,0.3)'; t.fillRect(0, 0, W, H); t.globalCompositeOperation = 'source-over';   /* (at night a darker shape against the lit glass) */
       const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55; g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
-      if (day < 0.5) { const rc = mk(W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H); GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 1.4]); }
+      if (day < 0.5) { const rc = s._rfc && s._rfc.width === W && s._rfc.height === H ? s._rfc : (s._rfc = mk(W, H)); rc.g.clearRect(0, 0, W, H); rc.g.drawImage(WSH.c, 0, 0, W, H, 0, 0, W, H);   /* (15 Dec: one per building, reused: a new canvas every frame ran iPhones out of canvas memory) */ GLOWQ.push(['rfl', rc, bx, by, (0.5 - day) * 1.4]); }
       t.clearRect(0, 0, W, H); } }
   const per = 11, ph = WSH.ph != null ? WSH.ph : ((now + hash2(o.x | 0, o.y | 0, 77) * per) % per) / per;   // every 11 s or so, out of step from house to house
   if (ph < 0.3 && day >= 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted
