@@ -348,7 +348,7 @@ function drawChar(e, cx, cy, now) {
   const bob = digging ? -Math.round(Math.max(0, Math.sin(A.t * 15))) : e === ME && ME.wave ? -(Math.floor(ME.wave.t * 8) % 2) : 0;
   const spr0 = heroSprite(faceIdx(e), digging || holding || rdig ? 0 : heroFrameOf(e), e === ME ? null : e.look), wl = e === ME && (ME.wetH || 0) >= 1 && ME.wet > 0.1 ? Math.max(1, Math.round(clamp(ME.wet, 0, 1) * 4)) : 0, wh = e === ME ? (ME.sub > 0.03 ? Math.max(1, Math.round(Math.max(WADE_MAX * ME.sub, ME.wetH || 0))) : Math.max(1, Math.round(ME.wetH * clamp(ME.wet * 1.3, 0, 1)))) : 0, spr = wl ? wetOf(spr0, wl, wh) : spr0;   // wet: darker and up to the knee, shrinking as you dry; in the water, wet up to the waterline, or a little above it for a moment when you wade into shallower water (the wet line drips down to the water: WET.drip), so walking out shows no jump
   const esub = e === ME ? ME.sub : e.sub || 0, wy = esub > 0.03 ? Math.round(e.y - cy - WADE_MAX * esub) : null;   // the water line on your legs (and on other people's)
-  if (!(wy != null && esub > 0.5) && !(e === ME && ME.behindWall)) {
+  if (!(wy != null && esub > 0.08) && !(e === ME && ME.behindWall)) {   // (14 Dec: no round shadow on the water at all, it ran into the reflection like a long smear)
     const up = e === ME && (ME.elev || 0) > 0.5, SG = up ? g : G0, same = g === G0 || up,   /* (up on a cliff or a stair: your shadow is drawn in order with you, on your own layer; on the ground layer it would lie under the cliff's tiles whenever a light is on screen) */ pz = pitZ(e.x, e.y), sy = Math.round(e.y - 3 - cy) + (same ? 0 : Math.round(pz * PIT_U) - (e === ME ? Math.round(ME.elev || 0) : 0)), ry = !same && pz > 0.01 ? rimY(e.x, e.y) : null;   // down in a pit the shadow drops with you (and the rim in front hides it, like your feet). When people are drawn straight onto the ground (no light on screen) the drop and the clip are already in place
     if (ry != null) { SG.save(); SG.beginPath(); SG.rect(e.x - cx - 40, -1000, 80, ry - cy + 1000); SG.clip(); }
     let hc = null;   // where your shadow may fall, as rects in map pixels as drawn: up on a cliff top, only on that top's grass (and a stair that leads off it), so it never hangs over a drop; on the ground beside a cliff, not onto its grass
@@ -376,7 +376,9 @@ function drawChar(e, cx, cy, now) {
   } else { const qx = Math.round(e.x - spr.ax - cx), qy = Math.round(e.y - spr.ay - cy + bob); if (e === ME && S.hiCon) g.drawImage(outlineOf(spr), qx - 1, qy - 1); g.drawImage(spr, qx, qy); e._last = [spr, qx, qy]; }
   if (wy != null) {
     g.restore(); const im = e._last;
-    if (im) { g.save(); g.beginPath(); g.rect(im[1] - 2, wy, im[0].width + 4, 60); g.clip(); g.globalAlpha = 0.4; g.drawImage(waterTint(im[0]), im[1], im[2]); g.restore(); }   // under the surface you are only a dark, bluish shape
+    if (im) { const wt = waterTint(im[0]), r0 = wy - im[2], H = im[0].height;   // under the surface you are only a dark, bluish shape, fading out with depth (14 Dec: it ran down as a long dark streak, like a shadow)
+      for (let r = Math.max(0, r0); r < H; r += 2) { const a = 0.4 * (1 - (r - r0) / 14); if (a <= 0.02) break; g.globalAlpha = a; g.drawImage(wt, 0, r, wt.width, Math.min(2, H - r), im[1], im[2] + r, wt.width, Math.min(2, H - r)); }
+      g.globalAlpha = 1; }
     // the waterline: round whatever of you the water reaches, as wide as you are there (each leg at the shins, one ring at the hips), a pixel out each side, rippling
     const runs = im ? bodyRuns(im[0], wy - im[2]) : null, wob = Math.round(Math.sin(now * 5) * 0.8);
     if (runs && runs.length) for (const [a, b] of runs) { const x0 = im[1] + a - 1 - (wob > 0 ? 1 : 0), w = b - a + 3 + (wob > 0 ? 2 : 0); g.fillStyle = 'rgba(228,246,252,0.75)'; g.fillRect(x0, wy, w, 1); g.fillStyle = 'rgba(30,76,110,0.5)'; g.fillRect(x0 + 1, wy + 1, Math.max(1, w - 2), 1); }

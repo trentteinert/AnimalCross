@@ -4,7 +4,7 @@
 //   a line of several pieces: the first zone you meet going on past it, away from the spawn;
 //   a single piece (a barricade): the side its bridge (deck) is on, followed out to the first zone.
 // A fence's `lock` in the map sets it by hand: a zone id, or 'none' for a fence that always stays (the editor's "Opens with").
-// While its zone is shut a line is solid, and its open ends run on unseen into the shallows, so nobody wades round the end of it.
+// While its zone is shut a line is solid, and its open ends run on unseen to the water's edge (over a little dry ground at most).
 // Once the zone opens (zoneOpen: the right mattock, and the zone's level if it has one) the line comes down for good, in a puff of dust.
 // An empty signpost next to a shut gate says what it needs.
 const GATES = [];
@@ -55,7 +55,7 @@ function gateBuild() {
           const L = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, dx = (p[0] - q[0]) / L, dy = (p[1] - q[1]) / L; let land = 0;
           const sv = W.solids; W.solids = [];   // (the ground and the water only: not the fence itself)
           for (let r = 3; r <= GATE_RUN; r += 3) { const x = p[0] + dx * r, y = p[1] + dy * r, t = typeAt(x, y);
-            if (blockedAt(x, y, 1, 1, true)) break; if (t !== 0 && t !== 1 && (land += 3) > GATE_LAND) break;
+            if (blockedAt(x, y, 1, 1, true)) break; if (t === 0 || t === 1 || t === 6 || (land += 3) > GATE_LAND) break;   // (14 Dec) only across the land to the water's edge: it used to run on far out into the water
             gt.extra.push({ k: 'fencebit', x: Math.round(x), y: Math.round(y), box: [-2, -2, 4, 4], gate: gt }); }
           W.solids = sv;
         } }

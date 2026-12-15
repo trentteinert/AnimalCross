@@ -23,7 +23,7 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
       top = Math.min(top, fy); bot = Math.max(bot, fy + wl - s0 + 2); continue; }
     if (o.k === 'dprop' && typeof DOCK_PIECES !== 'undefined' && DOCK_PIECES[o.v] && DOCK_PIECES[o.v].flat) continue;
     let im, ix, iy;
-    if ((o === ME || o.k === 'npc') && o._last) { if (o === ME && (ME.elev || 0) > 0.5) continue; [im, ix, iy] = o._last; ix += dx; iy += dy; }
+    if ((o === ME || o.k === 'npc') && o._last) { if (o === ME && (ME.elev || 0) > 0.5) continue; if (!((o === ME ? ME.sub : o.sub) > 0.03)) continue; [im, ix, iy] = o._last; ix += dx; iy += dy; }   // (14 Dec: people only once they're in the water: standing on the shore their reflection read as a long shadow)
     else if (o.spr && o.spr.width > 3 && o.spr.ax != null) { im = o.spr; ix = Math.round(o.x - o.spr.ax - cx); iy = Math.round(o.y - o.spr.ay - cy); }
     else continue;
     if (!im || !im.width || ix > VW + 8 || ix + im.width < -8) continue;
@@ -37,7 +37,7 @@ function waterReflect(cx, cy, now, x0, y0, w, h) {
   if (top > bot) return;
   R.setTransform(1, 0, 0, 1, 0, 0);
   R.globalCompositeOperation = 'destination-in'; R.drawImage(WATER.cv, 0, 0);   // only on the water
-  R.globalCompositeOperation = 'source-atop'; R.fillStyle = 'rgba(28,74,96,0.5)'; R.fillRect(0, 0, w, h);   // the water's colour in it
+  R.globalCompositeOperation = 'source-atop'; R.fillStyle = 'rgba(70,122,138,0.5)';   /* (lighter: a reflection, not a shadow) */ R.fillRect(0, 0, w, h);   // the water's colour in it
   const tc = typeof nightTint === 'function' && FEATURES.light ? nightTint() : null;
   if (tc) { const dk = clamp(1 - (tc[0] + tc[1] + tc[2]) / 765, 0, 0.85); if (dk > 0.02) { R.fillStyle = `rgba(8,14,30,${dk})`; R.fillRect(0, 0, w, h); } }   // (dark with the night)
   R.globalCompositeOperation = 'source-over';
