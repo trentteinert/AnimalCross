@@ -340,6 +340,7 @@ function drawBldg(o, cx, cy, now) {
   if (s.lit) { const nk = clamp((1 - (typeof SUN === 'number' ? SUN : 1)) * 1.3 - 0.15, 0, 1); if (nk > 0.01) { const a1 = g.globalAlpha; g.globalAlpha = a1 * nk; g.drawImage(s.lit, bx, by); g.globalAlpha = a1; } }   // (13 Dec) at night, as the windows light up: the awning's shadow on them fades away (same fade as glassGlow)
   if (lit) g.drawImage(s.neon, bx, by); if (mf) g.drawImage(mf, bx, by);
   glassGlow(o, 'bldg_' + o.v, bx, by);
+  try { windowShine(o, s, bx, by); } catch (e) { }
   for (const im of on) drawGlow(im, bx, by, k);   // the sign's halo and the light on its wall: gone with the outside when you are in
   g.globalAlpha = 1;
 }
@@ -462,4 +463,25 @@ function dockFromGroups(list) {   // (13 Dec) the first dock went on the map as 
       y += (DOCK_PIECES[n].up || 0); out.push({ k: 'dockpiece', v: n, x, y });
     }
   } return out;
+}
+
+// (14 Dec) Window glass by day: now and then a soft shine slides across the panes (two slanted bands). Only on the glass pixels (the art's 'win' layer); gone at night, when the windows light up instead.
+const WSH = { c: null };
+function winWhite(s) {   // the glass as plain white, and where it reaches down to
+  if (s._winW !== undefined) return s._winW; const c = mk(s.width, s.height); c.g.drawImage(s.win, 0, 0); const id = c.g.getImageData(0, 0, s.width, s.height), d = id.data; let y0 = 1e9, y1 = -1;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 255; const y = ((i / 4) / s.width) | 0; y0 = Math.min(y0, y); y1 = Math.max(y1, y); } else d[i + 3] = 0;
+  c.g.putImageData(id, 0, 0); c.y0 = y0; c.y1 = y1; return s._winW = y1 >= 0 ? c : null;
+}
+function windowShine(o, s, bx, by) {
+  const day = typeof SUN === 'number' ? SUN : 1; if (!s.win || !s.win.width || day < 0.3 || (o.fade != null && o.fade < 0.99)) return;
+  const m = winWhite(s); if (!m) return; const W = s.width, H = s.height, now = performance.now() / 1000;
+  if (!WSH.c || WSH.c.width < W || WSH.c.height < H) WSH.c = mk(Math.max(W, WSH.c ? WSH.c.width : 0), Math.max(H, WSH.c ? WSH.c.height : 0));
+  const t = WSH.c.g; t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, W, H); let any = false;
+  const per = 11, ph = WSH.ph != null ? WSH.ph : ((now + hash2(o.x | 0, o.y | 0, 77) * per) % per) / per;   // every 11 s or so, out of step from house to house
+  if (ph < 0.3) { const span = m.y1 - m.y0 + 2, pos = -span + (ph / 0.3) * (W + span * 2);   // the shine crossing, slanted
+    const band = (x, w, a) => { t.fillStyle = `rgba(255,255,255,${a})`; t.beginPath(); t.moveTo(x, m.y0); t.lineTo(x + w, m.y0); t.lineTo(x + w - span, m.y1 + 1); t.lineTo(x - span, m.y1 + 1); t.closePath(); t.fill(); };
+    band(Math.round(pos), 5, 0.9); band(Math.round(pos) + 8, 2, 0.7); any = true; }
+  if (!any) return;
+  t.globalCompositeOperation = 'destination-in'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-over';
+  const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55 * clamp((day - 0.3) * 2, 0, 1); g.drawImage(WSH.c, 0, 0, W, H, bx, by, W, H); g.globalAlpha = a0;
 }
