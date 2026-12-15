@@ -29,7 +29,7 @@ UI.openDonate = function () {
   });
   const best = bestDonations(), tot = best.reduce((t, q) => t + q.gain, 0);
   const foot = (S.tut | 0) === 4 ? null : best.length ? { label: `Donate all (${best.length}) +${tot} kudos`, act: 'donateall', cls: 'go' } : { label: 'Donate all', dis: true };
-  UI.listWin('donate', { talk: keeperTalk('Curator'), fit: 4, footSpace: true, title: 'Curator', count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'don/', empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }); WIN.redraw = UI.openDonate;
+  UI.listWin('donate', { talk: keeperTalk('Curator'), fit: 4, footSpace: true, title: 'Museum Curator', count: `<img class="sc" src="assets/ui/hud/ic_kudos.png" alt="">${S.kudos | 0}`, rows, foot, pk: 'don/', empty: 'Nothing to donate right now. ' + (UI.curTip || (UI.curTip = CURATOR_TIPS[Math.floor(Math.random() * CURATOR_TIPS.length)])) }); WIN.redraw = UI.openDonate;
 };
 function bestDonations() {   // for "Donate all": the most valuable copy of each find the museum wants (one per find)
   const by = {}; S.arts.forEach((a, i) => { const st = donState(a); if (st === 'have' || st === 'order') return; const g = kudosOf(a) - (donK(a.id) || 0); if (!by[a.id] || g > by[a.id].gain) by[a.id] = { i, gain: g }; }); return Object.values(by);
@@ -61,15 +61,17 @@ TUT.dockSpawn = function () {   // a new player starts on the dock, by the boat,
 };
 TUT.say = function () {   // what the digger by the fire calls out right now (a short bubble, only when useful)
   if (W.theme === 'museum' || EDIT) return null; const t = S.tut | 0;
-  if ((S.intro | 0) < 2) return !TUT.metT || performance.now() - TUT.metT < 3500 ? 'Welcome to Digmere! Fresh off the boat, are you?' : "Grab that mattock and brush. You'll need them!";   // (a welcome first, then what to do)
+  if ((S.intro | 0) < 2) return !TUT.metT || performance.now() - TUT.metT < 3500 ? 'Welcome to Digmere! Fresh off the boat? Thought so. You\'ve got the look.' : 'Grab that mattock and brush by the crate. Trust me, I studied this.';   // (a welcome first, then what to do)
   if (t === 0 && !A) return (S.stats && (S.stats.digs | 0) > 0) ? 'Keep at it! Tap the ground to dig again.' : 'Now tap the ground to dig!';   // (13 Dec: a dig that came to nothing, walked away from: he says to try again)
-  if (t === 1 && !A && !ME.hold && S.arts.length >= 1) return 'Nice find! Keep digging, there\'s more down there.';
+  if (t === 1 && !A && !ME.hold && S.arts.length >= 1) return 'You found something? Well, that looks important. Probably. Keep digging.';
   if (t === 2 && !A && !ME.hold && S.arts.length >= 2) return 'One more! Dig again.';
-  if (t === 4 && !(S.don && Object.keys(S.don).length)) return 'Nice finds! Take those to the museum. The curator will know what to do.';
+  if (t === 4 && !(S.don && Object.keys(S.don).length)) return 'Take those to the museum. The curator knows the old stuff. I know it too. Just... less.';
   return null;
 };
+const TOM_IDLE = ['Pirates. I reckon it was pirates.', 'Ancient? Oh, easily two hundred years. Maybe three.', 'I studied this, you know. Some of it.', 'Back again? Find anything I\'d have found?'];   /* (15 Dec) Tutor Tom, after the tutorial: wild, confident guesses */
+TUT.idleSay = function () { if (TUT.active() || W.theme === 'museum' || EDIT) return null; const t = Math.floor(performance.now() / 9000); return t % 3 === 2 ? null : TOM_IDLE[Math.floor(t / 3) % TOM_IDLE.length]; };
 TUT.drawSay = function (g, cx, cy) {   // the bubble over the digger by the fire (js/game.js, with the name tags)
-  const txt = TUT.active() && TUT.say(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return; if (!TUT.metT) TUT.metT = performance.now();
+  const txt = (TUT.active() && TUT.say()) || TUT.idleSay(), o = txt && dockObj('sitter'); if (!o || !ME || Math.hypot(ME.x - o.x, ME.y - o.y) > INTRO.near) return; if (!TUT.metT) TUT.metT = performance.now();
   g.save(); g.font = '6px "m6x11", monospace'; g.textAlign = 'center';   // (its own font, measured and drawn the same)
   const words = txt.split(' '), lines = []; let ln = ''; for (const w of words) { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width > 78 && ln) { lines.push(ln); ln = w; } else ln = t2; } if (ln) lines.push(ln);
   const bw = Math.ceil(Math.max(...lines.map(l => g.measureText(l).width))) + 6, bh = lines.length * 7 + 3, x = Math.round(o.x - cx), y = Math.round(o.y - o.spr.ay - cy) - 4 - Math.round(Math.sin(performance.now() / 400)), bx = x - 5, by = y - bh - 3;   /* (13 Dec: off to his right, clear of the crate and the hand pointing at it) */

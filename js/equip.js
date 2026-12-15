@@ -84,7 +84,7 @@ function utilBuy(what, k) {
   if (what === 'buy') { c.lv = 1; c.n = 1; c.until = now + C.mins * MIN; UI.toast(`${C.n} bought, with a free ${C.item}: ${boostTxt(C.b).toLowerCase()} for ${C.mins} min`, 'gold'); }
   else if (what === 'up') { c.lv++; UI.toast(`${C.n} upgraded: ${contSlots(k)} slots. Refill it to fill the new one`, 'gold'); }
   else { c.n = contSlots(k); c.until = now + C.mins * MIN; UI.toast(`${C.n} refilled: ${plural(c.n, C.item)} for ${price} coins, ${C.mins} min`, 'gold'); }
-  S.coins -= price; sfx('coin'); saveState(); UI.refresh(); if (HUD.buffs) HUD.buffs();
+  S.coins -= price; S.bobBuys = (S.bobBuys | 0) + 1;   /* (15 Dec: Bob warms to you: js/dialog.js) */ sfx('coin'); saveState(); UI.refresh(); if (HUD.buffs) HUD.buffs();
 }
 
 // ---- the equipment stall -------------------------------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 // museum for you, so you can stay out digging, and keeps the coins for the trip (13 Dec: EXPRESS_CUT is your share of the coins: none). The kudos and XP are all yours.
 // The finds go on show just the same (a new piece, or a better copy swapped in; the old copy comes back to your bag).
 const EXPRESS_CUT = 0;
-const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I just keep the coins for my trouble.',
+const EXPRESS = { who: 'Sam', title: 'Speedy Sam', lines: ['Museum delivery? Quick, careful, and right on schedule.', 'You\'re four seconds late. I\'ll allow it.', 'The curator gave me a six-page label to deliver. For a spoon.', 'Speedy Sam, express to the museum! Hand it over and I\'m off.', 'Saves you the walk back to town. I just keep the coins for my trouble.',
   'You dig, I run. That\'s the deal.', 'Fastest legs on the island. Ask anyone. Well, ask me.', 'Straight to the curator, safe and sound. Mostly sound.', 'Stay out here and keep digging. I\'ve got this.'] };
 KEEPERS.Sam = { n: 'Speedy Sam', lines: EXPRESS.lines, art: 'sam' }; KEEPERS.Fran.art = 'fran'; KEEPERS.Curator.art = 'curator'; KEEPERS.Sam.artFr = KEEPERS.Fran.artFr = KEEPERS.Curator.artFr = 1;
 KEEPERS.Matt.part = ['matt', 'matt', 1]; KEEPERS.Remy.part = ['thrift', 'sitter', 1];   // (the most head-on frame of their own shop art)
