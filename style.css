@@ -893,3 +893,6 @@ body.chatting #buffs,body.chatting #pops{transform:translateY(calc(-100% - var(-
 
 .beff{display:flex;flex-direction:column;align-items:center;gap:calc(var(--cu)*.5)}.beff.r{text-align:center}
 .beff i{font-style:normal;font-weight:600;white-space:nowrap;padding:0 calc(var(--cu)*1.5);background:#efe6cf;border:solid transparent;border-width:var(--cu);border-image:url(assets/ui/shop/pill.png) 3 fill/var(--cu) stretch;image-rendering:pixelated;color:#3a2a1e;line-height:1.3}
+
+#loading .ltod{position:absolute;inset:0;mix-blend-mode:multiply;pointer-events:none;z-index:0}   /* (15 Dec) the loading picture at the time of day (index.html) */
+#loading.night::before{background:rgba(20,26,60,.12)}

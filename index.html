@@ -39,7 +39,14 @@
 <div id="modal" class="hidden"></div>
 <div id="fade"><p class="fplace px"></p></div>
 <div id="tuthand" class="hidden"><img src="assets/ui/hud/cursor3.png" alt=""><i></i><b></b></div>
-<div id="loading"><div class="lsky" id="lsky" aria-hidden="true"></div><div class="ld px"><h1>Kudos</h1><p class="sub">Keep Digging</p><p class="town">Welcome to Digmere</p><div class="lbar"><i id="lbar"></i></div></div><p class="lver" id="lver"></p></div><script>
+<div id="loading"><div class="ltod" id="ltod" aria-hidden="true"></div><div class="lsky" id="lsky" aria-hidden="true"></div>
+<script>/* (15 Dec) the loading picture at the island's time of day: the game's own colour of the hour (TINT in js/game.js), over the daytime picture */
+(function () { var T = [[0, [44, 58, 138]], [5, [54, 68, 148]], [6.5, [250, 190, 150]], [8.5, [255, 228, 190]], [13, [255, 226, 186]], [16.5, [255, 216, 168]], [18, [255, 200, 142]], [19.5, [198, 128, 146]], [21, [80, 88, 166]], [24, [44, 58, 138]]];
+  var d = new Date(), h = d.getHours() + d.getMinutes() / 60, q = new URLSearchParams(location.search).get('hour'); if (q !== null && isFinite(parseFloat(q))) h = ((parseFloat(q) % 24) + 24) % 24;
+  var c = T[0][1]; for (var i = 1; i < T.length; i++) if (h <= T[i][0]) { var a = T[i - 1], b = T[i], k = (h - a[0]) / (b[0] - a[0]); c = a[1].map(function (v, j) { return v + (b[1][j] - v) * k; }); break; }
+  var day = T[4][1], m = c.map(function (v, j) { return Math.min(255, Math.round(255 - (255 - 255 * v / day[j]) * 0.72)); }), el = document.getElementById('ltod');
+  el.style.background = 'rgb(' + m.join(',') + ')'; if (h >= 19.5 || h < 5.5) document.getElementById('loading').classList.add('night'); })();
+</script><div class="ld px"><h1>Kudos</h1><p class="sub">Keep Digging</p><p class="town">Welcome to Digmere</p><div class="lbar"><i id="lbar"></i></div></div><p class="lver" id="lver"></p></div><script>
 /* (13 Dec) birds over the loading screen, in JS: a random flight every few seconds (ducks in a V, or a small bird or seagull on the diagonal, as in the game: js/sky.js),
    placed on whole art pixels and flapped frame by frame, so they glide smoothly (the CSS version jittered). Stops when the loading screen goes */
 (function () {
