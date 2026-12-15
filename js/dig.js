@@ -418,9 +418,12 @@ function drawHoleAt0(h, cx, cy) {
 }
 function drawHoleOpening(cx, cy) {   // a hole opening up: frame 1 as someone else starts their dig, frames 1-4 as yours goes on
   const im = ASSET.img.holes, put = (f, x, y) => { if (im) g.drawImage(im, f * 16, 0, 16, 16, x - 8, y - 8, 16, 16); else { g.fillStyle = '#392632'; g.fillRect(x - 2 - f, y - 2, 4 + 2 * f, 4); } };
-  if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; put(0, Math.round((+q[1] + 0.5) * TS - cx), Math.round((+q[2] + 0.5) * TS - cy)); }   // someone else's dig, starting
+  if (NET.on) for (const [k, by] of NET.locks) { if (by === NET.id) continue; const q = k.split(':'); if (q[0] !== AREA) continue; { const wx = (+q[1] + 0.5) * TS, wy = (+q[2] + 0.5) * TS, z = pitZ(wx, wy), ry = z > 0.01 ? rimY(wx, wy) : null; if (ry != null) { g.save(); g.beginPath(); g.rect(Math.round(wx - cx) - 12, -1000, 24, ry - cy + 1000); g.clip(); } put(0, Math.round(wx - cx), Math.round(wy - cy + z * PIT_U)); if (ry != null) g.restore(); } }   // someone else's dig, starting (down in a pit: at its depth, cut off by the ground in front)
   if (A && A.k === 'dig' && !A.fossil && A.d > 0 && A.rise == null && !A.ph) {   // the hole opening up while you dig
-    const u = clamp((A.d || 0) / A.dur, 0, 1); put(Math.min(3, Math.floor(u * 4)), Math.round(A.x - cx), Math.round(A.y - cy + A.depth * PIT_U));
+    const u = clamp((A.d || 0) / A.dur, 0, 1), ry = A.depth > 0.01 ? rimY(A.x, A.y) : null;   /* (14 Dec) down in a dig site, cut off by the ground in front, like the finished hole */
+    if (ry != null) { g.save(); g.beginPath(); g.rect(Math.round(A.x - cx) - 12, -1000, 24, ry - cy + 1000); g.clip(); }
+    put(Math.min(3, Math.floor(u * 4)), Math.round(A.x - cx), Math.round(A.y - cy + A.depth * PIT_U));
+    if (ry != null) g.restore();
   }
 }
 function drawLockedShade(cx, cy) {   // dig sites you can't work yet are dimmed
